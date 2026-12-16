@@ -1,38 +1,62 @@
-import IfcWorker from './ifc-worker.js?worker&inline';
+import ifcWasmUrl from 'web-ifc/web-ifc.wasm?url';
 
 let ifcChannel = null;
+let ifcWorkerPromise = null;
+
+function loadIfcWorker() {
+  ifcWorkerPromise ??= import('./ifc-worker.js?worker&inline').then(module => module.default);
+  return ifcWorkerPromise;
+}
 
 function createWorkerChannel(onClose) {
-  const worker = new IfcWorker();
   const pending = new Map();
   let seq = 0;
   let closed = false;
-  const origin = typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
-    ? window.location.origin
-    : '';
+  let worker = null;
+  let workerReady = null;
+  // Blob workers cannot resolve a Vite asset URL against their own location.
+  // The page passes the absolute URL so the shared wasm file is fetched and cached.
+  const wasmUrl = typeof window !== 'undefined' && window.location
+    ? new URL(ifcWasmUrl, window.location.href).href
+    : ifcWasmUrl;
 
   function close(error = new DOMException('Операция отменена.', 'AbortError')) {
     if (closed) return;
     closed = true;
     for (const entry of pending.values()) entry.reject(error);
     pending.clear();
-    worker.terminate();
+    worker?.terminate();
+    worker = null;
     onClose?.();
   }
 
-  worker.onmessage = ({ data: { id, ok, result, error, progress } }) => {
-    const entry = pending.get(id);
-    if (!entry) return;
-    if (progress) {
-      entry.onProgress?.(progress);
-      return;
-    }
-    pending.delete(id);
-    if (ok) entry.resolve(result);
-    else entry.reject(new Error(error || 'Ошибка фонового потока модели.'));
-    if (entry.releaseWorker && pending.size === 0) close();
-  };
-  worker.onerror = (err) => close(new Error(err.message || 'Сбой фонового потока модели.'));
+  function activate(WorkerClass) {
+    if (closed) return null;
+    const next = new WorkerClass();
+    next.onmessage = ({ data: { id, ok, result, error, progress } }) => {
+      const entry = pending.get(id);
+      if (!entry) return;
+      if (progress) {
+        entry.onProgress?.(progress);
+        return;
+      }
+      pending.delete(id);
+      if (ok) entry.resolve(result);
+      else entry.reject(new Error(error || 'Ошибка фонового потока модели.'));
+      if (entry.releaseWorker && pending.size === 0) close();
+    };
+    next.onerror = (err) => close(new Error(err.message || 'Сбой фонового потока модели.'));
+    worker = next;
+    return next;
+  }
+
+  function getWorker() {
+    workerReady ??= loadIfcWorker().then(activate, error => {
+      close(error);
+      throw error;
+    });
+    return workerReady;
+  }
 
   return {
     call(type, payload, transfer = [], onProgress, releaseWorker = false, signal) {
@@ -48,12 +72,15 @@ function createWorkerChannel(onClose) {
       signal?.addEventListener('abort', abort, {once:true});
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject, onProgress, releaseWorker });
-        try {
-          worker.postMessage({ id, type, origin, payload }, transfer);
-        } catch (error) {
-          pending.delete(id);
-          reject(error);
-        }
+        getWorker().then(next => {
+          if (!next || closed || !pending.has(id)) return;
+          try {
+            next.postMessage({ id, type, wasmUrl, payload }, transfer);
+          } catch (error) {
+            pending.delete(id);
+            reject(error);
+          }
+        }, error => { if (pending.delete(id)) reject(error); });
       }).finally(() => signal?.removeEventListener('abort', abort));
     },
     close

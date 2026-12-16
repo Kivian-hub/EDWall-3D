@@ -1,6 +1,5 @@
 import readExcelFile from 'read-excel-file/web-worker';
 import initSqlJs from 'sql.js/dist/sql-wasm-browser.js';
-import sqlWasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?inline&url';
 import { readSqliteSheets } from '../core/excel/sqlite-sheets.mjs';
 import { excelLimits } from '../core/excel/excel-registry.mjs';
 
@@ -71,12 +70,15 @@ function parseCsv(text,preserveText) {
 }
 
 self.onmessage = async ({ data }) => {
-  const file=data.original||data;
+  const file=data.original||data.file||data;
   const preserveText=Boolean(data.original);
   try {
     if (/\.(sqlite|db)$/i.test(file.name)) {
-      const wasmBinary = Uint8Array.from(atob(sqlWasmUrl.slice(sqlWasmUrl.indexOf(',') + 1)), char => char.charCodeAt(0));
-      const SQL = await initSqlJs({ wasmBinary });
+      const wasmSource = data.sqlWasmUrl;
+      if (typeof wasmSource !== 'string' || !wasmSource) throw new Error('Не передан путь к sql-wasm-browser.wasm.');
+      const SQL = wasmSource.startsWith('data:')
+        ? await initSqlJs({ wasmBinary: Uint8Array.from(atob(wasmSource.slice(wasmSource.indexOf(',') + 1)), char => char.charCodeAt(0)) })
+        : await initSqlJs({ locateFile: () => wasmSource });
       const db = new SQL.Database(new Uint8Array(await file.arrayBuffer()));
       try { self.postMessage({ sheets: readSqliteSheets(db, excelLimits.rows) }); }
       finally { db.close(); }

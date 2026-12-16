@@ -1,5 +1,5 @@
-import MaskWorker from './soma-worker.js?worker&inline';
-export function evaluate(expression,codes){
+export async function evaluate(expression,codes){
+  const {default:MaskWorker}=await import('./soma-worker.js?worker&inline');
   return new Promise(resolve=>{
     const worker=new MaskWorker();
     const finish=result=>{clearTimeout(timer);worker.terminate();resolve(result);};

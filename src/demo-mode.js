@@ -5,7 +5,7 @@ import './demo-mode.css';
  * Static GitHub Pages demo chrome. All data stays in the browser: the demo
  * boots from local assets and only proxies calls to the in-memory runtime.
  */
-export function setupDemoMode({ onConflict, onReview, onOpenModel, onOpenSpreadsheet } = {}) {
+export function setupDemoMode({ onConflict, onReview, onOpenModel, onOpenSpreadsheet, onLocalFiles } = {}) {
   const bar = document.createElement('section');
   bar.className = 'demo-bar';
   bar.id = 'demo-bar';
@@ -26,18 +26,51 @@ export function setupDemoMode({ onConflict, onReview, onOpenModel, onOpenSpreads
 
   const actions = document.createElement('div');
   actions.className = 'demo-bar-actions';
-  const addAction = (key, handler, className = 'secondary-action') => {
+  const addAction = (key, handler, className = 'secondary-action', parent = actions) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = className;
     setI18nText(button, key);
     button.addEventListener('click', () => handler?.());
-    actions.append(button);
+    parent.append(button);
     return button;
   };
   addAction('demo.conflict', onConflict, 'primary-action');
   addAction('demo.review', onReview);
-  addAction('demo.openModel', onOpenModel);
+
+  const dropzone = document.createElement('div');
+  dropzone.className = 'demo-dropzone';
+  dropzone.id = 'demo-dropzone';
+  setI18nAriaLabel(dropzone, 'demo.dropAria');
+  const openModelButton = addAction('demo.openModel', onOpenModel, 'secondary-action', dropzone);
+  openModelButton.id = 'demo-open-model';
+  const dropHint = document.createElement('span');
+  dropHint.className = 'demo-drop-hint';
+  setI18nText(dropHint, 'demo.dropHint');
+  const localBadge = document.createElement('span');
+  localBadge.className = 'demo-local-badge';
+  localBadge.id = 'demo-local-badge';
+  setI18nText(localBadge, 'demo.localBadge');
+  dropzone.append(dropHint, localBadge);
+
+  const carriesFiles = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
+  dropzone.addEventListener('dragover', (event) => {
+    if (!carriesFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    dropzone.classList.add('is-dragging');
+  });
+  dropzone.addEventListener('dragleave', (event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) dropzone.classList.remove('is-dragging');
+  });
+  dropzone.addEventListener('drop', (event) => {
+    if (!carriesFiles(event)) return;
+    event.preventDefault();
+    dropzone.classList.remove('is-dragging');
+    const files = Array.from(event.dataTransfer?.files || []);
+    if (files.length) onLocalFiles?.(files);
+  });
+  actions.append(dropzone);
   addAction('demo.openSpreadsheet', onOpenSpreadsheet);
 
   const badge = document.createElement('span');
@@ -53,6 +86,7 @@ export function setupDemoMode({ onConflict, onReview, onOpenModel, onOpenSpreads
   document.body.classList.add('demo-mode');
   return {
     bar,
+    dropzone,
     setConflictBusy(busy) { bar.toggleAttribute('aria-busy', Boolean(busy)); },
     showError(message) {
       pitch.textContent = message ? t('demo.loadFailed', { message }) : t('demo.pitch');

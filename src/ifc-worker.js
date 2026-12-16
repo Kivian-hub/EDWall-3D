@@ -1,7 +1,6 @@
 import { blobWriter } from '../core/ifc/p3dm-writer.mjs';
 import { IFCELEMENT, IfcAPI } from 'web-ifc';
 import { readIfcModel, ifcGeometrySettings, duplicateIfcKeys } from '../core/ifc/ifc-model.mjs';
-import wasmUrl from 'web-ifc/web-ifc.wasm?url';
 import { compareRevisionLinks } from './ifc-revision-links.js';
 import { extractRvmRevisionElements, isRvmBytes, parseRvmToModelData } from '@kladis/rvm-parser';
 import {
@@ -27,11 +26,9 @@ const NWD_BRANCH_TRIANGLE_CAP = 10000000;
 
 let apiPromise = null;
 
-function resolveWasmUrl(origin) {
-  if (typeof wasmUrl === 'string' && wasmUrl.startsWith('/') && origin) {
-    return origin + wasmUrl;
-  }
-  return wasmUrl;
+function resolveWasmUrl(target) {
+  if (typeof target === 'string' && target) return target;
+  throw new Error('Не передан путь к web-ifc.wasm.');
 }
 
 function getIfcApi(origin) {
@@ -175,7 +172,7 @@ async function readRevision(origin, file) {
 }
 
 self.onmessage = async (event) => {
-  const { id, type, origin, payload } = event.data || {};
+  const { id, type, wasmUrl: wasmTarget, payload } = event.data || {};
   try {
     if (type === 'fingerprint') {
       self.postMessage({ id, ok:true, result:await contentSha256(payload.source) });
@@ -183,13 +180,13 @@ self.onmessage = async (event) => {
     }
     if (type === 'mesh') {
       const progress = (message, percent) => self.postMessage({ id, progress: { message, percent } });
-      const { p3dm, stats } = await parseMesh(payload, origin, progress);
+      const { p3dm, stats } = await parseMesh(payload, wasmTarget, progress);
       self.postMessage({ id, ok: true, result: { p3dm, stats } });
       return;
     }
     if (type === 'audit') {
-      const a = await readRevision(origin, payload.before);
-      const b = await readRevision(origin, payload.after);
+      const a = await readRevision(wasmTarget, payload.before);
+      const b = await readRevision(wasmTarget, payload.after);
       self.postMessage({ id, ok: true, result: compareRevisionLinks(payload.tags, a, b) });
       return;
     }

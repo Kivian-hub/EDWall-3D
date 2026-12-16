@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
+import { notices } from './scripts/notices.mjs';
 
 const icon = readFileSync(new URL('./public/icon-192.png', import.meta.url)).toString('base64');
 const policy = [
@@ -23,6 +24,7 @@ function demoHtmlPlugin() {
     name: 'kladis-demo-html',
     transformIndexHtml(html) {
       return html
+        .replace('</body>', () => '<template id="component-notices">'+notices().replaceAll('&','&amp;').replaceAll('<','&lt;')+'</template></body>')
         .replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '"><meta http-equiv="x-dns-prefetch-control" content="off">')
         .replace(/<link[^>]+rel="(?:manifest|apple-touch-icon|icon)"[^>]*>\s*/gi, '')
         .replace('</head>', `<link rel="icon" href="data:image/png;base64,${icon}">
@@ -40,8 +42,6 @@ export default defineConfig({
   build: {
     outDir: 'dist-demo',
     emptyOutDir: true,
-    // Inline WASM as data URLs: inline Blob workers cannot resolve relative asset paths.
-    assetsInlineLimit: 100 * 1024 * 1024,
     rollupOptions: { input: 'index.html' }
   }
 });

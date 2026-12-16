@@ -1,6 +1,6 @@
 import { columnLetter, excelFields, excelLimits, prepareRegistry, suggestHeaderRow, suggestTagColumn, tagKey } from '../core/excel/excel-registry.mjs';
 import { nwdSheetKind, nwdWorkbookSheets } from '../core/excel/excel-nwd-workbook.mjs';
-import ExcelWorker from './excel-worker.js?worker&inline';
+import sqlWasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 
 export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, currentTags, onImported, previewTagLinks }) {
   const get = (id) => document.getElementById(id);
@@ -447,6 +447,7 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
       }
     };
 
+    const { default: ExcelWorker } = await import('./excel-worker.js?worker&inline');
     const next = new ExcelWorker();
     reader = next;
     const finished = (payload) => {
@@ -456,7 +457,7 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
     };
     next.onmessage = ({ data }) => finished(data);
     next.onerror = () => finished({ error: 'Не удалось прочитать файл.' });
-    next.postMessage(preserveText?.()?{original:file}:file);
+    next.postMessage({ file, original: preserveText?.() ? file : null, sqlWasmUrl: new URL(sqlWasmUrl, document.baseURI).href });
   }
 
   function openImportDialog() {

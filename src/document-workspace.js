@@ -1,5 +1,4 @@
 import JSZip from 'jszip';
-import PdfWorker from './document-pdf-worker.js?worker&inline';
 
 const namespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 
@@ -18,7 +17,8 @@ async function extractDocx(bytes) {
   }));
 }
 
-function extractPdf(bytes) {
+async function extractPdf(bytes) {
+  const { default: PdfWorker } = await import('./document-pdf-worker.js?worker&inline');
   return new Promise((resolve, reject) => {
     const worker = new PdfWorker();
     const timer = setTimeout(() => finish(null, 'Превышено время чтения PDF.'), 60_000);

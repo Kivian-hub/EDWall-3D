@@ -7,7 +7,6 @@ import { createApiRouter } from '../server/api-routes.mjs';
 import { createNwdCoverageReader } from '../core/nwd/nwd-coverage.mjs';
 import { createNwdRevisionService } from '../core/nwd/nwd-revisions.mjs';
 import { contentSha256 } from './nwd-content-hash.js';
-import {createBrowserNwdSearch} from './nwd-search-runtime.js';
 import { createNwdSessionWorker } from './ifc-worker-client.js';
 import { TagSetError } from '../core/catalog/tag-sets.mjs';
 import { registerLocalHandler } from './transport.js';
@@ -36,6 +35,28 @@ async function getSqlJs() {
     })();
   }
   return sqlPromise;
+}
+
+// Search indexes are optional in the local demo: load their worker only when a
+// search or dataset snapshot actually needs one.
+function createLazyNwdSearch(list, readSource, sessionFor) {
+  let servicePromise = null;
+  let closed = false;
+  const service = () => {
+    servicePromise ??= import('./nwd-search-runtime.js').then(module =>
+      module.createBrowserNwdSearch(list, readSource, sessionFor));
+    return servicePromise;
+  };
+  return {
+    async search(params) {
+      if (closed) throw new Error('Поиск NWD закрыт.');
+      return (await service()).search(params);
+    },
+    close() {
+      closed = true;
+      if (servicePromise) void servicePromise.then(active => active.close()).catch(() => {});
+    }
+  };
 }
 
 const MIME_BY_EXT = {
@@ -171,7 +192,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
       try { return await worker.call('nwRevisionSnapshot',{source:model.source,query}); }
       finally { worker.close(); }
     }, () => [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''));
-    nwdSearch=createBrowserNwdSearch(refreshModelsIndex,async model=>{
+    nwdSearch=createLazyNwdSearch(refreshModelsIndex,async model=>{
       if (reportModel?.url===model.url) {
         const response=await fetch(model.url);
         if(!response.ok) throw new Error('Исходный файл NWD отчёта недоступен.');

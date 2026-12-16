@@ -3909,7 +3909,15 @@ async function startDemo() {
         await openReviewDemo();
       },
       onOpenModel: () => get('ifc-upload-btn').click(),
-      onOpenSpreadsheet: () => get('excel-open').click()
+      onOpenSpreadsheet: () => get('excel-open').click(),
+      onLocalFiles: (files) => {
+        const input = get('ifc-upload-input');
+        if (!input) return;
+        const transfer = new window.DataTransfer();
+        for (const file of files) transfer.items.add(file);
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     });
     await openPumpDemo();
   } catch (error) {
