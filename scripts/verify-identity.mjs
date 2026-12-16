@@ -38,6 +38,9 @@ for (const [dir, name] of [['nwd-parser', '@kladis/nwd-parser'], ['rvm-parser', 
 assert.match(read('server/api-routes.mjs'), /version:\s*PUBLIC_VERSION/);
 assert.match(read('scripts/notices.mjs'), /DISPLAY_NAME/);
 assert.match(read('scripts/release-windows.mjs'), /from '\.\/release-identity\.mjs'/);
+assert.ok(!read('launcher/PortalLauncher.cs').includes('AssemblyVersion('), 'launcher must not hard-code the assembly version');
+assert.match(read('launcher/build-exe.ps1'), /package\.json/);
+assert.match(read('launcher/build-exe.ps1'), /VersionInfo\.g\.cs/);
 for (const doc of ['README.md', 'README.ru.md']) {
   assert.ok(read(doc).includes(ARTIFACTS.portable), doc + ' must mention the current portable artifact');
   assert.ok(read(doc).includes(ARTIFACTS.windows), doc + ' must mention the current desktop archive');

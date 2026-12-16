@@ -81,6 +81,11 @@
       "path": "docs/UPGRADING.md",
       "reason": "User-facing migration notes must name the legacy variables, cookies, profile values and directory conventions.",
       "until": "0.2.0"
+    },
+    {
+      "path": "server/data-directory.mjs",
+      "reason": "Discovery includes the previous CadLink installation data folder during migration.",
+      "until": "0.2.0"
     }
   ]
 }

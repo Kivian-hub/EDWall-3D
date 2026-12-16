@@ -1,4 +1,5 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { isLocalIPv4 } from './local-policy.mjs';
 
@@ -55,6 +56,7 @@ export async function saveNetworkConfig(configPath, data) {
     ...(autoDetectLan && isPrivateLanIpv4(data?.lanHost) ? { lanHost: data.lanHost } : {}),
     autoDetectLan
   };
+  await mkdir(dirname(configPath), { recursive: true });
   await writeFile(configPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
   return payload;
 }

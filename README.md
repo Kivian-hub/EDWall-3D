@@ -96,7 +96,7 @@ npm run build:all
 npm start
 ```
 
-Open `http://127.0.0.1:8775/`. Portable HTML is written to `release/Kladis3D-Portable/Kladis3D.html`.
+Open `http://127.0.0.1:8775/`. Portable HTML is written to `release/Kladis3D-Portable/Kladis3D.html`. Mutable Desktop data lives in `Portal/data` by default; set `KLADIS_DATA_DIR` to use another directory. Installed builds default to `%LOCALAPPDATA%\Kladis3D\data`. See [data migration](docs/UPGRADING.md) for copying an older data directory.
 
 ```sh
 npm run verify:public

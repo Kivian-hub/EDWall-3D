@@ -20,9 +20,13 @@ Cache keys that include `x-kladis-model-revision` use the new name; the old `x-p
 
 The current Soma import profile is `Kladis`. Existing packages with the legacy `CadLink` or `Synapse` profile are still accepted by the import decoder; their accepted profile values are not advertised for new packages. Re-importing a package replaces its metadata with the new profile name. Nothing is sent over the network.
 
-## Existing project data
+## Data directory and existing project data
 
-Do not delete a legacy data directory. Existing project files remain the source of migration; migration runs on a copy or on the first open, repeats without duplicates and leaves the previous directory untouched. Project metadata written after migration uses `Parent.*` instead of the legacy `Родитель.*` keys; old RVM and IFC data are accepted during read and normalized. Keep a backup before opening an older project with a pre-release build. Final migration details are verified as part of the 0.1-beta acceptance work.
+Mutable data (`tags.sqlite`, `projects/`, `home-network.json`, `custom-models/`, `mesh-cache/`, `attachments/`, backups and logs) lives in one writable data directory. Set `KLADIS_DATA_DIR` to choose it. Installed builds default to `%LOCALAPPDATA%\Kladis3D\data`; development and ZIP builds use `Portal\data`.
+
+If the chosen directory is missing or empty and earlier data exists, the server prints a migration hint. Run [`node scripts/migrate-data-dir.mjs --from "<old data directory>"`](../scripts/migrate-data-dir.mjs) from `Portal` (use `--list` to find candidates; without `--yes` it asks for confirmation). The command writes a backup under `data-backups` beside the new data directory, copies atomically, records a migration manifest and never writes to the old directory. It refuses a non-empty destination instead of overwriting it. After copying, verify the data and start Kladis 3D against the new directory. Do not delete the old directory.
+
+Existing project files remain the source of migration; migration repeats without duplicates and leaves the previous directory untouched. Project metadata written after migration uses `Parent.*` instead of the legacy `Родитель.*` keys; old RVM and IFC data are accepted during read and normalized. Keep a backup before opening an older project with a pre-release build.
 
 ## Windows launcher
 

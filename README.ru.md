@@ -96,7 +96,7 @@ npm run build:all
 npm start
 ```
 
-Откройте `http://127.0.0.1:8775/`. Portable HTML собирается в `release/Kladis3D-Portable/Kladis3D.html`.
+Откройте `http://127.0.0.1:8775/`. Portable HTML собирается в `release/Kladis3D-Portable/Kladis3D.html`. Изменяемые данные Desktop по умолчанию лежат в `Portal/data`; укажите `KLADIS_DATA_DIR`, чтобы выбрать другой каталог. Установленная версия использует `%LOCALAPPDATA%\Kladis3D\data`. О [переносе старых данных](docs/UPGRADING.md) читайте отдельно.
 
 ```sh
 npm run verify:public

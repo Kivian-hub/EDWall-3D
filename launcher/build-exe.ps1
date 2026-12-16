@@ -13,6 +13,19 @@ $outExe = if ($OutputPath) { $OutputPath } else { $defaultExe }
 
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $outExe) | Out-Null
 
+# The assembly version is generated from package.json; do not duplicate it in the C# source.
+$pkgVersion = (Get-Content -LiteralPath (Join-Path $portalDir 'package.json') -Raw | ConvertFrom-Json).version
+if ($pkgVersion -notmatch '^(\d+)\.(\d+)\.(\d+)-') { throw "package.json version must be prerelease semver: $pkgVersion" }
+$assemblyVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
+$generatedDir = Join-Path $portalDir '.local\build'
+New-Item -ItemType Directory -Force -Path $generatedDir | Out-Null
+$versionInfoPath = Join-Path $generatedDir 'VersionInfo.g.cs'
+Set-Content -LiteralPath $versionInfoPath -Encoding UTF8 -Value @(
+    'using System.Reflection;',
+    ('[assembly: AssemblyVersion("' + $assemblyVersion + '")]'),
+    ('[assembly: AssemblyFileVersion("' + $assemblyVersion + '")]')
+)
+
 # Use the versioned Kladis 3D icon shared with the local site.
 if (-not (Test-Path -LiteralPath $icoPath)) { throw 'Missing launcher/portal.ico' }
 
@@ -39,7 +52,8 @@ if (-not $csc) {
     /r:System.dll `
     /r:System.Drawing.dll `
     /r:System.Windows.Forms.dll `
-    "$srcPath"
+    "$srcPath" `
+    "$versionInfoPath"
 
 if ($LASTEXITCODE -ne 0) {
     throw "Ошибка компиляции Kladis3D.exe (код $LASTEXITCODE)."

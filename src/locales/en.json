@@ -140,5 +140,6 @@
   "settings.open": "Open settings",
   "settings.title": "Settings",
   "settings.language": "Interface language",
-  "settings.languageHint": "English is the default. Russian is available here and the choice is saved for this browser."
+  "settings.languageHint": "English is the default. Russian is available here and the choice is saved for this browser.",
+  "project.defaultName": "Demo · Pump station"
 }

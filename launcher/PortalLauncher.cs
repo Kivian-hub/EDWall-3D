@@ -19,8 +19,6 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Kladis 3D")]
 [assembly: AssemblyDescription("Kladis 3D Desktop")]
 [assembly: AssemblyProduct("Kladis 3D")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
 
 namespace PortalLauncher
 {
@@ -372,6 +370,28 @@ namespace PortalLauncher
         private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string RunValueName = "Kladis 3D";
         private const string LegacyRunValueName = "3DPortal";
+
+        public static string ResolveDataDirectory(string portalDir)
+        {
+            string configured = Environment.GetEnvironmentVariable("KLADIS_DATA_DIR");
+            if (!string.IsNullOrWhiteSpace(configured)) return Path.GetFullPath(configured.Trim());
+            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (!string.IsNullOrEmpty(localAppData))
+            {
+                string[] installed = new string[] {
+                    Path.Combine(localAppData, "Programs", "Kladis 3D"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Kladis 3D")
+                };
+                string normalizedPortal = Path.GetFullPath(portalDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                for (int i = 0; i < installed.Length; i++)
+                {
+                    string root = Path.GetFullPath(installed[i]).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    if (normalizedPortal.Equals(root, StringComparison.OrdinalIgnoreCase))
+                        return Path.Combine(localAppData, "Kladis3D", "data");
+                }
+            }
+            return Path.Combine(Path.GetFullPath(portalDir), "data");
+        }
 
         public static string ResolvePortalDirectory()
         {
@@ -1004,6 +1024,7 @@ namespace PortalLauncher
     {
         private readonly string _portalDir;
         private readonly string _nodePath;
+        private readonly string _dataDir;
         private readonly string _logPath;
         private readonly string _lanConfigPath;
         private readonly bool _noBrowser;
@@ -1026,8 +1047,10 @@ namespace PortalLauncher
         {
             _portalDir = portalDir;
             _nodePath = nodePath;
-            _logPath = Path.Combine(portalDir, "kladis.log");
-            _lanConfigPath = Path.Combine(portalDir, "data", "home-network.json");
+            _dataDir = PortalController.ResolveDataDirectory(portalDir);
+            try { Directory.CreateDirectory(_dataDir); Directory.CreateDirectory(Path.Combine(_dataDir, "logs")); } catch { }
+            _logPath = Path.Combine(_dataDir, "logs", "kladis.log");
+            _lanConfigPath = Path.Combine(_dataDir, "home-network.json");
             _noBrowser = noBrowser;
             _minimized = minimized;
             _showControlOnStart = showControlOnStart;
@@ -1274,6 +1297,7 @@ namespace PortalLauncher
                 StandardOutputEncoding = Encoding.UTF8,
                 StandardErrorEncoding = Encoding.UTF8
             };
+            psi.EnvironmentVariables["KLADIS_DATA_DIR"] = _dataDir;
             Process proc = new Process { StartInfo = psi };
             proc.OutputDataReceived += delegate(object s, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) AppendLog(e.Data); };
             proc.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) AppendLog("[ERR] " + e.Data); };
@@ -1353,7 +1377,7 @@ namespace PortalLauncher
             };
 
             ToolStripMenuItem dataItem = new ToolStripMenuItem(Ui.Label("Открыть папку данных","Open data folder"));
-            dataItem.Click += delegate { try { Process.Start("explorer.exe", Path.Combine(_portalDir, "data")); } catch { } };
+            dataItem.Click += delegate { try { Process.Start("explorer.exe", _dataDir); } catch { } };
 
             ToolStripMenuItem exitItem = new ToolStripMenuItem(Ui.Label("Выход (остановить сервер)","Exit and stop server"));
             exitItem.Click += delegate { ShutdownAndExit(); };
@@ -1401,7 +1425,7 @@ namespace PortalLauncher
             {
                 try
                 {
-                    string backupsDir = Path.Combine(_portalDir, "data", "backups");
+                    string backupsDir = Path.Combine(_dataDir, "backups");
                     Directory.CreateDirectory(backupsDir);
                     string target = Path.Combine(backupsDir, "kladis-backup-" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm") + ".zip");
                     HttpWebRequest request = (HttpWebRequest)WebRequest.Create(PortalController.BackupUrl);

@@ -32,5 +32,6 @@
   "test/upgrades-api.test.mjs",
   "test/v2-features.test.mjs",
   "test/compatibility.test.mjs",
-  "test/parent-migration.test.mjs"
+  "test/parent-migration.test.mjs",
+  "test/data-directory.test.mjs"
 ]

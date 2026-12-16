@@ -1,3 +1,4 @@
+import { setI18nText } from './i18n.js';
 import { apiFetch, projectPrefix } from './transport.js';
 
 export async function setupServerProjects({get, write, toaster, confirmDialog, clearSessionContext}) {
@@ -17,7 +18,11 @@ export async function setupServerProjects({get, write, toaster, confirmDialog, c
     throw new Error(err.error || 'Не удалось загрузить список проектов.');
   }
   const { projects } = await projectsResp.json();
-  select.replaceChildren(...projects.map(({ name, path }) => Object.assign(new Option(name, path),{translate:path==='/' && name==='Демо · Насосная станция'})), new Option('Новый проект…', 'new'));
+  select.replaceChildren(...projects.map(({ name, path }) => {
+    const option = new Option(name, path);
+    if (path === '/' && name === 'Demo · Pump station') setI18nText(option, 'project.defaultName');
+    return option;
+  }), new Option('Новый проект…', 'new'));
   const current = projects.find(({ path }) => path === projectPrefix);
   if (current) select.append(new Option('Удалить этот проект…', 'delete'));
   select.value = activePath;

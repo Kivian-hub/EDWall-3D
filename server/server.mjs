@@ -7,6 +7,7 @@ import { lstat, mkdir, readFile, readdir, realpath, rename, stat, unlink, writeF
 import { createServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { isLocalIPv4, localFilePath, localOrigin, portalCsp } from './local-policy.mjs';
+import { legacyDataDirectoryCandidates, resolveDataDirectory } from './data-directory.mjs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createGunzip, createGzip, gzipSync } from 'node:zlib';
@@ -36,8 +37,10 @@ const assets = webRootEnv
 const model = new URL('../data/plant-room.ifc', import.meta.url);
 const favicon = new URL('../launcher/portal.ico', import.meta.url);
 const pwaDir = new URL('../public/', import.meta.url);
-const defaultDb = fileURLToPath(new URL('../data/tags.sqlite', import.meta.url));
-const networkConfigPath = fileURLToPath(new URL('../data/home-network.json', import.meta.url));
+const portalRoot = fileURLToPath(new URL('../', import.meta.url));
+const dataDirectory = resolveDataDirectory({ portalRoot });
+const defaultDb = join(dataDirectory, 'tags.sqlite');
+const networkConfigPath = join(dataDirectory, 'home-network.json');
 
 const MAX_IFC_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per IFC file
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024; // 25 MB per attachment
@@ -65,7 +68,7 @@ const contentTypes = {
 };
 const compressibleExt = new Set(['.html', '.css', '.js', '.wasm', '.ifc', '.rvm', '.att', '.svg', '.json', '.webmanifest']);
 const defaultProject = {
-  name: 'Демо · Насосная станция',
+  name: 'Demo · Pump station',
   schema: 'IFC4',
   modelUrl: '/model.ifc'
 };
@@ -858,6 +861,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
   if (lanTls && (!lanTls.cert || !lanTls.key)) {
     throw new Error('Для TLS в локальной сети нужны оба файла: KLADIS_LAN_TLS_CERT и KLADIS_LAN_TLS_KEY.');
   }
+  await mkdir(dirname(resolve(dbPath)), { recursive: true });
 
   const parsedIdleMinutes = lanIdleMinutes ?? Number(process.env.KLADIS_LAN_IDLE_MINUTES ?? 120);
   const idleTimeoutMs = typeof lanIdleMs === 'number'
@@ -1200,6 +1204,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const net = await loadNetworkConfig(networkConfigPath);
   const envPort = Number(process.env.KLADIS_PORT || process.env.PORT || 8775);
   const port = Number.isInteger(envPort) && envPort >= 0 && envPort <= 65535 ? envPort : 8775;
+  if (!existsSync(defaultDb)) {
+    const legacy = legacyDataDirectoryCandidates({ portalRoot, dataDirectory });
+    if (legacy.length) {
+      console.warn('[Kladis 3D] Legacy data was found. To copy it safely with a backup, run:');
+      console.warn('  node scripts/migrate-data-dir.mjs --from \"' + legacy[0] + '\"');
+    }
+  }
   const biDirEnv = process.env.KLADIS_BI_DIR;
   const pgEnv = process.env.KLADIS_POSTGRES_SOURCES;
   const tlsCertEnv = process.env.KLADIS_LAN_TLS_CERT;

@@ -36,4 +36,6 @@ test('runtime and release entry points consume the identity module', () => {
   assert.match(read('server/api-routes.mjs'), /version:\s*PUBLIC_VERSION/);
   assert.match(read('scripts/notices.mjs'), /DISPLAY_NAME/);
   assert.match(read('scripts/release-windows.mjs'), /release-identity\.mjs/);
+  assert.ok(!read('launcher/PortalLauncher.cs').includes('AssemblyVersion('));
+  assert.match(read('launcher/build-exe.ps1'), /VersionInfo\.g\.cs/);
 });
