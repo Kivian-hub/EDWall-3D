@@ -80,10 +80,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/kladis-eng/kladis-3d.git"
+    "url": "https://github.com/Kivian-hub/kladis-3d.git"
   },
-  "homepage": "https://kladis-eng.github.io/kladis-3d/",
+  "homepage": "https://Kivian-hub.github.io/kladis-3d/",
   "bugs": {
-    "url": "https://github.com/kladis-eng/kladis-3d/issues"
+    "url": "https://github.com/Kivian-hub/kladis-3d/issues"
   }
 }

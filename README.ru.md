@@ -9,13 +9,13 @@
 
 **Офлайн-связывание 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM+ATT) ↔ ведомостями оборудования с происхождением значений до ячейки плюс самостоятельные JavaScript-парсеры без зависимостей.**
 
-[**Живое демо**](https://kladis-eng.github.io/kladis-3d/) · [**GitHub Releases**](https://github.com/kladis-eng/kladis-3d/releases) · [Быстрый старт](docs/QUICKSTART.md) · [Отдельные парсеры](#отдельные-javascript-парсеры) · [Принципы проектирования](docs/DESIGN_PRINCIPLES.ru.md)
+[**Живое демо**](https://Kivian-hub.github.io/kladis-3d/) · [**GitHub Releases**](https://github.com/Kivian-hub/kladis-3d/releases) · [Быстрый старт](docs/QUICKSTART.md) · [Отдельные парсеры](#отдельные-javascript-парсеры) · [Принципы проектирования](docs/DESIGN_PRINCIPLES.ru.md)
 
-[![CI](https://github.com/kladis-eng/kladis-3d/actions/workflows/check.yml/badge.svg)](https://github.com/kladis-eng/kladis-3d/actions/workflows/check.yml)
+[![CI](https://github.com/Kivian-hub/kladis-3d/actions/workflows/check.yml/badge.svg)](https://github.com/Kivian-hub/kladis-3d/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-339933)](#сборка-из-исходников)
 [![Network: zero internet](https://img.shields.io/badge/network-zero%20internet-10232c)](docs/LOCAL_NETWORK.ru.md)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-open-1f883d)](https://kladis-eng.github.io/kladis-3d/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-open-1f883d)](https://Kivian-hub.github.io/kladis-3d/)
 
 ![Живое демо Kladis 3D — синтетическая насосная станция со связанными значениями ведомости](docs/images/overview-ru.png)
 
@@ -28,9 +28,9 @@
 
 | Начните с | Что получите |
 | --- | --- |
-| **[Установщик Desktop (рекомендуется)](https://github.com/kladis-eng/kladis-3d/releases/download/v0.1-beta/Kladis-3D-0.1-beta-Setup.exe)** · `Kladis-3D-0.1-beta-Setup.exe` | Windows x64. Один клик — не нужно распаковывать ZIP; права администратора не требуются (по умолчанию установка для текущего пользователя). Ярлык в меню «Пуск»; проекты остаются в `%LOCALAPPDATA%\Kladis3D\data` при обновлении и удалении. Неподписанная бета. |
-| **[Portable HTML](https://github.com/kladis-eng/kladis-3d/releases/download/v0.1-beta/Kladis-3D-0.1-beta-Portable.zip)** · `Kladis-3D-0.1-beta-Portable.zip` | Распакуйте и откройте `Kladis3D.html` в Edge или Chrome. Без установки и сети; проект хранится в выбранной папке, доступен офлайн-кэш геометрии P3DM, работает экспорт проверенных витрин данных. |
-| **[Живое демо](https://kladis-eng.github.io/kladis-3d/)** | Без установки. Синтетическая насосная станция с кейсами конфликта значений и проверки; перетащенные файлы разбираются локально. |
+| **[Установщик Desktop (рекомендуется)](https://github.com/Kivian-hub/kladis-3d/releases/download/v0.1-beta/Kladis-3D-0.1-beta-Setup.exe)** · `Kladis-3D-0.1-beta-Setup.exe` | Windows x64. Один клик — не нужно распаковывать ZIP; права администратора не требуются (по умолчанию установка для текущего пользователя). Ярлык в меню «Пуск»; проекты остаются в `%LOCALAPPDATA%\Kladis3D\data` при обновлении и удалении. Неподписанная бета. |
+| **[Portable HTML](https://github.com/Kivian-hub/kladis-3d/releases/download/v0.1-beta/Kladis-3D-0.1-beta-Portable.zip)** · `Kladis-3D-0.1-beta-Portable.zip` | Распакуйте и откройте `Kladis3D.html` в Edge или Chrome. Без установки и сети; проект хранится в выбранной папке, доступен офлайн-кэш геометрии P3DM, работает экспорт проверенных витрин данных. |
+| **[Живое демо](https://Kivian-hub.github.io/kladis-3d/)** | Без установки. Синтетическая насосная станция с кейсами конфликта значений и проверки; перетащенные файлы разбираются локально. |
 | **Отдельные парсеры** | `npm install @kladis/nwd-parser @kladis/rvm-parser`. См. [использование и API](#отдельные-javascript-парсеры). |
 
 **ИТ-развёртывание и изолированные сети:** `Kladis-3D-0.1-beta-Windows-x64.zip` — полный комплект для Windows x64 со встроенным Node.js 24. Перед использованием сверьте `SHA256SUMS.txt` из того же GitHub Release.
@@ -113,9 +113,9 @@ console.log(model.stats); // { elements, geometries, parts, triangles, skippedNo
 
 | Проект | Назначение | Репозиторий |
 | --- | --- | --- |
-| **Kladis 3D** (`kladis-3d`) | Связывание 3D с ведомостями офлайн, парсеры и просмотрщик | [kladis-eng/kladis-3d](https://github.com/kladis-eng/kladis-3d) — этот репозиторий |
-| **Kladis Soma** (`soma`) | Управление моделью данных проекта / ISM | [kladis-eng/soma](https://github.com/kladis-eng/soma) — планируемый репозиторий организации |
-| **Kladis Agent** (`agent`) | Локальный ИИ-агент | [kladis-eng/agent](https://github.com/kladis-eng/agent) — планируемый репозиторий организации |
+| **Kladis 3D** (`kladis-3d`) | Связывание 3D с ведомостями офлайн, парсеры и просмотрщик | [Kivian-hub/kladis-3d](https://github.com/Kivian-hub/kladis-3d) — этот репозиторий |
+| **Kladis Soma** (`soma`) | Управление моделью данных проекта / ISM | [Kivian-hub/soma](https://github.com/Kivian-hub/soma) — планируемый репозиторий организации |
+| **Kladis Agent** (`agent`) | Локальный ИИ-агент | [Kivian-hub/agent](https://github.com/Kivian-hub/agent) — планируемый репозиторий организации |
 
 Автоматические доказательства приёмки и открытые условия: [запись о приёмке 0.1-beta](docs/ACCEPTANCE-0.1-beta.md).
 

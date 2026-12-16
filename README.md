@@ -9,13 +9,13 @@
 
 **Offline 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM+ATT) ↔ equipment-register linker with cell-level provenance, plus standalone zero-dependency JS parsers.**
 
-[**Live Demo**](https://kladis-eng.github.io/kladis-3d/) · [**GitHub Releases**](https://github.com/kladis-eng/kladis-3d/releases) · [Quick start](docs/QUICKSTART.md) · [Standalone parsers](#standalone-javascript-parsers) · [Design principles](docs/DESIGN_PRINCIPLES.md)
+[**Live Demo**](https://Kivian-hub.github.io/kladis-3d/) · [**GitHub Releases**](https://github.com/Kivian-hub/kladis-3d/releases) · [Quick start](docs/QUICKSTART.md) · [Standalone parsers](#standalone-javascript-parsers) · [Design principles](docs/DESIGN_PRINCIPLES.md)
 
-[![CI](https://github.com/kladis-eng/kladis-3d/actions/workflows/check.yml/badge.svg)](https://github.com/kladis-eng/kladis-3d/actions/workflows/check.yml)
+[![CI](https://github.com/Kivian-hub/kladis-3d/actions/workflows/check.yml/badge.svg)](https://github.com/Kivian-hub/kladis-3d/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-339933)](#build-from-source)
 [![Network: zero internet](https://img.shields.io/badge/network-zero%20internet-10232c)](docs/LOCAL_NETWORK.md)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-open-1f883d)](https://kladis-eng.github.io/kladis-3d/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-open-1f883d)](https://Kivian-hub.github.io/kladis-3d/)
 
 ![Kladis 3D Live Demo — the synthetic pump station with linked register values](docs/images/overview-en.png)
 
@@ -28,9 +28,9 @@
 
 | Start with | What you get |
 | --- | --- |
-| **[Desktop installer (recommended)](https://github.com/kladis-eng/kladis-3d/releases/download/v0.1-beta/Kladis-3D-0.1-beta-Setup.exe)** · `Kladis-3D-0.1-beta-Setup.exe` | Windows x64. One click — no ZIP to unpack, no administrator rights (per-user install by default). Creates a Start-menu shortcut and keeps projects in `%LOCALAPPDATA%\Kladis3D\data` across updates and uninstall. Unsigned beta. |
-| **[Portable HTML](https://github.com/kladis-eng/kladis-3d/releases/download/v0.1-beta/Kladis-3D-0.1-beta-Portable.zip)** · `Kladis-3D-0.1-beta-Portable.zip` | Unpack and open `Kladis3D.html` in Edge or Chrome. No installation and no network; stores the project in a chosen folder, keeps an offline P3DM geometry cache, and exports verified data marts. |
-| **[Live Demo](https://kladis-eng.github.io/kladis-3d/)** | Zero setup. A synthetic pump station with the value-conflict and review cases preloaded; files you drop in are parsed locally. |
+| **[Desktop installer (recommended)](https://github.com/Kivian-hub/kladis-3d/releases/download/v0.1-beta/Kladis-3D-0.1-beta-Setup.exe)** · `Kladis-3D-0.1-beta-Setup.exe` | Windows x64. One click — no ZIP to unpack, no administrator rights (per-user install by default). Creates a Start-menu shortcut and keeps projects in `%LOCALAPPDATA%\Kladis3D\data` across updates and uninstall. Unsigned beta. |
+| **[Portable HTML](https://github.com/Kivian-hub/kladis-3d/releases/download/v0.1-beta/Kladis-3D-0.1-beta-Portable.zip)** · `Kladis-3D-0.1-beta-Portable.zip` | Unpack and open `Kladis3D.html` in Edge or Chrome. No installation and no network; stores the project in a chosen folder, keeps an offline P3DM geometry cache, and exports verified data marts. |
+| **[Live Demo](https://Kivian-hub.github.io/kladis-3d/)** | Zero setup. A synthetic pump station with the value-conflict and review cases preloaded; files you drop in are parsed locally. |
 | **Standalone parsers** | `npm install @kladis/nwd-parser @kladis/rvm-parser`. See [usage and API](#standalone-javascript-parsers). |
 
 **IT / air-gapped deployment:** `Kladis-3D-0.1-beta-Windows-x64.zip` is the full Windows x64 bundle with Node.js 24. Verify `SHA256SUMS.txt` from the same GitHub Release before use.
@@ -113,9 +113,9 @@ These modules are present in 0.1-beta, but they are not the stable core. Their l
 
 | Project | Purpose | Repository |
 | --- | --- | --- |
-| **Kladis 3D** (`kladis-3d`) | Offline 3D ↔ equipment-register linking, parsers and viewer | [kladis-eng/kladis-3d](https://github.com/kladis-eng/kladis-3d) — this repository |
-| **Kladis Soma** (`soma`) | Project data-model / ISM management | [kladis-eng/soma](https://github.com/kladis-eng/soma) — planned organization repository |
-| **Kladis Agent** (`agent`) | Local AI agent | [kladis-eng/agent](https://github.com/kladis-eng/agent) — planned organization repository |
+| **Kladis 3D** (`kladis-3d`) | Offline 3D ↔ equipment-register linking, parsers and viewer | [Kivian-hub/kladis-3d](https://github.com/Kivian-hub/kladis-3d) — this repository |
+| **Kladis Soma** (`soma`) | Project data-model / ISM management | [Kivian-hub/soma](https://github.com/Kivian-hub/soma) — planned organization repository |
+| **Kladis Agent** (`agent`) | Local AI agent | [Kivian-hub/agent](https://github.com/Kivian-hub/agent) — planned organization repository |
 
 Automated acceptance evidence and open gates: [0.1-beta acceptance record](docs/ACCEPTANCE-0.1-beta.md).
 

@@ -174,4 +174,4 @@ With `deferFacets = true`, binary facet-group parameters are returned as a thunk
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). Includes the ISC-licensed Earcut implementation in `earcut.mjs` (see [`NOTICE`](NOTICE)). Extracted from [Kladis 3D](https://github.com/kladis-eng/kladis-3d).
+MIT — see [`LICENSE`](LICENSE). Includes the ISC-licensed Earcut implementation in `earcut.mjs` (see [`NOTICE`](NOTICE)). Extracted from [Kladis 3D](https://github.com/Kivian-hub/kladis-3d).
