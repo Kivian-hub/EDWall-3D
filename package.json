@@ -50,7 +50,8 @@
     "release:windows": "node scripts/release-windows.mjs",
     "build:demo": "node scripts/build-demo.mjs",
     "publish:snapshot": "node scripts/publish-snapshot.mjs",
-    "verify:identity": "node scripts/verify-identity.mjs"
+    "verify:identity": "node scripts/verify-identity.mjs",
+    "test:packages:isolated": "node scripts/test-packages-isolated.mjs"
   },
   "dependencies": {
     "csv-parse": "7.0.3",
@@ -66,6 +67,7 @@
     "eslint": "^10.17.0",
     "pdfkit": "0.17.2",
     "playwright-core": "1.65.2",
+    "typescript": "^7.0.2",
     "vite": "8.4.1",
     "vite-plugin-singlefile": "^2.3.4"
   },

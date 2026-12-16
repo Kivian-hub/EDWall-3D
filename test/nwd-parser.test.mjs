@@ -500,9 +500,9 @@ test('nwdComplexityError: отказ сверхбольшим моделям п�
   assert.equal(nwdComplexityError({ estTriangles: 1000, records: 10 }), null);
   const err = nwdComplexityError({ estTriangles: 47000000, records: 1002393 });
   assert.ok(err instanceof Error);
-  assert.ok(err.message.includes('слишком крупная'));
+  assert.match(err.message, /too large/i);
   assert.ok(err.message.includes('47'));
-  assert.ok(err.message.includes('Разделите модель'));
+  assert.ok(err.message.includes('Split the model'));
   assert.ok(nwdComplexityError({ estTriangles: 100, records: NWD_MAX_RECORDS + 1 }));
 });
 

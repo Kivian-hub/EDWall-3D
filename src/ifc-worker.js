@@ -5,9 +5,10 @@ import wasmUrl from 'web-ifc/web-ifc.wasm?url';
 import { compareRevisionLinks } from './ifc-revision-links.js';
 import { extractRvmRevisionElements, isRvmBytes, parseRvmToModelData } from '@kladis/rvm-parser';
 import {
-  workerSource, isNavisworksBytes, NAVISWORKS_CONVERSION_HINT, NAVISWORKS_EXT_RE,
+  workerSource, isNavisworksBytes, NAVISWORKS_EXT_RE,
   parseNwdToModelData, extractNwdRevisionElements, estimateNwdComplexity, nwdComplexityError
 } from '@kladis/nwd-parser';
+import { NAVISWORKS_CONVERSION_HINT } from './navisworks-conversion-hint.js';
 import { openNwdSession } from '../core/nwd/nwd-session.mjs';
 import { inspectNwdCoverage, resolveNwdRegistry, verifyNwdSelections } from '../core/nwd/nwd-coverage.mjs';
 import { contentSha256 } from './nwd-content-hash.js';

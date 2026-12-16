@@ -11,10 +11,10 @@ export class ModelSource {
 
   window(offset, length = 1) {
     if (offset < this.start || offset + length > this.start + this.bytes.length) {
-      if (offset < 0 || offset + length > this.length) throw new RangeError('Диапазон вне файла модели.');
+      if (offset < 0 || offset + length > this.length) throw new RangeError('Range is outside the model file.');
       const size = Math.min(this.length - offset, Math.max(this.windowSize, length));
       const block = this.read(offset, size);
-      if (block.length !== size) throw new Error('Файл модели изменился или прочитан не полностью.');
+      if (block.length !== size) throw new Error('The model file changed or could not be read completely.');
       this.bytes = block;
       this.view = new DataView(block.buffer, block.byteOffset, size);
       this.start = offset;

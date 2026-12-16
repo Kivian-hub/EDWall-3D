@@ -284,7 +284,9 @@ export function parseAtt(input) {
       key = trimmed.slice(0, assignIdx).trim();
       valRaw = trimmed.slice(assignIdx + 2).trim();
     } else {
-      const colonMatch = trimmed.match(/^(:?[A-Za-zА-Яа-я0-9_.\-/]{1,64})\s*[:=]\s*(.+)$/);
+      // ATT attribute names may contain Cyrillic (for example in CP1251 files).
+      // Unicode escapes keep the source ASCII while accepting the same letter range.
+      const colonMatch = trimmed.match(/^(:?[A-Za-z\u0410-\u042F\u0430-\u044F0-9_.\-/]{1,64})\s*[:=]\s*(.+)$/);
       if (colonMatch) {
         key = colonMatch[1].trim();
         valRaw = colonMatch[2].trim();
@@ -391,14 +393,14 @@ function parseBinaryRvm(bytes, deferFacets = false) {
   const stack = [];
 
   function readU32() {
-    if (pos + 4 > len) throw new Error('Неожиданный конец файла RVM.');
+    if (pos + 4 > len) throw new Error('Unexpected end of RVM file.');
     const v = view.getUint32(pos, false);
     pos += 4;
     return v;
   }
 
   function readF32() {
-    if (pos + 4 > len) throw new Error('Неожиданный конец файла RVM.');
+    if (pos + 4 > len) throw new Error('Unexpected end of RVM file.');
     const v = view.getFloat32(pos, false);
     pos += 4;
     return v;
@@ -408,7 +410,7 @@ function parseBinaryRvm(bytes, deferFacets = false) {
     const wordLen = readU32();
     const byteLen = wordLen * 4;
     if (byteLen < 0 || pos + byteLen > len) {
-      throw new Error('Повреждённая строка в файле RVM.');
+      throw new Error('Corrupted string in the RVM file.');
     }
     const str = decodeRvmString(bytes.subarray(pos, pos + byteLen), encodingHint);
     pos += byteLen;
@@ -536,7 +538,7 @@ function parseBinaryRvm(bytes, deferFacets = false) {
             const count = readU32();
             for (let c = 0; c < count; c++) {
               const floats = readU32() * 6;
-              if (pos + floats * 4 > len) throw new Error('Повреждён контур RVM.');
+              if (pos + floats * 4 > len) throw new Error('Corrupted RVM contour.');
               if (!materialize) { pos += floats * 4; continue; }
               const verts = new Float32Array(floats);
               for (let v = 0; v < floats; v++) verts[v] = readF32();
@@ -697,7 +699,7 @@ export function parseRvm(input, deferFacets = false) {
   const head = bytes.subarray(0, 8192);
   if (isBinaryRvm(head)) return parseBinaryRvm(bytes, deferFacets);
   if (isTextRvm(head)) return parseTextRvm(bytes);
-  throw new Error('Ожидался корректный файл формата AVEVA RVM.');
+  throw new Error('Expected a valid AVEVA RVM file.');
 }
 
 // ============================================================================
@@ -1461,9 +1463,9 @@ export function parseRvmToModelData(rvmInput, {
   circleSegments = 16,
   onProgress, emitGeometry
 } = {}) {
-  onProgress?.('Чтение структуры RVM…', 20);
+  onProgress?.('Reading RVM structure…', 20);
   const parsed = parseRvm(rvmInput, true);
-  const attIndex = attInput ? (onProgress?.('Разбор атрибутов ATT…', 35), parseAtt(attInput)) : null;
+  const attIndex = attInput ? (onProgress?.('Parsing ATT attributes…', 35), parseAtt(attInput)) : null;
 
   const geomCache = new Map();
   const geometries = [];
@@ -1513,7 +1515,7 @@ export function parseRvmToModelData(rvmInput, {
     walk(root, []);
   }
 
-  onProgress?.('Тесселяция 3D-примитивов RVM…', 50);
+  onProgress?.('Tessellating RVM 3D primitives…', 50);
 
   // Group collected primitives by owner group object so rolled-up unnamed children merge cleanly
   const ownerEntryMap = new Map();
@@ -1523,7 +1525,7 @@ export function parseRvmToModelData(rvmInput, {
   for (let idx = 0; idx < collected.length; idx++) {
     const { owner, prims, ancestors, materialId } = collected[idx];
     if (idx % 128 === 0 && collected.length > 0) {
-      onProgress?.('Тесселяция 3D-примитивов RVM…', 50 + 28 * (idx / collected.length));
+      onProgress?.('Tessellating RVM 3D primitives…', 50 + 28 * (idx / collected.length));
     }
 
     const localParts = [];
@@ -1655,7 +1657,7 @@ export function parseRvmToModelData(rvmInput, {
   }
 
   if (!elements.length) {
-    throw new Error('В файле RVM не найдено геометрии для отображения.');
+    throw new Error('No displayable geometry found in the RVM file.');
   }
 
   // Center coordinates to origin (same contract as web-ifc COORDINATE_TO_ORIGIN + coordinationMatrix)
@@ -1731,7 +1733,7 @@ export function extractRvmRevisionElements(rvmInput, attInput = null) {
 
   for (const root of parsed.rootGroups) walk(root, []);
   if (!values.length) {
-    throw new Error('В файле RVM не найдено элементов с геометрией.');
+    throw new Error('No elements with geometry found in the RVM file.');
   }
   return values;
 }

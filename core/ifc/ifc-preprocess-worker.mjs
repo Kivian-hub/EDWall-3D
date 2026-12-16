@@ -7,9 +7,10 @@ import { createGzip } from 'node:zlib';
 import { IfcAPI } from 'web-ifc';
 import { isRvmBytes, parseRvmToModelData } from '@kladis/rvm-parser';
 import {
-  isNavisworksBytes, NAVISWORKS_EXT_RE, NAVISWORKS_CONVERSION_HINT,
+  isNavisworksBytes, NAVISWORKS_EXT_RE,
   parseNwdToModelData, estimateNwdComplexity, nwdComplexityError
 } from '@kladis/nwd-parser';
+import { NAVISWORKS_CONVERSION_HINT } from '../../src/navisworks-conversion-hint.js';
 import { convertNavisworksToIfc, resolveNwcioConverter } from '../../server/nwcio-convert.mjs';
 
 import { pipeline } from 'node:stream/promises';

@@ -2,6 +2,7 @@
   "test/identity.test.mjs",
   "test/demo.test.mjs",
   "test/i18n.test.mjs",
+  "test/package-language.test.mjs",
   "test/sha256.test.mjs",
   "test/public-demo.test.mjs",
   "test/project-access.test.mjs",

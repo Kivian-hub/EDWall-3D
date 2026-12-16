@@ -346,7 +346,7 @@ export function readNwdContainer(input, options = {}) {
     pos++;
   }
 
-  if (!sawHeader) throw new Error('Не найден заголовок контейнера #LcUStream (формат Navisworks).');
+  if (!sawHeader) throw new Error('Navisworks #LcUStream container header not found.');
   return { streams };
 }
 
@@ -418,7 +418,7 @@ function normalize(v) {
   return [v[0] / len, v[1] / len, v[2] / len];
 }
 
-/// TOKENS(count, fresh): run/copy/repeat/axis/literal codes (§2.6), без pad4.
+/// TOKENS(count, fresh): run/copy/repeat/axis/literal codes (§2.6), without pad4.
 export function decodeTokens(c, count, fresh, axisCodes) {
   if (count < 0 || count > 64 * c.remaining) throw fail('token count passes the end', c.pos);
   const values = [];
@@ -478,7 +478,7 @@ function skipPacked(c, count, width) {
   return start;
 }
 
-/// PACKED(count, width): MSB-first биты в little-endian словах (§2.6).
+/// PACKED(count, width): MSB-first bits in little-endian words (§2.6).
 export function decodePacked(c, count, width) {
   const start = skipPacked(c, count, width);
   const end = c.pos;
@@ -508,7 +508,7 @@ export function decodePacked(c, count, width) {
   return values;
 }
 
-/// Палитра нормалей: три B-битных знаковых значения / (2^(B-1)-1), нормализация.
+/// Normal palette: three B-bit signed values / (2^(B-1)-1), then normalise.
 export function decodePaletteEntry(x, y, z, bits) {
   const half = 1 << (bits - 1);
   const scale = half - 1;
@@ -539,9 +539,9 @@ function finiteF32(c, rule) {
   return v;
 }
 
-/// Одна запись LcOpNwdGeometry (§2.6). UV и цвета разбираются для продвижения курсора, но не используются в P3DM.
+/// One LcOpNwdGeometry record (§2.6). UVs and colours are parsed to advance the cursor but are not used in P3DM.
 export function parseGeometryRecord(record, normalBits, { summary = false, render = false } = {}) {
-  if (normalBits !== 8 && normalBits !== 16) throw new Error('normalBits должен быть 8 или 16');
+  if (normalBits !== 8 && normalBits !== 16) throw new Error('normalBits must be 8 or 16');
   const c = new Cursor(record);
   c.expect(100, 'record id is not 100');
   const atCls = c.pos;
@@ -618,7 +618,7 @@ export function parseGeometryRecord(record, normalBits, { summary = false, rende
     if (id !== nextId++) throw fail('slot id is out of order', at);
   };
 
-  // UV slot (разбирается и отбрасывается).
+  // UV slot (parsed and discarded).
   let at = c.pos;
   let id = c.i32();
   const hasUv = id !== 0;
@@ -672,7 +672,7 @@ export function parseGeometryRecord(record, normalBits, { summary = false, rende
     }
   }
 
-  // Colour slot (разбирается и отбрасывается).
+  // Colour slot (parsed and discarded).
   at = c.pos;
   id = c.i32();
   const hasColour = id !== 0;
@@ -986,7 +986,7 @@ export function locateModelSegments(container) {
   for (const entry of directory.entries) {
     const seg = segmentName(entry);
     if (['LcOpNwdLogicalHierarchy', 'LcOpNwdFragments', 'LcOpNwdGeometry', 'LcOpGuidStore', 'LcOpSharedNodes'].includes(seg)) {
-      if (found[seg]) throw new Error(`${seg} встречается в директории DbCache более одного раза`);
+      if (found[seg]) throw new Error(`${seg} occurs more than once in the DbCache directory`);
       found[seg] = entry;
     }
   }
@@ -996,26 +996,26 @@ export function locateModelSegments(container) {
   const indexAt = (offset) => streams.findIndex((s) => s.fileOffset === offset);
   const single = (entry, seg) => {
     if (!entry) return null;
-    if (entry.flags !== 1 || entry.a !== 0 || entry.b !== 0) throw new Error(`${seg}: неверная форма записи DbCache`);
+    if (entry.flags !== 1 || entry.a !== 0 || entry.b !== 0) throw new Error(`${seg}: invalid DbCache entry format`);
     const i = indexAt(entry.offset);
-    if (i < 0 || streams[i].compressedLength !== entry.length) throw new Error(`${seg}: поток не совпадает с записью DbCache`);
+    if (i < 0 || streams[i].compressedLength !== entry.length) throw new Error(`${seg}: stream does not match the DbCache entry`);
     return streams[i];
   };
   const prefixed = (entry, seg) => {
     if (!entry) return [];
-    if (entry.flags !== 1 || entry.a !== 4) throw new Error(`${seg}: неверная форма записи DbCache`);
+    if (entry.flags !== 1 || entry.a !== 4) throw new Error(`${seg}: invalid DbCache entry format`);
     const first = indexAt(entry.offset + 4);
-    if (first < 0) throw new Error(`${seg}: нет потока после 4-байтного префикса`);
+    if (first < 0) throw new Error(`${seg}: no stream after the 4-byte prefix`);
     const end = entry.offset + entry.length;
     let last = first;
     while (streams[last].fileOffset + streams[last].compressedLength < end) {
       if (last + 1 === streams.length || streams[last + 1].fileOffset !== streams[last].fileOffset + streams[last].compressedLength) {
-        throw new Error(`${seg}: потоки не непрерывны`);
+        throw new Error(`${seg}: streams are not contiguous`);
       }
       last++;
     }
     if (streams[last].fileOffset + streams[last].compressedLength !== end || streams[last].compressedLength !== entry.b) {
-      throw new Error(`${seg}: потоки не заканчиваются на границе записи`);
+      throw new Error(`${seg}: streams do not end at the entry boundary`);
     }
     return streams.slice(first, last + 1);
   };
@@ -1038,12 +1038,12 @@ export function locateModelSegments(container) {
 
 export function readGuidStore(data) {
   const b = data instanceof Uint8Array ? data : new Uint8Array(data);
-  if (b.length < 8) throw new Error('LcOpGuidStore: короче 8-байтного заголовка');
+  if (b.length < 8) throw new Error('LcOpGuidStore: shorter than the 8-byte header');
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   if (b.length === 8 && dv.getBigUint64(0, true) === 0n) return [];
-  if (dv.getInt32(0, true) !== 1) throw new Error('LcOpGuidStore: заголовок не 1');
+  if (dv.getInt32(0, true) !== 1) throw new Error('LcOpGuidStore: header is not 1');
   const n = dv.getInt32(4, true);
-  if (n < 0 || b.length !== 8 + 16 * n) throw new Error('LcOpGuidStore: размер не совпадает с числом GUID');
+  if (n < 0 || b.length !== 8 + 16 * n) throw new Error('LcOpGuidStore: size does not match the GUID count');
   const guids = new Array(n);
   for (let i = 0; i < n; i++) guids[i] = b.slice(8 + 16 * i, 8 + 16 * (i + 1));
   return guids;
@@ -1059,7 +1059,7 @@ function ifcGuidFromCanonicalBytes(b) {
   return result;
 }
 
-/// GUID в Windows-layout (16 байт) → 22-символьный IFC GlobalId.
+/// GUID in Windows layout (16 bytes) → 22-character IFC GlobalId.
 export function guidToIfcGlobalId(guidBytes) {
   const b = new Uint8Array(16);
   b[0] = guidBytes[3]; b[1] = guidBytes[2]; b[2] = guidBytes[1]; b[3] = guidBytes[0];
@@ -1393,8 +1393,8 @@ export function readHierarchy(data, { rootName = 'Model', guids = [], emit = nul
     return node;
   }
 
-  // Хвост партиции начинается с 3 double, i32 и строки загрузчика. Проверяем
-  // правдоподобие длины строки, чтобы отличить его от лишнего double света.
+  // The partition trailer starts with 3 doubles, an i32 and the loader string. Check
+  // whether the string length is plausible to distinguish it from an extra light double.
   function trailerStartValid(p) {
     const save = reader.pos;
     try {
@@ -1432,8 +1432,8 @@ export function readHierarchy(data, { rootName = 'Model', guids = [], emit = nul
         const compactNext = hasFollowing && reader.nextIsPointer(27);
         if (!compactNext) {
           if (hasAsset && !hasFollowing) {
-            // В файлах AVEVA (lcldrvm) у последнего света с активом нет завершающего
-            // double, который NwcIO читает всегда. Выбираем по валидности хвоста.
+            // In AVEVA (lcldrvm) files the last light with an asset has no trailing
+            // double that NwcIO always reads. Pick the variant by whether the trailer is valid.
             const without = reader.pos;
             const withExtra = (without % 8 === 4 ? without + 4 : without) + 8;
             if (!trailerStartValid(without) && trailerStartValid(withExtra)) reader.f64();
@@ -1528,7 +1528,7 @@ export function readHierarchy(data, { rootName = 'Model', guids = [], emit = nul
   const firstByX = new Map();
   const stack = [];
   if (emit) {
-    // Компактный режим: эмиссия preorder-occurrences без материализации объектов.
+    // Compact mode: emit preorder occurrences without materializing objects.
     emit({ name: rootName, class: 'Model', tag: 0, x: 0, depth: 0, parent: -1, firstX: false, guid: null });
     let nextId = 1;
     for (let i = top.length - 1; i >= 0; i--) stack.push([top[i], 0, 1]);
@@ -1731,7 +1731,7 @@ function readToc(chunks, tocData) {
   return lengths;
 }
 
-// До создания P3DM геометрия хранится компактно, без нормалей.
+// Until P3DM is created, geometry is stored compactly without normals.
 function compactRecord(r) {
   if (!r) return r;
   const n = r.vertices.length;
@@ -1844,14 +1844,14 @@ export function readGeometrySegment(chunks, tocData) {
   })();
   const limit = Math.max(16, Math.floor(lengths.length * 0.01));
   if (best.failed > limit) {
-    throw new Error(`LcOpNwdGeometry: не разобрано ${best.failed} из ${lengths.length} записей (ни при 16, ни при 8 битах нормалей)`);
+    throw new Error(`LcOpNwdGeometry: failed to parse ${best.failed} of ${lengths.length} records (with either 16- or 8-bit normals)`);
   }
   return best.records;
 }
 
 // ---------------------------------------------------------------------------
-// Дешёвая оценка сложности без полного разбора: директория DbCache + TOC.
-// Нужна, чтобы отказывать сверхбольшим моделям понятной ошибкой, а не ронять вкладку.
+// Cheap complexity estimate without a full parse: DbCache directory + TOC.
+// Used to reject oversized models with a clear error instead of crashing the tab.
 // ---------------------------------------------------------------------------
 
 export const NWD_MAX_TRIANGLES = 5000000;
@@ -1949,7 +1949,7 @@ export function estimateNwdComplexity(input, options = {}) {
   return {
     records,
     geometryBytes,
-    // ~12 байт распакованной геометрии на треугольник (эмпирика по plant.nwd: 537 МБ / 47 млн)
+    // ~12 bytes of inflated geometry per triangle (empirical from plant.nwd: 537 MB / 47 million)
     estTriangles: Math.round(geometryBytes / 12),
     estFragments: Math.round(fragmentsBytes / 48),
     hierarchyBytes
@@ -1960,17 +1960,17 @@ export function nwdComplexityError(est) {
   if (!est) return null;
   if (est.estTriangles > NWD_MAX_TRIANGLES || est.records > NWD_MAX_RECORDS) {
     return new Error(
-      `Модель Navisworks слишком крупная для Kladis 3D: ≈${Math.round(est.estTriangles / 1e6)} млн треугольников ` +
-      `и ${est.records.toLocaleString('ru-RU')} записей геометрии (лимит — ${NWD_MAX_TRIANGLES / 1e6} млн треугольников). ` +
-      'Разбор и отображение такой модели требуют десятков ГБ памяти и недоступны в браузере. ' +
-      'Разделите модель на части в Navisworks (экспорт по зонам или дисциплинам) и открывайте части по отдельности.'
+      `Navisworks model is too large for Kladis 3D: about ${Math.round(est.estTriangles / 1e6)} million triangles ` +
+      `and ${est.records.toLocaleString('en-US')} geometry records (limit: ${NWD_MAX_TRIANGLES / 1e6} million triangles). ` +
+      'Parsing and displaying such a model requires tens of gigabytes of memory and is not available in the browser. ' +
+      'Split the model into parts in Navisworks (export by zone or discipline) and open the parts separately.'
     );
   }
   return null;
 }
 
 // ---------------------------------------------------------------------------
-// Partition header (§2.1) — источник единиц измерения (Revit пишет футы).
+// Partition header (§2.1) — source of measurement units (Revit writes feet).
 // ---------------------------------------------------------------------------
 
 export function readPartitionHeader(data) {
@@ -2060,8 +2060,8 @@ export function affinePoseToRowMajor([x, y, z], t, unitScale = 1) {
     .map((value) => value * unitScale);
 }
 
-/// Строка-мажорная 3x4 [r00,r01,r02,tx,...] Z-up → колонка-мажорная 4x4 Y-up.
-/// Входные вершины тоже перевёрнуты в Y-up: (x, y, z)_zup = (ux, -uz, uy)_yup.
+/// Row-major 3x4 [r00,r01,r02,tx,...] Z-up → column-major 4x4 Y-up.
+/// Input vertices are also converted to Y-up: (x, y, z)_zup = (ux, -uz, uy)_yup.
 export function zupMatrixToYup(m) {
   return new Float32Array([
     m[0], m[8], -m[4], 0,
@@ -2089,7 +2089,7 @@ export function rowMajorDeterminant(m) {
   return m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) + m[2] * (m[4] * m[9] - m[5] * m[8]);
 }
 
-/// Элементы для аудита ревизий: [{id, tag, name}] как у extractRvmRevisionElements.
+/// Elements for revision audit: [{id, tag, name}], as in extractRvmRevisionElements.
 export function extractNwdRevisionElements(input, options = {}) {
   const model = parseNwdToModelData(input, { ...options, coordinateToOrigin: false });
   return model.elements.map(([guid]) => {
@@ -2103,10 +2103,10 @@ export function parseNwdToModelData(input, { coordinateToOrigin = true, budget: 
   const container = readNwdContainer(input, { budget });
   const segments = locateModelSegments(container);
   if (!segments) {
-    throw new Error('Файл Navisworks не содержит модели в строгом формате DbCache (поддерживаются NWD/NWC Navisworks 2016–2026).');
+    throw new Error('The Navisworks file does not contain a model in strict DbCache format (Navisworks 2016–2026 NWD/NWC supported).');
   }
   if (!segments.toc || !segments.fragments) {
-    throw new Error('В файле Navisworks нет сегментов геометрии и фрагментов.');
+    throw new Error('The Navisworks file has no geometry segments or fragments.');
   }
 
   const guids = segments.guidStore ? readGuidStore(segments.guidStore.data) : [];
@@ -2126,7 +2126,7 @@ export function parseNwdToModelData(input, { coordinateToOrigin = true, budget: 
     }
   }
 
-  // Освобождаем распакованные потоки (гигабайты) перед сборкой.
+  // Free the inflated streams (gigabytes) before assembly.
   for (const s of container.streams) s.data = null;
   segments.chunks.length = 0;
 
@@ -2163,7 +2163,7 @@ export function parseNwdToModelData(input, { coordinateToOrigin = true, budget: 
     }
     const leaf = preorder ? preorder[fragment.seq] : null;
     if (preorder && (!leaf || leaf.tag !== 22)) {
-      throw new Error(`Фрагмент ${fragment.seq} не ссылается на лист иерархии`);
+      throw new Error(`Fragment ${fragment.seq} does not reference a hierarchy leaf`);
     }
 
     let elemIdx;
@@ -2220,7 +2220,7 @@ export function parseNwdToModelData(input, { coordinateToOrigin = true, budget: 
   }
 
   if (!elements.length) {
-    throw new Error('В файле Navisworks не найдено треугольной геометрии для отображения.');
+    throw new Error('No displayable triangle geometry found in the Navisworks file.');
   }
 
   let coordinationMatrix = null;
@@ -2270,8 +2270,8 @@ function readParametricRecord(c, hasSide) {
   const radius = finiteF32(c, 'parametric radius is not finite');
   checkRecordEnd(c);
 
-  // Вырожденные и нестандартные параметрики (например, диски AVEVA с flags=0
-  // и нулевым радиусом) пропускаем как пустую геометрию, а не роняем файл.
+  // Skip degenerate and non-standard parametric records (for example AVEVA discs with flags=0
+  // and zero radius) as empty geometry instead of failing the file.
   if (!knownFlags || radius <= 0) return emptyParametric();
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const lenSq = (a) => dot(a, a);

@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { resolveNwcioConverter, convertNavisworksToIfc } from '../server/nwcio-convert.mjs';
-import { NAVISWORKS_CONVERSION_HINT } from '@kladis/nwd-parser';
+import { NAVISWORKS_CONVERSION_HINT } from '../src/navisworks-conversion-hint.js';
+import * as nwdParser from '@kladis/nwd-parser';
 
 const FAKE_CONVERTER = `
 import { appendFileSync, writeFileSync } from 'node:fs';
@@ -44,6 +45,12 @@ async function makeFixture(t) {
 function fakeConverter(fakeScript, mode, counter) {
   return { command: process.execPath, args: [fakeScript, mode, counter] };
 }
+
+test('NAVISWORKS_CONVERSION_HINT is app-owned and not part of the nwd-parser API', () => {
+  assert.equal(typeof NAVISWORKS_CONVERSION_HINT, 'string');
+  assert.ok(NAVISWORKS_CONVERSION_HINT.length > 0);
+  assert.equal('NAVISWORKS_CONVERSION_HINT' in nwdParser, false);
+});
 
 test('resolveNwcioConverter находит self-contained exe в runtime/nwcio', async (t) => {
   const { dir } = await makeFixture(t);

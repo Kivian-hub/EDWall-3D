@@ -3,8 +3,8 @@
  * Zero external dependencies — works in Node.js and browser Web Workers.
  *
  * All three formats share the same binary container: an ASCII section header
- * "#LcUStream-V1.1 ..." followed by zlib streams. Geometry parsing is done by
- * the NwcIO converter (see nwcio-convert.mjs); this module only detects files.
+ * "#LcUStream-V1.1 ..." followed by zlib streams. Geometry parsing lives in
+ * nwd-parser.mjs; this module only detects files and exposes format helpers.
  */
 
 export const NAVISWORKS_EXT_RE = /\.(nwd|nwf|nwc)$/i;
@@ -32,9 +32,3 @@ export function navisworksFormatFromName(filename) {
   const match = String(filename || '').match(NAVISWORKS_EXT_RE);
   return match ? match[1].toLowerCase() : '';
 }
-
-export const NAVISWORKS_CONVERSION_HINT =
-  'Встроенный парсер не смог прочитать эту модель Navisworks (например, NWF со ссылками или неподдерживаемая версия формата). ' +
-  'Конвертируйте файл в IFC конвертером NwcIO: в серверном режиме положите конвертер в папку runtime\\nwcio (или задайте NWCIO_PATH); ' +
-  'в portable-режиме перетащите файл на «Конвертер NWD\\Конвертировать.cmd» из папки релиза ' +
-  'и добавьте полученный .ifc в проект.';

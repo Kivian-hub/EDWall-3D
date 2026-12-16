@@ -15,7 +15,6 @@ export function workerSource<T>(blob: T): ModelSource | T;
 
 export const NAVISWORKS_EXT_RE: RegExp;
 export const NAVISWORKS_MESH_CACHE_VERSION: number;
-export const NAVISWORKS_CONVERSION_HINT: string;
 export function isNavisworksBytes(input: Uint8Array | ArrayBuffer): boolean;
 export function navisworksFormatFromName(filename: string): 'nwd' | 'nwf' | 'nwc' | '';
 
@@ -60,7 +59,7 @@ export const NWD_MAX_RECORDS: number;
 export const NWD_DEFAULT_MAX_OUTPUT_BYTES: number;
 export const NWD_DEFAULT_MAX_STREAMS: number;
 export const NWD_DEFAULT_MAX_DECODE_STEPS: number;
-export class NwdLimitError extends RangeError { code: 'NWD_LIMIT_EXCEEDED'; limitName: string; limit: number; actual: number; }
+export class NwdLimitError extends RangeError { constructor(limitName: string, limit: number, actual: number, hint?: string); code: 'NWD_LIMIT_EXCEEDED'; limitName: string; limit: number; actual: number; }
 export interface NwdParseOptions { maxOutputBytes?: number; maxStreams?: number; maxDecodeSteps?: number; budget?: NwdParseBudget; }
 export class NwdParseBudget { maxOutputBytes: number; maxStreams: number; maxDecodeSteps: number; outputBytes: number; streams: number; decodeSteps: number; constructor(options?: NwdParseOptions); beginStream(): void; completeStream(bytes: number): void; assertOutput(start: number, end: number): void; }
 export function inflateZlib(bytes: Uint8Array | ArrayBuffer | ModelSource, pos?: number, options?: NwdParseOptions): { data: Uint8Array; consumed: number };
