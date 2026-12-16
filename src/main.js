@@ -5,7 +5,7 @@ import { createLayoutController } from './features/layout-controller.js';
 import { createSceneToolsController } from './features/scene-tools.js';
 import { createExcelExportActions } from './features/excel-export-actions.js';
 import {clampCompactCatalogW, readCatalogLayout, saveCatalogLayout} from './catalog-layout.js';
-import { currentLanguage, setupLanguage, translateText } from './i18n.js';
+import { currentLanguage, setupLanguage, setupSettings, translateText } from './i18n.js';
 import { setupSoma } from './soma-ui.js';
 import { tagFields, nwdFields } from './soma-card.js';
 import { createCatalogNavigation } from './catalog-navigation.js';
@@ -3934,3 +3934,4 @@ if (report) {
 }
 
 setupLanguage('#header-utilities');
+setupSettings('#header-utilities');

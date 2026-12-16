@@ -135,5 +135,10 @@
   "demo.openSpreadsheet": "Import your Excel / CSV",
   "demo.clientBadge": "100% client-side · your files never leave this browser",
   "demo.clientBadgeTitle": "This page only fetches its own static demo assets. Kladis 3D then works entirely in memory with zero backend.",
-  "demo.loadFailed": "The live demo could not start: {message}"
+  "demo.loadFailed": "The live demo could not start: {message}",
+  "settings.button": "Settings",
+  "settings.open": "Open settings",
+  "settings.title": "Settings",
+  "settings.language": "Interface language",
+  "settings.languageHint": "English is the default. Russian is available here and the choice is saved for this browser."
 }

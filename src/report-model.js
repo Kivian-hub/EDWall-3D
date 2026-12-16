@@ -1,4 +1,4 @@
-import { currentLanguage, setupLanguage } from './i18n.js';
+import { currentLanguage, setupLanguage, setupSettings } from './i18n.js';
 import { createViewer } from './viewer.js';
 import { setupReportWorkspace } from './report-workspace.js';
 
@@ -224,3 +224,4 @@ if (viewer) open().catch((err) => {
 });
 
 setupLanguage('.report-actions');
+setupSettings('.report-actions');

@@ -279,7 +279,7 @@ test('binary RVM + ATT parser tessellates all 11 primitive kinds, deduplicates g
   assert.equal(valveMeta.storey, 'ZONE-PIPING');
   assert.equal(valveMeta.system, 'PIPE-100-A');
   assert.equal(valveMeta.psets['ATT.PRESSURE'], '1.6 МПа');
-  assert.equal(valveMeta.psets['Родитель.PSPE'], '/A150-CS');
+  assert.equal(valveMeta.psets['Parent.PSPE'], '/A150-CS');
   assert.equal(valveMeta.psets['RVM.Path'], '/SITE-01/ZONE-PIPING/PIPE-100-A/V-101');
 
   const pumpGuid = stableRvmGuid('/SITE-01/ZONE-PIPING/EQUI-P-201');

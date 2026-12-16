@@ -70,9 +70,14 @@ test('Web, Portable and report viewer refuse even a different local origin', {ti
     },forbidden);
     assert.ok(blocked.includes('connect-src') && blocked.includes('img-src'),url+' '+blocked);
     if (url.startsWith(viewer)) {
-      await page.getByRole('button',{name:'Switch to English'}).click();
-      await page.getByRole('button',{name:'Expand 3D'}).waitFor();
+      await page.locator('#settings-open').click();
+      await page.locator('#settings-dialog[open]').waitFor();
+      assert.match(await page.locator('#settings-dialog').innerText(), /Язык интерфейса/);
+      await page.locator('#settings-language').selectOption('en');
       assert.equal(await page.locator('html').getAttribute('lang'),'en');
+      assert.match(await page.locator('#settings-dialog').innerText(), /Interface language/);
+      await page.locator('#settings-dialog .settings-close').click();
+      await page.getByRole('button',{name:'Expand 3D'}).waitFor();
       await page.locator('#expand').click();
       await page.waitForFunction(() => !document.querySelector('#sets').disabled, null, {timeout:10000});
       const frame = page.frames().find(f => f.url().endsWith('/expanded-portal.html'));

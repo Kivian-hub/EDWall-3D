@@ -6,6 +6,7 @@ import {
   workspaceSchema, presentationSchema, v7Schema, v8AttachmentsSchema, v9PortableSchema, savedSearchSchema, excelWorkbookSchema
 } from './schemas.mjs';
 import { migrateIdentity,migrateSources } from './identity-migration.mjs';
+import { migrateParentMetadata } from './parent-migration.mjs';
 import { TagSetError, tagSetQueries } from './tag-sets.mjs';
 import { excelImporter } from '../excel/excel-import.mjs';
 import { attributeKey, valueOriginQueries, valueOriginSchema } from './value-origins.mjs';
@@ -129,6 +130,7 @@ function migrate(db, seedData) {
       db.exec(somaSchema);
       db.exec('PRAGMA user_version=24');
     }
+    if (version < 25) migrateParentMetadata(db);
     if (version > schemaVersion) throw new Error('Откройте проект в более новой версии Kladis 3D.');
     db.exec('COMMIT');
   } catch (error) {

@@ -232,7 +232,16 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     themes.removeAttribute('id');
     setI18nTitle(themes, 'themes.ariaLabel');
     themes.addEventListener('click', openThemes);
-    brand.append(logo, themes, languageButton(), 'Portable');
+    const settingsBtn = document.createElement('button');
+    settingsBtn.type = 'button';
+    settingsBtn.className = 'hdr-icon-btn settings-trigger';
+    settingsBtn.setAttribute('aria-haspopup', 'dialog');
+    setI18nAriaLabel(settingsBtn, 'settings.open');
+    const settingsGlyph = document.createElement('span'); settingsGlyph.className = 'settings-glyph'; settingsGlyph.setAttribute('aria-hidden', 'true'); settingsGlyph.textContent = '⚙';
+    const settingsLabel = document.createElement('span'); settingsLabel.className = 'settings-label'; setI18nText(settingsLabel, 'settings.button');
+    settingsBtn.append(settingsGlyph, settingsLabel);
+    settingsBtn.addEventListener('click', () => document.getElementById('settings-open')?.click());
+    brand.append(logo, themes, languageButton(), settingsBtn, 'Portable');
     wrap.append(brand, h2, lead, grid, errP);
 
     if (runtime.isReady) {

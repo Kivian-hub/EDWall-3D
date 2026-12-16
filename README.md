@@ -80,7 +80,7 @@ Kladis 3D has two purposes — single-user local work (**Desktop**, **Portable H
 ## Known beta limitations
 
 - **Unsigned Windows binary:** verify `SHA256SUMS.txt`, or use the Portable HTML.
-- **Schema 24:** back up a schema 1–23 project before opening it; older builds cannot open schema 24.
+- **Schema 25:** back up a schema 1–24 project before opening it; older builds cannot open schema 25.
 - **Portable browsers:** folder read/write needs Edge or Chrome. Firefox/Safari fall back to memory mode — export a ZIP backup before closing.
 - **Multi-user hosts (RDS/Citrix/VDI):** use Portable HTML only; `127.0.0.1` is shared across sessions.
 - **Metabase integration is beta:** use a dedicated per-project question and a local HTTPS reverse proxy. Never expose the viewer or Desktop to the public internet.

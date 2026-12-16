@@ -402,9 +402,9 @@ export function readIfcModel(api, modelId, {
       if (parentId && parentId !== sourceId) {
         const parent = api.GetLine(modelId, parentId);
         const parentName = propValue(parent?.Name);
-        if (parentName) psets['Родитель.Name'] = parentName;
+        if (parentName) psets['Parent.Name'] = parentName;
         for (const [key, value] of Object.entries(psetsByExpress.get(parentId) || {})) {
-          psets['Родитель.' + key] = value;
+          psets['Parent.' + key] = value;
         }
       }
       extraMeta[guid] = {

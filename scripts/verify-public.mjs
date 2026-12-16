@@ -80,7 +80,7 @@ for(const name of files){
   const text=readFileSync(name,'utf8');
   if(legacyName.test(text)||legacyProtocol.test(text)) assert.ok(legacyAllowed.has(name),'Legacy name outside allowlist: '+name);
 }
-assert.equal(schemaVersion,24);
+assert.equal(schemaVersion,25);
 assert.ok(readFileSync('server/api-routes.mjs','utf8').includes('version: PUBLIC_VERSION'));
 execFileSync(process.execPath,['scripts/verify-identity.mjs'],{stdio:'inherit'});
 assert.ok(notices().includes('Mozilla Public License'));

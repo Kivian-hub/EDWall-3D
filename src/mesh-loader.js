@@ -1,3 +1,4 @@
+import { normalizeElementMetaMap } from '../core/ifc/parent-metadata.mjs';
 import { BufferAttribute, BufferGeometry, Matrix4 } from 'three';
 import { apiFetch } from './transport.js';
 
@@ -158,7 +159,7 @@ function* parseP3DM() {
   }
   const m = meta.coordinationMatrix;
   const coordinationMatrix = Array.isArray(m) && m.length === 16 && m.every(Number.isFinite) ? m : null;
-  return { geometries, parts, elements:meta.elements, meta:meta.meta || {}, coordinationMatrix, stats:meta.stats };
+  return { geometries, parts, elements:meta.elements, meta:normalizeElementMetaMap(meta.meta || {}), coordinationMatrix, stats:meta.stats };
 }
 
 export function decodeP3DM(buffer) {

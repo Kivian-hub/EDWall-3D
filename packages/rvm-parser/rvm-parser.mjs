@@ -1619,7 +1619,7 @@ export function parseRvmToModelData(rvmInput, {
         psets[`ATT.${k}`] = String(v);
       }
       if (parentInfo && parentInfo !== owner) {
-        if (parentInfo.cleanName) psets['Родитель.Name'] = parentInfo.cleanName;
+        if (parentInfo.cleanName) psets['Parent.Name'] = parentInfo.cleanName;
         for (let i = 0; i < ancestors.length - 2; i++) {
           const ancestor = ancestors[i];
           if (!ancestor.attAttrs) continue;
@@ -1628,9 +1628,9 @@ export function parseRvmToModelData(rvmInput, {
           }
         }
         for (const [k, v] of Object.entries(parentAttrs)) {
-          const pk = `Родитель.${k}`;
+          const pk = `Parent.${k}`;
           if (!(pk in psets)) psets[pk] = String(v);
-          else if (psets[pk] !== String(v)) psets['Родитель.ATT.' + k] = String(v);
+          else if (psets[pk] !== String(v)) psets['Parent.ATT.' + k] = String(v);
         }
       }
 

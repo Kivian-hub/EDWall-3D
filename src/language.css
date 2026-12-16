@@ -11,3 +11,21 @@
   .header-utilities .language-switch { min-width:30px; padding-inline:3px; }
   .header-utilities { gap:3px; }
 }
+
+/* Settings dialog: language choice is part of the product settings, not project data. */
+.settings-trigger { display:inline-flex; align-items:center; gap:6px; }
+.settings-glyph { font-size:16px; line-height:1; }
+@media (max-width:1140px) { .settings-trigger .settings-label { display:none; } }
+#settings-dialog {
+  width:min(360px,calc(100vw - 32px)); padding:18px; border-radius:14px;
+  border:1px solid var(--border-control,#3a525d); background:var(--surface-strong,#112735); color:var(--ink,#f4fbfc);
+  box-shadow:0 14px 48px #03151c40;
+}
+#settings-dialog[open] { display:grid; gap:12px; }
+#settings-dialog::backdrop { background:#03182055; }
+.settings-head { display:flex; align-items:center; gap:8px; }
+.settings-head h2 { margin:0 auto 0 0; font-size:20px; }
+.settings-close { width:32px; min-height:32px; font-size:22px; line-height:1; border:1px solid transparent; background:transparent; color:inherit; border-radius:7px; cursor:pointer; }
+.settings-field { display:grid; gap:6px; font-weight:600; }
+#settings-language { padding:7px 9px; border-radius:8px; border:1px solid var(--border-control,#3a525d); background:var(--surface-input,#17303c); color:inherit; font:inherit; }
+.settings-hint { margin:0; font-size:12px; line-height:1.45; color:var(--muted,#a9c0ca); }

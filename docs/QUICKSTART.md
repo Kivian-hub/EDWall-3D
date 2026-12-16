@@ -10,7 +10,7 @@ Extract the entire ZIP into a writable folder. English is the default language f
 2. **Find a tag in 3D:** search for **V3_NE_HI** and select it. The valve highlights in 3D and opens its object card. Click **Overview** (`R`) to see all four pump units.
 3. **Import the register (`register-en.xlsx`):** open **Table → Import Excel**, choose `Demo-Project/registry/register-en.xlsx`, sheet **Register**, header row **2**, tag column **Tag** (for the Russian sample, use `registry.xlsx`, sheet **Реестр**, column **Позиция**). Before saving, inspect the three preview groups (**Linked**, **Needs review**, **No 3D**): 9 items link to 3D and **NEW-007** stays unlinked. Never force an approximate match.
 4. **Inspect a multi-source conflict & verifiable totals (`site-update.csv`):** import `Demo-Project/registry/site-update.csv` (or `Examples/site-update.csv`, tag column **Tag**). Open **V3_NE_HI** → **Value sources**: `register-en.xlsx` reports `Ready`, while `site-update.csv` reports `In progress` — Kladis 3D shows both sources side by side and lets you choose the authoritative source. Note that `V3_NE_HI` has two work orders (`WO-101` = 100 and `WO-102` = 200, total 300), and unlinked `NEW-007` remains preserved in totals.
-5. **Backups & upgrades:** before closing Portable in memory mode, download a ZIP backup. Before opening an existing schema 1–23 database in schema 24, keep a separate backup copy with Kladis 3D closed.
+5. **Backups & upgrades:** before closing Portable in memory mode, download a ZIP backup. Before opening an existing schema 1–24 database in schema 25, keep a separate backup copy with Kladis 3D closed.
 
 Local use only. Keep phone Wi-Fi access off on shared networks. On multi-user Windows terminal servers (RDS / Citrix), use Portable HTML only.
 
@@ -26,7 +26,7 @@ Local use only. Keep phone Wi-Fi access off on shared networks. On multi-user Wi
 2. **Поиск тега в 3D:** найдите **V3_NE_HI** и выберите его. Клапан подсветится на модели и откроет карточку. Кнопка **«Общий вид»** (`R`) возвращает все четыре агрегата.
 3. **Импорт ведомости (`registry.xlsx` / `register-en.xlsx`):** откройте **«Таблица → Импорт Excel»**, выберите `Demo-Project/registry/registry.xlsx`, лист **Реестр**, строку заголовков **2**, столбец **Позиция** (или англоязычную книгу `register-en.xlsx` на 10 строк, лист **Register**, столбец **Tag**). В предпросмотре видны группы **«Связано»**, **«Требует проверки»** и **«Без 3D»** (**NEW-007** остаётся без 3D). Не назначайте похожий код.
 4. **Проверка конфликта источников и итогов (`site-update.csv`):** импортируйте `Demo-Project/registry/site-update.csv` (столбец **Tag**). В карточке **V3_NE_HI** откройте **«Источники значений»**: разные статусы из двух файлов отображаются рядом с выбором приоритетного источника, а две работы (`WO-101` = 100 и `WO-102` = 200) и несвязанный `NEW-007` сохраняются в итогах без искажений.
-5. **Резервные копии и схема 24:** в режиме памяти Portable сохраните ZIP до закрытия вкладки. Перед обновлением существующей базы (схемы 1–23 → 24) сделайте отдельную копию при закрытом Kladis 3D.
+5. **Резервные копии и схема 25:** в режиме памяти Portable сохраните ZIP до закрытия вкладки. Перед обновлением существующей базы (схемы 1–24 → 25) сделайте отдельную копию при закрытом Kladis 3D.
 
 Используйте локально. В общедоступной сети не включайте доступ телефона. На общих терминальных серверах (RDS / Citrix) используйте только Portable HTML.
 

@@ -77,7 +77,7 @@ for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portabl
     assert.ok(oldTags.some(tag=>tag.code===code));
     first.exec('DROP VIEW soma_tables; DROP TABLE soma_choices; DROP TABLE soma_history; DROP TABLE soma_packages; PRAGMA user_version=23;');
     const migrated=createCatalog(first);
-    assert.equal(first.prepare('PRAGMA user_version').get().user_version,24);
+    assert.equal(first.prepare('PRAGMA user_version').get().user_version,25);
     assert.deepEqual(migrated.tags(),oldTags);
     const one=confirmed(migrated.soma,r1);
     assert.deepEqual(migrated.soma.spellings().map(v=>[v.code,v.raw]),[[code,' '+code]]);

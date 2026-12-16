@@ -102,6 +102,24 @@ for (const portable of [false, true]) {
       await page.keyboard.press('Escape');
     }
 
+    // 1a. Language is available in Settings, applies immediately and survives reload.
+    const settingsOpen = portable ? '#portable-project-dialog .settings-trigger' : '#settings-open';
+    await page.locator(settingsOpen).click();
+    await page.locator('#settings-dialog[open]').waitFor();
+    assert.equal(await page.locator('#settings-language').inputValue(), 'en');
+    assert.match(await page.locator('#settings-dialog').innerText(), /Interface language/);
+    await page.locator('#settings-language').selectOption('ru');
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+    assert.match(await page.locator('#settings-dialog').innerText(), /Язык интерфейса/);
+    await page.locator('#settings-dialog .settings-close').click();
+    await page.reload();
+    await page.locator(settingsOpen).waitFor();
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+    await page.locator(settingsOpen).click();
+    await page.locator('#settings-language').selectOption('en');
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    await page.locator('#settings-dialog .settings-close').click();
+
     // 2. Switch to Russian and verify the choice is SAVED across page reload!
     await page.locator(selector).click();
     assert.equal(await page.locator('html').getAttribute('lang'), 'ru');

@@ -282,6 +282,35 @@ export function languageButton(){
   });
   return button;
 }
+// A visible Settings dialog is the canonical language choice; the header toggle stays as a shortcut.
+export function setupSettings(selector){
+  const mount=document.querySelector(selector);
+  if(!mount||document.getElementById('settings-open'))return;
+  const trigger=document.createElement('button');
+  trigger.type='button'; trigger.id='settings-open'; trigger.className='hdr-icon-btn settings-trigger';
+  trigger.setAttribute('aria-haspopup','dialog');
+  setI18nAriaLabel(trigger,'settings.open');
+  const glyph=document.createElement('span'); glyph.className='settings-glyph'; glyph.setAttribute('aria-hidden','true'); glyph.textContent='⚙';
+  const label=document.createElement('span'); label.className='settings-label'; setI18nText(label,'settings.button');
+  trigger.append(glyph,label);
+  mount.append(trigger);
+  const dialog=document.createElement('dialog'); dialog.id='settings-dialog'; dialog.setAttribute('aria-labelledby','settings-title');
+  const head=document.createElement('div'); head.className='settings-head';
+  const title=document.createElement('h2'); title.id='settings-title'; setI18nText(title,'settings.title');
+  const close=document.createElement('button'); close.type='button'; close.className='settings-close'; close.textContent='×'; setI18nAriaLabel(close,'common.close'); close.onclick=()=>dialog.close();
+  head.append(title,close);
+  const field=document.createElement('label'); field.className='settings-field'; field.htmlFor='settings-language'; setI18nText(field,'settings.language');
+  const select=document.createElement('select'); select.id='settings-language';
+  for(const [value,text] of [['en','English'],['ru','Русский']]){ const option=document.createElement('option'); option.value=value; option.textContent=text; select.append(option); }
+  select.value=language;
+  select.addEventListener('change',()=>setLanguage(select.value));
+  const hint=document.createElement('p'); hint.id='settings-language-hint'; hint.className='settings-hint'; setI18nText(hint,'settings.languageHint');
+  dialog.append(head,field,select,hint);
+  document.body.append(dialog);
+  trigger.addEventListener('click',()=>{ select.value=language; dialog.showModal(); });
+  onLanguageChange(next=>{ select.value=next; });
+}
+
 export function setupLanguage(selector){
   document.documentElement.lang=language;
   document.querySelector(selector)?.prepend(languageButton());
