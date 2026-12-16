@@ -1,0 +1,51 @@
+{
+  "name": "@cadlink/rvm-parser",
+  "version": "2.2.0-beta.1",
+  "description": "Pure-JS parser and primitive tessellator for AVEVA PDMS / E3D .rvm (binary & ASCII) 3D models and .att attribute files.",
+  "license": "MIT",
+  "type": "module",
+  "private": false,
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    },
+    "./model-source": "./model-source.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "rvm-parser.mjs",
+    "model-source.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "aveva",
+    "pdms",
+    "e3d",
+    "rvm",
+    "att",
+    "cad",
+    "threejs",
+    "3d",
+    "parser",
+    "cadlink"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR_GITHUB_USERNAME/CadLink.git",
+    "directory": "packages/rvm-parser"
+  }
+}

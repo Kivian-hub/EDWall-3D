@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CadLink · 3D</title>
+<link rel="icon" href="/src/brand/mark.svg?inline" type="image/svg+xml">
+<style>
+.report-brand{display:flex;align-items:center;gap:14px;min-width:0}.report-brand strong{overflow-wrap:anywhere}
+.report-brand img{width:140px;height:28px;object-fit:cover;object-position:left;flex:none}
+@media(max-width:720px){.report-brand img{width:26px}}
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:14px/1.4 system-ui,sans-serif;color:#eff7fa;background:#132a35}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header,.toolrow,footer{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
+header{justify-content:space-between;background:#10232c;padding:7px 12px;border-bottom:1px solid #385967}
+.toolrow{padding:0;margin:0;border:0;min-width:0}
+button,select{font:inherit;color:inherit;background:#213d4a;border:1px solid #60808e;border-radius:5px;padding:4px 8px;cursor:pointer;min-height:30px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #ffcf71;outline-offset:2px}
+button[aria-pressed=true]{background:#006b60;border-color:#55e3c3}button:disabled,fieldset:disabled{opacity:.6}
+main{position:relative;min-height:0;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}
+details{position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;background:#162e38f2;border:1px solid #56737f;border-radius:7px;z-index:1}
+summary{cursor:pointer;padding:8px 12px;font-weight:650;color:#092f35;background:#55e3c3}summary:hover{background:#83ebdb}
+.settings{display:grid;gap:8px;padding:10px;max-width:20em}
+label{display:flex;gap:8px;justify-content:space-between;align-items:center}
+input[type=range]{width:98px;accent-color:#62c8b3}
+footer{min-height:36px;background:#10232c;padding:7px 12px;overflow-wrap:anywhere}
+#status{color:#ffd790}#distance:empty{display:none}#distance{color:#96e8da}
+#workspace{position:fixed;inset:0;background:#132a35;color:#eff7fa;z-index:5;display:grid;grid-template-rows:auto 1fr}
+#workspace[hidden]{display:none}#workspace iframe{width:100%;height:100%;min-height:0;border:0}
+#workspace nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px;background:#10232c}
+#workspace-name{margin-right:auto}dialog{color:inherit;background:#162e38;border:1px solid #64818f;border-radius:8px;width:min(420px,94vw);max-height:85vh;overflow:auto}
+dialog::backdrop{background:#081822a8}dialog h2{margin:0;font-size:1.2rem}dialog h3{font-size:1rem;margin-bottom:4px}
+dialog label{display:grid;gap:4px;margin:8px 0}dialog input{width:100%;padding:7px;font:inherit}
+#set-list{display:grid;gap:5px}#set-list button{text-align:left}#sets-feedback{min-height:1.4em;color:#ffd790}
+@media(max-width:480px){header{padding:5px 8px;gap:3px}.toolrow{gap:4px}button,select{font-size:12px;padding:4px 6px}footer{font-size:12px;padding:5px 8px}}
+</style></head><body class="report-page">
+<header><div class="report-brand"><img src="/src/brand/cadlink-dark.svg?inline" alt="CadLink"><strong id="title">Модель отчёта</strong></div>
+<fieldset class="toolrow" id="modes" disabled aria-label="Область просмотра">
+<button data-mode="context">Окружение</button><button data-mode="isolate">Только объект</button><button data-mode="overview">Общий вид</button>
+</fieldset><div class="report-actions"><button id="expand" disabled>Развернуть 3D</button></div></header>
+<main id="scene" aria-label="Просмотр модели">
+<details id="tools-panel"><summary>Инструменты 3D</summary><fieldset id="tools" class="toolrow settings" disabled>
+<button id="focus-tag">Приблизить тег</button>
+<label>Сторона куба <select id="side"><option value="10">10 м</option><option value="20" selected>20 м</option><option value="40">40 м</option></select></label>
+<label>Непрозрачность фона <input id="opacity" type="range" min="6" max="80" step="1" value="26"><output id="percent" for="opacity">26%</output></label>
+<label>Ракурс <select id="view"><option value="iso">Изометрия</option><option value="top">Сверху</option><option value="front">Спереди</option><option value="right">Справа</option></select></label>
+<label>Проекция <select id="projection"><option value="perspective">Перспектива</option><option value="ortho">Ортографическая</option></select></label>
+<div class="toolrow"><button id="measure" aria-pressed="false">Линейка</button><button id="clear-measure" disabled>Стереть замеры</button></div>
+</fieldset></details></main>
+<footer role="status"><span id="status">Открытие модели…</span><span id="distance"></span><button id="retry" hidden>Повторить загрузку</button></footer>
+<section id="workspace" hidden aria-label="Развёрнутый вид CadLink">
+<nav><strong id="workspace-name"></strong><span id="workspace-status" role="status"></span><button id="sets" disabled>Выборки Metabase</button><button id="collapse">Вернуться к отчёту</button></nav>
+<iframe id="full-portal" title="Дерево элементов и инструменты CadLink"></iframe>
+<dialog id="sets-dialog" aria-labelledby="sets-title"><header><h2 id="sets-title">Выборки Metabase</h2><button id="close-sets" aria-label="Закрыть выборки">Закрыть</button></header>
+<p id="set-count"></p><label>Название выборки<input id="set-name" maxlength="150" autocomplete="off"></label>
+<button id="save-set">Сохранить в Metabase</button><p id="sets-feedback" role="status"></p>
+<h3>Сохранённые выборки модели</h3><div id="set-list"></div></dialog>
+</section>
+<script type="module" src="/src/report-model.js"></script></body></html>

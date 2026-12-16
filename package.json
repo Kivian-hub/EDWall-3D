@@ -1,0 +1,82 @@
+{
+  "name": "cadlink",
+  "version": "2.2.0-beta.1",
+  "description": "CadLink — offline-first single-file HTML & Desktop 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM) to BOM/Excel/SQL data linker and Metabase 3D viewer",
+  "author": "Ilya",
+  "keywords": [
+    "bim",
+    "cad",
+    "ifc",
+    "navisworks",
+    "nwd",
+    "aveva-rvm",
+    "3d-viewer",
+    "threejs",
+    "sqlite",
+    "metabase",
+    "offline-first",
+    "bom",
+    "cadlink"
+  ],
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "vite build",
+    "build:report": "vite build --config vite.report.config.js && vite build --config vite.portable.config.js --mode report --outDir dist-report/full",
+    "build:portable": "node scripts/pack-portable.mjs",
+    "build:exe": "powershell -ExecutionPolicy Bypass -File launcher/build-exe.ps1",
+    "start": "node server/server.mjs",
+    "start:metabase-viewer": "node metabase/model-server.mjs",
+    "test": "node scripts/test-suite.mjs --base",
+    "test:packages": "npm test --workspaces",
+    "copy:project": "node scripts/copy-project.mjs",
+    "test:browser": "node --test --test-concurrency=1 test/browser.test.mjs test/upgrades-browser.test.mjs test/nwd-review-browser.test.mjs test/dataset-browser.test.mjs test/themes-browser.test.mjs test/first-file-browser.test.mjs test/soma-browser.test.mjs test/language-browser.test.mjs test/demo-browser.test.mjs",
+    "test:local": "node --test test/local-network.test.mjs test/local-browser.test.mjs",
+    "test:portable": "node --test test/portable.test.mjs",
+    "test:base": "node scripts/test-suite.mjs --base",
+    "test:extended": "node scripts/test-suite.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "demo": "node scripts/generate-demo.mjs",
+    "build:all": "npm run build && npm run build:report && npm run build:portable",
+    "lint": "eslint .",
+    "verify:public": "node scripts/verify-public.mjs",
+    "release:windows": "node scripts/release-windows.mjs",
+    "build:demo": "node scripts/build-demo.mjs",
+    "publish:snapshot": "node scripts/publish-snapshot.mjs"
+  },
+  "dependencies": {
+    "csv-parse": "7.0.3",
+    "jszip": "3.10.1",
+    "pdfjs-dist": "6.5.438",
+    "pg": "8.23.1",
+    "read-excel-file": "9.3.20",
+    "sql.js": "^1.17.0",
+    "three": "0.187.0",
+    "web-ifc": "0.0.81"
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "pdfkit": "0.17.2",
+    "playwright-core": "1.65.2",
+    "vite": "8.4.1",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "overrides": {
+    "tar": "8.1.8"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR_GITHUB_USERNAME/CadLink.git"
+  },
+  "homepage": "https://YOUR_GITHUB_USERNAME.github.io/CadLink/",
+  "bugs": {
+    "url": "https://github.com/YOUR_GITHUB_USERNAME/CadLink/issues"
+  }
+}

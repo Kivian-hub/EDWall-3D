@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { formatTranslation, LOCALES } from '../src/locale-core.js';
+
+function placeholders(str) {
+  return [...str.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map((m) => m[1]).sort();
+}
+
+test('EN and RU locale dictionaries have 100% key and placeholder parity without Synapse leaks', () => {
+  const enKeys = Object.keys(LOCALES.en).sort();
+  const ruKeys = Object.keys(LOCALES.ru).sort();
+  assert.deepEqual(enKeys, ruKeys);
+  assert.ok(enKeys.length >= 60);
+
+  for (const key of enKeys) {
+    assert.ok(typeof LOCALES.en[key] === 'string' && LOCALES.en[key].length > 0, 'Empty EN value: ' + key);
+    assert.ok(typeof LOCALES.ru[key] === 'string' && LOCALES.ru[key].length > 0, 'Empty RU value: ' + key);
+    assert.deepEqual(placeholders(LOCALES.en[key]), placeholders(LOCALES.ru[key]), 'Placeholder mismatch: ' + key);
+    assert.doesNotMatch(LOCALES.en[key], /\bSynapse\b/i, 'Synapse leak in EN: ' + key);
+    assert.doesNotMatch(LOCALES.ru[key], /\bSynapse\b/i, 'Synapse leak in RU: ' + key);
+    assert.doesNotMatch(LOCALES.en[key], /[А-ЯЁа-яё]/, 'Cyrillic leak in EN locale: ' + key);
+  }
+
+  assert.equal(formatTranslation('themes.name.special', 'en', { label: 'Fallout', tone: 'dark' }), 'Fallout · dark');
+  assert.equal(formatTranslation('themes.name.special', 'ru', { label: 'Fallout', tone: 'тёмная' }), 'Fallout · тёмная');
+  assert.equal(formatTranslation('quality.without3dHeading', 'en', { count: 7 }), 'Tags without 3D link (7)');
+  assert.equal(formatTranslation('quality.without3dHeading', 'ru', { count: 7 }), 'Теги без привязки к 3D (7)');
+
+  const i18nSrc = readFileSync(new URL('../src/i18n.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(i18nSrc, /Could not open Synapse|large for Synapse/);
+
+  const legacyWords = readFileSync(new URL('../src/en.json', import.meta.url), 'utf8');
+  assert.doesNotMatch(legacyWords, /\bSynapse\b/);
+});

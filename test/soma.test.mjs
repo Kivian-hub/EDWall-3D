@@ -1,0 +1,195 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import JSZip from 'jszip';
+import initSqlJs from 'sql.js';
+import {createCatalog} from '../core/catalog/catalog-core.mjs';
+import {openNodeDatabase} from '../core/db/node-db.mjs';
+import {openSqlJsDatabase} from '../core/db/sqljs-db.mjs';
+import {tables,validateSoma} from '../core/soma/soma-contract.mjs';
+import {somaCsv,readSomaFiles} from '../src/soma-input.js';
+import {somaModel,fullPattern} from '../core/soma/soma-model.mjs';
+import {checkSnapshot} from '../core/soma/soma-snapshot.mjs';
+import {evaluateSoma} from '../core/soma/soma-mask-node.mjs';
+import {createDatasetMart} from '../core/dataset/dataset-mart.mjs';
+
+const SQL=await initSqlJs();
+const kit=await JSZip.loadAsync(readFileSync(new URL('./fixtures/soma-demo.zip',import.meta.url)));
+const expected=JSON.parse(await kit.file('expected.json').async('string'));
+async function load(rev){
+  return {format:'CSV',raw:Object.fromEntries(await Promise.all(tables.map(async name=>
+    [name,somaCsv(await kit.file(rev+'/CSV/'+name+'.csv').async('string'),name)])))};
+}
+const r1=await load('R1'),r2=await load('R2');
+const confirmed=(store,p)=>store.apply({...p,token:store.preview(p).token});
+const code='1140-UP-001';
+test('Soma source contract, exact codes and all 68 mask outcomes',()=>{
+  for(const input of [r1,r2]){
+    const data=validateSoma(input.raw);
+    assert.equal(data.Hierarchy.length,0);
+    assert.equal(data.Schema.length,164);
+    assert.equal(Object.values(data).flat().length,237);
+    assert.equal(data.Translations[0].definition,' Pump, "A"\nLine 2 ');
+    assert.deepEqual(data.ListValues.map(v=>v.code),['001','002']);
+    for(const r of data.ClassRules){
+      const pattern=fullPattern(r.expression);
+      for(const [id,wanted] of Object.entries(expected.tagCases))
+        assert.equal(pattern.test(id),wanted?.[0]===data.Manifest[0].revision&&wanted?.[1]===r.class_id);
+    }
+  }
+  assert.throws(()=>somaCsv('bad,"unclosed','x'));
+});
+test('Soma field resolution leaves conflicts, source data and exceptions accessible',()=>{
+  const data=validateSoma(r1.raw);
+  const obj={code,category:'Synapse-T-PUMP'};
+  data.Attributes.find(a=>a.id==='FLOW').maximum='120';
+  const m=somaModel({data,choices:[]});
+  const fields=[125,0,'',null].map((value,i)=>({name:'Synapse-FLOW',value,origin:String(i),key:String(i)}));
+  fields.push({name:'Зона монтажа',value:'Север',key:'x'},{name:'Synapse-FLOW',value:30,unit:'кг',key:'y'});
+  const a=m.classify(obj,fields,'RD','TECH');
+  assert.equal(a.groups[0].row.state,'required');
+  assert.equal(a.groups[0].overrides.length,1);
+  assert.deepEqual(a.groups[0].fields.map(f=>f.value),[125,0,'',null]);
+  assert.match(a.groups[0].fields[0].issue,/диапазона/);
+  assert.equal(a.others.length,2);
+  assert.equal(m.classify(obj,fields,'FEED','TECH').groups[0].row.state,'optional');
+  assert.equal(m.classify(obj,fields,'SUPPLY','TECH').documents[0].document.id,'D-PASS');
+  assert.equal(m.resolveClass({category:'PUMP'}),null);
+  assert.equal(m.classify({category:'PUMP'},fields,'RD','TECH').others.length,fields.length);
+  for(const [id,attr,stage,status,layer] of expected.effective){
+    const manual=somaModel({data,choices:[{code,element:null,field:'',target:id}]});
+    const discipline=id==='E-PUMP'?'MECH':'TECH';
+    const group=manual.classify({code},[],stage,discipline).groups.find(g=>g.attr.id===attr);
+    assert.equal(group.row.state,status);assert.equal(group.row.layer_id,layer);
+    if(id==='T-TANK')assert.equal(manual.ruleFor({code}),undefined);
+  }
+});
+for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portable',()=>openSqlJsDatabase(SQL)]]){
+  test(name+' Soma upgrades only the opened catalog and checks original spellings',async t=>{
+    const first=open(),second=open(),a=createCatalog(first),b=createCatalog(second);
+    t.after(()=>{a.close();b.close();});
+    const source={name:'Данные',source:'Реестр.csv',sheet:'CSV',tagColumn:0,headerRow:1,
+      headers:['Тег','Класс','Synapse-FLOW'],mapping:{1:'category',2:'extra'},
+      rows:[[' '+code,'Synapse-T-PUMP',125]]};
+    const id=a.importExcel(source).tableId;
+    b.importExcel(source);
+    const oldTags=a.tags(),before=b.soma.state();
+    assert.ok(oldTags.some(tag=>tag.code===code));
+    first.exec('DROP VIEW soma_tables; DROP TABLE soma_choices; DROP TABLE soma_history; DROP TABLE soma_packages; PRAGMA user_version=23;');
+    const migrated=createCatalog(first);
+    assert.equal(first.prepare('PRAGMA user_version').get().user_version,24);
+    assert.deepEqual(migrated.tags(),oldTags);
+    const one=confirmed(migrated.soma,r1);
+    assert.deepEqual(migrated.soma.spellings().map(v=>[v.code,v.raw]),[[code,' '+code]]);
+    const record=migrated.datasets.save({name:'Исходное обозначение',mode:'live',
+      recipe:{leftTableId:id,grain:'row',fields:[{ref:'L:C',type:'number'}],metric:{op:'sum',field:'L:C'}}});
+    const snap=migrated.datasets.snapshot(record.id);
+    await checkSnapshot(snap,evaluateSoma);
+    assert.equal(snap.result.soma.tags[0].matches,false);
+    const stale={version:one.version,code,field:'',target:'T-PUMP'};
+    migrated.soma.choose(stale);
+    confirmed(migrated.soma,r2);
+    assert.throws(()=>migrated.soma.choose(stale),/изменилась/);
+    assert.deepEqual(b.soma.state(),before);
+    assert.deepEqual(b.tags(),oldTags);
+    assert.deepEqual(b.soma.spellings(),[]);
+    await assert.rejects(readSomaFiles([{size:32*1024*1024+1}]),/32 МиБ/);
+  });
+  test(name+' Soma totals preserve two works with and without three linked objects',async t=>{
+    const c=createCatalog(open());
+    t.after(()=>c.close());
+    const source={name:'Работы',source:'Работы.csv',sheet:'CSV',tagColumn:0,headerRow:1,
+      headers:['Тег','Класс','Сумма','Зона монтажа'],mapping:{1:'category'},
+      rows:[[code,'Synapse-T-PUMP',100,'Север'],[code,'Synapse-T-PUMP',200,'Юг']]};
+    c.importExcel({name:'Оборудование',source:'equipment.xlsx',sheet:'Лист',headerRow:1,
+      headers:['Тег','Класс'],tagColumn:0,mapping:{1:'category'},rows:[[code,'Synapse-T-PUMP']]});
+    const id=c.importExcel({...source,kind:'table-source',source:'PostgreSQL / works'}).tableId;
+    const links=['1','2','3'].map(n=>n.repeat(22));
+    const recipe={leftTableId:id,grain:'row',fields:[{ref:'L:C',type:'number'}],metric:{op:'sum',field:'L:C'}};
+    for(const [edition,count] of [[r1,3],[r2,3],[r2,0]]){
+      if(count===0)for(const guid of links)c.unlinkGeometry(guid);
+      else if(edition===r1)for(const guid of links)c.linkGeometry(code,guid);
+      const state=confirmed(c.soma,edition);
+      assert.equal(c.tags().find(tag=>tag.code===code).geometryIds.length,count);
+      const ds=c.datasets.save({name:'Работы '+state.active+' '+count,mode:'live',recipe});
+      const saved=c.datasets.snapshot(ds.id);
+      await checkSnapshot(saved,evaluateSoma);
+      const db=new SQL.Database(createDatasetMart(SQL,saved,'http://127.0.0.1:8775'));
+      const scalar=query=>db.exec(query)[0].values[0][0];
+      assert.equal(scalar('SELECT count(*) FROM soma_tags'),1);
+      assert.equal(scalar('SELECT count(*) FROM dataset_facts'),2);
+      assert.equal(scalar('SELECT metric_value FROM dataset_totals'),300);
+      assert.equal(scalar('SELECT package_sha256 FROM soma_standard'),state.editions.find(e=>e.id===state.active).digest);
+      assert.equal(saved.result.rows[0].values['L:D'],'Север');
+      db.close();
+    }
+  });
+  test(name+' Soma rejects damaged packages and rolls back activation',t=>{
+    const db=open(),catalog=createCatalog(db),s=catalog.soma;
+    t.after(()=>catalog.close());
+    const before=confirmed(s,r1);
+    for(const damage of [
+      raw=>delete raw.ClassRules,raw=>raw.Manifest.forEach(r=>{if(r[3]==='R2')r[4]='2.0';}),
+      raw=>raw.Manifest[1][5]='SQL',raw=>raw.Attributes.push(raw.Attributes[1]),
+      raw=>raw.Requirements[1][4]='UNKNOWN',raw=>raw.Requirements[2][0]='R1',
+      raw=>raw.Schema[1][4]='text',raw=>raw.Mappings[1][3]='unknown',raw=>raw.Classes[1][2]='document',
+      raw=>raw.RuleBlocks[2][3]='67',raw=>raw.Blocks[1][4]='-',raw=>raw.ClassRules[1][6]='(',
+      raw=>raw.ListValues[1][3]='',raw=>raw.Attributes[0][1]='package_id'
+    ]){
+      const input=structuredClone(r2);damage(input.raw);
+      assert.throws(()=>s.preview(input),String(damage));assert.deepEqual(s.state(),before);
+    }
+    const token=s.preview(r2).token;
+    const changed=structuredClone(r2);changed.raw.Translations[1][5]='Changed';
+    assert.throws(()=>s.apply({...changed,token}),/изменились/);
+    db.exec("CREATE TRIGGER fail_soma BEFORE INSERT ON soma_history BEGIN SELECT RAISE(ABORT,'no space'); END;");
+    assert.throws(()=>s.apply({...r2,token}),/no space/);
+    assert.deepEqual(s.state(),before);
+    db.exec('DROP TRIGGER fail_soma');
+    const after=confirmed(s,r2);
+    assert.equal(after.history.length,2);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM soma_tables').get().n,44);
+    assert.equal(confirmed(s,{...r1,format:'XLSX'}).active,after.active);
+    assert.throws(()=>s.preview(changed),/Конфликт/);
+    assert.equal(confirmed(s,{restore:before.active}).active,before.active);
+  });
+  test(name+' Soma preserves tags, disconnected fields and frozen marts',async t=>{
+    const db=open(),c=createCatalog(db);
+    t.after(()=>c.close());
+    const sample={name:'Замер А',source:'A.xlsx',sheet:'Факт',headerRow:1,tagColumn:0,
+      headers:['Тег','Класс','Synapse-FLOW','Зона монтажа'],mapping:{1:'category',2:'extra',3:'extra'},
+      rows:[[code,'Synapse-T-PUMP',125,'Север'],['1140-UX-001','Synapse-T-PUMP',175,'Юг']]};
+    const id=c.importExcel(sample).tableId;
+    c.linkGeometry(code,'1'.repeat(22));c.linkGeometry('1140-UX-001','2'.repeat(22));
+    const tags=c.tags();
+    const recipe={leftTableId:id,grain:'row',fields:[{ref:'L:C',type:'number'}],metric:{op:'sum',field:'L:C'}};
+    const ds=c.datasets.save({name:'Контроль',mode:'live',recipe});
+    const plain=c.datasets.snapshot(ds.id);
+    assert.equal(plain.result.soma,undefined);
+    const first=confirmed(c.soma,r1);
+    const cell=c.soma.cells(code).find(f=>f.name==='Зона монтажа');
+    assert.equal(cell.value,'Север');
+    const saved=c.soma.choose({code,field:cell.key,target:'DESIGN',version:first.version});
+    assert.equal(saved.choices.length,1);
+    const one=c.datasets.snapshot(ds.id);
+    confirmed(c.soma,r2);
+    const two=c.datasets.snapshot(ds.id);
+    assert.notEqual(one.revision,two.revision);
+    for(const saved of [one,two]){
+      const snapshot=c.datasets.get(ds.id,saved.revision);
+      await checkSnapshot(snapshot,evaluateSoma);
+      const bytes=createDatasetMart(SQL,snapshot,'http://127.0.0.1:8775');
+      const mart=new SQL.Database(bytes);
+      const query=sql=>mart.exec(sql)[0].values[0][0];
+      assert.equal(query('SELECT revision FROM soma_standard'),saved===one?'R1':'R2');
+      assert.equal(query("SELECT mask_status FROM soma_tags WHERE tag='1140-UP-001'"),saved===one?'Соответствует':'В работе');
+      assert.equal(query("SELECT mask_status FROM soma_tags WHERE tag='1140-UX-001'"),'В работе');
+      assert.equal(query('SELECT metric_value FROM dataset_totals'),300);
+      assert.equal(query("SELECT count(*) FROM soma_requirements WHERE attribute_id='FLOW'"),2);
+      mart.close();
+    }
+    assert.deepEqual(c.tags(),tags);
+    assert.equal(c.soma.state().choices[0].target,'DESIGN');
+    assert.equal(confirmed(c.soma,{restore:first.active}).choices[0].target,'DESIGN');
+  });
+}

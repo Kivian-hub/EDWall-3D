@@ -1,0 +1,549 @@
+import {evaluate as evaluateSoma} from './soma-mask.js';
+import initSqlJs from 'sql.js/dist/sql-wasm-browser.js';
+import sqlWasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
+import { openSqlJsDatabase } from '../core/db/sqljs-db.mjs';
+import { createCatalog } from '../core/catalog/catalog-core.mjs';
+import { createApiRouter } from '../server/api-routes.mjs';
+import { createNwdCoverageReader } from '../core/nwd/nwd-coverage.mjs';
+import { createNwdRevisionService } from '../core/nwd/nwd-revisions.mjs';
+import { contentSha256 } from './nwd-content-hash.js';
+import {createBrowserNwdSearch} from './nwd-search-runtime.js';
+import { createNwdSessionWorker } from './ifc-worker-client.js';
+import { TagSetError } from '../core/catalog/tag-sets.mjs';
+import { registerLocalHandler } from './transport.js';
+import { createProjectStore } from './project-store.js';
+import { isAttBytes, isRvmBytes } from '@cadlink/rvm-parser';
+import { isNavisworksBytes, navisworksFormatFromName } from '@cadlink/nwd-parser';
+
+let sqlPromise = null;
+
+function decodeDataUrlBase64(dataUrl) {
+  const comma = dataUrl.indexOf(',');
+  const b64 = dataUrl.slice(comma + 1);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function getSqlJs() {
+  if (!sqlPromise) {
+    sqlPromise = (async () => {
+      if (typeof sqlWasmUrl === 'string' && sqlWasmUrl.startsWith('data:')) {
+        return initSqlJs({ wasmBinary: decodeDataUrlBase64(sqlWasmUrl) });
+      }
+      return initSqlJs({ locateFile: () => sqlWasmUrl });
+    })();
+  }
+  return sqlPromise;
+}
+
+const MIME_BY_EXT = {
+  '.pdf': 'application/pdf',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.txt': 'text/plain; charset=utf-8',
+  '.csv': 'text/csv; charset=utf-8',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+};
+
+export function createLocalPortalRuntime({ activeNwdSession = () => null } = {}) {
+  const store = createProjectStore();
+  let catalog = null;
+  let sharedRouter = null;
+  let nwdSearch;
+  let modelListCache = []; // [{ id, name, filename, sizeBytes, url, builtin }]
+  const modelIds = new Map();
+  let nextModelId = 0;
+  let ready = false;
+  let reportModel;
+  let hydrateReportTag;
+
+  async function refreshModelsIndex() {
+    const files = await store.listModelFiles();
+    modelListCache = files.map((f, idx) => {
+      if (!modelIds.has(f.filename)) modelIds.set(f.filename, ++nextModelId);
+      const id = modelIds.get(f.filename);
+      const hasAtt = Boolean(f.attFilename);
+      return {
+        id,
+        name: f.name,
+        filename: f.filename,
+        format: f.format || navisworksFormatFromName(f.filename) || (/\.rvm$/i.test(f.filename) ? 'rvm' : 'ifc'),
+        hasAtt,
+        attFilename: f.attFilename || '',
+        attSizeBytes: f.attSizeBytes || 0,
+        attUrl: hasAtt ? '/api/models/' + id + '/att' : '',
+        sizeBytes: f.sizeBytes,
+        revision: [f.filename, f.sizeBytes, f.lastModified].join(':'),
+        meshStatus: 'client',
+        url: '/api/models/' + id + '/file',
+        meshUrl: '',
+        builtin: idx === 0
+      };
+    });
+    if (reportModel) modelListCache.unshift(reportModel);
+    return modelListCache;
+  }
+
+  function currentProjectMeta() {
+    const st = store.getState();
+    const activeFile = catalog?.nwdRevisions.latest()?.after.model;
+    const firstModel = modelListCache.find(m=>m.filename===activeFile) || modelListCache[0];
+    return {
+      name: st.projectName || 'Локальный проект',
+      schema: 'Portable · SQLite',
+      modelUrl: firstModel ? firstModel.url : '',
+      portable: true
+    };
+  }
+
+  async function openCatalogFromBytes(bytes, name, reportTags) {
+    const SQL = await getSqlJs();
+    ready = false;
+    modelIds.clear();
+    nextModelId = 0;
+    modelListCache = [];
+    nwdSearch?.close();
+    if (catalog) {
+      try { catalog.close(); } catch {}
+    }
+    const db = openSqlJsDatabase(SQL, bytes || undefined);
+    catalog = createCatalog(db, { seedData: null });
+    if (reportTags) {
+      const tag = db.prepare('INSERT INTO tags (code,display_name,ifc_name,ifc_class,category,storey,module,pbs,discipline,attributes_json,excel_attributes_json,excel_source,links_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
+      const geometry = db.prepare('INSERT OR IGNORE INTO tag_geometry (global_id,tag_code) VALUES (?,?)');
+      db.exec('BEGIN');
+      try {
+        for (const row of reportTags) {
+          tag.run(row.code, row.displayName || '', row.ifcName || row.name || row.code, row.ifcClass || 'NWD',
+            row.category || row.kind || '', row.storey || '', row.module || row.branch || '', row.pbs || '', row.discipline || '',
+            JSON.stringify(row.attributes || {}), JSON.stringify(row.excelAttributes || []), row.excelSource || '', JSON.stringify(row.links || []));
+          for (const guid of row.geometryIds || []) geometry.run(guid, row.code);
+        }
+        db.exec('COMMIT');
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
+      if (reportModel.format === 'ifc') {
+        const hydrated = new Set();
+        const details = db.prepare('UPDATE tags SET attributes_json=?, excel_attributes_json=?, excel_source=?, links_json=? WHERE code=?');
+        hydrateReportTag = async pathname => {
+          const code = decodeURIComponent(pathname.slice('/api/tags/'.length));
+          if (hydrated.has(code)) return;
+          const response = await fetch(pathname);
+          if (!response.ok) return;
+          const row = await response.json();
+          if (row.code !== code || hydrated.has(code)) return;
+          details.run(JSON.stringify(row.attributes || {}), JSON.stringify(row.excelAttributes || []),
+            row.excelSource || '', JSON.stringify(row.links || []), code);
+          hydrated.add(code);
+        };
+      }
+    }
+    const readNwdCoverage = createNwdCoverageReader(
+      async () => (await refreshModelsIndex()).filter(m => ['nwd', 'nwc'].includes(m.format)),
+      async (model, query) => {
+        const session = activeNwdSession(model.url);
+        if (session?.sourceRevision === model.revision) return session.worker.call('nwCoverage', { query });
+        const source = await store.readModelFile(model.filename);
+        const worker = createNwdSessionWorker();
+        try {
+          return await worker.call('nwCoverage', { source, query });
+        } finally { worker.close(); }
+      }
+    );
+    const digests = new WeakMap();
+    const revisions = createNwdRevisionService(catalog, async filename => {
+      const entry = (await refreshModelsIndex()).find(m => m.filename === filename && ['nwd','nwc'].includes(m.format));
+      if (!entry) throw new TagSetError(404,'Файл выпуска отсутствует в проекте.');
+      const source = await store.readModelFile(entry.filename);
+      // A File snapshot is immutable. A new snapshot must be hashed even when
+      // external tools preserve the previous filename, size and modified time.
+      if (!digests.has(source)) digests.set(source,await contentSha256(source));
+      return {model:filename,size:source.size,sha256:digests.get(source),source,url:entry.url};
+    }, async (model,query) => {
+      const active = activeNwdSession(model.url);
+      if (active?.contentHash === model.sha256) return active.worker.call('nwRevisionSnapshot',{query});
+      const worker = createNwdSessionWorker();
+      try { return await worker.call('nwRevisionSnapshot',{source:model.source,query}); }
+      finally { worker.close(); }
+    }, () => [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''));
+    nwdSearch=createBrowserNwdSearch(refreshModelsIndex,async model=>{
+      if (reportModel?.url===model.url) {
+        const response=await fetch(model.url);
+        if(!response.ok) throw new Error('Исходный файл NWD отчёта недоступен.');
+        return response.blob();
+      }
+      return store.readModelFile(model.filename);
+    },activeNwdSession);
+    sharedRouter = createApiRouter({
+      evaluateSoma,
+      getDatasetSql: getSqlJs,
+      nwdSearch,
+      catalog,
+      readNwdCoverage,
+      nwdRevisions: revisions,
+      getProject: currentProjectMeta,
+      interpretQuery: null,
+      modelName: 'Правила + нечёткий поиск',
+      isPortable: true
+    });
+    await refreshModelsIndex();
+    ready = true;
+    return { name: name || store.getState().projectName, models: modelListCache };
+  }
+
+  function triggerAutosave() {
+    if (!catalog || reportModel) return;
+    const current = catalog;
+    store.scheduleSave(() => current.exportBytes());
+  }
+
+  async function handleLocalRequest({ method, pathname, searchParams, body, headers, rawBody }) {
+    try {
+      if (!ready || !catalog || !sharedRouter) {
+        return { status: 503, json: { error: 'Сначала выберите или создайте папку проекта.' } };
+      }
+
+      // Network info (portable stub)
+      if (pathname === '/api/network-info' && method === 'GET') {
+        const models = await refreshModelsIndex();
+        const ifcBytes = models.reduce((sum, m) => sum + (m.sizeBytes || 0), 0);
+        return {
+          status: 200,
+          json: {
+            portable: true,
+            ai: { model: 'Правила + нечёткий поиск', loaded: true, warming: false },
+            storage: { count: models.length, ifcBytes, meshBytes: 0 }
+          }
+        };
+      }
+
+      // Backup ZIP in browser
+      if (pathname === '/api/backup.zip' && method === 'GET') {
+        const dbBytes = catalog.exportBytes();
+        const zipBytes = await store.buildBackupZip(dbBytes, catalog.attachments.listAll());
+        const stamp = new Date().toISOString().slice(0, 10);
+        return {
+          status: 200,
+          bytes: zipBytes,
+          contentType: 'application/zip',
+          filename: `cadlink-backup-${stamp}.zip`
+        };
+      }
+
+      // Models API (folder models/*.ifc|*.rvm + paired *.att + in-memory)
+      if (pathname === '/model.ifc' && ['GET', 'HEAD'].includes(method)) {
+        if (reportModel?.format === 'ifc') {
+          const response = await fetch(reportModel.url, { method });
+          return { status: response.status, blob: await response.blob(), contentType: 'application/octet-stream' };
+        }
+        const models = await refreshModelsIndex();
+        if (!models.length) return { status: 404, json: { error: 'В проекте пока нет 3D-модели.' } };
+        const blob = await store.readModelFile(models[0].filename);
+        return { status: 200, blob, modelRevision: models[0].revision, contentType: 'application/octet-stream' };
+      }
+
+      if (pathname === '/api/models') {
+        if (method === 'GET') {
+          const models = await refreshModelsIndex();
+          const ifcBytes = models.reduce((sum, m) => sum + (m.sizeBytes || 0) + (m.attSizeBytes || 0), 0);
+          return {
+            status: 200,
+            json: {
+              models,
+              storage: { count: models.length, ifcBytes, meshBytes: 0 }
+            }
+          };
+        }
+        if (method === 'POST') {
+          const rawName = decodeURIComponent(headers['x-model-name'] || '').trim() || 'model.ifc';
+          if (!(rawBody instanceof Blob || rawBody instanceof ArrayBuffer || ArrayBuffer.isView(rawBody))) {
+            throw new TagSetError(400, 'Ожидался бинарный файл модели IFC, RVM или Navisworks.');
+          }
+          const file = rawBody instanceof Blob ? rawBody : new Blob([rawBody]);
+          const headBytes = new Uint8Array(await file.slice(0, 512).arrayBuffer());
+          const headText = new TextDecoder('latin1').decode(headBytes.subarray(0, 256));
+          let detectedFormat = '';
+          if (headText.includes('ISO-10303-21')) detectedFormat = 'ifc';
+          else if (isRvmBytes(headBytes)) detectedFormat = 'rvm';
+          else if (isNavisworksBytes(headBytes)) detectedFormat = navisworksFormatFromName(rawName) || 'nwd';
+          if (!detectedFormat) {
+            throw new TagSetError(400, 'Ожидался корректный файл формата IFC (STEP ISO-10303-21), AVEVA RVM или Navisworks (NWD/NWF/NWC).');
+          }
+          const saved = await store.addModelFile(rawName, file, detectedFormat);
+          const models = await refreshModelsIndex();
+          const entry = models.find((m) => m.filename === saved.filename) || models[models.length - 1];
+          return { status: 201, json: entry };
+        }
+      }
+
+      const modelRoute = pathname.match(/^\/api\/models\/([1-9]\d*)(?:\/(file|mesh|status|preprocess|att))?$/);
+      if (modelRoute) {
+        const id = Number(modelRoute[1]);
+        const sub = modelRoute[2];
+        const entry = modelListCache.find((m) => m.id === id);
+        if (!entry) return { status: 404, json: { error: 'Модель не найдена.' } };
+        if (sub === 'file' && ['GET', 'HEAD'].includes(method)) {
+          const blob = await store.readModelFile(entry.filename);
+          const modelRevision = entry.filename.startsWith('mem/') ? entry.revision
+            : [entry.filename, blob.size, blob.lastModified].join(':');
+          return { status: 200, blob, modelRevision, contentType: 'application/octet-stream' };
+        }
+        if (sub === 'att') {
+          if (['GET', 'HEAD'].includes(method)) {
+            if (!entry.attFilename) return { status: 404, json: { error: 'Файл атрибутов ATT не привязан.' } };
+            const blob = await store.readModelAttFile(entry.attFilename);
+            return { status: 200, blob, contentType: 'text/plain; charset=utf-8' };
+          }
+          if (method === 'POST') {
+            if (entry.format !== 'rvm') {
+              throw new TagSetError(400, 'Файл атрибутов ATT можно привязать только к модели RVM.');
+            }
+            if (!(rawBody instanceof Blob || rawBody instanceof ArrayBuffer || ArrayBuffer.isView(rawBody))) {
+              throw new TagSetError(400, 'Ожидался текстовый файл атрибутов ATT.');
+            }
+            const file = rawBody instanceof Blob ? rawBody : new Blob([rawBody]);
+            const headBytes = new Uint8Array(await file.slice(0, 2048).arrayBuffer());
+            if (!isAttBytes(headBytes)) {
+              throw new TagSetError(400, 'Ожидался текстовый файл атрибутов AVEVA ATT.');
+            }
+            await store.setModelAttFile(entry.filename, file);
+            const models = await refreshModelsIndex();
+            const updated = models.find((m) => m.id === id) || entry;
+            return { status: 200, json: updated };
+          }
+          if (method === 'DELETE') {
+            if (entry.attFilename) await store.removeModelAttFile(entry.attFilename);
+            const models = await refreshModelsIndex();
+            const updated = models.find((m) => m.id === id) || entry;
+            return { status: 200, json: updated };
+          }
+        }
+        if (sub === 'mesh') {
+          return { status: 404, json: { error: 'Локальный разбор модели в браузере.' } };
+        }
+        if (sub === 'status') {
+          return { status: 200, json: entry };
+        }
+        if (!sub && method === 'DELETE') {
+          await store.removeModelFile(entry.filename);
+          await refreshModelsIndex();
+          return { status: 200, json: { deleted: true } };
+        }
+      }
+
+      // Attachments API (project/attachments/)
+      if (pathname === '/api/attachments') {
+        if (method === 'GET') {
+          const entityType = searchParams.get('entityType') || 'tag';
+          const entityId = searchParams.get('entityId') || '';
+          return {
+            status: 200,
+            json: {
+              attachments: catalog.attachments.list(entityType, entityId).map((a) => ({
+                ...a, url: '/api/attachments/' + a.id + '/file'
+              }))
+            }
+          };
+        }
+        if (method === 'POST') {
+          const entityType = searchParams.get('entityType') || 'tag';
+          const entityId = searchParams.get('entityId') || '';
+          const originalName = decodeURIComponent(headers['x-file-name'] || 'file.bin').trim().slice(0, 180) || 'file.bin';
+          const extMatch = originalName.toLowerCase().match(/(\.[a-z0-9]{1,8})$/);
+          const ext = extMatch ? extMatch[1] : '.bin';
+          if (!MIME_BY_EXT[ext]) {
+            throw new TagSetError(400, 'Допустимы файлы PDF, PNG, JPG, WEBP, SVG, TXT, CSV, XLSX, DOCX.');
+          }
+          const mimeType = MIME_BY_EXT[ext];
+          const bytes = rawBody instanceof Blob
+            ? new Uint8Array(await rawBody.arrayBuffer())
+            : new Uint8Array(rawBody || []);
+          const filename = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2)) + ext;
+          await store.saveAttachment(filename, bytes, mimeType);
+          const saved = catalog.attachments.add(entityType, entityId, originalName, filename, mimeType, bytes.byteLength);
+          triggerAutosave();
+          return { status: 201, json: { ...saved, url: '/api/attachments/' + saved.id + '/file' } };
+        }
+      }
+
+      const attRoute = pathname.match(/^\/api\/attachments\/([1-9]\d*)(?:\/(file))?$/);
+      if (attRoute) {
+        const id = Number(attRoute[1]);
+        if (attRoute[2] === 'file' && ['GET', 'HEAD'].includes(method)) {
+          const entry = catalog.attachments.get(id);
+          if (!entry) return { status: 404, json: { error: 'Вложение не найдено.' } };
+          const bytes = await store.readAttachment(entry.filename);
+          return { status: 200, bytes, contentType: entry.mimeType, filename: entry.originalName };
+        }
+        if (!attRoute[2] && method === 'DELETE') {
+          const removed = catalog.attachments.remove(id);
+          await store.deleteAttachment(removed.filename);
+          triggerAutosave();
+          return { status: 200, json: { deleted: true } };
+        }
+      }
+
+      // Shared catalog API routes
+      if (pathname === '/api/excel-workbooks' && method === 'POST') {
+        const file = rawBody instanceof Blob ? rawBody : new Blob([rawBody]);
+        if (file.size > 50 * 1024 * 1024) throw new TagSetError(413, 'Размер книги Excel превышает 50 МБ.');
+        const name = decodeURIComponent(headers['x-workbook-name'] || '');
+        const saved = catalog.excelTables.addWorkbook(name, new Uint8Array(await file.arrayBuffer()));
+        triggerAutosave();
+        return { status: 201, json: saved };
+      }
+      if (hydrateReportTag && /^\/api\/tags\/[^/]+$/.test(pathname)) await hydrateReportTag(pathname);
+      if (reportModel && pathname.startsWith('/api/soma')) return {status:403,json:{error:'Витрина доступна только для чтения.'}};
+      const change = method==='POST' && ['/api/soma/apply','/api/soma/choose'].includes(pathname);
+      const previous = change && catalog.exportBytes();
+      const result = await sharedRouter({ method, pathname, searchParams, body,portalUrl:window.location.href });
+      if (change && result?.status===200) {
+        try {
+          const bytes=catalog.exportBytes();
+          await store.flushSave(()=>bytes);
+        } catch (error) {
+          await openCatalogFromBytes(previous,store.getState().projectName);
+          await refreshModelsIndex();
+          ready=true;
+          throw new TagSetError(409,'Изменения стандарта отменены. Ошибка сохранения — '+error.message);
+        }
+        return result;
+      }
+      if (result) {
+        if (!['GET', 'HEAD'].includes(method) && result.status >= 200 && result.status < 300) {
+          // Don't trigger autosave on read-only POST queries
+          const readOnlyPosts = new Set(['/api/soma/preview','/api/tag-query', '/api/ai-search', '/api/ai-search/warmup', '/api/export/tags.xlsx', '/api/export/audit.xlsx','/api/nwd-revisions/compare','/api/datasets/preview']);
+          if (!readOnlyPosts.has(pathname) && (body?.save || !/^\/api\/excel-tables\/\d+$/.test(pathname))) {
+            triggerAutosave();
+          }
+        }
+        return result;
+      }
+
+      return { status: 404, json: { error: 'Маршрут не найден: ' + pathname } };
+    } catch (error) {
+      if (error instanceof TagSetError) return { status: error.status, json: { error: error.message } };
+      console.error('Local API error:', error);
+      return { status: 500, json: { error: error.message || 'Ошибка локальной базы.' } };
+    }
+  }
+
+  // Opening a project is exclusive. Do not redirect a request that was issued
+  // by an earlier screen into the next project's database or directory.
+  let switching = false;
+  let active = 0;
+  let savingStandard=false;
+  registerLocalHandler(async request => {
+    const change=request.method==='POST' && ['/api/soma/apply','/api/soma/choose'].includes(request.pathname);
+    if (savingStandard || (change && active)) return {status:409,json:{error:'Дождитесь завершения записи проекта и повторите действие.'}};
+    if (switching) return { status: 409, json: { error: 'Проект открывается. Повторите действие.' } };
+    active++;
+    if(change) savingStandard=true;
+    try { return await handleLocalRequest(request); }
+    finally { active--; if(change) savingStandard=false; }
+  });
+
+  const runtime = {
+    store,
+    get isReady() { return ready; },
+    getCatalog: () => catalog,
+    getSqlJs,
+    async openReport(model, tags) {
+      reportModel = { ...model, id: 0, builtin: true, meshStatus: 'client' };
+      await store.openInMemory({ name: model.name });
+      return openCatalogFromBytes(null, model.name, tags);
+    },
+    async openFolder() {
+      const { dbBytes, name } = await store.pickFolder();
+      return openCatalogFromBytes(dbBytes, name);
+    },
+    async resumeFolder() {
+      const { dbBytes, name } = await store.resumeSavedFolder();
+      return openCatalogFromBytes(dbBytes, name);
+    },
+    async openEmptyProject(name = 'Новый проект') {
+      const { dbBytes } = await store.openInMemory({ name, dbBytes: null });
+      return openCatalogFromBytes(dbBytes, name);
+    },
+    async openDemo({ name = 'CadLink Live Demo', dbBytes, models = [], registry = [] } = {}) {
+      if (!dbBytes?.length) throw new Error('Демо-база не загружена.');
+      await store.openInMemory({ name, dbBytes });
+      for (const entry of models) {
+        const file = entry.file instanceof Blob
+          ? new File([entry.file], entry.filename, { type: entry.file.type || 'application/octet-stream' })
+          : entry.file;
+        await store.addModelFile(entry.filename, file);
+      }
+      for (const entry of registry) {
+        const file = entry.file instanceof Blob
+          ? new File([entry.file], entry.filename, { type: entry.file.type || 'application/octet-stream' })
+          : entry.file;
+        await store.saveRegistryFile(file);
+      }
+      return openCatalogFromBytes(dbBytes, name);
+    },
+    async openSqliteFile(file) {
+      if (/\.zip$/i.test(file.name)) {
+        const restored = await store.restoreBackup(await file.arrayBuffer(), async bytes => {
+          const probe = openSqlJsDatabase(await getSqlJs(),bytes);
+          try {
+            if (probe.prepare('PRAGMA quick_check').get().quick_check !== 'ok' ||
+                !probe.prepare("SELECT 1 FROM sqlite_master WHERE name='tags'").get()) throw new Error('Повреждена база проекта.');
+          } finally {probe.close();}
+        });
+        return openCatalogFromBytes(restored.dbBytes,restored.name);
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const name = file.name.replace(/\.(sqlite|db)$/i, '');
+      await store.openInMemory({ name, dbBytes: bytes });
+      return openCatalogFromBytes(bytes, name);
+    },
+    async openIdbSnapshot() {
+      const snap = await store.loadIdbSnapshot();
+      if (!snap) throw new Error('Нет сохранённого снимка проекта.');
+      await store.openInMemory({ name: snap.name, dbBytes: snap.dbBytes });
+      return openCatalogFromBytes(snap.dbBytes, snap.name);
+    },
+    async saveNow() {
+      if (!catalog) return;
+      const current = catalog;
+      await store.flushSave(() => current.exportBytes());
+    },
+    downloadSqlite() {
+      if (!catalog) return;
+      const bytes = catalog.exportBytes();
+      const name = (store.getState().projectName || 'project').replace(/[\\/:*?"<>|]/g, '_') + '.sqlite';
+      store.downloadBytes(bytes, name, 'application/x-sqlite3');
+    },
+    async downloadBackupZip() {
+      if (!catalog) return;
+      const bytes = await store.buildBackupZip(catalog.exportBytes(), catalog.attachments.listAll());
+      const stamp = new Date().toISOString().slice(0, 10);
+      store.downloadBytes(bytes, `cadlink-backup-${stamp}.zip`, 'application/zip');
+    }
+  };
+  for (const key of ['openReport','openFolder','resumeFolder','openEmptyProject','openDemo','openSqliteFile','openIdbSnapshot']) {
+    const open = runtime[key];
+    runtime[key] = async (...args) => {
+      if (switching || active) throw new Error('Дождитесь завершения текущей операции с проектом.');
+      switching = true;
+      try { return await open(...args); }
+      finally { switching = false; }
+    };
+  }
+  for (const key of ['saveNow','downloadBackupZip']) {
+    const action = runtime[key];
+    runtime[key] = async (...args) => {
+      if (switching || !ready) throw new Error('Сначала откройте проект.');
+      active++;
+      try { return await action(...args); }
+      finally { active--; }
+    };
+  }
+  return runtime;
+}

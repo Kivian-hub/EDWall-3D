@@ -1,0 +1,311 @@
+import { languageButton, onLanguageChange, setI18nAriaLabel, setI18nText, setI18nTitle, t } from './i18n.js';
+export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeaderEl, openThemes, toaster }) {
+  const dlg = document.createElement('dialog');
+  dlg.id = 'portable-project-dialog';
+  dlg.className = 'set-dialog portable-dialog';
+  setI18nAriaLabel(dlg, 'start.dialogLabel');
+  document.body.append(dlg);
+
+  // Hidden file input for opening standalone .sqlite file
+  const sqliteInput = document.createElement('input');
+  sqliteInput.type = 'file';
+  sqliteInput.accept = '.sqlite,.db,.zip';
+  sqliteInput.hidden = true;
+  document.body.append(sqliteInput);
+
+  const fullscreenButton = document.createElement('button');
+  fullscreenButton.type = 'button';
+  fullscreenButton.className = 'hdr-icon-btn fullscreen-toggle';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const fsSvg = document.createElementNS(SVG_NS, 'svg');
+  fsSvg.setAttribute('aria-hidden', 'true');
+  fsSvg.setAttribute('viewBox', '0 0 24 24');
+  fsSvg.setAttribute('width', '18');
+  fsSvg.setAttribute('height', '18');
+  fsSvg.setAttribute('fill', 'none');
+  fsSvg.setAttribute('stroke', 'currentColor');
+  fsSvg.setAttribute('stroke-width', '1.8');
+  fsSvg.setAttribute('stroke-linecap', 'round');
+  fsSvg.setAttribute('stroke-linejoin', 'round');
+  fsSvg.append(document.createElementNS(SVG_NS, 'path'));
+  fullscreenButton.append(fsSvg);
+  const dialogFullscreen = document.createElement('button');
+  dialogFullscreen.type = 'button';
+  dialogFullscreen.className = 'secondary-action dialog-view';
+  function updateFullscreen() {
+    const active = document.fullscreenElement === document.documentElement;
+    const keyName = active ? 'start.fullscreenExit' : 'start.fullscreenEnter';
+    setI18nTitle(fullscreenButton, keyName);
+    setI18nAriaLabel(fullscreenButton, keyName);
+    fullscreenButton.querySelector('path').setAttribute('d', active
+      ? 'M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5'
+      : 'M8 3H3v5m18 0V3h-5M3 16v5h5m8 0h5v-5');
+    setI18nAriaLabel(dialogFullscreen, keyName);
+    setI18nTitle(dialogFullscreen, keyName);
+    dialogFullscreen.replaceChildren(fullscreenButton.querySelector('svg').cloneNode(true));
+  }
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } catch {
+      toaster?.show(t('start.fullscreenBlocked'));
+    }
+  }
+  fullscreenButton.addEventListener('click', toggleFullscreen);
+  dialogFullscreen.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', updateFullscreen);
+  updateFullscreen();
+
+  async function saveCurrent() {
+    const { hasFolder } = runtime.store.getState();
+    try {
+      if (!hasFolder) runtime.downloadSqlite();
+      await runtime.saveNow();
+      const { warning } = runtime.store.getState();
+      toaster?.show(hasFolder
+        ? t('start.savedFolderToast', { warning: warning || '' }).trim()
+        : t('start.downloadedDbOnly'));
+    } catch (error) { toaster?.show(error.message); }
+  }
+
+  // Header controls: project switcher + save pill
+  let statusBtn = null;
+  if (mountHeaderEl) {
+    const projBtn = document.createElement('button');
+    projBtn.type = 'button';
+    projBtn.id = 'portable-project-btn';
+    projBtn.className = 'hdr-icon-btn';
+    setI18nText(projBtn, 'start.projectButton');
+    setI18nTitle(projBtn, 'start.projectButtonTitle');
+    projBtn.addEventListener('click', () => void openDialog(false));
+
+    statusBtn = document.createElement('button');
+    statusBtn.type = 'button';
+    statusBtn.id = 'portable-save-status';
+    statusBtn.className = 'hdr-icon-btn';
+    setI18nText(statusBtn, 'start.statusMemory');
+    setI18nTitle(statusBtn, 'start.downloadHint');
+    statusBtn.addEventListener('click', saveCurrent);
+
+    mountHeaderEl.prepend(statusBtn);
+    mountHeaderEl.prepend(projBtn);
+    if (document.fullscreenEnabled) mountHeaderEl.append(fullscreenButton);
+
+    const renderStatus = (st) => {
+      if (!statusBtn) return;
+      if (st.hasFolder) setI18nTitle(statusBtn, 'start.saveToFolderTitle');
+      else setI18nTitle(statusBtn, 'start.downloadHint');
+      if (st.saving) {
+        setI18nText(statusBtn, 'start.saving');
+        statusBtn.dataset.state = 'saving';
+      } else if (st.lastError) {
+        setI18nText(statusBtn, 'start.saveError');
+        statusBtn.dataset.state = 'error';
+      } else if (st.dirty) {
+        setI18nText(statusBtn, st.hasFolder ? 'start.unsaved' : 'start.downloadSqlite');
+        statusBtn.dataset.state = 'dirty';
+      } else if (st.warning) {
+        setI18nText(statusBtn, 'start.savedWithWarning');
+        statusBtn.removeAttribute('data-i18n-title');
+        statusBtn.title = st.warning;
+        statusBtn.dataset.state = 'warning';
+      } else if (st.lastSavedAt) {
+        setI18nText(statusBtn, st.hasFolder ? 'start.saved' : 'start.statusMemory');
+        statusBtn.dataset.state = 'saved';
+      } else if (st.hasFolder) {
+        statusBtn.removeAttribute('data-i18n');
+        statusBtn.textContent = st.folderName;
+        statusBtn.dataset.state = 'idle';
+      } else {
+        setI18nText(statusBtn, 'start.statusMemory');
+        statusBtn.dataset.state = 'idle';
+      }
+    };
+    runtime.store.subscribe(renderStatus);
+    onLanguageChange(() => renderStatus(runtime.store.getState()));
+  }
+
+  sqliteInput.addEventListener('change', async () => {
+    const file = sqliteInput.files?.[0];
+    sqliteInput.value = '';
+    if (!file) return;
+    try {
+      await runtime.openSqliteFile(file);
+      dlg.close();
+      await onProjectOpened?.();
+      toaster?.show(t('start.openedDb', { name: file.name }));
+    } catch (err) {
+      toaster?.show(t('start.openDbError', { message: err.message }));
+    }
+  });
+
+  async function openDialog(blocking = false) {
+    const st = runtime.store.getState();
+    const savedFolder = await runtime.store.getSavedFolderInfo();
+    const snap = await runtime.store.loadIdbSnapshot();
+
+    dlg.replaceChildren();
+    const wrap = document.createElement('div');
+    wrap.className = 'portable-dialog-body';
+
+    const h2 = document.createElement('h2');
+    h2.translate = !runtime.isReady || st.projectName === 'Новый проект' || st.projectName === 'New project';
+    if (!runtime.isReady) setI18nText(h2, 'start.openProjectHeading');
+    else if (st.projectName === 'Новый проект') setI18nText(h2, 'start.newProjectDefault');
+    else h2.textContent = st.projectName;
+
+    const lead = document.createElement('p');
+    lead.className = 'form-note';
+    if (st.hasFolder) setI18nText(lead, 'start.leadFolder', { name: st.folderName });
+    else if (runtime.isReady) setI18nText(lead, 'start.leadMemory');
+    else if (st.canUseFolderApi) setI18nText(lead, 'start.leadPickFolder');
+    else setI18nText(lead, 'start.leadOpenFile');
+
+    const errP = document.createElement('p');
+    errP.className = 'form-error';
+    errP.hidden = true;
+
+    const grid = document.createElement('div');
+    grid.className = 'portable-actions-grid';
+
+    const runAction = async (fn) => {
+      errP.hidden = true;
+      try {
+        await fn();
+        if (dlg.open) dlg.close();
+        await onProjectOpened?.();
+      } catch (e) {
+        if (e?.name === 'AbortError') return;
+        errP.textContent = e?.message || String(e);
+        errP.hidden = false;
+      }
+    };
+
+    if (savedFolder && !st.hasFolder) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'detail-action';
+      setI18nText(btn, 'start.resumeFolder', { name: savedFolder.name });
+      btn.addEventListener('click', () => void runAction(() => runtime.resumeFolder()));
+      grid.append(btn);
+    }
+
+    if (st.canUseFolderApi) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = savedFolder && !st.hasFolder ? 'secondary-action' : 'detail-action';
+      setI18nText(btn, 'start.chooseFolder');
+      btn.addEventListener('click', () => void runAction(() => runtime.openFolder()));
+      grid.append(btn);
+    }
+
+    const emptyBtn = document.createElement('button');
+    emptyBtn.type = 'button';
+    emptyBtn.className = 'secondary-action';
+    setI18nText(emptyBtn, 'start.newEmpty');
+    emptyBtn.addEventListener('click', () => void runAction(() => runtime.openEmptyProject('Новый проект')));
+    setI18nTitle(emptyBtn, 'start.newEmptyTitle');
+
+    const openSqlBtn = document.createElement('button');
+    openSqlBtn.type = 'button';
+    openSqlBtn.className = 'secondary-action';
+    setI18nText(openSqlBtn, 'start.openFile');
+    openSqlBtn.addEventListener('click', () => sqliteInput.click());
+    grid.append(openSqlBtn, emptyBtn);
+
+    if (snap && !runtime.isReady) {
+      const snapBtn = document.createElement('button');
+      snapBtn.type = 'button';
+      snapBtn.className = 'secondary-action';
+      setI18nText(snapBtn, 'start.restoreSnapshot', { name: snap.name });
+      snapBtn.addEventListener('click', () => void runAction(() => runtime.openIdbSnapshot()));
+      grid.append(snapBtn);
+    }
+
+    const brand = document.createElement('div');
+    brand.className = 'portable-brand';
+    const logo = document.createElement('span');
+    logo.className = 'cadlink-logo';
+    logo.setAttribute('aria-hidden', 'true');
+    const themes = document.getElementById('theme-open').cloneNode(true);
+    themes.removeAttribute('id');
+    setI18nTitle(themes, 'themes.ariaLabel');
+    themes.addEventListener('click', openThemes);
+    brand.append(logo, themes, languageButton(), 'Portable');
+    wrap.append(brand, h2, lead, grid, errP);
+
+    if (runtime.isReady) {
+      const toolsRow = document.createElement('div');
+      toolsRow.className = 'set-dialog-actions';
+      toolsRow.style.marginTop = '16px';
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'secondary-action';
+      setI18nText(saveBtn, st.hasFolder ? 'start.saveFolderBtn' : 'start.downloadSqliteFull');
+      saveBtn.addEventListener('click', saveCurrent);
+
+      const zipBtn = document.createElement('button');
+      zipBtn.type = 'button';
+      zipBtn.className = 'secondary-action';
+      setI18nText(zipBtn, 'start.downloadZip');
+      setI18nTitle(zipBtn, 'start.downloadZipTitle');
+      zipBtn.addEventListener('click', async () => {
+        zipBtn.disabled = true;
+        setI18nText(zipBtn, 'start.buildingZip');
+        try { await runtime.downloadBackupZip(); }
+        catch (error) { toaster?.show(t('start.backupFailed', { message: error.message })); }
+        finally {
+          zipBtn.disabled = false;
+          setI18nText(zipBtn, 'start.downloadZip');
+        }
+      });
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'detail-action';
+      setI18nText(closeBtn, 'common.close');
+      closeBtn.addEventListener('click', () => dlg.close());
+
+      toolsRow.append(saveBtn, zipBtn, closeBtn);
+      wrap.append(toolsRow);
+    } else if (!blocking) {
+      const closeRow = document.createElement('div');
+      closeRow.className = 'set-dialog-actions';
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'secondary-action';
+      setI18nText(closeBtn, 'common.cancel');
+      closeBtn.addEventListener('click', () => dlg.close());
+      closeRow.append(closeBtn);
+      wrap.append(closeRow);
+    }
+
+    const licenses = document.querySelector('#component-notices');
+    if (licenses) {
+      const details = document.createElement('details');
+      details.className = 'component-licenses';
+      const label = document.createElement('summary');
+      setI18nText(label, 'start.licensesSummary');
+      details.append(label);
+      details.addEventListener('toggle', () => {
+        if (details.open && !details.querySelector('pre')) {
+          const pre = document.createElement('pre');
+          pre.translate = false;
+          pre.textContent = licenses.content.textContent;
+          details.append(pre);
+        }
+      });
+      wrap.append(details);
+    }
+    dlg.append(wrap);
+    if (document.fullscreenEnabled) h2.prepend(dialogFullscreen);
+    if (!dlg.open) dlg.showModal();
+  }
+
+  return {
+    open: openDialog,
+    close: () => { if (dlg.open) dlg.close(); }
+  };
+}

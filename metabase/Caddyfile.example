@@ -1,0 +1,17 @@
+# Local reverse proxy for the Metabase + CadLink viewer example.
+# Caddy creates a private internal CA on first start. Export and trust its root
+# certificate (see docs/METABASE.md) or browsers will show a certificate warning.
+{
+	admin off
+	local_certs
+}
+
+localhost:8443 {
+	tls internal
+	reverse_proxy metabase:3000
+}
+
+localhost:8444 {
+	tls internal
+	reverse_proxy viewer:8776
+}

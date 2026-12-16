@@ -1,0 +1,69 @@
+name: Clean build and tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      IFC_BROWSER: msedge
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install pinned dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) {
+            Start-Sleep -Seconds 5
+            npm ci --ignore-scripts --no-audit --no-fund
+          }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Check distribution, lint, and demo
+        run: |
+          npm run verify:public
+          if ($LASTEXITCODE) { exit 1 }
+          npm run lint
+          if ($LASTEXITCODE) { exit 1 }
+          npm run demo
+          if ($LASTEXITCODE) { exit 1 }
+          git diff --exit-code
+      - name: Build and test offline
+        run: |
+          foreach ($step in @('build:all','build:demo','build:exe','test:packages','test','test:local','test:browser','test:portable')) {
+            npm run $step
+            if ($LASTEXITCODE) { exit 1 }
+          }
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      IFC_BROWSER: chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install pinned dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify public tree, lint, demo, build, and run full test suite
+        run: |
+          npm run verify:public
+          npm run lint
+          npm run demo
+          git diff --exit-code
+          npm run build:all
+          npm run build:demo
+          npm run test:packages
+          npm test
+          npm run test:local
+          npm run test:browser
+          npm run test:portable
