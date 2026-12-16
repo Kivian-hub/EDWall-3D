@@ -1,6 +1,6 @@
 # Kladis 3D 0.1-beta — local acceptance record
 
-**Candidate baseline:** `f85a679` plus this acceptance-record refresh. **Status:** automated checks passed; public release / owner GO not recorded.
+**Candidate baseline:** `5a16615` plus this acceptance-record refresh. **Status:** automated checks passed; public release / owner GO not recorded.
 
 This record stores what was actually run and what remains open. It is not a GO decision. The owner makes that decision on the final artifacts after the full section 9A acceptance.
 
@@ -16,7 +16,7 @@ Environment: Windows, Node.js 24.21.0, npm 11.19.0, Edge 159.0.4402.55, AMD Ryze
 | `npm run test:browser` | 35/35 pass |
 | `npm run test:portable` | 34/34 pass |
 | `npm run test:packages` and `node scripts/test-packages-isolated.mjs` | pass (Tarballs, NWC/RVM fixtures, strict tsc) |
-| `npm run verify:public`, `npm run verify:identity` | pass (372 files after the latest snapshot/benchmark updates) |
+| `npm run verify:public`, `npm run verify:identity` | pass (377 files after the sql.js worker changes) |
 | ESLint | 0 errors, 1 pre-existing unused-disable warning in vendored Earcut |
 | `npm audit --audit-level=high` | 0 vulnerabilities |
 | `npm run typecheck:packages` | pass |
