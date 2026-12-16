@@ -22,7 +22,4 @@ The AI search worker loads the package lazily. If it is missing, the command pal
 
 ## Privacy and failure behaviour
 
-```text
-```
-
-The model runs in a Web Worker on the local machine. Prompts never leave the browser. If the model is unavailable, fails to load, or exceeds its context, Kladis 3D falls back to rule-based interpretation and says so in the status line. AI output is only a query suggestion: the user still confirms the resulting selection, and exact links and totals are never produced by the model.
+The optional model runs in a local Node.js worker thread inside the Desktop server (`server/ai-search-worker.mjs`), never in Portable HTML or the browser Live Demo. Prompts never leave your PC. If the model is unavailable, fails to load, or exceeds its context, Kladis 3D falls back to rule-based interpretation and says so in the status line. AI output is only a query suggestion: the user still confirms the resulting selection, and exact links and totals are never produced by the model.

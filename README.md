@@ -1,44 +1,55 @@
 **English** · [Русский](README.ru.md)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/brand/kladis-dark.svg">
+  <img src="src/brand/kladis-light.svg" alt="Kladis 3D" width="300">
+</picture>
+
 # Kladis 3D
 
-**Open-source offline 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM+ATT) ↔ equipment-register (Excel, CSV, SQLite, SQL, PDF/DOCX) linker with cell-level provenance and standalone JavaScript parsers.**
+**Offline 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM+ATT) ↔ equipment-register linker with cell-level provenance, plus standalone zero-dependency JS parsers.**
 
-[**▶ Try the Live Demo**](https://kladis-eng.github.io/kladis-3d/) · [Quick start](docs/QUICKSTART.md) · [Metabase 3D Viewer](docs/METABASE.md) · [Standalone parsers](#standalone-javascript-parsers) · [Design principles](docs/DESIGN_PRINCIPLES.md)
+[**Live Demo**](https://kladis-eng.github.io/kladis-3d/) · [**GitHub Releases**](https://github.com/kladis-eng/kladis-3d/releases) · [Quick start](docs/QUICKSTART.md) · [Standalone parsers](#standalone-javascript-parsers) · [Design principles](docs/DESIGN_PRINCIPLES.md)
 
 [![CI](https://github.com/kladis-eng/kladis-3d/actions/workflows/check.yml/badge.svg)](https://github.com/kladis-eng/kladis-3d/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-339933)](#build-from-source)
 [![Network: zero internet](https://img.shields.io/badge/network-zero%20internet-10232c)](docs/LOCAL_NETWORK.md)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-open-1f883d)](https://kladis-eng.github.io/kladis-3d/)
 
-![Kladis 3D pump station — full-color 3D model with standalone parsers, live demo and versioned data](docs/images/overview-en.png)
+![Kladis 3D Live Demo — the synthetic pump station with linked register values](docs/images/overview-en.png)
 
-The Live Demo opens on a full-color pump station. Click **Show value conflict** to compare conflicting `Status` values from `register-en.xlsx` and `site-update.csv`, or **Try the review case** for two candidate 3D objects on one tag. It is a static GitHub Pages build: 100% client-side, no backend, and no requests after page load.
+**Kladis 3D 0.1-beta gives you two things:**
 
-![Kladis 3D walkthrough — search tag, 3D highlight, multi-source card, and 3D tools](docs/images/demo-walkthrough.gif)
-
-## Why Kladis 3D
-
-- **Closed 3D formats without a licence.** Native zero-dependency parsers read Navisworks NWD/NWC and AVEVA RVM+ATT in the browser or Node.js. No cloud conversion, no Navisworks install, no upload.
-- **Spreadsheet conflicts that stay visible.** Exact tag identity, three import buckets (Linked / Needs review / No 3D), cell-level sources, and row links back to the workbook. Import order never silently overwrites a value.
-- **Works inside a closed network.** Desktop binds to `127.0.0.1`, Portable HTML is one file on `file://`, and the Live Demo has no server. Optional Metabase and PostgreSQL links stay on local infrastructure.
+- **Standalone JavaScript parsers.** [`@kladis/nwd-parser`](packages/nwd-parser/README.md) reads Navisworks `.nwd`/`.nwc` DbCache files and [`@kladis/rvm-parser`](packages/rvm-parser/README.md) reads AVEVA `.rvm` + `.att`. Both are MIT-licensed with zero runtime dependencies and TypeScript declarations, and run in Node.js or a Web Worker without a CAD install or cloud conversion.
+- **Auditable 3D ↔ spreadsheet linking.** Exact tag identity, **Linked / Needs review / No 3D** buckets, a source for every cell, and conflicts that stay visible instead of being resolved by import order. In the synthetic demo two work orders total **100 + 200 = 300**. It is available as one self-contained offline HTML file and as a one-file Windows installer.
 
 ## Try it now
 
-| Path | What you get |
+| Start with | What you get |
 | --- | --- |
-| **[Live Demo](https://kladis-eng.github.io/kladis-3d/)** | Zero setup. Pump station preloaded, conflict and review case ready. |
-| **Portable HTML** · `Kladis-3D-0.1-beta-Portable.zip` | One `Kladis3D.html` (~12 MB) for Edge/Chrome, no install or network. Download from Releases and open `Demo-Project`. |
-| **Standalone parsers** | `npm install @kladis/nwd-parser @kladis/rvm-parser` — see below. |
-| **Desktop installer** · `Kladis-3D-0.1-beta-Setup.exe` | Recommended. Per-user Windows x64 setup, no admin rights; Start-menu shortcut; data stays in `%LOCALAPPDATA%\Kladis3D\data` across updates and uninstall. Unsigned beta. |
-| **Desktop ZIP** · `Kladis-3D-0.1-beta-Windows-x64.zip` | Portable Windows x64 bundle with Node.js 24 for IT deployment or air-gapped use. Verify `SHA256SUMS.txt` first. |
-| **Metabase + viewer** | [Docker Compose example](metabase/docker-compose.example.yml) plus [setup guide](docs/METABASE.md). Build locally with `npm run build:report`. |
+| **[Desktop installer (recommended)](https://github.com/kladis-eng/kladis-3d/releases/download/v0.1-beta/Kladis-3D-0.1-beta-Setup.exe)** · `Kladis-3D-0.1-beta-Setup.exe` | Windows x64. One click — no ZIP to unpack, no administrator rights (per-user install by default). Creates a Start-menu shortcut and keeps projects in `%LOCALAPPDATA%\Kladis3D\data` across updates and uninstall. Unsigned beta. |
+| **[Portable HTML](https://github.com/kladis-eng/kladis-3d/releases/download/v0.1-beta/Kladis-3D-0.1-beta-Portable.zip)** · `Kladis-3D-0.1-beta-Portable.zip` | Unpack and open `Kladis3D.html` in Edge or Chrome. No installation and no network; stores the project in a chosen folder, keeps an offline P3DM geometry cache, and exports verified data marts. |
+| **[Live Demo](https://kladis-eng.github.io/kladis-3d/)** | Zero setup. A synthetic pump station with the value-conflict and review cases preloaded; files you drop in are parsed locally. |
+| **Standalone parsers** | `npm install @kladis/nwd-parser @kladis/rvm-parser`. See [usage and API](#standalone-javascript-parsers). |
 
-On the included synthetic demo, open `Demo-Project/registry/register-en.xlsx` (sheet **Register**, header row 2, tag column **Tag**), then `site-update.csv`. Open **V3_NE_HI → Value sources** to compare `Ready` and `In progress`; two work orders total **100 + 200 = 300**. In a separate empty project, `examples/review.ifc` + `examples/review.csv` show the exact and ambiguous match cases.
+**IT / air-gapped deployment:** `Kladis-3D-0.1-beta-Windows-x64.zip` is the full Windows x64 bundle with Node.js 24. Verify `SHA256SUMS.txt` from the same GitHub Release before use.
+
+In the included synthetic demo (generated by `npm run demo`), open `Demo-Project/registry/register-en.xlsx` (sheet **Register**, header row 2, tag column **Tag**), then `site-update.csv`. Open **V3_NE_HI → Value sources** to compare `Ready` and `In progress`; two work orders total **100 + 200 = 300**. In a separate empty project, `examples/review.ifc` + `examples/review.csv` show the exact and ambiguous match cases.
+
+## Visual tour
+
+![Kladis 3D walkthrough — search tag, 3D highlight, multi-source card, and 3D tools](docs/images/demo-walkthrough.gif)
+
+| Import preview (Linked / Needs review / No 3D) | Multi-source value origins and conflict resolution |
+| :---: | :---: |
+| ![Excel import preview with three match buckets](docs/images/linking-review-en.png) | ![Object card showing conflicting sources and origin links](docs/images/conflict-origins-en.png) |
+| **Dark theme and 3D tools (Section Box)** | **Russian interface (same data)** |
+| ![Dark theme with Section Box and 3D tools](docs/images/tools-dark-en.png) | ![Russian interface of the same synthetic demo](docs/images/overview-ru.png) |
 
 ## Standalone JavaScript parsers
 
-The two parsers are published as MIT-licensed npm workspace packages with TypeScript declarations, zero runtime dependencies, and Three.js examples.
+The two parsers are separate MIT-licensed npm packages with TypeScript declarations, zero runtime dependencies and Three.js examples. They run in Node.js 24+, browsers and Web Workers.
 
 ```sh
 npm install @kladis/nwd-parser
@@ -53,39 +64,61 @@ const model = parseNwd(readFileSync('plant.nwd'));
 console.log(model.stats); // { elements, geometries, parts, triangles, skippedNonTriangles }
 ```
 
-- [@kladis/nwd-parser](packages/nwd-parser/README.md) — Navisworks 2016–2026 `.nwd`/`.nwc` DbCache: hierarchy, GUIDs, transforms, geometry, properties, streaming ModelSource.
-- [@kladis/rvm-parser](packages/rvm-parser/README.md) — AVEVA PDMS/E3D `.rvm` binary/ASCII plus `.att` attributes, tessellation of all 11 primitive types.
+- [@kladis/nwd-parser](packages/nwd-parser/README.md) — strict Navisworks `.nwd`/`.nwc` DbCache: hierarchy, GUIDs, transforms, geometry, materials, streaming `ModelSource`, bounded decoding.
+- [@kladis/rvm-parser](packages/rvm-parser/README.md) — AVEVA PDMS/E3D `.rvm` (binary and ASCII) plus `.att` attributes; all 11 primitive kinds.
 
-## Visual tour
+## Core capabilities of 0.1-beta
 
-| Import preview (Linked / Needs review / No 3D) | Multi-source value origins & conflict resolution |
-| :---: | :---: |
-| ![Excel import preview with three match buckets](docs/images/linking-review-en.png) | ![Object card showing conflicting sources and origin links](docs/images/conflict-origins-en.png) |
-| **Metabase 3D Viewer (20 m context cube)** | **Dark theme & 3D tools (Section Box, Ruler)** |
-| ![Metabase 3D report viewer highlighting a tag with context cube](docs/images/metabase-viewer-en.png) | ![Dark theme with Section Box and 3D tools](docs/images/tools-dark-en.png) |
-
-## Capabilities
-
-- **IFC2x3/IFC4** via `web-ifc` (WASM) with federated layers, properties, revision audit, and a gzipped P3DM geometry cache.
-- **Navisworks NWD/NWC** with hierarchy, transforms, properties, confirmed tag bindings, and on-demand branch streaming (up to 10M triangles per manual branch load).
+- **IFC2x3/IFC4** via `web-ifc` (WASM): federated layers, properties, revision audit and a gzipped P3DM geometry cache.
+- **Navisworks NWD/NWC** with hierarchy, transforms, properties and confirmed tag bindings; on-demand branch streaming with a 5M-triangle default safety cap and an explicit opt-in 10M cap.
 - **AVEVA RVM+ATT** with deterministic GUIDs and companion attribute import.
-- **Exact tag identity** (case, punctuation, and leading zeros are significant), human review for ambiguous candidates, and immutable value origins with “prefer this source” choices.
-- **Static sets, 3D tools, and documents**: Save to set, Section Box, ruler, box select, Isolate/Hide, Saved Views, PNG screenshots, 16 themes, PDF/DOCX indexing by tag code, fuzzy search, `Ctrl+K`, and rule-based EN/RU queries.
-- **Metabase**: per-project question authorization, session-cookie checks, read-only data marts with verifiable totals, versioned snapshots, and 3D iframe deep links.
-- **Optional local AI**: [rule-based search works without any model](docs/LOCAL_AI.md); a local Qwen3-0.6B ONNX worker can be installed separately.
+- **Exact tag identity** (case, punctuation and leading zeros are significant), human review for ambiguous candidates, immutable value origins and a “prefer this source” choice per field.
+- **Sets, 3D tools and documents:** Save to set, Section Box, ruler, box selection, Isolate/Hide, Saved Views, PNG screenshots, PDF/DOCX indexing by tag code, fuzzy search, `Ctrl+K`, and rule-based EN/RU queries.
+- **Portable HTML:** project persistence in a chosen folder (OPFS or memory fallback where no folder access exists), recent project folders, a reusable P3DM geometry cache and verified data-mart export.
+- **Desktop:** the local server listens on `127.0.0.1` by default; optional phone access over private Wi-Fi and optional PostgreSQL sources stay on local infrastructure.
+
+## Compatibility & Known Limitations
+
+The parsers are strict readers: a malformed, truncated or unsupported file throws an error and never becomes an empty model. The coverage below is what the repository tests exercise, not an independent certification of every CAD release.
+
+| Format | Supported in 0.1-beta | Known limitations |
+| --- | --- | --- |
+| Navisworks `.nwd` / `.nwc` | Strict DbCache container: hierarchy, GUIDs, fragments/poses, transforms, geometry, materials and Revit unit scaling. Tested against one native NWC fixture plus synthetic DbCache records. | Coverage of every Navisworks release is not independently certified. `.nwf` is detected but external references are not resolved — export a self-contained NWD or IFC. `parseNwd()` metadata carries path/class/text only; full property tabs need the low-level reader API. UVs and textures are not exposed. Read-only. |
+| AVEVA `.rvm` + `.att` | Binary and ASCII RVM; `.att` in UTF-8, UTF-16 with BOM or Windows-1251; attribute pairing by full path, suffix or name; all 11 primitive kinds; holes in facet groups. Tested with synthetic binary and ASCII fixtures. | Curved primitives are tessellated approximations controlled by `circleSegments` (default 16), not exact B-rep surfaces. Textures and external references are not read. PDMS/E3D release coverage is not independently certified. Read-only. |
+
+Application and distribution limits in 0.1-beta:
+
+- **Unsigned Windows installer and binaries:** verify `SHA256SUMS.txt`; SmartScreen may warn, or use Portable HTML.
+- **Schema 25:** back up a schema 1–24 project before opening it; older builds cannot open schema 25.
+- **Portable browsers:** folder read/write needs Edge or Chrome. Firefox/Safari use persistent browser storage (OPFS) when available; otherwise they fall back to memory mode — export a ZIP backup before closing.
+- **Multi-user hosts (RDS/Citrix/VDI):** use Portable HTML only; `127.0.0.1` is shared across sessions.
+- **Metabase integration is beta:** use a dedicated per-project question and a local HTTPS reverse proxy. Never expose the viewer or Desktop to the public internet.
+- **Navisworks NWF** with external references must first be exported to a self-contained NWD or IFC.
+- **Local AI is Desktop-only:** it runs in a Node.js worker thread inside the Desktop server, never in Portable HTML or the Live Demo.
+- **NWD triangle caps are safety budgets:** the default 5M/opt-in 10M cap does not promise that every model of that size fits a browser tab. Large production models were not benchmarked here; see [BENCHMARK.md](docs/BENCHMARK.md) for the synthetic fixtures that were measured.
+
+## Experimental & Advanced Modules
+
+These modules are present in 0.1-beta, but they are not the stable core. Their linked guides state the limits.
+
+- **Metabase 3D Viewer (beta)** — connects a model to Metabase records and saved selections under Metabase permissions, with versioned data marts and 3D deep links. [Setup and limits](docs/METABASE.md).
+- **Soma class-mapping adapter** — an optional importer/mapper for a Soma 1.0.0 exchange package (profile `Kladis`) that maps class requirements onto project fields. It is a project-specific schema adapter, not an industry-wide standard, and makes no network connection. [Soma adapter](docs/SOMA.md).
+- **16 selectable themes** — the theme dialog also offers a system choice.
+- **Optional local AI search** — rule-based search works without any model; the optional Qwen3-0.6B ONNX model runs in a local Node.js worker thread inside the Desktop server and is not part of Portable HTML or the Live Demo. [Local AI](docs/LOCAL_AI.md).
+
+![Metabase 3D Viewer highlighting V3_NE_HI with a 20 m context cube](docs/images/metabase-viewer-en.png)
+
+## Kladis Ecosystem
+
+| Project | Purpose | Repository |
+| --- | --- | --- |
+| **Kladis 3D** (`kladis-3d`) | Offline 3D ↔ equipment-register linking, parsers and viewer | [kladis-eng/kladis-3d](https://github.com/kladis-eng/kladis-3d) — this repository |
+| **Kladis Soma** (`soma`) | Project data-model / ISM management | [kladis-eng/soma](https://github.com/kladis-eng/soma) — planned organization repository |
+| **Kladis Agent** (`agent`) | Local AI agent | [kladis-eng/agent](https://github.com/kladis-eng/agent) — planned organization repository |
 
 ## Design principles and editions
 
-Kladis 3D has two purposes — single-user local work (**Desktop**, **Portable HTML**) and **Metabase** integration — as described in [Design principles](docs/DESIGN_PRINCIPLES.md) and the full [project constitution](docs/CONCEPT.md). The default Desktop listener is `127.0.0.1`; LAN access and the phone QR are opt-in. Portable and the Live Demo need no server. [Local network](docs/LOCAL_NETWORK.md) covers the corporate DNS allowlist and TLS verification.
-
-## Known beta limitations
-
-- **Unsigned Windows installer and binaries:** verify `SHA256SUMS.txt`; SmartScreen may warn, or use the Portable HTML.
-- **Schema 25:** back up a schema 1–24 project before opening it; older builds cannot open schema 25.
-- **Portable browsers:** folder read/write needs Edge or Chrome. Firefox/Safari without the folder picker use persistent browser storage (OPFS) when the browser allows it; otherwise they fall back to memory mode — export a ZIP backup before closing.
-- **Multi-user hosts (RDS/Citrix/VDI):** use Portable HTML only; `127.0.0.1` is shared across sessions.
-- **Metabase integration is beta:** use a dedicated per-project question and a local HTTPS reverse proxy. Never expose the viewer or Desktop to the public internet.
-- **Navisworks NWF** with external references must first be exported to self-contained NWD or IFC.
+Kladis 3D has three editions — **Desktop**, **Portable HTML** and **Metabase 3D Viewer** — and an owner-authorized static **Live Demo** that is not a fourth edition. The [design principles](docs/DESIGN_PRINCIPLES.md) and the full [project constitution](docs/CONCEPT.md) describe the common rules: the same data and settings must give the same links, values, origins and totals. The Live Demo and Portable need no server; [Local network](docs/LOCAL_NETWORK.md) covers the corporate DNS allowlist and TLS verification.
 
 ## Build from source
 
@@ -101,6 +134,7 @@ Open `http://127.0.0.1:8775/`. Portable HTML is written to `release/Kladis3D-Por
 
 ```sh
 npm run verify:public
+npm run verify:identity
 npm run lint
 npm test
 npm run test:local
@@ -116,7 +150,7 @@ npm run build:demo      # static demo for GitHub Pages -> dist-demo/
 ## Licensing & Trademarks
 
 - **Source license:** Kladis 3D is licensed under the [MIT License](LICENSE).
-- **Bundled releases:** `Kladis3D.html` and `Windows-x64.zip` include third-party components under their own licences — notably `web-ifc` (**MPL-2.0**, [corresponding source](https://github.com/ThatOpen/engine_web-ifc/tree/43189a7d65cd6e471d3fb674939dd1844ee46ac6)) and the bundled Node.js runtime in the Windows archive. Complete notices ship in `THIRD-PARTY-NOTICES.txt`.
+- **Bundled releases:** `Kladis3D.html` and the Windows packages include third-party components under their own licences — notably `web-ifc` (**MPL-2.0**, [corresponding source](https://github.com/ThatOpen/engine_web-ifc/tree/43189a7d65cd6e471d3fb674939dd1844ee46ac6)) and the bundled Node.js 24 runtime in the Windows packages. Complete notices ship in `THIRD-PARTY-NOTICES.txt`.
 - **Trademarks:** Kladis 3D is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Autodesk (Navisworks), AVEVA (PDMS/E3D), Microsoft (Excel, Windows), or Metabase.
 
 [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [License](LICENSE) · [Design principles](docs/DESIGN_PRINCIPLES.md) · [Constitution](docs/CONCEPT.md)

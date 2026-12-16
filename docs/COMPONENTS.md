@@ -2,7 +2,7 @@
 
 # Distribution inventory
 
-The Kladis 3D source is MIT licensed. Component licenses retain their original terms. `scripts/notices.mjs` assembles the license texts from the locked package tree and `licenses/`. Both ZIPs include them and Portable embeds them in the HTML under **Component licenses**.
+The Kladis 3D source is MIT licensed. Component licenses retain their original terms. `scripts/notices.mjs` assembles the license texts from the locked package tree and `licenses/`. The Windows packages and ZIPs include them; Portable also embeds them in the HTML under **Component licenses**.
 
 | Material | Origin and scope |
 | --- | --- |
@@ -14,7 +14,7 @@ The Kladis 3D source is MIT licensed. Component licenses retain their original t
 | Three.js | Includes Earcut and meshoptimizer. Refer to the notices in [licenses](../licenses). |
 | Excel handling | `.xlsx` workbooks are parsed via `read-excel-file` (MIT) and exported via `JSZip` (MIT/GPLv3) with zero external CDN dependencies. Legacy binary `.xls` (BIFF8) is not supported. |
 | Interface text | Russian source with a reviewed static English catalog (`src/en.json`). No translation runtime or models are present at execution time. |
-| Node.js | Only the Windows ZIP bundles the signed Windows x64 runtime and its matching upstream LICENSE. |
+| Node.js 24 | The Windows packages (Setup.exe and Windows-x64.zip) bundle the Windows x64 runtime and its matching upstream LICENSE. |
 
 ## Optional developer fixtures
 
