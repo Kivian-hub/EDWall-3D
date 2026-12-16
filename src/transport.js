@@ -26,6 +26,7 @@ function makeResponse(res) {
   const ok = status >= 200 && status < 300;
   const headersMap = new Map();
   if (res?.modelRevision) headersMap.set('x-kladis-model-revision', res.modelRevision);
+  if (res?.modelFilename) headersMap.set('x-kladis-model-filename', res.modelFilename);
   if (res?.contentType) headersMap.set('content-type', res.contentType);
   else if (res?.json !== undefined) headersMap.set('content-type', 'application/json; charset=utf-8');
   if (res?.filename) {

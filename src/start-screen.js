@@ -69,6 +69,46 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     } catch (error) { toaster?.show(error.message); }
   }
 
+  // Recent project folders (Portable header switcher)
+  let recentSelect = null;
+  let recentKey = '';
+  let recentRequest = 0;
+  async function refreshRecent() {
+    if (!recentSelect) return;
+    const request = ++recentRequest;
+    let list = [];
+    try { list = await runtime.store.getRecentFolders(); } catch {}
+    if (request !== recentRequest) return;
+    const previous = recentSelect.value;
+    recentSelect.replaceChildren(new Option(t('start.recentFoldersPlaceholder'), ''));
+    for (const folder of list) {
+      const label = folder.permission === 'prompt'
+        ? folder.name + ' · ' + t('start.recentNeedsPermission')
+        : folder.name;
+      recentSelect.append(new Option(label, String(folder.index)));
+    }
+    recentSelect.value = previous && [...recentSelect.options].some((option) => option.value === previous) ? previous : '';
+    recentSelect.hidden = list.length === 0;
+  }
+
+  async function openFromRecent(value) {
+    if (!value) return;
+    const label = recentSelect.options[recentSelect.selectedIndex]?.textContent || '';
+    recentSelect.disabled = true;
+    try {
+      await runtime.openRecentFolder(Number(value));
+      if (dlg.open) dlg.close();
+      await onProjectOpened?.();
+      toaster?.show(t('start.recentOpened', { name: label }));
+    } catch (error) {
+      toaster?.show(t('start.recentOpenError', { message: error?.message || String(error) }));
+    } finally {
+      recentSelect.disabled = false;
+      recentSelect.value = '';
+      await refreshRecent();
+    }
+  }
+
   // Header controls: project switcher + save pill
   let statusBtn = null;
   if (mountHeaderEl) {
@@ -80,6 +120,13 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     setI18nTitle(projBtn, 'start.projectButtonTitle');
     projBtn.addEventListener('click', () => void openDialog(false));
 
+    recentSelect = document.createElement('select');
+    recentSelect.id = 'portable-recent-folders';
+    recentSelect.className = 'active-project portable-recent-folders';
+    recentSelect.hidden = true;
+    setI18nAriaLabel(recentSelect, 'start.recentFoldersAria');
+    recentSelect.addEventListener('change', () => void openFromRecent(recentSelect.value));
+
     statusBtn = document.createElement('button');
     statusBtn.type = 'button';
     statusBtn.id = 'portable-save-status';
@@ -90,6 +137,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
 
     mountHeaderEl.prepend(statusBtn);
     mountHeaderEl.prepend(projBtn);
+    mountHeaderEl.prepend(recentSelect);
     if (document.fullscreenEnabled) mountHeaderEl.append(fullscreenButton);
 
     const renderStatus = (st) => {
@@ -121,9 +169,15 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
         setI18nText(statusBtn, 'start.statusMemory');
         statusBtn.dataset.state = 'idle';
       }
+      const keyNow = st.mode + '|' + st.folderName + '|' + st.projectName + '|' + st.recentVersion;
+      if (keyNow !== recentKey) {
+        recentKey = keyNow;
+        void refreshRecent();
+      }
     };
     runtime.store.subscribe(renderStatus);
-    onLanguageChange(() => renderStatus(runtime.store.getState()));
+    onLanguageChange(() => { renderStatus(runtime.store.getState()); void refreshRecent(); });
+    void refreshRecent();
   }
 
   sqliteInput.addEventListener('change', async () => {
@@ -141,9 +195,12 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
   });
 
   async function openDialog(blocking = false) {
+    try { await runtime.probeOpfs?.(); } catch {}
     const st = runtime.store.getState();
     const savedFolder = await runtime.store.getSavedFolderInfo();
     const snap = await runtime.store.loadIdbSnapshot();
+    let opfsInfo = null;
+    try { opfsInfo = await runtime.store.getOpfsProjectInfo(); } catch {}
 
     dlg.replaceChildren();
     const wrap = document.createElement('div');
@@ -157,7 +214,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
 
     const lead = document.createElement('p');
     lead.className = 'form-note';
-    if (st.hasFolder) setI18nText(lead, 'start.leadFolder', { name: st.folderName });
+    if (st.hasFolder) setI18nText(lead, st.mode === 'opfs' ? 'start.leadOpfs' : 'start.leadFolder', { name: st.folderName });
     else if (runtime.isReady) setI18nText(lead, 'start.leadMemory');
     else if (st.canUseFolderApi) setI18nText(lead, 'start.leadPickFolder');
     else setI18nText(lead, 'start.leadOpenFile');
@@ -197,6 +254,16 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       btn.className = savedFolder && !st.hasFolder ? 'secondary-action' : 'detail-action';
       setI18nText(btn, 'start.chooseFolder');
       btn.addEventListener('click', () => void runAction(() => runtime.openFolder()));
+      grid.append(btn);
+    }
+
+    if (st.canUseOpfs && st.mode !== 'opfs') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'portable-open-opfs';
+      btn.className = savedFolder && !st.hasFolder ? 'secondary-action' : 'detail-action';
+      setI18nText(btn, opfsInfo ? 'start.opfsResume' : 'start.opfsOpen', { name: opfsInfo?.name || '' });
+      btn.addEventListener('click', () => void runAction(() => (opfsInfo ? runtime.resumeOpfs() : runtime.openOpfs())));
       grid.append(btn);
     }
 

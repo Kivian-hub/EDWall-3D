@@ -14,11 +14,12 @@ import { paintBackdrop } from './theme-backdrop.js';
 import { computeCoordinationAlignment, decodeMeshStream, pullNwdGeometry, loadPreprocessedMesh } from './mesh-loader.js';
 import { getCachedMesh, putCachedMesh } from './mesh-cache.js';
 import { fingerprintBuffer, parseIfcInWorker, createNwdSessionWorker } from './ifc-worker-client.js';
-import { estimateNwdComplexity, NAVISWORKS_MESH_CACHE_VERSION } from '@kladis/nwd-parser';
+import { estimateNwdComplexity } from '@kladis/nwd-parser';
 import { buildIfcBatches, updateIfcBatches, disposeIfcBatch, pruneIfcBatches } from './ifc-render-batches.js';
 import { apiFetch } from './transport.js';
 import { nwdOverviewBounds } from './nwd-view-bounds.js';
 import { fitsReportCube } from '../core/dataset/report-cube.mjs';
+import { ifcP3dmProfile, isMobileGeometryClient } from './p3dm-cache-profile.js';
 
 const palette = {
   IfcValve: '#efa56b',
@@ -102,7 +103,7 @@ export function createViewer(container, onPick, {
   onBoxSelect,
   onEmptyPick
 } = {}) {
-  const isMobile = (navigator.maxTouchPoints > 0 && window.innerWidth < 960) || /Android|iPhone|iPad/i.test(navigator.userAgent);
+  const isMobile = isMobileGeometryClient();
   const batchBudget = (isMobile ? 64 : 384) * 1024 * 1024;
   const renderer = new WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   const fullPixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
@@ -792,6 +793,7 @@ export function createViewer(container, onPick, {
     const response = await read(url, {signal:opts.signal});
     if (!response.ok) throw new Error('Файл ' + fmtLabel + ' недоступен (' + response.status + ').');
     const sourceRevision = response.headers?.get('x-kladis-model-revision') || response.headers?.get('x-portal-model-revision');
+    const sourceModelFilename = response.headers?.get('x-kladis-model-filename') || opts.filename || '';
     let source = await response.blob();
     assertCurrent();
     if (attUrl) {
@@ -811,14 +813,14 @@ export function createViewer(container, onPick, {
       }
       source = nwBytes;
     }
-    const circleSegments = isMobile
-      ? (fileSize >= 8 * 1024 * 1024 ? 8 : 10)
-      : (fileSize >= 48 * 1024 * 1024 ? 10 : fileSize >= 8 * 1024 * 1024 ? 12 : 16);
+    const profile = ifcP3dmProfile({
+      fileSize, navisworks: Boolean(nwFormat), mobile: isMobile, coordinateToOrigin, excludeClasses
+    });
+    const circleSegments = profile.circleSegments;
     onProgress?.('Проверка содержимого модели…');
     const fingerprint = await fingerprintBuffer(source, opts.signal);
     const attFp = attSource ? '-' + await fingerprintBuffer(attSource, opts.signal) : '';
-    const cacheVersion = nwFormat ? `v4-navis${NAVISWORKS_MESH_CACHE_VERSION}` : 'v7';
-    const fp = `${cacheVersion}-${Number(coordinateToOrigin)}-${circleSegments}-${excludeClasses.join('_')}-${fingerprint}${attFp}`;
+    const fp = `${profile.signature}-${fingerprint}${attFp}`;
     const cacheKey = 'ifc-p3dm:' + fp;
     const projectStore = window.__KLADIS_RUNTIME__?.store;
     const folderCache = projectStore?.getState().hasFolder;
@@ -847,7 +849,11 @@ export function createViewer(container, onPick, {
     await yieldBeforeDecoding();
     const stats = await mountDecodedP3DM(modelKey, await decodeMeshStream(p3dm, opts), classByGuid, opts);
     if (folderCache) {
-      void projectStore.writeProjectCache(fp, p3dm).then((saved) => {
+      void projectStore.writeProjectCache(fp, p3dm, {
+        modelFilename: sourceModelFilename,
+        revision: sourceRevision || '',
+        options: profile.signature
+      }).then((saved) => {
         if (!saved) void putCachedMesh(cacheKey, p3dm);
       });
     } else {

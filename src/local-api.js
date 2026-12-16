@@ -10,7 +10,8 @@ import { contentSha256 } from './nwd-content-hash.js';
 import { createNwdSessionWorker } from './ifc-worker-client.js';
 import { TagSetError } from '../core/catalog/tag-sets.mjs';
 import { registerLocalHandler } from './transport.js';
-import { createProjectStore } from './project-store.js';
+import { createProjectStore, modelRevisionOf } from './project-store.js';
+import { defaultP3dmOptionsForModel } from './p3dm-cache-profile.js';
 import { isAttBytes, isRvmBytes } from '@kladis/rvm-parser';
 import { isNavisworksBytes, navisworksFormatFromName } from '@kladis/nwd-parser';
 
@@ -83,13 +84,27 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
   let ready = false;
   let reportModel;
   let hydrateReportTag;
+  let cacheBytes = 0;
+  let lastModelSignature = null;
 
   async function refreshModelsIndex() {
     const files = await store.listModelFiles();
+    const signature = files.map((file) => modelRevisionOf(file)).join('\n');
+    if (signature !== lastModelSignature) {
+      lastModelSignature = signature;
+      try { await store.syncP3dmCache(files); } catch {}
+    }
+    let cacheEntries = [];
+    try { cacheEntries = await store.listP3dmCache(); } catch {}
+    cacheBytes = cacheEntries.reduce((sum, entry) => sum + (Number(entry.bytes) || 0), 0);
     modelListCache = files.map((f, idx) => {
       if (!modelIds.has(f.filename)) modelIds.set(f.filename, ++nextModelId);
       const id = modelIds.get(f.filename);
       const hasAtt = Boolean(f.attFilename);
+      const revision = modelRevisionOf(f);
+      const options = defaultP3dmOptionsForModel(f.format, f.sizeBytes);
+      const cached = cacheEntries.find((entry) =>
+        entry.modelFilename === f.filename && entry.revision === revision && entry.options === options) || null;
       return {
         id,
         name: f.name,
@@ -98,12 +113,14 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
         hasAtt,
         attFilename: f.attFilename || '',
         attSizeBytes: f.attSizeBytes || 0,
+        attLastModified: f.attLastModified || 0,
         attUrl: hasAtt ? '/api/models/' + id + '/att' : '',
         sizeBytes: f.sizeBytes,
-        revision: [f.filename, f.sizeBytes, f.lastModified].join(':'),
-        meshStatus: 'client',
+        revision,
+        meshStatus: cached ? 'ready' : 'client',
+        meshSizeBytes: cached ? (cached.bytes || 0) : 0,
         url: '/api/models/' + id + '/file',
-        meshUrl: '',
+        meshUrl: cached ? '/api/models/' + id + '/mesh?key=' + encodeURIComponent(cached.key) : '',
         builtin: idx === 0
       };
     });
@@ -126,6 +143,8 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
   async function openCatalogFromBytes(bytes, name, reportTags) {
     const SQL = await getSqlJs();
     ready = false;
+    lastModelSignature = null;
+    cacheBytes = 0;
     modelIds.clear();
     nextModelId = 0;
     modelListCache = [];
@@ -238,7 +257,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
           json: {
             portable: true,
             ai: { model: 'Правила + нечёткий поиск', loaded: true, warming: false },
-            storage: { count: models.length, ifcBytes, meshBytes: 0 }
+            storage: { count: models.length, ifcBytes, meshBytes: cacheBytes }
           }
         };
       }
@@ -265,7 +284,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
         const models = await refreshModelsIndex();
         if (!models.length) return { status: 404, json: { error: 'В проекте пока нет 3D-модели.' } };
         const blob = await store.readModelFile(models[0].filename);
-        return { status: 200, blob, modelRevision: models[0].revision, contentType: 'application/octet-stream' };
+        return { status: 200, blob, modelRevision: models[0].revision, modelFilename: models[0].filename, contentType: 'application/octet-stream' };
       }
 
       if (pathname === '/api/models') {
@@ -276,7 +295,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
             status: 200,
             json: {
               models,
-              storage: { count: models.length, ifcBytes, meshBytes: 0 }
+              storage: { count: models.length, ifcBytes, meshBytes: cacheBytes }
             }
           };
         }
@@ -311,8 +330,8 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
         if (sub === 'file' && ['GET', 'HEAD'].includes(method)) {
           const blob = await store.readModelFile(entry.filename);
           const modelRevision = entry.filename.startsWith('mem/') ? entry.revision
-            : [entry.filename, blob.size, blob.lastModified].join(':');
-          return { status: 200, blob, modelRevision, contentType: 'application/octet-stream' };
+            : modelRevisionOf({ ...entry, sizeBytes: blob.size, lastModified: blob.lastModified });
+          return { status: 200, blob, modelRevision, modelFilename: entry.filename, contentType: 'application/octet-stream' };
         }
         if (sub === 'att') {
           if (['GET', 'HEAD'].includes(method)) {
@@ -345,7 +364,31 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
           }
         }
         if (sub === 'mesh') {
-          return { status: 404, json: { error: 'Локальный разбор модели в браузере.' } };
+          if (!['GET', 'HEAD'].includes(method)) return { status: 405, json: { error: 'Метод не поддерживается.' } };
+          let cacheEntries = [];
+          try { cacheEntries = await store.listP3dmCache(); } catch {}
+          const key = searchParams.get('key') || '';
+          let cached = key ? cacheEntries.find((item) =>
+            item.key === key && item.modelFilename === entry.filename && item.revision === entry.revision) : null;
+          if (!cached) {
+            const options = defaultP3dmOptionsForModel(entry.format, entry.sizeBytes);
+            cached = cacheEntries.find((item) =>
+              item.modelFilename === entry.filename && item.revision === entry.revision && item.options === options) || null;
+          }
+          if (!cached) return { status: 404, json: { error: 'Готового кеша геометрии нет.' } };
+          try {
+            const file = await store.readProjectCache(cached.key);
+            if (!file) throw new Error('Кеш геометрии отсутствует.');
+            const bytes = new Uint8Array(await new Response(
+              file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+            if (bytes.byteLength < 24 || bytes[0] !== 0x50 || bytes[1] !== 0x33 || bytes[2] !== 0x44 || bytes[3] !== 0x4d) {
+              throw new Error('Файл не является P3DM.');
+            }
+            return { status: 200, bytes, contentType: 'application/octet-stream', modelRevision: entry.revision, modelFilename: entry.filename };
+          } catch {
+            try { await store.deleteProjectCache(cached.key); } catch {}
+            return { status: 404, json: { error: 'Кеш геометрии повреждён и будет пересобран.' } };
+          }
         }
         if (sub === 'status') {
           return { status: 200, json: entry };
@@ -487,6 +530,19 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
       const { dbBytes, name } = await store.resumeSavedFolder();
       return openCatalogFromBytes(dbBytes, name);
     },
+    async openRecentFolder(index) {
+      const { dbBytes, name } = await store.openRecentFolder(index);
+      return openCatalogFromBytes(dbBytes, name);
+    },
+    probeOpfs: () => store.probeOpfs(),
+    async openOpfs() {
+      const { dbBytes, name } = await store.openOpfs();
+      return openCatalogFromBytes(dbBytes, name);
+    },
+    async resumeOpfs() {
+      const { dbBytes, name } = await store.openOpfs();
+      return openCatalogFromBytes(dbBytes, name);
+    },
     async openEmptyProject(name = 'Новый проект') {
       const { dbBytes } = await store.openInMemory({ name, dbBytes: null });
       return openCatalogFromBytes(dbBytes, name);
@@ -548,7 +604,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
       store.downloadBytes(bytes, `kladis-backup-${stamp}.zip`, 'application/zip');
     }
   };
-  for (const key of ['openReport','openFolder','resumeFolder','openEmptyProject','openDemo','openSqliteFile','openIdbSnapshot']) {
+  for (const key of ['openReport','openFolder','resumeFolder','openRecentFolder','openOpfs','resumeOpfs','openEmptyProject','openDemo','openSqliteFile','openIdbSnapshot']) {
     const open = runtime[key];
     runtime[key] = async (...args) => {
       if (switching || active) throw new Error('Дождитесь завершения текущей операции с проектом.');

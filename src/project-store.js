@@ -8,8 +8,22 @@ const MODEL_EXT_RE = /\.(ifc|rvm|nwd|nwf|nwc)$/i;
 const IDB_NAME = '3d-portal-portable';
 const IDB_STORE = 'kv';
 const KEY_DIR = 'project-dir-handle';
+const KEY_RECENT = 'recent-project-folders';
 const KEY_DB_BACKUP = 'project-db-snapshot';
 const KEY_SNAPSHOT = 'project-snapshot-v2';
+const KEY_SNAPSHOT_META = 'project-snapshot-meta';
+const RECENT_LIMIT = 10;
+const OPFS_DIR = 'kladis-3d-project';
+const CACHE_DIR = 'cache';
+const CACHE_INDEX = 'index.json';
+const CACHE_FORMAT = 1;
+
+// The revision identity of a model in both the listing and the /file response.
+// It includes the paired ATT file because ATT changes alter the parsed P3DM.
+export function modelRevisionOf(model) {
+  return [model.filename, model.sizeBytes, model.lastModified,
+    model.attFilename || '', model.attSizeBytes || 0, model.attLastModified || 0].join(':');
+}
 
 function openIdb() {
   return new Promise((resolve, reject) => {
@@ -82,6 +96,9 @@ export function createProjectStore() {
   const saves = createProjectSaves({ write: persistDatabase, changed: emit });
   const { scheduleSave, flushSave, saveDbBytes } = saves;
   const listeners = new Set();
+  let recentFolders = null;
+  let recentVersion = 0;
+  let opfsAvailability = null;
 
   function emit() {
     const state = getState();
@@ -95,31 +112,99 @@ export function createProjectStore() {
       mode,
       projectName,
       hasFolder: Boolean(dirHandle),
-      folderName: dirHandle?.name || '',
-      canUseFolderApi: typeof window !== 'undefined' && 'showDirectoryPicker' in window,
+      folderName: dirHandle ? (mode === 'opfs' ? projectName : dirHandle.name) : '',
+      canUseFolderApi: typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function',
+      canUseOpfs: opfsAvailability === true,
+      recentVersion,
       ...saves.state()
     };
   }
 
   async function ensurePermission(handle, rw = true) {
     const opts = { mode: rw ? 'readwrite' : 'read' };
+    // OPFS directory handles always belong to the current origin.
+    if (typeof handle.queryPermission !== 'function') return true;
     if (await handle.queryPermission(opts) === 'granted') return true;
+    if (typeof handle.requestPermission !== 'function') return false;
     return (await handle.requestPermission(opts)) === 'granted';
   }
 
+  function sameFolder(a, b) {
+    if (!a || !b) return Promise.resolve(false);
+    if (a === b) return Promise.resolve(true);
+    if (typeof a.isSameEntry === 'function') {
+      try { return Promise.resolve(a.isSameEntry(b)).catch(() => false); } catch { return Promise.resolve(false); }
+    }
+    return Promise.resolve(a.name === b.name);
+  }
+
+  async function readRecentFolders() {
+    if (recentFolders) return recentFolders;
+    let list = await idbGet(KEY_RECENT);
+    if (!Array.isArray(list) || !list.length) {
+      // Migrate the single-handle format of earlier Portable versions.
+      const legacy = await idbGet(KEY_DIR);
+      list = legacy ? [{ handle: legacy, name: legacy.name || '', lastOpenedAt: 0 }] : [];
+    }
+    recentFolders = list
+      .filter((entry) => entry && entry.handle)
+      .map((entry) => ({ handle: entry.handle, name: entry.name || entry.handle.name || '', lastOpenedAt: entry.lastOpenedAt || 0 }));
+    return recentFolders;
+  }
+
+  async function rememberRecentFolder(handle) {
+    const list = await readRecentFolders();
+    const kept = [];
+    for (const entry of list) {
+      if (await sameFolder(entry.handle, handle)) continue;
+      kept.push(entry);
+    }
+    kept.unshift({ handle, name: handle.name || '', lastOpenedAt: Date.now() });
+    if (kept.length > RECENT_LIMIT) kept.length = RECENT_LIMIT;
+    recentFolders = kept;
+    recentVersion++;
+    await idbSet(KEY_RECENT, kept);
+  }
+
+  async function getRecentFolders() {
+    const list = await readRecentFolders();
+    const result = [];
+    for (let index = 0; index < list.length; index++) {
+      const entry = list[index];
+      let permission = 'granted';
+      try {
+        if (typeof entry.handle.queryPermission === 'function') {
+          permission = await entry.handle.queryPermission({ mode: 'readwrite' });
+        }
+      } catch { permission = 'prompt'; }
+      result.push({
+        index, name: entry.name, lastOpenedAt: entry.lastOpenedAt, permission,
+        current: entry.handle === dirHandle && mode === 'folder'
+      });
+    }
+    return result;
+  }
+
+  async function openRecentFolder(index) {
+    const list = await readRecentFolders();
+    const entry = list[Number(index)];
+    if (!entry) throw new Error('Папка проекта не найдена в списке недавних.');
+    return openFolderHandle(entry.handle);
+  }
+
   async function getSavedFolderInfo() {
-    const h = await idbGet(KEY_DIR);
+    const list = await readRecentFolders();
+    const h = list[0]?.handle || await idbGet(KEY_DIR);
     if (!h) return null;
     let permission = 'prompt';
     try {
-      permission = await h.queryPermission({ mode: 'readwrite' });
+      if (typeof h.queryPermission === 'function') permission = await h.queryPermission({ mode: 'readwrite' });
+      else permission = 'granted';
     } catch {}
     return { handle: h, name: h.name, permission };
   }
 
-  async function openFolderHandle(handle) {
-    const granted = await ensurePermission(handle, true);
-    if (!granted) throw new Error('Доступ к папке проекта не выдан.');
+  async function activateDirectory(handle, nextMode, nextName) {
     await saves.drain();
     let dbBytes = await readFileIfExists(handle, 'project.sqlite');
     if (!dbBytes) dbBytes = await readFileIfExists(handle, 'tags.sqlite');
@@ -135,20 +220,71 @@ export function createProjectStore() {
     }
     await saves.drain();
     dirHandle = handle;
-    projectName = handle.name;
-    mode = 'folder';
+    projectName = nextName;
+    mode = nextMode;
     memModels.clear();
     memAtts.clear();
     memRegistry.clear();
     memAttachments.clear();
     saves.reset(dirHandle, projectName, mode);
-    await idbSet(KEY_DIR, handle);
     emit();
     return { dbBytes, name: projectName };
   }
 
+  async function openFolderHandle(handle) {
+    const granted = await ensurePermission(handle, true);
+    if (!granted) throw new Error('Доступ к папке проекта не выдан.');
+    // Remember the folder before the state event, so the header can redraw its
+    // recent-folders switcher with the new entry in the same turn.
+    await rememberRecentFolder(handle);
+    const result = await activateDirectory(handle, 'folder', handle.name);
+    await idbSet(KEY_DIR, handle);
+    return result;
+  }
+
+  // Persistent browser storage for browsers without a folder picker
+  // (Firefox, Safari). It is a normal directory handle, so project.sqlite,
+  // models/, attachments/ and cache/ use the same code paths as a project folder.
+  async function probeOpfs() {
+    if (opfsAvailability !== null) return opfsAvailability;
+    try {
+      if (typeof navigator === 'undefined' || typeof navigator.storage?.getDirectory !== 'function') {
+        opfsAvailability = false;
+      } else {
+        await navigator.storage.getDirectory();
+        opfsAvailability = true;
+      }
+    } catch { opfsAvailability = false; }
+    return opfsAvailability;
+  }
+
+  async function getOpfsDirectory(create = false) {
+    if (typeof navigator === 'undefined' || typeof navigator.storage?.getDirectory !== 'function') {
+      throw new Error('Браузерное постоянное хранилище (OPFS) недоступно.');
+    }
+    const root = await navigator.storage.getDirectory();
+    return root.getDirectoryHandle(OPFS_DIR, { create });
+  }
+
+  async function getOpfsProjectInfo() {
+    try {
+      const handle = await getOpfsDirectory(false);
+      const db = await readFileIfExists(handle, 'project.sqlite');
+      if (!db) return null;
+      return { name: 'Kladis 3D browser storage', databaseSizeBytes: db.length };
+    } catch { return null; }
+  }
+
+  async function openOpfs() {
+    const handle = await getOpfsDirectory(true);
+    const result = await activateDirectory(handle, 'opfs', 'Kladis 3D browser storage');
+    opfsAvailability = true;
+    try { await navigator.storage.persist?.(); } catch {}
+    return result;
+  }
+
   async function pickFolder() {
-    if (!('showDirectoryPicker' in window)) {
+    if (typeof window.showDirectoryPicker !== 'function') {
       throw new Error('Браузер не поддерживает выбор папки (File System Access API).');
     }
     const handle = await window.showDirectoryPicker({ mode: 'readwrite', id: '3d-portal-project' });
@@ -183,6 +319,10 @@ export function createProjectStore() {
     return bytes ? { dbBytes: new Uint8Array(bytes), name: 'Снимок прежней версии' } : null;
   }
 
+  async function loadIdbSnapshotMeta() {
+    return idbGet(KEY_SNAPSHOT_META);
+  }
+
   async function rotateBackups(folder, bytes) {
     // Use the actual file in this folder. Two projects may have identical names.
     try {
@@ -204,6 +344,18 @@ export function createProjectStore() {
       await writeFileAtomic(folder, 'project.sqlite', bytes);
       try { await rotateBackups(folder, bytes); }
       catch { warnings.push('Не удалось обновить ежедневную копию.'); }
+      // A folder (or OPFS) project is the source of truth. IndexedDB keeps only
+      // the directory handle and light metadata; the full database is never
+      // copied there while a folder copy exists. Backups rotate on disk.
+      try {
+        await idbOp('readwrite', store => {
+          const request = store.put({ name, mode, updatedAt: Date.now() }, KEY_SNAPSHOT_META);
+          store.delete(KEY_SNAPSHOT);
+          store.delete(KEY_DB_BACKUP);
+          return request;
+        });
+      } catch {}
+      return warnings.join(' ') || null;
     }
     try {
       await idbOp('readwrite', store => {
@@ -212,8 +364,7 @@ export function createProjectStore() {
         return request;
       });
     } catch (error) {
-      if (!folder) throw new Error('Снимок в IndexedDB не сохранён. Скачайте ZIP проекта. ' + error.message);
-      warnings.push('Последний снимок в браузере не обновлён.');
+      throw new Error('Снимок в IndexedDB не сохранён. Скачайте ZIP проекта. ' + error.message);
     }
     return warnings.join(' ') || null;
   }
@@ -295,9 +446,11 @@ export function createProjectStore() {
         const matched = attByPath.get(pathStem) || attByStem.get(baseStem) || null;
         item.attFilename = matched ? matched.filename : '';
         item.attSizeBytes = matched ? matched.sizeBytes : 0;
+        item.attLastModified = matched ? matched.lastModified : 0;
       } else {
         item.attFilename = '';
         item.attSizeBytes = 0;
+        item.attLastModified = 0;
       }
     }
     return list;
@@ -316,6 +469,8 @@ export function createProjectStore() {
     if (dirHandle) {
       const modelsSub = await getSubDir(dirHandle, 'models', true);
       await writeFileAtomic(modelsSub, fileName, file);
+      // Replacing a file under the same name must never reuse its old geometry.
+      await invalidateModelCache('models/' + fileName);
       return {
         filename: 'models/' + fileName,
         name: fileName.replace(MODEL_EXT_RE, ''),
@@ -345,6 +500,8 @@ export function createProjectStore() {
         await writeFileAtomic(dirHandle, attKey, attFile);
       }
       memAtts.delete(attKey);
+      // ATT contents take part in the P3DM fingerprint.
+      await invalidateModelCache(modelFilename);
       return { attFilename: attKey, attSizeBytes: attFile.size };
     }
     memAtts.set(attKey, {
@@ -379,6 +536,7 @@ export function createProjectStore() {
         await dirHandle.removeEntry(attFilename);
       }
     } catch {}
+    if (/\.att$/i.test(attFilename)) await invalidateModelCache(attFilename.replace(/\.att$/i, '.rvm'));
   }
 
   async function readModelFile(filename) {
@@ -409,6 +567,7 @@ export function createProjectStore() {
         await dirHandle.removeEntry(filename);
       }
     } catch {}
+    await invalidateModelCache(filename);
   }
 
   // Registry source files (registry/*.xlsx|csv|sqlite)
@@ -491,31 +650,182 @@ export function createProjectStore() {
     } catch {}
   }
 
-  // Geometry mesh cache in project/.cache/
+  // P3DM geometry cache: <project>/cache/<hash>.p3dm.gz + cache/index.json.
+  // The index remembers the model revision and generator settings of every
+  // cached file, so a replaced, removed or changed model drops only its own
+  // cache. The viewer still keys lookups by a content fingerprint, which also
+  // protects against a same-size/same-mtime replacement.
+  function emptyCacheIndex() {
+    return { version: CACHE_FORMAT, entries: {} };
+  }
+
+  async function readCacheIndex(folder) {
+    try {
+      const sub = await getSubDir(folder, CACHE_DIR, false);
+      const raw = await readFileIfExists(sub, CACHE_INDEX);
+      if (!raw) return emptyCacheIndex();
+      const parsed = JSON.parse(new TextDecoder().decode(raw));
+      if (parsed?.version !== CACHE_FORMAT || !parsed.entries || typeof parsed.entries !== 'object' || Array.isArray(parsed.entries)) {
+        return emptyCacheIndex();
+      }
+      return parsed;
+    } catch {
+      return emptyCacheIndex();
+    }
+  }
+
+  async function writeCacheIndex(folder, index) {
+    try {
+      const sub = await getSubDir(folder, CACHE_DIR, true);
+      await writeFileAtomic(sub, CACHE_INDEX, new TextEncoder().encode(JSON.stringify(index)));
+      return true;
+    } catch { return false; }
+  }
+
+  async function cacheFileName(key) {
+    try {
+      if (globalThis.crypto?.subtle) {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+        const hex = [...new Uint8Array(digest).slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+        return hex + '.p3dm.gz';
+      }
+    } catch {}
+    let h = 2166136261;
+    for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0;
+    return 'f' + h.toString(16).padStart(8, '0') + '-' + key.length + '.p3dm.gz';
+  }
+
+  async function removeCacheFile(folder, filename) {
+    if (!filename) return;
+    try {
+      const sub = await getSubDir(folder, CACHE_DIR, false);
+      await sub.removeEntry(filename);
+    } catch {}
+  }
+
+  // Removes one fingerprint entry and its gzip file. Used for corrupt caches too.
+  async function deleteProjectCache(key) {
+    if (!dirHandle) return false;
+    const folder = dirHandle;
+    const index = await readCacheIndex(folder);
+    const entry = index.entries[key];
+    if (!entry) return false;
+    delete index.entries[key];
+    await removeCacheFile(folder, entry.file);
+    await writeCacheIndex(folder, index);
+    return true;
+  }
+
   async function readProjectCache(key) {
     if (!dirHandle) return null;
+    const folder = dirHandle;
+    const index = await readCacheIndex(folder);
+    const entry = index.entries[key];
+    if (!entry?.file) return null;
     try {
-      const sub = await getSubDir(dirHandle, '.cache', false);
-      const handle = await sub.getFileHandle(key + '.mesh.gz');
-      return await handle.getFile();
+      const sub = await getSubDir(folder, CACHE_DIR, false);
+      const file = await (await sub.getFileHandle(entry.file)).getFile();
+      if (entry.bytes != null && file.size !== entry.bytes) throw new Error('Размер кеша не совпадает.');
+      const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+      if (head.length !== 2 || head[0] !== 0x1f || head[1] !== 0x8b) throw new Error('Кеш не является gzip.');
+      return file;
     } catch {
+      // A truncated or damaged cache is not ready geometry: forget it so the
+      // caller rebuilds the P3DM from the source and writes a fresh entry.
+      await deleteProjectCache(key);
       return null;
     }
   }
 
-  async function writeProjectCache(key, buffer) {
+  async function writeProjectCache(key, buffer, meta = {}) {
     const folder = dirHandle;
     if (!folder || typeof CompressionStream !== 'function') return false;
     try {
-      const sub = await getSubDir(folder, '.cache', true);
-      const file = await sub.getFileHandle(key + '.mesh.gz', { create: true });
+      const sub = await getSubDir(folder, CACHE_DIR, true);
+      const name = await cacheFileName(key);
+      const file = await sub.getFileHandle(name, { create: true });
       const writable = await file.createWritable();
-      const blob = buffer instanceof Blob ? buffer : new Blob([buffer]);
-      await blob.stream().pipeThrough(new CompressionStream('gzip')).pipeTo(writable);
+      try {
+        const blob = buffer instanceof Blob ? buffer : new Blob([buffer]);
+        await blob.stream().pipeThrough(new CompressionStream('gzip')).pipeTo(writable);
+      } catch (error) {
+        try { await writable.abort(); } catch {}
+        throw error;
+      }
+      const info = await (await sub.getFileHandle(name)).getFile();
+      const head = new Uint8Array(await info.slice(0, 2).arrayBuffer());
+      if (info.size < 2 || head[0] !== 0x1f || head[1] !== 0x8b) throw new Error('Запись gzip не завершена.');
+      const index = await readCacheIndex(folder);
+      index.entries[key] = {
+        file: name,
+        modelFilename: meta.modelFilename || '',
+        revision: meta.revision || '',
+        options: meta.options || '',
+        bytes: info.size,
+        savedAt: Date.now()
+      };
+      const saved = await writeCacheIndex(folder, index);
+      if (!saved) throw new Error('Не удалось записать индекс кеша.');
       return true;
     } catch {
       return false;
     }
+  }
+
+  async function listP3dmCache() {
+    if (!dirHandle) return [];
+    const index = await readCacheIndex(dirHandle);
+    return Object.entries(index.entries).map(([key, entry]) => ({ key, ...entry }));
+  }
+
+  // Drops cache entries of a removed/replaced model only.
+  async function invalidateModelCache(modelFilename) {
+    if (!dirHandle || !modelFilename) return 0;
+    const folder = dirHandle;
+    const index = await readCacheIndex(folder);
+    let removed = 0;
+    for (const [key, entry] of Object.entries(index.entries)) {
+      if (entry.modelFilename !== modelFilename) continue;
+      await removeCacheFile(folder, entry.file);
+      delete index.entries[key];
+      removed++;
+    }
+    if (removed) await writeCacheIndex(folder, index);
+    return removed;
+  }
+
+  // Called after the model listing changes: remove entries whose model is gone
+  // or whose revision is stale, orphaned files, and the pre-4B .cache folder.
+  async function syncP3dmCache(models = null) {
+    if (!dirHandle) return { removed: 0 };
+    const folder = dirHandle;
+    const index = await readCacheIndex(folder);
+    const list = models || await listModelFiles();
+    const current = new Map();
+    for (const m of list) current.set(m.filename, m.revision || modelRevisionOf(m));
+    let removed = 0;
+    for (const [key, entry] of Object.entries(index.entries)) {
+      if (!entry.modelFilename) continue;
+      const revision = current.get(entry.modelFilename);
+      if (revision === undefined || (entry.revision && entry.revision !== revision)) {
+        await removeCacheFile(folder, entry.file);
+        delete index.entries[key];
+        removed++;
+      }
+    }
+    if (removed) await writeCacheIndex(folder, index);
+    try {
+      const sub = await getSubDir(folder, CACHE_DIR, false);
+      const used = new Set(Object.values(index.entries).map((entry) => entry.file));
+      for await (const [name, handle] of sub.entries()) {
+        if (handle.kind !== 'file' || name === CACHE_INDEX || used.has(name)) continue;
+        try { await sub.removeEntry(name); } catch {}
+      }
+    } catch {}
+    // Old layout (<project>/.cache/<fingerprint>.mesh.gz) had no revision
+    // metadata and cannot be invalidated safely; it is disposable by design.
+    try { await folder.removeEntry('.cache', { recursive: true }); } catch {}
+    return { removed };
   }
 
   // Zip backup in browser
@@ -587,11 +897,17 @@ export function createProjectStore() {
       return () => listeners.delete(fn);
     },
     getSavedFolderInfo,
+    getRecentFolders,
+    openRecentFolder,
     pickFolder,
     resumeSavedFolder,
     openFolderHandle,
+    probeOpfs,
+    getOpfsProjectInfo,
+    openOpfs,
     openInMemory,
     loadIdbSnapshot,
+    loadIdbSnapshotMeta,
     saveDbBytes,
     scheduleSave,
     flushSave,
@@ -611,6 +927,10 @@ export function createProjectStore() {
     deleteAttachment,
     readProjectCache,
     writeProjectCache,
+    deleteProjectCache,
+    listP3dmCache,
+    invalidateModelCache,
+    syncP3dmCache,
     buildBackupZip, restoreBackup
   };
 }

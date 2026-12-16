@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,6 +17,31 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const portableHtml = process.env.IFC_PORTABLE_HTML || join(root, 'release', 'Kladis3D-Portable', 'Kladis3D.html');
 const demoIfc = join(root, 'data', 'plant-room.ifc');
 const demoXlsx = join(root, 'test', 'fixtures', 'registry.xlsx');
+
+// Serves the portable HTML from a loopback origin so OPFS is available
+// (file:// pages cannot use navigator.storage.getDirectory in Chromium).
+async function servePortableHtml(t) {
+  const html = readFileSync(portableHtml);
+  const server = createServer((req, res) => {
+    if (req.url === '/Kladis3D.html' || req.url === '/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(html);
+    } else { res.writeHead(404); res.end(); }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  return 'http://127.0.0.1:' + server.address().port + '/Kladis3D.html';
+}
+
+async function waitForPageValue(page, fn, timeout = 20000) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const value = await page.evaluate(fn);
+    if (value) return value;
+    if (Date.now() > deadline) throw new Error('Timed out waiting for the page: ' + fn.toString().slice(0, 100));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
 
 test('Portable deletes archived workbook sheets and saves the deletion in the browser snapshot', { timeout: 35000 }, async (t) => {
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
@@ -1302,6 +1328,7 @@ const root=dir('fake');
 const A=await root.getDirectoryHandle('ProjectA',{create:true}),B=await root.getDirectoryHandle('ProjectB',{create:true});
 const names=async d=>{const a=[];for await (const n of d.keys())a.push(n);return a.sort()};
 const out={};
+const idbKeys=()=>new Promise((resolve,reject)=>{const rq=indexedDB.open('3d-portal-portable');rq.onerror=()=>reject(rq.error);rq.onsuccess=()=>{const db=rq.result;const tx=db.transaction('kv','readonly');const q=tx.objectStore('kv').getAllKeys();q.onsuccess=()=>{db.close();resolve(q.result)};q.onerror=()=>{db.close();reject(q.error)}}});
 window.showDirectoryPicker=async()=>A;
 await rt.openFolder();
 const db=rt.getCatalog().exportBytes();
@@ -1311,12 +1338,17 @@ out.registryBefore=(await s.listRegistryFiles()).map(f=>f.path);
 const zip=await s.buildBackupZip(db,[]);
 await rt.saveNow();
 out.A=await names(A);
+// Folder saves must not duplicate the full database into IndexedDB.
+out.idbAfterA=await idbKeys();
+out.snapshotAfterA=(await s.loadIdbSnapshot())===null;
+out.snapshotMetaAfterA=await s.loadIdbSnapshotMeta();
 window.showDirectoryPicker=async()=>B;
 await rt.openFolder();
-const rec=await s.loadIdbSnapshot();
-out.afterSwitch={snapshotName:rec?.name,bytesMatchA:rec?.dbBytes.length===db.length&&rec.dbBytes.every((v,i)=>v===db[i]),filesInB:await names(B),status:document.querySelector('#portable-save-status').textContent};
+out.afterSwitch={snapshotIsNull:(await s.loadIdbSnapshot())===null,filesInB:await names(B),status:document.querySelector('#portable-save-status').textContent};
 await rt.saveNow();
 out.B=await names(B);
+out.idbAfterB=await idbKeys();
+out.recents=(await s.getRecentFolders()).map(f=>({name:f.name,permission:f.permission}));
 await s.restoreBackup(zip);
 out.registryAfter=(await s.listRegistryFiles()).map(f=>f.path);
 const slow=dir('slow'),other=dir('other');
@@ -1336,10 +1368,16 @@ try {await s.saveDbBytes(db)} catch(error) {out.error=error.message}
 out.unsaved=s.getState().dirty;
 return out;
 });
-assert.equal(results.afterSwitch.snapshotName,'ProjectA');
-assert.equal(results.afterSwitch.bytesMatchA,true);
+assert.equal(results.snapshotAfterA,true,'folder save must not keep a full IndexedDB snapshot');
+assert.equal(results.idbAfterA.includes('project-snapshot-v2'),false);
+assert.equal(results.idbAfterA.includes('project-db-snapshot'),false);
+assert.equal(results.idbAfterA.includes('project-snapshot-meta'),true);
+assert.match(results.snapshotMetaAfterA?.name || '',/ProjectA/);
+assert.equal(results.afterSwitch.snapshotIsNull,true);
 assert.deepEqual(results.afterSwitch.filesInB,[]);
 assert.notEqual(results.afterSwitch.status,'Сохранено');
+assert.equal(results.idbAfterB.includes('project-snapshot-v2'),false);
+assert.deepEqual(results.recents.map(f=>f.name),['ProjectB','ProjectA']);
 assert(results.A.includes('project.bak1.sqlite'));
 assert(results.B.includes('project.bak1.sqlite'));
 assert.equal(results.registryAfter.length,1);
@@ -1347,4 +1385,226 @@ assert.deepEqual(results.inFlight.B,[]);
 assert(results.inFlight.A.includes('project.sqlite'));
 assert.match(results.error,/IndexedDB/);
 assert(results.unsaved);
+});
+
+test('Portable reuses cache/*.p3dm.gz on reload, rebuilds a corrupt cache, and invalidates only the affected model', { timeout: 150000 }, async (t) => {
+  const url = await servePortableHtml(t);
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 1400, height: 900 } });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
+  await page.addInitScript(() => {
+    window.meshPosts = [];
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message, ...rest) {
+      if (message && typeof message === 'object') window.meshPosts.push(message.type);
+      return send.call(this, message, ...rest);
+    };
+  });
+  page.setDefaultTimeout(20000);
+  await page.goto(url);
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle('portal-cache-folder', { create: true });
+    for await (const [name] of dir.entries()) await dir.removeEntry(name, { recursive: true });
+    window.showDirectoryPicker = async () => dir;
+  });
+  await page.getByRole('button', { name: 'Выбрать папку проекта' }).click();
+  await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
+  await page.setInputFiles('#ifc-upload-input', demoIfc);
+  await page.waitForFunction(() => document.getElementById('connection').textContent.includes('Модель загружена'));
+  const entries = await waitForPageValue(page, async () => {
+    const list = await window.__KLADIS_RUNTIME__.store.listP3dmCache();
+    return list.length ? list : null;
+  });
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].modelFilename, 'models/plant-room.ifc');
+  assert.match(entries[0].file, /^[0-9a-f]{32}\.p3dm\.gz$/);
+  assert.match(entries[0].options, /^v7-1-/);
+  assert.ok(entries[0].bytes > 0);
+  assert.ok((await page.evaluate(() => window.meshPosts)).includes('mesh'), 'first load parses the source');
+  const layout = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle('portal-cache-folder');
+    const cache = await dir.getDirectoryHandle('cache');
+    const names = [];
+    for await (const [name] of cache.entries()) names.push(name);
+    return names;
+  });
+  assert.ok(layout.includes('index.json'));
+  assert.ok(layout.includes(entries[0].file));
+
+  await page.reload();
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.getByRole('button', { name: /Продолжить работу с/ }).click();
+  await page.waitForFunction(() => document.getElementById('connection').textContent.includes('Модель загружена'));
+  assert.deepEqual(await page.evaluate(() => window.meshPosts), [], 'second open must use the cached P3DM without parsing');
+  assert.match(await page.locator('#shown-count').innerText(), /128/);
+
+  // Damage the gzip payload but keep its size and manifest entry: it must count as a miss.
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle('portal-cache-folder');
+    const cache = await dir.getDirectoryHandle('cache');
+    for await (const [name, handle] of cache.entries()) {
+      if (!name.endsWith('.p3dm.gz')) continue;
+      const size = (await handle.getFile()).size;
+      const writable = await handle.createWritable();
+      await writable.write(new Uint8Array(size));
+      await writable.close();
+    }
+    window.meshPosts = [];
+  });
+  await page.reload();
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.getByRole('button', { name: /Продолжить работу с/ }).click();
+  await page.waitForFunction(() => document.getElementById('connection').textContent.includes('Модель загружена'));
+  const corruptPosts = await page.evaluate(() => window.meshPosts);
+  assert.equal(corruptPosts.filter((type) => type === 'mesh').length, 1, 'corrupt cache must not be treated as ready geometry');
+  assert.match(await page.locator('#shown-count').innerText(), /128/);
+  const rebuilt = await waitForPageValue(page, async () => {
+    const list = await window.__KLADIS_RUNTIME__.store.listP3dmCache();
+    return list.length ? list : null;
+  });
+  assert.equal(rebuilt.length, 1);
+  const rebuiltMagic = await page.evaluate(async (file) => {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle('portal-cache-folder');
+    const cache = await dir.getDirectoryHandle('cache');
+    const fileHandle = await cache.getFileHandle(file);
+    const head = new Uint8Array(await (await fileHandle.getFile()).slice(0, 2).arrayBuffer());
+    return [...head];
+  }, rebuilt[0].file);
+  assert.deepEqual(rebuiltMagic, [0x1f, 0x8b], 'the rebuilt cache is a fresh gzip file');
+
+  const invalidation = await page.evaluate(async () => {
+    const store = window.__KLADIS_RUNTIME__.store;
+    await store.addModelFile('second.ifc', new File(['SECOND'], 'second.ifc'), 'ifc');
+    await store.writeProjectCache('second-key', new Uint8Array([1, 2, 3]), {
+      modelFilename: 'models/second.ifc', revision: 'r-second', options: 'o'
+    });
+    const names = async () => (await store.listP3dmCache()).map((entry) => entry.modelFilename).sort();
+    const out = { both: await names() };
+    await store.addModelFile('second.ifc', new File(['SECOND REPLACED'], 'second.ifc'), 'ifc');
+    out.afterReplace = await names();
+    await store.removeModelFile('models/plant-room.ifc');
+    out.afterRemove = await names();
+    await store.writeProjectCache('stale-key', new Uint8Array([4]), {
+      modelFilename: 'models/second.ifc', revision: 'old-revision', options: 'o'
+    });
+    await store.syncP3dmCache([{ filename: 'models/second.ifc', revision: 'new-revision' }]);
+    out.afterSync = await names();
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle('portal-cache-folder');
+    const cache = await dir.getDirectoryHandle('cache');
+    out.cacheFiles = [];
+    for await (const [name] of cache.entries()) out.cacheFiles.push(name);
+    return out;
+  });
+  assert.deepEqual(invalidation.both, ['models/plant-room.ifc', 'models/second.ifc']);
+  assert.deepEqual(invalidation.afterReplace, ['models/plant-room.ifc']);
+  assert.deepEqual(invalidation.afterRemove, []);
+  assert.deepEqual(invalidation.afterSync, []);
+  assert.equal(invalidation.cacheFiles.some((name) => name.endsWith('.p3dm.gz')), false);
+});
+
+test('Portable switches recent project folders from the header and remembers them after reload', { timeout: 120000 }, async (t) => {
+  const url = await servePortableHtml(t);
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 1400, height: 900 } });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
+  page.setDefaultTimeout(20000);
+  await page.goto(url);
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    for (const name of ['recent-a', 'recent-b']) {
+      const dir = await root.getDirectoryHandle(name, { create: true });
+      for await (const [child] of dir.entries()) await dir.removeEntry(child, { recursive: true });
+    }
+    window.__pickName = 'recent-a';
+    window.showDirectoryPicker = async () => root.getDirectoryHandle(window.__pickName);
+  });
+  await page.getByRole('button', { name: 'Выбрать папку проекта' }).click();
+  await page.waitForFunction(() => window.__KLADIS_RUNTIME__.store.getState().folderName === 'recent-a');
+  await page.locator('#portable-project-btn').click();
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.evaluate(() => { window.__pickName = 'recent-b'; });
+  await page.getByRole('button', { name: 'Выбрать папку проекта' }).click();
+  await page.waitForFunction(() => window.__KLADIS_RUNTIME__.store.getState().folderName === 'recent-b');
+  await waitForPageValue(page, () => document.querySelectorAll('#portable-recent-folders option').length === 3);
+  assert.deepEqual(await page.locator('#portable-recent-folders option').allTextContents(),
+    ['Недавние папки…', 'recent-b', 'recent-a']);
+  await page.locator('#portable-recent-folders').selectOption({ label: 'recent-a' });
+  await page.waitForFunction(() => window.__KLADIS_RUNTIME__.store.getState().folderName === 'recent-a');
+
+  await page.reload();
+  await page.waitForSelector('#portable-project-dialog[open]');
+  const afterReload = await page.locator('#portable-recent-folders option').allTextContents();
+  assert.deepEqual(afterReload, ['Недавние папки…', 'recent-a', 'recent-b']);
+  await page.getByRole('button', { name: /Продолжить работу с «recent-a»/ }).click();
+  await page.waitForFunction(() => window.__KLADIS_RUNTIME__.store.getState().folderName === 'recent-a');
+  await page.locator('#portable-recent-folders').selectOption({ label: 'recent-b' });
+  await page.waitForFunction(() => window.__KLADIS_RUNTIME__.store.getState().folderName === 'recent-b');
+});
+
+test('Portable falls back to OPFS persistent browser storage without a folder picker', { timeout: 150000 }, async (t) => {
+  const url = await servePortableHtml(t);
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 1400, height: 900 } });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { Object.defineProperty(window, 'showDirectoryPicker', { value: undefined, configurable: true }); });
+  await page.addInitScript(() => {
+    window.meshPosts = [];
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message, ...rest) {
+      if (message && typeof message === 'object') window.meshPosts.push(message.type);
+      return send.call(this, message, ...rest);
+    };
+  });
+  page.setDefaultTimeout(20000);
+  await page.goto(url);
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.waitForSelector('#portable-open-opfs');
+  await page.locator('#portable-open-opfs').click();
+  await page.waitForFunction(() => window.__KLADIS_RUNTIME__.store.getState().mode === 'opfs');
+  assert.equal(await page.evaluate(() => window.__KLADIS_RUNTIME__.store.getState().canUseFolderApi), false);
+  await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
+  await page.setInputFiles('#ifc-upload-input', demoIfc);
+  await page.waitForFunction(() => document.getElementById('connection').textContent.includes('Модель загружена'));
+  await page.evaluate(async () => {
+    await window.__KLADIS_RUNTIME__.saveNow();
+    await window.__KLADIS_RUNTIME__.store.saveAttachment('note.txt', new TextEncoder().encode('note'), 'text/plain');
+  });
+  await waitForPageValue(page, async () => (await window.__KLADIS_RUNTIME__.store.listP3dmCache()).length > 0);
+  const layout = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle('kladis-3d-project');
+    const names = [];
+    for await (const [name] of dir.entries()) names.push(name);
+    return names.sort();
+  });
+  for (const required of ['project.sqlite', 'models', 'attachments', 'cache']) {
+    assert.ok(layout.includes(required), 'OPFS must contain ' + required);
+  }
+
+  await page.reload();
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.waitForSelector('#portable-open-opfs');
+  await page.locator('#portable-open-opfs').click();
+  await page.waitForFunction(() => window.__KLADIS_RUNTIME__.store.getState().mode === 'opfs');
+  await page.waitForFunction(() => document.getElementById('connection').textContent.includes('Модель загружена'));
+  assert.deepEqual(await page.evaluate(() => window.meshPosts), [], 'OPFS geometry cache is reused after reload');
+  assert.match(await page.locator('#shown-count').innerText(), /128/);
+  const restored = await page.evaluate(async () => {
+    const store = window.__KLADIS_RUNTIME__.store;
+    const models = await store.listModelFiles();
+    const attachment = await store.readAttachment('note.txt');
+    return { models: models.map((model) => model.filename), attachment: new TextDecoder().decode(attachment) };
+  });
+  assert.deepEqual(restored.models, ['models/plant-room.ifc']);
+  assert.equal(restored.attachment, 'note');
 });
