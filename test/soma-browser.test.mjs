@@ -21,9 +21,9 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
   const database=join(project,portable?'project.sqlite':'tags.sqlite');
   const c=openCatalog(database,{seedDemo:false});
   c.importExcel({name:'Замер А',source:'Замер А.xlsx',sheet:'Факт',tagColumn:0,headerRow:1,
-    headers:['Тег','Класс','Synapse-FLOW','Зона монтажа'],mapping:{1:'category',2:'extra',3:'extra'},
-    rows:[['1140-UP-001','Synapse-T-PUMP',125,'Север'],['1140-UX-001','Synapse-T-PUMP',120,'Юг'],['1140-UP-002','PUMP',110,'Запад']]});
-  const sample=nwdWithProperties({pdmsId:'1140-UP-001',extraProperties:[['Synapse-FLOW',128]]});
+    headers:['Тег','Класс','Kladis-FLOW','Зона монтажа'],mapping:{1:'category',2:'extra',3:'extra'},
+    rows:[['1140-UP-001','Kladis-T-PUMP',125,'Север'],['1140-UX-001','Kladis-T-PUMP',120,'Юг'],['1140-UP-002','PUMP',110,'Запад']]});
+  const sample=nwdWithProperties({pdmsId:'1140-UP-001',extraProperties:[['Kladis-FLOW',128]]});
   if(!portable){
     mkdirSync(join(project,'custom-models'));
     writeFileSync(join(project,'custom-models','plant.nwd'),sample);
@@ -126,7 +126,7 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
       await click('Применить');
       await byText(dialog,'Тестовый отказ записи');
       const active=await page.evaluate(()=>window.__KLADIS_RUNTIME__.getCatalog().soma.state().active);
-      assert.equal(active,'DEMO-02-R1-Synapse-1');
+      assert.equal(active,'DEMO-02-R1-Kladis-1');
       await dialog.getByText('Закрыть',{exact:true}).click();
     }
     await apply('R2',portable?'csv':'xlsx');
@@ -143,14 +143,14 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
         try{return db.exec('SELECT package_id FROM soma_history ORDER BY seq DESC LIMIT 1')[0].values[0][0];}
         finally{db.close();}
       });
-      assert.equal(value,'DEMO-02-R2-Synapse-1');
+      assert.equal(value,'DEMO-02-R2-Kladis-1');
     }else{
       await page.reload();
       await page.waitForFunction(()=>document.getElementById('soma-open').textContent.includes('R2'));
     }
     await page.locator('#catalog-toggle-data').evaluate(btn=>{if(btn.getAttribute('aria-expanded')!=='true')btn.click();});
     await page.locator('#soma-open').click();
-    await dialog.getByLabel('Сохранённые редакции').selectOption('DEMO-02-R1-Synapse-1');
+    await dialog.getByLabel('Сохранённые редакции').selectOption('DEMO-02-R1-Kladis-1');
     await click('Активировать сохранённую редакцию');
     await dialog.waitFor({state:'hidden'});
     assert.match(await page.locator('#soma-open').textContent(),/R1/);

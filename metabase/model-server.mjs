@@ -1,3 +1,4 @@
+import '../server/env-compat.mjs';
 import { projectAccess } from './project-access.mjs';
 import { localFilePath, localOrigin, parseAllowedLanHosts, portalCsp, isLocalIPv4 } from '../server/local-policy.mjs';
 import { installLocalSockets } from '../server/local-sockets.mjs';

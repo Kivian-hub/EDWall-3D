@@ -53,7 +53,7 @@ import {
 
 const LAYOUT_KEY = '3d-portal-layout-v1';
 const report = location.pathname.endsWith('/expanded-portal.html') && parent !== window
-  ? parent.reportPortal : null;
+  ? (parent.kladisReportBridge || parent.reportPortal) : null;
 let reportViewerCallbacks;
 const COMPACT_LAYOUT_KEY = '3d-portal-compact-layout-v1';
 const SESSION_STATE_KEY = report ? '3d-report-session-' + report.model.url : '3d-portal-session-v1' + projectPrefix;

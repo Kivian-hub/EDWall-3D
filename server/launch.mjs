@@ -1,3 +1,4 @@
+import './env-compat.mjs';
 import { installLocalSockets } from './local-sockets.mjs';
 installLocalSockets();
 import { spawn } from 'node:child_process';

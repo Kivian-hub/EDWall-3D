@@ -1,3 +1,4 @@
+import './env-compat.mjs';
 // Shared by Node, the web client and the standalone HTML.
 // Numeric private IPv4 is the default; hostnames require explicit opt-in via KLADIS_ALLOWED_LAN_HOSTS.
 const HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;

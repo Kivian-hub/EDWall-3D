@@ -2,7 +2,7 @@
 
 # Soma Standard in Kladis 3D
 
-Kladis 3D supports Soma exchange schema **1.0.0** and profile **1** (`Kladis 3D` / legacy `Synapse`). The imported standard package and manual mapping decisions are stored locally inside the open project's SQLite database. No network connection to Soma is required. Projects without a Soma package continue using regular cards unchanged. Upgrading a database from schema 23 to schema 24 happens automatically on open and does not activate Soma by itself. Always back up your project before opening it in schema 24.
+Kladis 3D supports Soma exchange schema **1.0.0** and profile **1** (`Kladis`; legacy profiles are accepted on import only, see [UPGRADING.md](UPGRADING.md)). The imported standard package and manual mapping decisions are stored locally inside the open project's SQLite database. No network connection to Soma is required. Projects without a Soma package continue using regular cards unchanged. Upgrading a database from schema 23 to schema 24 happens automatically on open and does not activate Soma by itself. Always back up your project before opening it in schema 24.
 
 ## Importing a Soma package
 

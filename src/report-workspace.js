@@ -20,19 +20,21 @@ export function setupReportWorkspace({ viewer, model, tags, getCode, getContext,
       }
     } catch (error) { if (active) get('workspace-status').textContent = error.message; }
   }
-  window.reportPortal = {
+  const reportBridge = {
     model, tags, viewer, loadCodes, setContext,
     openSets() { if (!get('sets').disabled) get('sets').click(); },
     connect(api) { portal = api; void enter(); },
-    failed(error) { get('workspace-status').textContent = 'Не удалось открыть Synapse · ' + error.message; }
+    failed(error) { get('workspace-status').textContent = 'Не удалось открыть Kladis 3D · ' + error.message; }
   };
+  window.kladisReportBridge = reportBridge;
+  window.reportPortal = reportBridge;
   async function expand() {
     if (active) return;
     active = true;
     const ticket = ++transition;
     pane.hidden = false;
     get('sets').disabled = true;
-    get('workspace-status').textContent = 'Открытие Synapse…';
+    get('workspace-status').textContent = 'Открытие Kladis 3D…';
     try {
       await pane.requestFullscreen();
       if (!active || ticket !== transition) return;

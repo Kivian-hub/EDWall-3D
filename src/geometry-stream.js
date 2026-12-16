@@ -146,7 +146,7 @@ export async function storeGeometryPages(batches, geometries, {
         populateVertices(batch);
         const arrays = pack(sources);
         const split = arrays.reduce((sum,a)=>sum+a.byteLength,0);
-        const blob = new Blob([...arrays,...pack([batch.mesh.geometry])],{type:'application/x-synapse-page'});
+        const blob = new Blob([...arrays,...pack([batch.mesh.geometry])],{type:'application/x-kladis-page'});
         let handle;
         try { handle = await store(blob); }
         catch { return -1; }

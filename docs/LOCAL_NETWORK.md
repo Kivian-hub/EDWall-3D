@@ -2,7 +2,7 @@
 
 # Local Network and Offline Policy
 
-Applies to Kladis 3D **2.2.0-beta.1**. The zero-internet policy across all modes is defined in [Section 7 of the Kladis 3D Constitution](CONCEPT.md).
+Applies to Kladis 3D **0.1-beta**. The zero-internet policy across all modes is defined in [Section 7 of the Kladis 3D Constitution](CONCEPT.md).
 
 ## Connections and defaults
 

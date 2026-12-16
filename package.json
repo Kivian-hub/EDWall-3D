@@ -1,8 +1,8 @@
 {
   "name": "kladis-3d",
-  "version": "2.2.0-beta.1",
+  "version": "0.1.0-beta",
   "description": "Kladis 3D — offline-first single-file HTML & Desktop 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM) to BOM/Excel/SQL data linker and Metabase 3D viewer",
-  "author": "Ilya",
+  "author": "Kladis 3D contributors",
   "keywords": [
     "bim",
     "cad",
@@ -49,7 +49,8 @@
     "verify:public": "node scripts/verify-public.mjs",
     "release:windows": "node scripts/release-windows.mjs",
     "build:demo": "node scripts/build-demo.mjs",
-    "publish:snapshot": "node scripts/publish-snapshot.mjs"
+    "publish:snapshot": "node scripts/publish-snapshot.mjs",
+    "verify:identity": "node scripts/verify-identity.mjs"
   },
   "dependencies": {
     "csv-parse": "7.0.3",
@@ -73,10 +74,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_GITHUB_USERNAME/Kladis-3D.git"
+    "url": "https://github.com/kladis-eng/kladis-3d.git"
   },
-  "homepage": "https://YOUR_GITHUB_USERNAME.github.io/Kladis 3D/",
+  "homepage": "https://kladis-eng.github.io/kladis-3d/",
   "bugs": {
-    "url": "https://github.com/YOUR_GITHUB_USERNAME/Kladis 3D/issues"
+    "url": "https://github.com/kladis-eng/kladis-3d/issues"
   }
 }

@@ -1,4 +1,4 @@
-# Kladis 3D · 2.2.0-beta.1 · Quickstart / Быстрый старт
+# Kladis 3D · 0.1-beta · Quickstart / Быстрый старт
 
 ## English
 

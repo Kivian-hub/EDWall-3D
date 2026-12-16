@@ -128,6 +128,11 @@ test('LAN is opt-in by default, personal phone uses session token, and publicati
 
   // Authenticated phone can read tags but cannot toggle server LAN config
   assert.equal((await fetch(personal.lanUrl + '/api/tags', { headers: { Cookie: cookie } })).status, 200);
+  const sessionToken = cookie.slice(cookie.indexOf('=') + 1);
+  // One-release compatibility: old cookie and token header values still authenticate.
+  assert.equal((await fetch(personal.lanUrl + '/api/tags', { headers: { Cookie: 'cadlink_lan=' + sessionToken } })).status, 200);
+  assert.equal((await fetch(personal.lanUrl + '/api/tags', { headers: { 'x-kladis-lan-token': sessionToken } })).status, 200);
+  assert.equal((await fetch(personal.lanUrl + '/api/tags', { headers: { 'x-portal-lan-token': sessionToken } })).status, 200);
   const lanToggleAttempt = await fetch(personal.lanUrl + '/api/network-config', {
     method: 'POST',
     headers: { Cookie: cookie, 'Content-Type': 'application/json' },

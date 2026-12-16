@@ -4,16 +4,16 @@
 
 **Open-source offline 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM+ATT) ↔ equipment-register (Excel, CSV, SQLite, SQL, PDF/DOCX) linker with cell-level provenance and standalone JavaScript parsers.**
 
-[**▶ Try the Live Demo**](https://YOUR_GITHUB_USERNAME.github.io/Kladis 3D/) · [Quick start](docs/QUICKSTART.md) · [Metabase 3D Viewer](docs/METABASE.md) · [Standalone parsers](#standalone-javascript-parsers) · [Design principles](docs/DESIGN_PRINCIPLES.md)
+[**▶ Try the Live Demo**](https://kladis-eng.github.io/kladis-3d/) · [Quick start](docs/QUICKSTART.md) · [Metabase 3D Viewer](docs/METABASE.md) · [Standalone parsers](#standalone-javascript-parsers) · [Design principles](docs/DESIGN_PRINCIPLES.md)
 
-[![CI](https://github.com/YOUR_GITHUB_USERNAME/Kladis 3D/actions/workflows/check.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/Kladis 3D/actions/workflows/check.yml)
+[![CI](https://github.com/kladis-eng/kladis-3d/actions/workflows/check.yml/badge.svg)](https://github.com/kladis-eng/kladis-3d/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-339933)](#build-from-source)
 [![Network: zero internet](https://img.shields.io/badge/network-zero%20internet-10232c)](docs/LOCAL_NETWORK.md)
 
 ![Kladis 3D pump station — full-color 3D model with standalone parsers, live demo and versioned data](docs/images/overview-en.png)
 
-The Live Demo opens on a full-color pump station. Click **Show value conflict** to compare conflicting `Status` values from `register-en.xlsx` and `site-update.csv`, or **Try the review case** for two candidate 3D objects on one tag. It is a static GitHub Pages build: 100% client-side, no backend, and no requests after page load. Replace `YOUR_GITHUB_USERNAME` after the first Pages deployment.
+The Live Demo opens on a full-color pump station. Click **Show value conflict** to compare conflicting `Status` values from `register-en.xlsx` and `site-update.csv`, or **Try the review case** for two candidate 3D objects on one tag. It is a static GitHub Pages build: 100% client-side, no backend, and no requests after page load.
 
 ![Kladis 3D walkthrough — search tag, 3D highlight, multi-source card, and 3D tools](docs/images/demo-walkthrough.gif)
 
@@ -27,10 +27,10 @@ The Live Demo opens on a full-color pump station. Click **Show value conflict** 
 
 | Path | What you get |
 | --- | --- |
-| **[Live Demo](https://YOUR_GITHUB_USERNAME.github.io/Kladis 3D/)** | Zero setup. Pump station preloaded, conflict and review case ready. |
-| **Portable HTML** · `Kladis-3D-2.2.0-beta.1-Portable.zip` | One `Kladis3D.html` (~12 MB) for Edge/Chrome, no install or network. Download from Releases and open `Demo-Project`. |
+| **[Live Demo](https://kladis-eng.github.io/kladis-3d/)** | Zero setup. Pump station preloaded, conflict and review case ready. |
+| **Portable HTML** · `Kladis-3D-0.1-beta-Portable.zip` | One `Kladis3D.html` (~12 MB) for Edge/Chrome, no install or network. Download from Releases and open `Demo-Project`. |
 | **Standalone parsers** | `npm install @kladis/nwd-parser @kladis/rvm-parser` — see below. |
-| **Desktop** · `Kladis-3D-2.2.0-beta.1-Windows-x64.zip` | Unsigned Windows x64 bundle with Node.js 24. Verify `SHA256SUMS.txt` first. |
+| **Desktop** · `Kladis-3D-0.1-beta-Windows-x64.zip` | Unsigned Windows x64 bundle with Node.js 24. Verify `SHA256SUMS.txt` first. |
 | **Metabase + viewer** | [Docker Compose example](metabase/docker-compose.example.yml) plus [setup guide](docs/METABASE.md). Build locally with `npm run build:report`. |
 
 On the included synthetic demo, open `Demo-Project/registry/register-en.xlsx` (sheet **Register**, header row 2, tag column **Tag**), then `site-update.csv`. Open **V3_NE_HI → Value sources** to compare `Ready` and `In progress`; two work orders total **100 + 200 = 300**. In a separate empty project, `examples/review.ifc` + `examples/review.csv` show the exact and ambiguous match cases.

@@ -1,3 +1,4 @@
+import '../server/env-compat.mjs';
 import {createHash} from 'node:crypto';
 import {createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';

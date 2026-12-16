@@ -1,3 +1,4 @@
+import '../server/env-compat.mjs';
 import { notices } from './notices.mjs';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';

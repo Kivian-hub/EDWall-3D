@@ -41,11 +41,11 @@ test('Soma source contract, exact codes and all 68 mask outcomes',()=>{
 });
 test('Soma field resolution leaves conflicts, source data and exceptions accessible',()=>{
   const data=validateSoma(r1.raw);
-  const obj={code,category:'Synapse-T-PUMP'};
+  const obj={code,category:'Kladis-T-PUMP'};
   data.Attributes.find(a=>a.id==='FLOW').maximum='120';
   const m=somaModel({data,choices:[]});
-  const fields=[125,0,'',null].map((value,i)=>({name:'Synapse-FLOW',value,origin:String(i),key:String(i)}));
-  fields.push({name:'Зона монтажа',value:'Север',key:'x'},{name:'Synapse-FLOW',value:30,unit:'кг',key:'y'});
+  const fields=[125,0,'',null].map((value,i)=>({name:'Kladis-FLOW',value,origin:String(i),key:String(i)}));
+  fields.push({name:'Зона монтажа',value:'Север',key:'x'},{name:'Kladis-FLOW',value:30,unit:'кг',key:'y'});
   const a=m.classify(obj,fields,'RD','TECH');
   assert.equal(a.groups[0].row.state,'required');
   assert.equal(a.groups[0].overrides.length,1);
@@ -69,8 +69,8 @@ for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portabl
     const first=open(),second=open(),a=createCatalog(first),b=createCatalog(second);
     t.after(()=>{a.close();b.close();});
     const source={name:'Данные',source:'Реестр.csv',sheet:'CSV',tagColumn:0,headerRow:1,
-      headers:['Тег','Класс','Synapse-FLOW'],mapping:{1:'category',2:'extra'},
-      rows:[[' '+code,'Synapse-T-PUMP',125]]};
+      headers:['Тег','Класс','Kladis-FLOW'],mapping:{1:'category',2:'extra'},
+      rows:[[' '+code,'Kladis-T-PUMP',125]]};
     const id=a.importExcel(source).tableId;
     b.importExcel(source);
     const oldTags=a.tags(),before=b.soma.state();
@@ -100,9 +100,9 @@ for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portabl
     t.after(()=>c.close());
     const source={name:'Работы',source:'Работы.csv',sheet:'CSV',tagColumn:0,headerRow:1,
       headers:['Тег','Класс','Сумма','Зона монтажа'],mapping:{1:'category'},
-      rows:[[code,'Synapse-T-PUMP',100,'Север'],[code,'Synapse-T-PUMP',200,'Юг']]};
+      rows:[[code,'Kladis-T-PUMP',100,'Север'],[code,'Kladis-T-PUMP',200,'Юг']]};
     c.importExcel({name:'Оборудование',source:'equipment.xlsx',sheet:'Лист',headerRow:1,
-      headers:['Тег','Класс'],tagColumn:0,mapping:{1:'category'},rows:[[code,'Synapse-T-PUMP']]});
+      headers:['Тег','Класс'],tagColumn:0,mapping:{1:'category'},rows:[[code,'Kladis-T-PUMP']]});
     const id=c.importExcel({...source,kind:'table-source',source:'PostgreSQL / works'}).tableId;
     const links=['1','2','3'].map(n=>n.repeat(22));
     const recipe={leftTableId:id,grain:'row',fields:[{ref:'L:C',type:'number'}],metric:{op:'sum',field:'L:C'}};
@@ -157,8 +157,8 @@ for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portabl
     const db=open(),c=createCatalog(db);
     t.after(()=>c.close());
     const sample={name:'Замер А',source:'A.xlsx',sheet:'Факт',headerRow:1,tagColumn:0,
-      headers:['Тег','Класс','Synapse-FLOW','Зона монтажа'],mapping:{1:'category',2:'extra',3:'extra'},
-      rows:[[code,'Synapse-T-PUMP',125,'Север'],['1140-UX-001','Synapse-T-PUMP',175,'Юг']]};
+      headers:['Тег','Класс','Kladis-FLOW','Зона монтажа'],mapping:{1:'category',2:'extra',3:'extra'},
+      rows:[[code,'Kladis-T-PUMP',125,'Север'],['1140-UX-001','Kladis-T-PUMP',175,'Юг']]};
     const id=c.importExcel(sample).tableId;
     c.linkGeometry(code,'1'.repeat(22));c.linkGeometry('1140-UX-001','2'.repeat(22));
     const tags=c.tags();

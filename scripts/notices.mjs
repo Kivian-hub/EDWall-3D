@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { DISPLAY_NAME, SEMVER } from './release-identity.mjs';
 
 export const root = resolve(import.meta.dirname,'..');
 const read = path => readFileSync(join(root,path),'utf8').replaceAll('\r\n','\n').trim();
@@ -30,7 +31,7 @@ export function dependencies(names) {
 }
 
 export function notices(){
-  const texts=['Kladis 3D · '+lock[''].version,read('LICENSE'),
+  const texts=[DISPLAY_NAME+' · '+SEMVER,read('LICENSE'),
     'Third-party components · Desktop and Portable (includes transitive dependencies).',
     'web-ifc 0.0.81 · unmodified · MPL 2.0 · corresponding source code:',
     'https://github.com/ThatOpen/engine_web-ifc/tree/43189a7d65cd6e471d3fb674939dd1844ee46ac6',

@@ -1,14 +1,15 @@
+import '../server/env-compat.mjs';
 import {root,notices,desktop,dependencies} from './notices.mjs';
 import {readFileSync,readdirSync,writeFileSync,mkdirSync,lstatSync,mkdtempSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {join,resolve,relative} from 'node:path';
 import JSZip from 'jszip';
+import { PUBLIC_VERSION as version, DESKTOP_EXE, PORTABLE_HTML, ARTIFACTS, ARTIFACT_BASENAME } from './release-identity.mjs';
 
 if (execFileSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8'}).trim())
   throw Error('Package only a clean checkout');
 if(process.platform!=='win32'||process.arch!=='x64'||Number(process.versions.node.split('.')[0])<24)throw Error('Use Node 24+ on Windows x64.');
-const version=JSON.parse(readFileSync(join(root,'package.json'))).version;
 const nodeLicense=process.env.NODE_DISTRIBUTION_LICENSE;
 if(!nodeLicense||!readFileSync(nodeLicense,'utf8').includes('Node.js'))throw Error('Set NODE_DISTRIBUTION_LICENSE to the matching Node distribution LICENSE.');
 const base=process.env.KLADIS_ARTIFACTS_DIR?resolve(process.env.KLADIS_ARTIFACTS_DIR):join(root,'release/artifacts');

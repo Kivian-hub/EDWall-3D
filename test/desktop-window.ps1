@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $apps = @(Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" |
-    Where-Object { ($_.CommandLine -like '*Kladis3DAppProfile*' -or $_.CommandLine -like '*SynapseAppProfile*' -or $_.CommandLine -like '*3DPortalAppProfile*') -and $_.CommandLine -notlike '*--type=*' })
+    Where-Object { ($_.CommandLine -like '*Kladis3DAppProfile*') -and $_.CommandLine -notlike '*--type=*' })
 if ($apps.Count -ne 1) { throw 'Open the Kladis 3D Desktop window first.' }
 $app = $apps[0]
 $process = Get-Process -Id $app.ProcessId

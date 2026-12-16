@@ -25,6 +25,7 @@ function decode(text,type,where){
   }
   if(base==='boolean') return text==='true'?true:text==='false'?false:invalid();
   if(base==='decimal') return /^-?(0|[1-9]\d*)(\.\d+)?$/.test(text)?text:invalid();
+  if(base==='profile'&&['CadLink','Synapse'].includes(text)) return text; // legacy profile values are accepted on import only
   if(!['text','key'].includes(base)&&!schema.enums[base]?.includes(text)) invalid();
   return text;
 }
@@ -77,8 +78,8 @@ export function validateSoma(raw) {
   }
   const head=data.Manifest[0];
   check(data.Manifest.length===tables.length,'Manifest должен содержать 22 записи, получено '+data.Manifest.length);
-  check(head.schema_version===schema.version&&['Kladis 3D','Synapse'].includes(head.profile)&&head.profile_version==='1',
-    'Manifest — ожидается 1.0.0 / Kladis 3D / 1, получено '+[head.schema_version,head.profile,head.profile_version].join(' / '));
+  check(head.schema_version===schema.version&&['Kladis','CadLink','Synapse'].includes(head.profile)&&head.profile_version==='1',
+    'Manifest — ожидается 1.0.0 / Kladis / 1, получено '+[head.schema_version,head.profile,head.profile_version].join(' / '));
   const byId=(name,id)=>indexes[name]?.get(JSON.stringify([id]));
   for(const name of tables){
     const entry=byId('Manifest',name);

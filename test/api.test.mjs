@@ -556,7 +556,7 @@ test('saved views retain a camera, a selection and visibility settings across a 
 test('the portal reads imported tags and live card attributes from SQL', async (t) => {
   const implementation = new URL('../server/server.mjs', import.meta.url);
   assert.ok(existsSync(implementation), 'The portal HTTP API has not been implemented yet.');
-  const directory = await mkdtemp(join(tmpdir(), 'ifc-tag-portal-test-'));
+  const directory = await mkdtemp(join(tmpdir(), 'kladis-test-'));
   const dbPath = join(directory, 'tags.sqlite');
   let portal;
   t.after(async () => {

@@ -379,8 +379,6 @@ namespace PortalLauncher
             string[] candidates = new string[]
             {
                 Path.Combine(exeDir, "Kladis 3D"),
-                Path.Combine(exeDir, "Synapse"),
-                Path.Combine(exeDir, "Portal"),
                 exeDir,
                 Path.GetFullPath(Path.Combine(exeDir, ".."))
             };
@@ -536,7 +534,7 @@ namespace PortalLauncher
                     using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                     {
                         string body = sr.ReadToEnd();
-                        return body.Contains("\"kladis\"") || body.Contains("\"synapse\"") || body.Contains("ifc-tag-portal");
+                        return body.Contains("\"kladis\"");
                     }
                 }
             }
@@ -675,7 +673,7 @@ namespace PortalLauncher
             int selfPid = Process.GetCurrentProcess().Id;
             try
             {
-                string[] names = new string[] { "Kladis 3D", "Synapse", "3D Portal" };
+                string[] names = new string[] { "Kladis3D", "Kladis 3D" };
                 for (int n = 0; n < names.Length; n++)
                 {
                     Process[] procs = Process.GetProcessesByName(names[n]);

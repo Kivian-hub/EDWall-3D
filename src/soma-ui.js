@@ -140,7 +140,7 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
         if(!active())return;
         const count=p.changes.reduce((s,c)=>s+c.actual,0);
         preview.append(node('h3',[p.project,p.revision,p.format].join(' · ')),
-          node('p','Схема 1.0.0 · Synapse 1 · Таблиц — '+p.changes.length+' · Строк — '+count),
+          node('p','Схема 1.0.0 · Kladis 1 · Таблиц — '+p.changes.length+' · Строк — '+count),
           node('p','Без однозначного класса — '+p.unresolved+' из '+p.total+'. Назначений предыдущей редакции для сверки — '+p.mappingReview+'.'));
         if(p.carried)preview.append(node('p','Сохранятся совместимые назначения — '+p.carried+'.'));
         if(p.details.length){

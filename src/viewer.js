@@ -791,7 +791,7 @@ export function createViewer(container, onPick, {
     const read = opts.fetchModel || apiFetch;
     const response = await read(url, {signal:opts.signal});
     if (!response.ok) throw new Error('Файл ' + fmtLabel + ' недоступен (' + response.status + ').');
-    const sourceRevision = response.headers?.get('x-portal-model-revision');
+    const sourceRevision = response.headers?.get('x-kladis-model-revision') || response.headers?.get('x-portal-model-revision');
     let source = await response.blob();
     assertCurrent();
     if (attUrl) {

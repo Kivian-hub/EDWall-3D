@@ -1,4 +1,5 @@
 [
+  "test/identity.test.mjs",
   "test/demo.test.mjs",
   "test/i18n.test.mjs",
   "test/sha256.test.mjs",
@@ -29,5 +30,6 @@
   "test/navisworks-api.test.mjs",
   "test/api.test.mjs",
   "test/upgrades-api.test.mjs",
-  "test/v2-features.test.mjs"
+  "test/v2-features.test.mjs",
+  "test/compatibility.test.mjs"
 ]

@@ -7,7 +7,7 @@
     "status": ["active", "retired"],
     "level": ["base", "corporate", "customer", "project"],
     "kind": ["text", "integer", "decimal", "boolean", "date", "datetime"],
-    "profile": ["SQL", "Synapse"],
+    "profile": ["SQL", "Kladis"],
     "mode": ["full"]
   },
   "tables": {

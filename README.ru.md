@@ -4,16 +4,16 @@
 
 **Открытый офлайн-инструмент для связи 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM+ATT) с ведомостями оборудования (Excel, CSV, SQLite, SQL, PDF/DOCX): прослеживаемость до ячейки и отдельные JavaScript-парсеры.**
 
-[**▶ Открыть живое демо**](https://YOUR_GITHUB_USERNAME.github.io/Kladis 3D/) · [Быстрый старт](docs/QUICKSTART.md) · [Metabase 3D Viewer](docs/METABASE.ru.md) · [Отдельные парсеры](#отдельные-javascript-парсеры) · [Принципы проектирования](docs/DESIGN_PRINCIPLES.ru.md)
+[**▶ Открыть живое демо**](https://kladis-eng.github.io/kladis-3d/) · [Быстрый старт](docs/QUICKSTART.md) · [Metabase 3D Viewer](docs/METABASE.ru.md) · [Отдельные парсеры](#отдельные-javascript-парсеры) · [Принципы проектирования](docs/DESIGN_PRINCIPLES.ru.md)
 
-[![CI](https://github.com/YOUR_GITHUB_USERNAME/Kladis 3D/actions/workflows/check.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/Kladis 3D/actions/workflows/check.yml)
+[![CI](https://github.com/kladis-eng/kladis-3d/actions/workflows/check.yml/badge.svg)](https://github.com/kladis-eng/kladis-3d/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-339933)](#сборка-из-исходников)
 [![Network: zero internet](https://img.shields.io/badge/network-zero%20internet-10232c)](docs/LOCAL_NETWORK.ru.md)
 
 ![Насосная станция Kladis 3D — цветная 3D-модель, отдельные парсеры, живое демо и версионные данные](docs/images/overview-ru.png)
 
-Живое демо открывается на цветной насосной станции. Нажмите **«Показать конфликт значений»**, чтобы сравнить конфликтующие `Status` из `register-en.xlsx` и `site-update.csv`, или **«Открыть кейс проверки»**, чтобы увидеть двух кандидатов в 3D на один тег. Это статическая сборка для GitHub Pages: 100% в браузере, без сервера и без запросов после загрузки страницы. Замените `YOUR_GITHUB_USERNAME` после первого развёртывания Pages.
+Живое демо открывается на цветной насосной станции. Нажмите **«Показать конфликт значений»**, чтобы сравнить конфликтующие `Status` из `register-en.xlsx` и `site-update.csv`, или **«Открыть кейс проверки»**, чтобы увидеть двух кандидатов в 3D на один тег. Это статическая сборка для GitHub Pages: 100% в браузере, без сервера и без запросов после загрузки страницы.
 
 ![Проход по Kladis 3D — поиск тега, подсветка в 3D, карточка нескольких источников и инструменты сцены](docs/images/demo-walkthrough.gif)
 
@@ -27,10 +27,10 @@
 
 | Способ | Что получите |
 | --- | --- |
-| **[Живое демо](https://YOUR_GITHUB_USERNAME.github.io/Kladis 3D/)** | Без установки. Насосная станция, конфликт и кейс проверки уже загружены. |
-| **Portable HTML** · `Kladis-3D-2.2.0-beta.1-Portable.zip` | Один `Kladis3D.html` (~12 МБ) для Edge/Chrome, без установки и сети. Скачайте из Releases и откройте `Demo-Project`. |
+| **[Живое демо](https://kladis-eng.github.io/kladis-3d/)** | Без установки. Насосная станция, конфликт и кейс проверки уже загружены. |
+| **Portable HTML** · `Kladis-3D-0.1-beta-Portable.zip` | Один `Kladis3D.html` (~12 МБ) для Edge/Chrome, без установки и сети. Скачайте из Releases и откройте `Demo-Project`. |
 | **Отдельные парсеры** | `npm install @kladis/nwd-parser @kladis/rvm-parser` — см. ниже. |
-| **Desktop** · `Kladis-3D-2.2.0-beta.1-Windows-x64.zip` | Неподписанная сборка для Windows x64 со встроенным Node.js 24. Сначала сверьте `SHA256SUMS.txt`. |
+| **Desktop** · `Kladis-3D-0.1-beta-Windows-x64.zip` | Неподписанная сборка для Windows x64 со встроенным Node.js 24. Сначала сверьте `SHA256SUMS.txt`. |
 | **Metabase + viewer** | [Пример Docker Compose](metabase/docker-compose.example.yml) и [руководство](docs/METABASE.ru.md). Сборка локально: `npm run build:report`. |
 
 В синтетическом демо откройте `Demo-Project/registry/register-en.xlsx` (лист **Register**, строка заголовков 2, столбец тега **Tag**), затем `site-update.csv`. В карточке **V3_NE_HI → Источники значений** сравните `Ready` и `In progress`; две работы дают **100 + 200 = 300**. В отдельном пустом проекте `examples/review.ifc` + `examples/review.csv` показывают точное и спорное совпадение.

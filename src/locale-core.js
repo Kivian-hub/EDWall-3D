@@ -2,12 +2,13 @@ import enLocale from './locales/en.json' with { type: 'json' };
 import ruLocale from './locales/ru.json' with { type: 'json' };
 
 export const LANGUAGE_STORAGE_KEY = 'kladis.language';
-export const LEGACY_LANGUAGE_STORAGE_KEY = 'synapse.language';
+export const LEGACY_LANGUAGE_STORAGE_KEY = 'cadlink.language';
+export const OLDER_LANGUAGE_STORAGE_KEY = 'synapse.language';
 export const LOCALES = { en: enLocale, ru: ruLocale };
 
 export function readStoredLanguage() {
   try {
-    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY) || localStorage.getItem(LEGACY_LANGUAGE_STORAGE_KEY);
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY) || localStorage.getItem(LEGACY_LANGUAGE_STORAGE_KEY) || localStorage.getItem(OLDER_LANGUAGE_STORAGE_KEY);
     if (saved === 'en' || saved === 'ru') return saved;
   } catch {}
   return 'en';

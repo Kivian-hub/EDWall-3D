@@ -52,7 +52,7 @@ test('Web, Portable and report viewer refuse even a different local origin', {ti
       if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(url).origin) requests.push(r.url());
     });
     await page.goto(url);
-    if (url.startsWith(viewer)) await page.waitForFunction(() => window.reportPortal, null, {timeout:15000});
+    if (url.startsWith(viewer)) await page.waitForFunction(() => window.kladisReportBridge, null, {timeout:15000});
     if (url === portal.url + '/') await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     assert.deepEqual(requests,[],url);
     assert.deepEqual(errors,[],url);

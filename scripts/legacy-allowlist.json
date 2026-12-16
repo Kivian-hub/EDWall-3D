@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "policy": "Legacy names are allowed only for one-release compatibility or tests that reject them. Each entry requires a reason and an expiry version. Do not add new uses; remove the compatibility path, its test and this entry together.",
+  "entries": [
+    {
+      "path": "core/soma/soma-contract.mjs",
+      "reason": "Legacy Soma import profiles CadLink and Synapse are accepted only by the import decoder for existing packages.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "launcher/PortalLauncher.cs",
+      "reason": "Reads the previous autorun value name during migration; no new UI uses it.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "metabase/model-selections.mjs",
+      "reason": "Reads existing selection markers and legacy default Metabase question names.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "scripts/verify-public.mjs",
+      "reason": "Contains legacy-name detector expressions and excludes itself from matching.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "scripts/legacy-allowlist.json",
+      "reason": "This allowlist necessarily names the legacy identifiers it documents.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "server/env-compat.mjs",
+      "reason": "One-release alias map for CADLINK_* environment variables.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "server/launch.mjs",
+      "reason": "Health probe recognises an already-running pre-rename server during the transition.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "server/server.mjs",
+      "reason": "Accepts legacy LAN cookie and token header while issuing only KLADIS names.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "src/locale-core.js",
+      "reason": "Reads legacy cadlink.language and synapse.language preference keys once.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "src/main.js",
+      "reason": "Reads legacy window.reportPortal when an older report shell calls the new viewer.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "src/report-workspace.js",
+      "reason": "Keeps window.reportPortal as an alias of the same kladisReportBridge object for one release.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "src/viewer.js",
+      "reason": "Reads legacy x-portal-model-revision response header as fallback.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "test/compatibility.test.mjs",
+      "reason": "Tests one-release legacy environment names, language keys and settings migration.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "test/i18n.test.mjs",
+      "reason": "Tests assert the legacy brand does not leak into the locale dictionaries.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "test/local-network.test.mjs",
+      "reason": "Tests legacy LAN cookie and token header acceptance.",
+      "until": "0.2.0"
+    },
+    {
+      "path": "docs/UPGRADING.md",
+      "reason": "User-facing migration notes must name the legacy variables, cookies, profile values and directory conventions.",
+      "until": "0.2.0"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import './env-compat.mjs';
 import { installLocalSockets } from './local-sockets.mjs';
 import { once } from 'node:events';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -1056,6 +1057,8 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
           return response.end();
         }
         const hasLanAuth = tokenMatches(readCookie(request, 'kladis_lan'), activeLanCookieToken) ||
+          tokenMatches(readCookie(request, 'cadlink_lan'), activeLanCookieToken) ||
+          tokenMatches(request.headers['x-kladis-lan-token'], activeLanCookieToken) ||
           tokenMatches(request.headers['x-portal-lan-token'], activeLanCookieToken);
         if (!hasLanAuth) {
           // A publication URL is link metadata. It never grants access to live projects.
