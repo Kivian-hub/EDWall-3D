@@ -25,14 +25,14 @@ Additional local evidence: the Windows installer smoke on a temporary build exer
 
 ## Measured limits and caveats
 
-- [BENCHMARK.md](BENCHMARK.md) records the synthetic 130-product fixture only. Rebuilt `dist-demo`: median ready 950 ms, FCP median 716 ms, 8,644,511 uncompressed response-body bytes. This still exceeds a literal 5 MB initial-load limit; the static HTML+entry JS+CSS shell is 2,035,193 bytes. No compressed or GitHub Pages measurement was taken.
+- [BENCHMARK.md](BENCHMARK.md) records the synthetic 130-product fixture only. Rebuilt `dist-demo`: median ready 950 ms, FCP median 716 ms, 8,644,511 uncompressed response-body bytes; the static HTML+entry JS+CSS shell is 2,035,193 bytes. A supplementary gzip-served run measured 2,035,634 encoded response-body bytes and median ready 969 ms. The plan's `<5 MB initial load` target is met only under this compressed-transfer interpretation; the uncompressed reading still exceeds it. The owner must choose which measurement is the gate, and GitHub Pages/CDN behaviour is still unmeasured.
 - Portable cache, recent folders, OPFS fallback, versioned data-mart publishing, and the explicit 5M/10M NWD geometry budget are covered by browser tests. A real memory-exhaustion fixture and production-scale model measurements were not done.
 - Network checks use loopback/mocked DNS/redirect cases. Docker and Caddy were not started in this environment; their wiring is covered by static regression tests only.
 
 ## Open gates before GO
 
 1. **4B.3 second part:** Portable `sql.js` export still runs on the main thread. `KLADIS_DATA_DIR`/folder autosave correctly avoids duplicate IndexedDB copies, but no worker offload or freeze measurement exists.
-2. **Stage 4 budget:** the literal initial-load budget in the plan is not met when all runtime responses are counted uncompressed (see above). Either further optimisation or an explicit owner decision on the metric is needed.
+2. **Stage 4 budget:** raw response bodies total 8,644,511 bytes; gzip-encoded bodies total 2,035,634 bytes. The plan's initial-load target is therefore met only under the compressed-transfer interpretation. Further optimisation or an explicit owner decision on the metric is needed.
 3. **Actual publication:** no GitHub remote, authenticated `gh` session, protected `release` environment/reviewers, or npm trusted-publisher configuration was available. The release workflow, provenance, draft release and OIDC npm publishing have therefore not executed in GitHub. Downloaded-artifact SHA-256 verification (A10) was not performed.
 4. **Full section 9A manual acceptance:** automated and local smoke checks cover many scenarios, but the complete clean-machine/manual acceptance, including real Metabase Docker authorization and multi-revision dashboard checks, has not been recorded.
 5. **Owner GO:** not given. `0.1-beta` remains a release candidate, not a published release.

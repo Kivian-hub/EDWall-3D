@@ -45,6 +45,8 @@ The cold-load sequence returned 10 responses with 8,644,511 bytes of uncompresse
 
 The page-level CDP `Network` session saw 9 responses with transfer sizes (headers included) totaling 6,924,341 bytes; the `web-ifc.wasm` response is requested by the IFC worker and is not reported by that session. The 8,644,511-byte total is the server's body-byte count for all 10 responses, so it includes that WASM body. All five runs produced the same byte totals and no request left the local origin.
 
+A supplementary five-run check served the same responses with `Content-Encoding: gzip` (`npm run benchmark:demo:gzip`). The server-encoded body total was **2,035,634 bytes** for all 10 responses; the page-level CDP session reported **1,411,981 bytes** for 9 responses (headers included; `web-ifc.wasm` was again worker-only). Ready-time median was **969 ms**, FCP median **424 ms**. This is loopback gzip, not GitHub Pages compression, so it does not replace the uncompressed measurement above.
+
 CDP `JSHeapUsedSize` immediately after the ready signal ranged from 9.6 MB to 18.2 MB (median 18.1 MB); this is JavaScript heap only and excludes WASM, DOM, GPU and renderer memory. It is not a memory requirement. The fixture is the synthetic 130-product pump station described above; production NWD/IFC models were not measured.
 
 ---
@@ -95,5 +97,7 @@ CDP `JSHeapUsedSize` immediately after the ready signal ranged from 9.6 MB to 18
 | **Итого, 10 ответов** | **8 644 511** |
 
 Сетевая сессия CDP уровня страницы увидела 9 ответов с размером передачи (с заголовками) 6 924 341 байт; ответ `web-ifc.wasm` запрашивает воркер IFC, поэтому эта сессия его не показывает. Итог 8 644 511 байт — подсчёт тел ответов на сервере для всех 10 ответов, он включает тело этого WASM. Все пять прогонов дали одинаковый итог по байтам, и ни один запрос не ушёл за локальный источник.
+
+Дополнительный прогон из пяти запусков отдавал те же ответы с `Content-Encoding: gzip` (`npm run benchmark:demo:gzip`). Сумма сжатых тел всех 10 ответов составила **2 035 634 байта**; сетевая сессия CDP уровня страницы показала **1 411 981 байт** для 9 ответов с заголовками (`web-ifc.wasm` снова запрашивал только воркер). Медиана готовности — **969 мс**, FCP — **424 мс**. Это gzip по loopback, не сжатие GitHub Pages, поэтому он не заменяет несжатый замер выше.
 
 `JSHeapUsedSize` из CDP сразу после сигнала готовности составил от 9,6 до 18,2 МБ (медиана 18,1 МБ); это только куча JavaScript и без WASM, DOM, GPU и памяти рендерера. Это не требование к памяти. Фикстура — та же синтетическая насосная станция на 130 элементов; производственные модели NWD/IFC не измерялись.

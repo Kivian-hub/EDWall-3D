@@ -54,7 +54,8 @@
     "publish:snapshot": "node scripts/publish-snapshot.mjs",
     "verify:identity": "node scripts/verify-identity.mjs",
     "test:packages:isolated": "node scripts/test-packages-isolated.mjs",
-    "benchmark:demo": "node scripts/benchmark-demo-load.mjs dist-demo 5"
+    "benchmark:demo": "node scripts/benchmark-demo-load.mjs dist-demo 5",
+    "benchmark:demo:gzip": "node scripts/benchmark-demo-load.mjs dist-demo 5 --gzip"
   },
   "dependencies": {
     "csv-parse": "7.0.3",
