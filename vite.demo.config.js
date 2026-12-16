@@ -20,13 +20,13 @@ const policy = [
 
 function demoHtmlPlugin() {
   return {
-    name: 'cadlink-demo-html',
+    name: 'kladis-demo-html',
     transformIndexHtml(html) {
       return html
         .replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '"><meta http-equiv="x-dns-prefetch-control" content="off">')
         .replace(/<link[^>]+rel="(?:manifest|apple-touch-icon|icon)"[^>]*>\s*/gi, '')
         .replace('</head>', `<link rel="icon" href="data:image/png;base64,${icon}">
-<script>window.__PORTABLE_MODE__ = true; window.__CADLINK_DEMO__ = true;</script>
+<script>window.__PORTABLE_MODE__ = true; window.__KLADIS_DEMO__ = true;</script>
 </head>`);
     }
   };

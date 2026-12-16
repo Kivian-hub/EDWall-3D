@@ -40,7 +40,7 @@ test('v2: P3DM mesh cache, gzip, batch edit, attachments, backup, local access &
     // 2. PWA manifest, SW & icons
     const manifest = await req('/manifest.webmanifest');
     assert.equal(manifest.status, 200);
-    assert.equal(JSON.parse(Buffer.from(manifest.data).toString('utf8')).short_name, 'CadLink');
+    assert.equal(JSON.parse(Buffer.from(manifest.data).toString('utf8')).short_name, 'Kladis 3D');
     const sw = await req('/sw.js');
     assert.equal(sw.status, 200);
     const icon = await req('/icon-192.png');

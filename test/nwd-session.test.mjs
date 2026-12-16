@@ -7,7 +7,7 @@ import { Box3, Vector3 } from 'three';
 import { openNwdSession } from '../core/nwd/nwd-session.mjs';
 import { packNwdSessionIndex, unpackNwdSessionIndex } from '../src/nwd-session-cache.js';
 import { nwdTagMatcher } from '../core/nwd/nwd-tag-matcher.mjs';
-import { locateModelSegments, parseDbCacheDirectory, parseNwdToModelData, readNwdContainer } from '@cadlink/nwd-parser';
+import { locateModelSegments, parseDbCacheDirectory, parseNwdToModelData, readNwdContainer } from '@kladis/nwd-parser';
 import { nwdOverviewBounds } from '../src/nwd-view-bounds.js';
 import { fitsReportCube } from '../core/dataset/report-cube.mjs';
 import { nwdWithProperties } from './nwd-properties-fixture.mjs';

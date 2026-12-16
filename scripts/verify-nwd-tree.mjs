@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { parseDbCacheDirectory, readGuidStore, readHierarchy } from '@cadlink/nwd-parser';
+import { parseDbCacheDirectory, readGuidStore, readHierarchy } from '@kladis/nwd-parser';
 import { openNwdSession, scanNwdStreams } from '../core/nwd/nwd-session.mjs';
 
 const filename = process.argv[2];

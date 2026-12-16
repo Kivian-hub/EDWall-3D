@@ -7,8 +7,8 @@
     "allowJs": true,
     "baseUrl": ".",
     "paths": {
-      "@cadlink/nwd-parser": ["./packages/nwd-parser/index.mjs"],
-      "@cadlink/rvm-parser": ["./packages/rvm-parser/index.mjs"]
+      "@kladis/nwd-parser": ["./packages/nwd-parser/index.mjs"],
+      "@kladis/rvm-parser": ["./packages/rvm-parser/index.mjs"]
     }
   },
   "include": [

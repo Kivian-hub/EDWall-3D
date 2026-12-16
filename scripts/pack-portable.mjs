@@ -14,9 +14,9 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const jsonOutput = process.argv.includes('--json');
 const stageOnly = process.argv.includes('--stage-only');
 const log = (...args) => (jsonOutput ? console.error : console.log)(...args);
-const installed = join(root, 'release', 'CadLink-Portable');
-const versions = process.env.CADLINK_ARTIFACTS_DIR ? resolve(process.env.CADLINK_ARTIFACTS_DIR) : join(root, 'release', 'artifacts');
-const backupRoot = process.env.CADLINK_BACKUPS_DIR ? resolve(process.env.CADLINK_BACKUPS_DIR) : join(root, '.local', 'backups', 'portable');
+const installed = join(root, 'release', 'Kladis3D-Portable');
+const versions = process.env.KLADIS_ARTIFACTS_DIR ? resolve(process.env.KLADIS_ARTIFACTS_DIR) : join(root, 'release', 'artifacts');
+const backupRoot = process.env.KLADIS_BACKUPS_DIR ? resolve(process.env.KLADIS_BACKUPS_DIR) : join(root, '.local', 'backups', 'portable');
 mkdirSync(versions, { recursive: true });
 const releaseDir = mkdtempSync(join(versions, 'portable-' + new Date().toISOString().replace(/[:.]/g, '-') + '-'));
 const demoDir = join(releaseDir, 'Demo-Project');
@@ -33,7 +33,7 @@ if (!existsSync(builtHtml)) throw new Error('Missing dist-portable/index.html');
 mkdirSync(join(demoDir, 'models'), { recursive: true });
 mkdirSync(join(demoDir, 'registry'), { recursive: true });
 
-const targetHtml = join(releaseDir, 'CadLink.html');
+const targetHtml = join(releaseDir, 'Kladis3D.html');
 copyFileSync(builtHtml, targetHtml);
 writeFileSync(join(releaseDir,'THIRD-PARTY-NOTICES.txt'),notices());
 copyFileSync(join(root,'LICENSE'),join(releaseDir,'LICENSE'));
@@ -92,7 +92,7 @@ if (process.argv.includes('--with-converter') && existsSync(join(nwcioDir, 'NwcI
     'if errorlevel 1 (',
     '  echo Conversion failed. Ensure .NET Runtime 8.0+ is installed.',
     ') else (',
-    '  echo Ready: "%~dpn1.ifc". Add it in CadLink via Model -> Model files.',
+    '  echo Ready: "%~dpn1.ifc". Add it in Kladis 3D via Model -> Model files.',
     ')',
     'pause',
     ''
@@ -100,14 +100,14 @@ if (process.argv.includes('--with-converter') && existsSync(join(nwcioDir, 'NwcI
   writeFileSync(join(converterDir, 'README.txt'), `NAVISWORKS CONVERTER (NWD / NWC -> IFC)
 =======================================
 
-CadLink opens NWD and NWC files directly in the browser — this converter is
+Kladis 3D opens NWD and NWC files directly in the browser — this converter is
 only a fallback for files unsupported by the built-in parser.
 Converter: NwcIO (MIT, https://github.com/IOExtend/NwcIO).
 
 Usage:
 1. Drag an .nwd or .nwc file onto Convert-NWD-to-IFC.cmd.
 2. An .ifc file will appear beside the original file.
-3. In CadLink, open Model -> Model files and pick the resulting .ifc.
+3. In Kladis 3D, open Model -> Model files and pick the resulting .ifc.
 
 Export NWF assemblies with external references to NWD or IFC first.
 Requires .NET Runtime 8.0+ (https://dotnet.microsoft.com/download).
@@ -117,7 +117,7 @@ Requires .NET Runtime 8.0+ (https://dotnet.microsoft.com/download).
   log('   Optional converter is not included in the base package.');
 }
 
-const readmeText = `CADLINK — PORTABLE EDITION (OFFLINE BROWSER ONLY)
+const readmeText = `KLADIS — PORTABLE EDITION (OFFLINE BROWSER ONLY)
 =================================================
 
 English
@@ -125,7 +125,7 @@ English
 Run on a locked-down workstation without installation, admin rights or network access:
 
 1. Extract the entire ZIP into a writable folder.
-2. Double-click "CadLink.html" in Microsoft Edge or Google Chrome.
+2. Double-click "Kladis3D.html" in Microsoft Edge or Google Chrome.
 3. Click "Choose project folder", and select a copy of "Demo-Project" (or an empty folder for your own project).
 4. See START.md for the quick walkthrough, multi-source conflict check (register-en.xlsx + site-update.csv), and the exact-matching exercise in Examples/.
 
@@ -138,7 +138,7 @@ If folder access is restricted by IT policy:
 Запуск на рабочем ПК без установки программ, прав администратора и сети:
 
 1. Распакуйте архив целиком в доступную для записи папку.
-2. Откройте файл «CadLink.html» двойным щелчком в Microsoft Edge или Chrome.
+2. Откройте файл «Kladis3D.html» двойным щелчком в Microsoft Edge или Chrome.
 3. Нажмите «Выбрать папку проекта» и выберите копию папки «Demo-Project» (или создайте пустую папку для своего объекта).
 4. Подтвердите браузеру доступ на чтение и запись в эту папку. Подробный маршрут — в START.md.
 
@@ -156,8 +156,8 @@ If folder access is restricted by IT policy:
 1. Откройте Microsoft Excel → Данные → Получить данные → Из базы данных → Из SQL Server.
 2. Задайте нужный SQL-запрос (SELECT) и загрузите таблицу на лист.
 3. Сохраните файл в папку проекта (например, registry/tags.xlsx).
-4. В CadLink нажмите «Импорт Excel», сопоставьте столбцы и сохраните профиль импорта.
-5. Для обновления данных: в Excel нажмите «Обновить всё» → Сохранить, затем в CadLink
+4. В Kladis 3D нажмите «Импорт Excel», сопоставьте столбцы и сохраните профиль импорта.
+5. Для обновления данных: в Excel нажмите «Обновить всё» → Сохранить, затем в Kladis 3D
    нажмите «Импорт Excel → Обновить из файла».
 
 Если политика ИТ запрещает выбор папок:

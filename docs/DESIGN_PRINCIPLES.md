@@ -2,7 +2,7 @@
 
 # Design principles
 
-CadLink links 3D models with tags and attributes from several sources so an engineer can select equipment, inspect its details, and trace every value back to its origin. These principles explain the engineering choices behind the product. The full project constitution is in [CONCEPT.md](CONCEPT.md).
+Kladis 3D links 3D models with tags and attributes from several sources so an engineer can select equipment, inspect its details, and trace every value back to its origin. These principles explain the engineering choices behind the product. The full project constitution is in [CONCEPT.md](CONCEPT.md).
 
 ## 1. Three editions, one result
 
@@ -30,7 +30,7 @@ Every number states what it counts. Joins with geometry or other tables must not
 
 ## 6. Local control
 
-CadLink does not make internet requests. Desktop binds to loopback by default, Portable and the Live Demo need no backend, and Metabase or PostgreSQL connections stay on local infrastructure. Corporate hostnames require an explicit allowlist and must resolve only to private IPv4 addresses. Passwords and connection strings are never written into portable projects or exports.
+Kladis 3D does not make internet requests. Desktop binds to loopback by default, Portable and the Live Demo need no backend, and Metabase or PostgreSQL connections stay on local infrastructure. Corporate hostnames require an explicit allowlist and must resolve only to private IPv4 addresses. Passwords and connection strings are never written into portable projects or exports.
 
 ## 7. Simple by default, detailed on demand
 

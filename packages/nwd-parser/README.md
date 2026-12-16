@@ -1,11 +1,11 @@
-# @cadlink/nwd-parser
+# @kladis/nwd-parser
 
 Pure-JavaScript, zero-dependency parser for **Autodesk Navisworks `.nwd` and `.nwc` DbCache binary files** (Navisworks 2016–2026) — runs in Node.js, browsers, and Web Workers without Navisworks installed or any native addons.
 
 ## Installation
 
 ```sh
-npm install @cadlink/nwd-parser
+npm install @kladis/nwd-parser
 ```
 
 ## Quick Three.js Example (Node.js or Browser)
@@ -13,7 +13,7 @@ npm install @cadlink/nwd-parser
 ```js
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { parseNwd } from '@cadlink/nwd-parser';
+import { parseNwd } from '@kladis/nwd-parser';
 
 const model = parseNwd(readFileSync('plant.nwd'));
 const group = new THREE.Group();
@@ -53,4 +53,4 @@ Use `ModelSource` (or `workerSource(file)` in Web Workers with `FileReaderSync`)
 ## Attribution & License
 
 - **MIT License** — see [`LICENSE`](LICENSE).
-- NWD/NWC DbCache binary format research informed by [NwcIO](https://github.com/IOExtend/NwcIO) (MIT, `NOTICE`). Extracted from [CadLink](../../README.md).
+- NWD/NWC DbCache binary format research informed by [NwcIO](https://github.com/IOExtend/NwcIO) (MIT, `NOTICE`). Extracted from [Kladis 3D](../../README.md).

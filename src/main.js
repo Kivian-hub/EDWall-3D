@@ -1311,7 +1311,7 @@ function renderSelection({ activate = false } = {}) {
     }
   }
   const hasObjects = bulkSearchGeometry?.revision === selectionRevision && bulkSearchGeometry.ids.length;
-  const saveNew = button(report ? 'Сохранить набор в CadLink' : 'Сохранить в набор',
+  const saveNew = button(report ? 'Сохранить набор в Kladis 3D' : 'Сохранить в набор',
     report ? 'secondary-action' : 'detail-action', () => openSetDialog('create'));
   saveNew.disabled = !setsReady || (!chosen.length && !checkedNwd.size && !hasObjects && !activeNwd);
   if (set && !set.rules) {
@@ -2567,7 +2567,7 @@ async function initializeProject() {
     setRegistry(catalog.tags);
     const datasetLink=new URLSearchParams(isPortableMode() ? location.hash.slice(1) : location.search);
     if (!report && datasetLink.has('dataset')) void datasetWorkspace.show(datasetLink.get('dataset'),datasetLink.get('revision'),datasetLink);
-    document.title = [catalog.project.name, 'CadLink'].filter(Boolean).join(' · ');
+    document.title = [catalog.project.name, 'Kladis 3D'].filter(Boolean).join(' · ');
     get('model-name').textContent = catalog.project.name;
     get('model-name').title = [catalog.project.name, catalog.project.schema].filter(Boolean).join(' · ');
     connection.textContent = 'База подключена';
@@ -3833,14 +3833,14 @@ let localRuntime = null;
 let portableStart = null;
 if (isPortableMode()) {
   document.body.classList.add('portable-mode');
-  document.title = 'CadLink · Portable';
+  document.title = 'Kladis 3D · Portable';
   // In a standalone HTML file the web root is not a project URL.
   const brand = document.querySelector('.portal-brand');
   brand.removeAttribute('href');
   brand.setAttribute('role', 'img');
   localRuntime = createLocalPortalRuntime({ activeNwdSession: url =>
     viewer?.getNwdSessions().find(session => session.modelKey === url) });
-  window.__CADLINK_RUNTIME__ = localRuntime;
+  window.__KLADIS_RUNTIME__ = localRuntime;
   if (!report) portableStart = setupPortableStartScreen({
     runtime: localRuntime,
     mountHeaderEl: get('header-utilities'),
@@ -3853,7 +3853,7 @@ if (isPortableMode()) {
     }
   });
 }
-const demoMode = typeof window !== 'undefined' && window.__CADLINK_DEMO__ === true;
+const demoMode = typeof window !== 'undefined' && window.__KLADIS_DEMO__ === true;
 
 async function startDemo() {
   let demoProject = '';
@@ -3871,7 +3871,7 @@ async function startDemo() {
     clearSessionContext();
     search.value = '';
     await localRuntime.openDemo({
-      name: 'CadLink Live Demo',
+      name: 'Kladis 3D Live Demo',
       dbBytes: database,
       models: [{ filename: 'plant-room.ifc', file: new File([plant], 'plant-room.ifc') }],
       registry: [
@@ -3889,7 +3889,7 @@ async function startDemo() {
     clearSessionContext();
     search.value = '';
     await localRuntime.openDemo({
-      name: 'CadLink Live Demo · Review case',
+      name: 'Kladis 3D Live Demo · Review case',
       dbBytes: database,
       models: [{ filename: 'review.ifc', file: new File([review], 'review.ifc') }],
       registry: [{ filename: 'review.csv', file: new File([reviewCsv], 'review.csv') }]

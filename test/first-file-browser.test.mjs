@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 import { startPortal } from '../server/server.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const portable = process.env.IFC_PORTABLE_HTML || join(root, 'release', 'CadLink-Portable', 'CadLink.html');
+const portable = process.env.IFC_PORTABLE_HTML || join(root, 'release', 'Kladis3D-Portable', 'Kladis3D.html');
 
 for (const mode of ['Desktop', 'Portable']) {
   test(mode + ' opens a worksheet first and returns from an unlinked tag', { timeout: 30000 }, async t => {
@@ -31,7 +31,7 @@ for (const mode of ['Desktop', 'Portable']) {
     const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
     t.after(() => browser.close());
     const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1366, height: 768 }, offline });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     page.setDefaultTimeout(7000);
     await page.goto(url);
     if (offline) await page.getByRole('button', { name: /Новый пустой проект/ }).click();

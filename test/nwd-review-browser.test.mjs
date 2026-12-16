@@ -32,7 +32,7 @@ test('a worksheet tag loads the geometry of its confirmed NWD object on demand',
   portal = await startPortal({ port:0, dbPath:join(root, 'tags.sqlite') });
   browser = await chromium.launch({ channel:process.env.IFC_BROWSER || 'msedge', args:['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ locale: 'ru-RU',  viewport:{ width:1440, height:900 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(7000);
   const releaseModel = Promise.withResolvers();
   await page.route(/\/api\/models\/\d+\/file(?:\?|$)/, async route => {
@@ -84,7 +84,7 @@ for (const width of [1366, 390]) test('engineer previews two NWD candidates, rec
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width, height: 844 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(6000);
   await page.route('http://portal.test/**', async route => {
     const path = new URL(route.request().url()).pathname;
@@ -203,7 +203,7 @@ test('uploaded NWD edition is compared, previewed, applied and reopened with its
   server = await startPortal({ port: 0, dbPath: join(root, 'tags.sqlite') });
   browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1440, height: 900 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   const errors = [];
   page.on('pageerror', failure => errors.push(failure.message));
   if (process.env.NWD_QA_DIST) {

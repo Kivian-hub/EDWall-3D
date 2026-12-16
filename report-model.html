@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CadLink · 3D</title>
+<title>Kladis 3D · 3D</title>
 <link rel="icon" href="/src/brand/mark.svg?inline" type="image/svg+xml">
 <style>
 .report-brand{display:flex;align-items:center;gap:14px;min-width:0}.report-brand strong{overflow-wrap:anywhere}
@@ -33,7 +33,7 @@ dialog label{display:grid;gap:4px;margin:8px 0}dialog input{width:100%;padding:7
 #set-list{display:grid;gap:5px}#set-list button{text-align:left}#sets-feedback{min-height:1.4em;color:#ffd790}
 @media(max-width:480px){header{padding:5px 8px;gap:3px}.toolrow{gap:4px}button,select{font-size:12px;padding:4px 6px}footer{font-size:12px;padding:5px 8px}}
 </style></head><body class="report-page">
-<header><div class="report-brand"><img src="/src/brand/cadlink-dark.svg?inline" alt="CadLink"><strong id="title">Модель отчёта</strong></div>
+<header><div class="report-brand"><img src="/src/brand/kladis-dark.svg?inline" alt="Kladis 3D"><strong id="title">Модель отчёта</strong></div>
 <fieldset class="toolrow" id="modes" disabled aria-label="Область просмотра">
 <button data-mode="context">Окружение</button><button data-mode="isolate">Только объект</button><button data-mode="overview">Общий вид</button>
 </fieldset><div class="report-actions"><button id="expand" disabled>Развернуть 3D</button></div></header>
@@ -47,9 +47,9 @@ dialog label{display:grid;gap:4px;margin:8px 0}dialog input{width:100%;padding:7
 <div class="toolrow"><button id="measure" aria-pressed="false">Линейка</button><button id="clear-measure" disabled>Стереть замеры</button></div>
 </fieldset></details></main>
 <footer role="status"><span id="status">Открытие модели…</span><span id="distance"></span><button id="retry" hidden>Повторить загрузку</button></footer>
-<section id="workspace" hidden aria-label="Развёрнутый вид CadLink">
+<section id="workspace" hidden aria-label="Развёрнутый вид Kladis 3D">
 <nav><strong id="workspace-name"></strong><span id="workspace-status" role="status"></span><button id="sets" disabled>Выборки Metabase</button><button id="collapse">Вернуться к отчёту</button></nav>
-<iframe id="full-portal" title="Дерево элементов и инструменты CadLink"></iframe>
+<iframe id="full-portal" title="Дерево элементов и инструменты Kladis 3D"></iframe>
 <dialog id="sets-dialog" aria-labelledby="sets-title"><header><h2 id="sets-title">Выборки Metabase</h2><button id="close-sets" aria-label="Закрыть выборки">Закрыть</button></header>
 <p id="set-count"></p><label>Название выборки<input id="set-name" maxlength="150" autocomplete="off"></label>
 <button id="save-set">Сохранить в Metabase</button><p id="sets-feedback" role="status"></p>

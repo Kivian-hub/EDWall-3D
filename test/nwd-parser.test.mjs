@@ -7,7 +7,7 @@ import {
   parseDbCacheDirectory, readGuidStore, guidToIfcGlobalId, readNwdPropertyChunk,
   readHierarchy, readFragments, readGeometrySegment, locateModelSegments, parseNwdToModelData,
   estimateNwdComplexity, nwdComplexityError, NWD_MAX_TRIANGLES, NWD_MAX_RECORDS
-} from '@cadlink/nwd-parser';
+} from '@kladis/nwd-parser';
 
 // Синтетические байтовые векторы формата из MIT-тестов NwcIO (не данные Autodesk).
 const hex = (s) => new Uint8Array(Buffer.from(s, 'hex'));

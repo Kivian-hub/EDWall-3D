@@ -1,6 +1,6 @@
 {
-  "name": "CadLink — 3D Models & Equipment Registers",
-  "short_name": "CadLink",
+  "name": "Kladis 3D — 3D Models & Equipment Registers",
+  "short_name": "Kladis 3D",
   "description": "Offline-first 3D BIM/CAD models linked with equipment registers, spreadsheets, and documents",
   "start_url": "/",
   "scope": "/",

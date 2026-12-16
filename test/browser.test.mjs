@@ -23,9 +23,9 @@ test('project selector sits next to the logo at desktop and phone widths', { tim
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1440, height: 900 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   const selector = page.getByRole('combobox', { name: 'Проект', exact: true });
-  const brand = page.getByRole('link', { name: 'CadLink', exact: true });
+  const brand = page.getByRole('link', { name: 'Kladis 3D', exact: true });
   await page.goto(portal.url + path);
   await selector.waitFor({ timeout: 5000 });
   for (const width of [1440, 390]) {
@@ -35,13 +35,13 @@ test('project selector sits next to the logo at desktop and phone widths', { tim
     const select = await selector.boundingBox();
     assert.ok(select.x - logo.x - logo.width <= 20, 'Project selector follows the icon with a compact gap');
     assert.equal(await brand.innerText(), '');
-    assert.match(await page.title(), /CadLink/);
+    assert.match(await page.title(), /Kladis 3D/);
     assert.ok(logo.width >= 26 && logo.height >= 26);
-    assert.match(await brand.locator('.cadlink-logo').evaluate(el => getComputedStyle(el).backgroundImage), /url\(/);
+    assert.match(await brand.locator('.kladis-logo').evaluate(el => getComputedStyle(el).backgroundImage), /url\(/);
     assert.equal(await page.locator('.portal-header').getByText(/3D-реестр/).count(), 0);
     assert.equal(await selector.inputValue(), path);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-    if (process.env.CADLINK_UI_QA_DIR) await page.screenshot({ path: join(process.env.CADLINK_UI_QA_DIR, 'header-' + width + '.png') });
+    if (process.env.KLADIS_UI_QA_DIR) await page.screenshot({ path: join(process.env.KLADIS_UI_QA_DIR, 'header-' + width + '.png') });
   }
   await selector.selectOption('/');
   await page.waitForURL(portal.url + '/');
@@ -65,7 +65,7 @@ test('Data removes a file only after confirmation and updates the panel on a nar
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 390, height: 844 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(6000);
   await page.goto(portal.url);
   const data = page.getByRole('region', { name: 'Таблицы и данные', exact: true });
@@ -82,9 +82,9 @@ test('Data removes a file only after confirmation and updates the panel on a nar
   assert.equal(await remove.evaluate(button => button === document.activeElement), true);
   await data.getByRole('button', { name: 'Монтаж', exact: true }).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-  if (process.env.CADLINK_UI_QA_DIR) await page.screenshot({ path: join(process.env.CADLINK_UI_QA_DIR, 'data-390.png') });
+  if (process.env.KLADIS_UI_QA_DIR) await page.screenshot({ path: join(process.env.KLADIS_UI_QA_DIR, 'data-390.png') });
   await remove.click();
-  if (process.env.CADLINK_UI_QA_DIR) await page.screenshot({ path: join(process.env.CADLINK_UI_QA_DIR, 'delete-390.png') });
+  if (process.env.KLADIS_UI_QA_DIR) await page.screenshot({ path: join(process.env.KLADIS_UI_QA_DIR, 'delete-390.png') });
   await dialog.getByRole('button', { name: 'Удалить', exact: true }).click();
   await data.getByText('Загруженных файлов нет.', { exact: true }).waitFor();
   assert.equal(await data.getByText(source, { exact: true }).count(), 0);
@@ -105,7 +105,7 @@ async function verifyPinnedDetails(t) {
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1360, height: 860 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(5000);
   await page.goto(portal.url);
   await page.getByText('Модель загружена', { exact: true }).waitFor();
@@ -184,7 +184,7 @@ test('project search labels registry hits and bulk-selects the linked geometry',
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1360, height: 860 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(5000);
   await page.goto(portal.url);
   await page.getByText('Модель загружена', { exact: true }).waitFor();
@@ -239,7 +239,7 @@ test('search combines text, filters and any or all conditions, and restores save
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1360, height: 860 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(5000);
   const openSearch = () => page.getByRole('button', { name: 'Поиск', exact: true }).click();
   await page.goto(portal.url);
@@ -308,7 +308,7 @@ test('NWD tree keeps a model root, deep indentation and every paged sibling', { 
   portal = await startPortal({ port: 0, dbPath: join(directory, 'tags.sqlite') });
   browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1360, height: 900 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(5000);
   await page.goto(portal.url);
   await page.getByText('Модель загружена', { exact: true }).waitFor();
@@ -339,7 +339,7 @@ test('NWD tree keeps a model root, deep indentation and every paged sibling', { 
   assert.deepEqual(await children.locator(':scope > [data-nwd-id] > .nwd-row .nwd-name').allTextContents(),
     ['V-101', 'Repeated name', 'Repeated name', ...Array.from({ length: 203 }, (_, index) => 'Element ' + (index + 3))]);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Дерево', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Дерево', exact: true }).click();
   const nameWidth = await children.getByRole('button', { name: 'V-101', exact: true }).evaluate(button => button.clientWidth);
   assert.ok(nameWidth >= 120, 'Deep names keep usable width on a phone');
   const body = tree.locator('.nwd-model-body');
@@ -359,7 +359,7 @@ async function openCatalogPage(t) {
   portal = await startPortal({ port: 0, dbPath: join(directory, 'tags.sqlite') });
   browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1360, height: 860 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(5000);
   await page.goto(portal.url);
   await page.getByText('Модель загружена', { exact: true }).waitFor();
@@ -368,7 +368,7 @@ async function openCatalogPage(t) {
 
 test('desktop rail opens every section directly and preserves search', { timeout: 30000 }, async (t) => {
   const page = await openCatalogPage(t);
-  const rail = page.getByRole('navigation', { name: 'Панели CadLink' });
+  const rail = page.getByRole('navigation', { name: 'Панели Kladis 3D' });
   const tree = rail.getByRole('button', { name: 'Модель', exact: true });
   const buttons = rail.locator('button:visible');
   assert.deepEqual(await buttons.evaluateAll(items => items.map(el => el.getAttribute('aria-label'))),
@@ -495,7 +495,7 @@ test('project switch keeps demo tags out of a new NWD project on desktop and pho
   portal = await startPortal({ port: 0, dbPath: join(directory, 'tags.sqlite') });
   browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1360, height: 860 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   const activeProject = page.getByRole('combobox', { name: 'Проект', exact: true });
   await page.goto(portal.url);
   await page.getByText('Модель загружена', { exact: true }).waitFor();
@@ -558,7 +558,7 @@ test('NWD restores an empty scene from its cached index and rebuilds it when mod
     args: ['--enable-unsafe-swiftshader'],
   });
   const page = await browser.newPage({ locale: 'ru-RU' });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   await page.addInitScript(() => {
     window.nwdLoads = [];
     window.nwdStages = [];
@@ -635,7 +635,7 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
     args: ['--enable-unsafe-swiftshader'],
   });
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1360, height: 860 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   const openSection = async (name) => {
     const desktop = await page.locator('.workspace.expanded-rail').isVisible();
     if (desktop) {
@@ -1011,7 +1011,7 @@ test('Desktop skips automatic links when link rules cannot be read', { timeout: 
   const browser = await chromium.launch({channel:process.env.IFC_BROWSER || 'msedge'});
   t.after(()=>browser.close());
   const page = await browser.newPage({ locale: 'ru-RU', serviceWorkers:'block'});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   let writes = 0, failures = 0;
   await page.route('**/api/tags', async route => {
     const response = await route.fetch();

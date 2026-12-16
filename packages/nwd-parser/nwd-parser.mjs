@@ -1897,7 +1897,7 @@ export function nwdComplexityError(est) {
   if (!est) return null;
   if (est.estTriangles > NWD_MAX_TRIANGLES || est.records > NWD_MAX_RECORDS) {
     return new Error(
-      `Модель Navisworks слишком крупная для CadLink: ≈${Math.round(est.estTriangles / 1e6)} млн треугольников ` +
+      `Модель Navisworks слишком крупная для Kladis 3D: ≈${Math.round(est.estTriangles / 1e6)} млн треугольников ` +
       `и ${est.records.toLocaleString('ru-RU')} записей геометрии (лимит — ${NWD_MAX_TRIANGLES / 1e6} млн треугольников). ` +
       'Разбор и отображение такой модели требуют десятков ГБ памяти и недоступны в браузере. ' +
       'Разделите модель на части в Navisworks (экспорт по зонам или дисциплинам) и открывайте части по отдельности.'

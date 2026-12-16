@@ -25,10 +25,10 @@ import { createPostgresSources } from './postgres-source.mjs';
 import { createServerNwdCoverage } from '../core/nwd/nwd-coverage-server.mjs';
 import { createServerNwdSearch } from '../core/nwd/nwd-search-server.mjs';
 import { createServerRevisionService } from '../core/nwd/nwd-revision-server.mjs';
-import { isAttBytes, isRvmBytes } from '@cadlink/rvm-parser';
-import { isNavisworksBytes, navisworksFormatFromName, NAVISWORKS_EXT_RE, NAVISWORKS_MESH_CACHE_VERSION } from '@cadlink/nwd-parser';
+import { isAttBytes, isRvmBytes } from '@kladis/rvm-parser';
+import { isNavisworksBytes, navisworksFormatFromName, NAVISWORKS_EXT_RE, NAVISWORKS_MESH_CACHE_VERSION } from '@kladis/nwd-parser';
 
-const webRootEnv = process.env.CADLINK_WEB_ROOT;
+const webRootEnv = process.env.KLADIS_WEB_ROOT;
 const assets = webRootEnv
   ? pathToFileURL(resolve(localFilePath(webRootEnv)) + '/')
   : new URL('../dist/', import.meta.url);
@@ -139,13 +139,13 @@ function tokenMatches(actual, expected) {
 function requireLocalOrigin(request) {
   const fetchSite = request.headers['sec-fetch-site'];
   if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
-    throw new TagSetError(403, 'Write access is restricted to local CadLink.');
+    throw new TagSetError(403, 'Write access is restricted to local Kladis 3D.');
   }
   const host = request.headers.host || '';
   const origin = request.headers.origin;
   if (!origin) return;
   if (origin === 'http://' + host || origin === 'https://' + host) return;
-  throw new TagSetError(403, 'Write access is restricted to local CadLink.');
+  throw new TagSetError(403, 'Write access is restricted to local Kladis 3D.');
 }
 
 async function serveTagSets(pathname, request, response, tagSets) {
@@ -505,11 +505,11 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
         for(const a of attachments) add('attachments',a.filename,a.sizeBytes);
         if (hasDemo) files.push({path:'plant-room.ifc',read:()=>readFile(defaultIfcPath)});
         else files.push({path:'project.json',read:()=>Buffer.from(JSON.stringify({name:project.name}))});
-        const temporary = process.env.CADLINK_SCRATCH_DIR
-          ? join(resolve(localFilePath(process.env.CADLINK_SCRATCH_DIR)), 'db-snapshots')
+        const temporary = process.env.KLADIS_SCRATCH_DIR
+          ? join(resolve(localFilePath(process.env.KLADIS_SCRATCH_DIR)), 'db-snapshots')
           : join(realBaseDataDir, '.tmp-snapshots');
         await mkdir(temporary, {recursive:true});
-        const copy = join(temporary, 'cadlink-' + randomUUID() + '.sqlite');
+        const copy = join(temporary, 'kladis-' + randomUUID() + '.sqlite');
         let snapshot;
         try {
           await backup(catalog.db, copy);
@@ -521,7 +521,7 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
         files.unshift({path:'tags.sqlite',read:()=>snapshot});
         const bytes = Buffer.from(await buildArchive(files,{portable:false,projectName:project.name,models,attachmentsCount:attachments.length}));
         const stamp = new Date().toISOString().slice(0, 10);
-        return sendBinary(response, bytes, 'application/zip', `cadlink-backup-${stamp}.zip`);
+        return sendBinary(response, bytes, 'application/zip', `kladis-backup-${stamp}.zip`);
       }
 
       // Attachments API
@@ -855,10 +855,10 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
   }
   if (tailscaleHost || tailscaleDns) throw new Error('Доступ через Tailscale отключён.');
   if (lanTls && (!lanTls.cert || !lanTls.key)) {
-    throw new Error('Для TLS в локальной сети нужны оба файла: CADLINK_LAN_TLS_CERT и CADLINK_LAN_TLS_KEY.');
+    throw new Error('Для TLS в локальной сети нужны оба файла: KLADIS_LAN_TLS_CERT и KLADIS_LAN_TLS_KEY.');
   }
 
-  const parsedIdleMinutes = lanIdleMinutes ?? Number(process.env.CADLINK_LAN_IDLE_MINUTES ?? 120);
+  const parsedIdleMinutes = lanIdleMinutes ?? Number(process.env.KLADIS_LAN_IDLE_MINUTES ?? 120);
   const idleTimeoutMs = typeof lanIdleMs === 'number'
     ? Math.max(0, lanIdleMs)
     : (Number.isFinite(parsedIdleMinutes) && parsedIdleMinutes > 0 ? parsedIdleMinutes * 60_000 : 0);
@@ -1050,19 +1050,19 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
           clean.searchParams.delete('lan_token');
           response.writeHead(302, {
             'Location': clean.pathname + clean.search,
-            'Set-Cookie': `cadlink_lan=${activeLanCookieToken}; Path=/; HttpOnly; SameSite=Strict${activeLanTls ? '; Secure' : ''}`,
+            'Set-Cookie': `kladis_lan=${activeLanCookieToken}; Path=/; HttpOnly; SameSite=Strict${activeLanTls ? '; Secure' : ''}`,
             'Cache-Control': 'no-store'
           });
           return response.end();
         }
-        const hasLanAuth = tokenMatches(readCookie(request, 'cadlink_lan'), activeLanCookieToken) ||
+        const hasLanAuth = tokenMatches(readCookie(request, 'kladis_lan'), activeLanCookieToken) ||
           tokenMatches(request.headers['x-portal-lan-token'], activeLanCookieToken);
         if (!hasLanAuth) {
           // A publication URL is link metadata. It never grants access to live projects.
           if (pathname.startsWith('/api/')) {
             return apiError(response, 401, 'Session key required. Scan the QR code under Network & backups on the owner PC.');
           }
-          const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CadLink — Access Restricted / Доступ ограничен</title></head><body style="font-family:Segoe UI,system-ui,sans-serif;max-width:540px;margin:48px auto;padding:0 20px;line-height:1.55"><h1>Owner-only access</h1><p>This CadLink Desktop server is for single-user local work. To open the project on your personal phone, scan the session QR code under <strong>Network &amp; backups</strong> on the host PC.</p><hr style="border:0;border-top:1px solid #d0dde3;margin:24px 0"><h2>Доступ только для владельца</h2><p>Этот сервер CadLink работает для локальной работы одного человека. Чтобы открыть проект на личном телефоне, отсканируйте QR-код с ключом сессии в разделе <strong>«Сеть и копии»</strong> на ПК владельца.</p></body></html>';
+          const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kladis 3D — Access Restricted / Доступ ограничен</title></head><body style="font-family:Segoe UI,system-ui,sans-serif;max-width:540px;margin:48px auto;padding:0 20px;line-height:1.55"><h1>Owner-only access</h1><p>This Kladis 3D Desktop server is for single-user local work. To open the project on your personal phone, scan the session QR code under <strong>Network &amp; backups</strong> on the host PC.</p><hr style="border:0;border-top:1px solid #d0dde3;margin:24px 0"><h2>Доступ только для владельца</h2><p>Этот сервер Kladis 3D работает для локальной работы одного человека. Чтобы открыть проект на личном телефоне, отсканируйте QR-код с ключом сессии в разделе <strong>«Сеть и копии»</strong> на ПК владельца.</p></body></html>';
           response.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
           return response.end(html);
         }
@@ -1195,14 +1195,14 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   installLocalSockets();
   const net = await loadNetworkConfig(networkConfigPath);
-  const envPort = Number(process.env.CADLINK_PORT || process.env.PORT || 8775);
+  const envPort = Number(process.env.KLADIS_PORT || process.env.PORT || 8775);
   const port = Number.isInteger(envPort) && envPort >= 0 && envPort <= 65535 ? envPort : 8775;
-  const biDirEnv = process.env.CADLINK_BI_DIR;
-  const pgEnv = process.env.CADLINK_POSTGRES_SOURCES;
-  const tlsCertEnv = process.env.CADLINK_LAN_TLS_CERT;
-  const tlsKeyEnv = process.env.CADLINK_LAN_TLS_KEY;
+  const biDirEnv = process.env.KLADIS_BI_DIR;
+  const pgEnv = process.env.KLADIS_POSTGRES_SOURCES;
+  const tlsCertEnv = process.env.KLADIS_LAN_TLS_CERT;
+  const tlsKeyEnv = process.env.KLADIS_LAN_TLS_KEY;
   if (Boolean(tlsCertEnv) !== Boolean(tlsKeyEnv)) {
-    throw new Error('Укажите оба параметра TLS: CADLINK_LAN_TLS_CERT и CADLINK_LAN_TLS_KEY.');
+    throw new Error('Укажите оба параметра TLS: KLADIS_LAN_TLS_CERT и KLADIS_LAN_TLS_KEY.');
   }
   const lanTls = tlsCertEnv && tlsKeyEnv
     ? {
@@ -1215,7 +1215,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     lanHost: net.lanHost,
     lanConfigPath: networkConfigPath,
     lanTls,
-    publicUrl: process.env.CADLINK_PUBLIC_URL,
+    publicUrl: process.env.KLADIS_PUBLIC_URL,
     biDirectory: biDirEnv && resolve(localFilePath(biDirEnv)),
     postgresByProject: pgEnv ? JSON.parse(pgEnv) : undefined
   });

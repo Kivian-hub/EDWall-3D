@@ -1,23 +1,23 @@
 **Русский** · [English](README.md)
 
-# CadLink
+# Kladis 3D
 
 **Открытый офлайн-инструмент для связи 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM+ATT) с ведомостями оборудования (Excel, CSV, SQLite, SQL, PDF/DOCX): прослеживаемость до ячейки и отдельные JavaScript-парсеры.**
 
-[**▶ Открыть живое демо**](https://YOUR_GITHUB_USERNAME.github.io/CadLink/) · [Быстрый старт](docs/QUICKSTART.md) · [Metabase 3D Viewer](docs/METABASE.ru.md) · [Отдельные парсеры](#отдельные-javascript-парсеры) · [Принципы проектирования](docs/DESIGN_PRINCIPLES.ru.md)
+[**▶ Открыть живое демо**](https://YOUR_GITHUB_USERNAME.github.io/Kladis 3D/) · [Быстрый старт](docs/QUICKSTART.md) · [Metabase 3D Viewer](docs/METABASE.ru.md) · [Отдельные парсеры](#отдельные-javascript-парсеры) · [Принципы проектирования](docs/DESIGN_PRINCIPLES.ru.md)
 
-[![CI](https://github.com/YOUR_GITHUB_USERNAME/CadLink/actions/workflows/check.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/CadLink/actions/workflows/check.yml)
+[![CI](https://github.com/YOUR_GITHUB_USERNAME/Kladis 3D/actions/workflows/check.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/Kladis 3D/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-339933)](#сборка-из-исходников)
 [![Network: zero internet](https://img.shields.io/badge/network-zero%20internet-10232c)](docs/LOCAL_NETWORK.ru.md)
 
-![Насосная станция CadLink — цветная 3D-модель, отдельные парсеры, живое демо и версионные данные](docs/images/overview-ru.png)
+![Насосная станция Kladis 3D — цветная 3D-модель, отдельные парсеры, живое демо и версионные данные](docs/images/overview-ru.png)
 
 Живое демо открывается на цветной насосной станции. Нажмите **«Показать конфликт значений»**, чтобы сравнить конфликтующие `Status` из `register-en.xlsx` и `site-update.csv`, или **«Открыть кейс проверки»**, чтобы увидеть двух кандидатов в 3D на один тег. Это статическая сборка для GitHub Pages: 100% в браузере, без сервера и без запросов после загрузки страницы. Замените `YOUR_GITHUB_USERNAME` после первого развёртывания Pages.
 
-![Проход по CadLink — поиск тега, подсветка в 3D, карточка нескольких источников и инструменты сцены](docs/images/demo-walkthrough.gif)
+![Проход по Kladis 3D — поиск тега, подсветка в 3D, карточка нескольких источников и инструменты сцены](docs/images/demo-walkthrough.gif)
 
-## Зачем CadLink
+## Зачем Kladis 3D
 
 - **Закрытые 3D-форматы без лицензии.** Нативные парсеры без зависимостей читают Navisworks NWD/NWC и AVEVA RVM+ATT в браузере или Node.js. Без облачной конвертации, установки Navisworks и загрузки файлов.
 - **Конфликты ведомостей остаются видимыми.** Точная идентичность тега, три группы импорта (Связано / Требует проверки / Без 3D), источник каждой ячейки и переход к строке книги. Порядок импорта никогда не перезаписывает значение молча.
@@ -27,10 +27,10 @@
 
 | Способ | Что получите |
 | --- | --- |
-| **[Живое демо](https://YOUR_GITHUB_USERNAME.github.io/CadLink/)** | Без установки. Насосная станция, конфликт и кейс проверки уже загружены. |
-| **Portable HTML** · `CadLink-2.2.0-beta.1-Portable.zip` | Один `CadLink.html` (~12 МБ) для Edge/Chrome, без установки и сети. Скачайте из Releases и откройте `Demo-Project`. |
-| **Отдельные парсеры** | `npm install @cadlink/nwd-parser @cadlink/rvm-parser` — см. ниже. |
-| **Desktop** · `CadLink-2.2.0-beta.1-Windows-x64.zip` | Неподписанная сборка для Windows x64 со встроенным Node.js 24. Сначала сверьте `SHA256SUMS.txt`. |
+| **[Живое демо](https://YOUR_GITHUB_USERNAME.github.io/Kladis 3D/)** | Без установки. Насосная станция, конфликт и кейс проверки уже загружены. |
+| **Portable HTML** · `Kladis-3D-2.2.0-beta.1-Portable.zip` | Один `Kladis3D.html` (~12 МБ) для Edge/Chrome, без установки и сети. Скачайте из Releases и откройте `Demo-Project`. |
+| **Отдельные парсеры** | `npm install @kladis/nwd-parser @kladis/rvm-parser` — см. ниже. |
+| **Desktop** · `Kladis-3D-2.2.0-beta.1-Windows-x64.zip` | Неподписанная сборка для Windows x64 со встроенным Node.js 24. Сначала сверьте `SHA256SUMS.txt`. |
 | **Metabase + viewer** | [Пример Docker Compose](metabase/docker-compose.example.yml) и [руководство](docs/METABASE.ru.md). Сборка локально: `npm run build:report`. |
 
 В синтетическом демо откройте `Demo-Project/registry/register-en.xlsx` (лист **Register**, строка заголовков 2, столбец тега **Tag**), затем `site-update.csv`. В карточке **V3_NE_HI → Источники значений** сравните `Ready` и `In progress`; две работы дают **100 + 200 = 300**. В отдельном пустом проекте `examples/review.ifc` + `examples/review.csv` показывают точное и спорное совпадение.
@@ -40,20 +40,20 @@
 Два парсера опубликованы как npm-пакеты монорепозитория под MIT: объявления TypeScript, ноль runtime-зависимостей, примеры для Three.js.
 
 ```sh
-npm install @cadlink/nwd-parser
-npm install @cadlink/rvm-parser
+npm install @kladis/nwd-parser
+npm install @kladis/rvm-parser
 ```
 
 ```js
 import { readFileSync } from 'node:fs';
-import { parseNwd } from '@cadlink/nwd-parser';
+import { parseNwd } from '@kladis/nwd-parser';
 
 const model = parseNwd(readFileSync('plant.nwd'));
 console.log(model.stats); // элементы, меши, треугольники, границы...
 ```
 
-- [@cadlink/nwd-parser](packages/nwd-parser/README.md) — Navisworks 2016–2026 `.nwd`/`.nwc` DbCache: иерархия, GUID, трансформации, геометрия, свойства, потоковый ModelSource.
-- [@cadlink/rvm-parser](packages/rvm-parser/README.md) — AVEVA PDMS/E3D `.rvm` (бинарный и ASCII) и `.att`, тесселяция всех 11 типов примитивов.
+- [@kladis/nwd-parser](packages/nwd-parser/README.md) — Navisworks 2016–2026 `.nwd`/`.nwc` DbCache: иерархия, GUID, трансформации, геометрия, свойства, потоковый ModelSource.
+- [@kladis/rvm-parser](packages/rvm-parser/README.md) — AVEVA PDMS/E3D `.rvm` (бинарный и ASCII) и `.att`, тесселяция всех 11 типов примитивов.
 
 ## Визуальный обзор
 
@@ -75,7 +75,7 @@ console.log(model.stats); // элементы, меши, треугольник�
 
 ## Принципы и поставки
 
-У CadLink два назначения — локальная работа одного пользователя (**Desktop**, **Portable HTML**) и интеграция с **Metabase**. Подробнее — в [принципах проектирования](docs/DESIGN_PRINCIPLES.ru.md) и [конституции проекта](docs/CONCEPT.ru.md). Desktop по умолчанию слушает `127.0.0.1`; LAN и QR для телефона включаются вручную. Portable и Live Demo не требуют сервера. [Локальная сеть](docs/LOCAL_NETWORK.ru.md) описывает корпоративный allowlist имён и проверку TLS.
+У Kladis 3D два назначения — локальная работа одного пользователя (**Desktop**, **Portable HTML**) и интеграция с **Metabase**. Подробнее — в [принципах проектирования](docs/DESIGN_PRINCIPLES.ru.md) и [конституции проекта](docs/CONCEPT.ru.md). Desktop по умолчанию слушает `127.0.0.1`; LAN и QR для телефона включаются вручную. Portable и Live Demo не требуют сервера. [Локальная сеть](docs/LOCAL_NETWORK.ru.md) описывает корпоративный allowlist имён и проверку TLS.
 
 ## Известные ограничения беты
 
@@ -88,7 +88,7 @@ console.log(model.stats); // элементы, меши, треугольник�
 
 ## Сборка из исходников
 
-Нужны Node.js 24+, npm и Edge или Chrome (а для пересборки `CadLink.exe` на Windows — `csc.exe`).
+Нужны Node.js 24+, npm и Edge или Chrome (а для пересборки `Kladis3D.exe` на Windows — `csc.exe`).
 
 ```sh
 npm ci --ignore-scripts
@@ -96,7 +96,7 @@ npm run build:all
 npm start
 ```
 
-Откройте `http://127.0.0.1:8775/`. Portable HTML собирается в `release/CadLink-Portable/CadLink.html`.
+Откройте `http://127.0.0.1:8775/`. Portable HTML собирается в `release/Kladis3D-Portable/Kladis3D.html`.
 
 ```sh
 npm run verify:public
@@ -114,8 +114,8 @@ npm run build:demo      # статическое демо для GitHub Pages ->
 
 ## Лицензии и товарные знаки
 
-- **Исходный код:** CadLink распространяется по [лицензии MIT](LICENSE).
-- **Собранные релизы:** `CadLink.html` и `Windows-x64.zip` включают сторонние компоненты под их лицензиями — в частности `web-ifc` (**MPL-2.0**, [соответствующий исходный код](https://github.com/ThatOpen/engine_web-ifc/tree/43189a7d65cd6e471d3fb674939dd1844ee46ac6)) и встроенный Node.js в Windows-архиве. Полные уведомления — в `THIRD-PARTY-NOTICES.txt`.
-- **Товарные знаки:** CadLink — независимый open-source проект; он не аффилирован с Autodesk (Navisworks), AVEVA (PDMS/E3D), Microsoft (Excel, Windows) и Metabase, не одобрен и не спонсируется ими.
+- **Исходный код:** Kladis 3D распространяется по [лицензии MIT](LICENSE).
+- **Собранные релизы:** `Kladis3D.html` и `Windows-x64.zip` включают сторонние компоненты под их лицензиями — в частности `web-ifc` (**MPL-2.0**, [соответствующий исходный код](https://github.com/ThatOpen/engine_web-ifc/tree/43189a7d65cd6e471d3fb674939dd1844ee46ac6)) и встроенный Node.js в Windows-архиве. Полные уведомления — в `THIRD-PARTY-NOTICES.txt`.
+- **Товарные знаки:** Kladis 3D — независимый open-source проект; он не аффилирован с Autodesk (Navisworks), AVEVA (PDMS/E3D), Microsoft (Excel, Windows) и Metabase, не одобрен и не спонсируется ими.
 
 [Участие](CONTRIBUTING.md) · [Кодекс поведения](CODE_OF_CONDUCT.md) · [Изменения](CHANGELOG.md) · [Безопасность](SECURITY.md) · [Лицензия](LICENSE) · [Принципы](docs/DESIGN_PRINCIPLES.ru.md) · [Конституция](docs/CONCEPT.ru.md)

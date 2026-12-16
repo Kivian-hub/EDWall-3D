@@ -2,11 +2,11 @@
 
 # Optional local AI search
 
-CadLink's search works without any AI model: exact tag search, fuzzy search, rule-based natural-language queries, and NWD/Excel/SQLite search are built in. An optional local generative search can interpret freer questions when a small quantized model is installed.
+Kladis 3D's search works without any AI model: exact tag search, fuzzy search, rule-based natural-language queries, and NWD/Excel/SQLite search are built in. An optional local generative search can interpret freer questions when a small quantized model is installed.
 
 ## Requirements
 
-- The optional `@huggingface/transformers@3.8.1` package is **not** a dependency of CadLink.
+- The optional `@huggingface/transformers@3.8.1` package is **not** a dependency of Kladis 3D.
 - The verified Qwen3-0.6B ONNX weights are staged locally in `data/models/qwen3-0.6b`.
 - No weights, packages, or telemetry are downloaded by the application at runtime.
 
@@ -25,4 +25,4 @@ The AI search worker loads the package lazily. If it is missing, the command pal
 ```text
 ```
 
-The model runs in a Web Worker on the local machine. Prompts never leave the browser. If the model is unavailable, fails to load, or exceeds its context, CadLink falls back to rule-based interpretation and says so in the status line. AI output is only a query suggestion: the user still confirms the resulting selection, and exact links and totals are never produced by the model.
+The model runs in a Web Worker on the local machine. Prompts never leave the browser. If the model is unavailable, fails to load, or exceeds its context, Kladis 3D falls back to rule-based interpretation and says so in the status line. AI output is only a query suggestion: the user still confirms the resulting selection, and exact links and totals are never produced by the model.

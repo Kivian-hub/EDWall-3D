@@ -84,7 +84,7 @@ export function localQueryModel() {
     close() {
       if (!worker) return;
       const current = worker;
-      disconnect(current, new Error('CadLink завершает работу.'));
+      disconnect(current, new Error('Kladis 3D завершает работу.'));
       void current.terminate();
     }
   };

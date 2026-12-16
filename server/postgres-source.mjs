@@ -22,7 +22,7 @@ export function createPostgresSources(configuration, importTable, { allowedHosts
     if (!db || (!isLocalIPv4(db.hostname) && !isAllowedLanHost(db.hostname, allowedHosts)) ||
         db.hash || !/^\/[^/]+$/.test(db.pathname) ||
         [...db.searchParams].some(([k,v]) => k !== 'sslmode' || !['disable','verify-full'].includes(v))) {
-      throw new Error('PostgreSQL требует локальный IPv4 (или хост из CADLINK_ALLOWED_LAN_HOSTS) и имя базы. Допустим только sslmode=disable или verify-full.');
+      throw new Error('PostgreSQL требует локальный IPv4 (или хост из KLADIS_ALLOWED_LAN_HOSTS) и имя базы. Допустим только sslmode=disable или verify-full.');
     }
     sources.set(id, { id, name, schema, relation, connection: {
       host: db.hostname, port: Number(db.port || 5432), database: decodeURIComponent(db.pathname.slice(1)),

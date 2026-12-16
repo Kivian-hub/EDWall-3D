@@ -79,7 +79,7 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
   }
 
   async function loadFolderRegistryFiles() {
-    const store = window.__CADLINK_RUNTIME__?.store;
+    const store = window.__KLADIS_RUNTIME__?.store;
     if (!store?.listRegistryFiles) {
       regQuickSelect.hidden = true;
       regQuickBtn.hidden = true;
@@ -158,7 +158,7 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
     const path = regQuickSelect.value;
     if (!path) return;
     try {
-      const file = await window.__CADLINK_RUNTIME__.store.readRegistryFile(path);
+      const file = await window.__KLADIS_RUNTIME__.store.readRegistryFile(path);
       await loadFile(file);
     } catch (err) {
       reportError(err.message);
@@ -482,7 +482,7 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
   async function openRegistryFile(path) {
     openImportDialog();
     try {
-      const file = await window.__CADLINK_RUNTIME__.store.readRegistryFile(path);
+      const file = await window.__KLADIS_RUNTIME__.store.readRegistryFile(path);
       await loadFile(file);
     } catch (error) {
       reportError(error.message);

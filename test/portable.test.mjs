@@ -13,7 +13,7 @@ import { createCatalog } from '../core/catalog/catalog-core.mjs';
 import { openNodeDatabase } from '../core/db/node-db.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const portableHtml = process.env.IFC_PORTABLE_HTML || join(root, 'release', 'CadLink-Portable', 'CadLink.html');
+const portableHtml = process.env.IFC_PORTABLE_HTML || join(root, 'release', 'Kladis3D-Portable', 'Kladis3D.html');
 const demoIfc = join(root, 'data', 'plant-room.ifc');
 const demoXlsx = join(root, 'test', 'fixtures', 'registry.xlsx');
 
@@ -21,7 +21,7 @@ test('Portable deletes archived workbook sheets and saves the deletion in the br
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1360, height: 900 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(7000);
   const externalRequests = [];
   page.on('request', request => {
@@ -67,7 +67,7 @@ test('portable shows conflicting field sources and opens the exact original row'
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU', viewport:{width:1440,height:900}});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   await page.goto(pathToFileURL(portableHtml).href);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'),
     page.getByRole('button', {name:/Открыть файл project\.sqlite/}).click()]);
@@ -105,7 +105,7 @@ test('portable follows a verified NWD property and restores its filtered page an
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1440, height: 950 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   await page.goto(pathToFileURL(portableHtml).href);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'),
     page.getByRole('button', { name: /Открыть файл project\.sqlite/ }).click()]);
@@ -196,7 +196,7 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
   const channel = process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge';
   const browser = await chromium.launch({ channel });
   const context = await browser.newContext({ locale: 'ru-RU' });
-  await context.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await context.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   const page = await context.newPage();
 
   const pageErrors = [];
@@ -231,7 +231,7 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
     await page.getByRole('dialog', { name: 'Импорт элементов IFC' }).getByRole('button', { name: 'Позже' }).click({ timeout: 3000 });
 
     // Only the exact name can be linked without review.
-    await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
     await page.click('#excel-open');
     const excelDialog = page.getByRole('dialog', { name: 'Импорт реестра из Excel', exact: true });
     await excelDialog.waitFor({ state: 'visible' });
@@ -252,12 +252,12 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
 
     // Wait for automatic linking to complete and verify V3_NE_HI is linked to 3D automatically!
     await page.waitForFunction(
-      () => window.__CADLINK_RUNTIME__?.getCatalog()?.tag('V3_NE_HI')?.geometryIds?.length > 0,
+      () => window.__KLADIS_RUNTIME__?.getCatalog()?.tag('V3_NE_HI')?.geometryIds?.length > 0,
       null,
       { timeout: 10000 }
     );
 
-    await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
     // Click V3_NE_HI in tree -> verify card shows Excel attribute AND 3D highlights 1 of 1!
     await page.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
     await page.getByRole('heading', { name: 'V3_NE_HI', exact: true }).waitFor();
@@ -271,11 +271,11 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
     await page.getByText('Подсвечено 1 из 1', {exact: true}).waitFor();
     await page.keyboard.press('Escape');
 
-    const tagCountAfterImport = await page.evaluate(() => window.__CADLINK_RUNTIME__.getCatalog().tags().length);
+    const tagCountAfterImport = await page.evaluate(() => window.__KLADIS_RUNTIME__.getCatalog().tags().length);
     assert.ok(tagCountAfterImport > 0, 'Excel import should populate tags in sql.js');
 
     // 4. Open Tag-to-IFC Linking Wizard and verify IFC elements metadata were extracted
-    await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Файлы моделей', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Файлы моделей', exact: true }).click();
     await page.click('#link-wizard-open');
     await page.waitForSelector('#link-wizard-dialog[open]', { timeout: 10000 });
     const lwText = await page.$eval('#link-wizard-dialog', (el) => el.textContent);
@@ -290,13 +290,13 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
     await page.locator('#quality-dialog').getByRole('button', { name: 'Закрыть' }).click();
 
     // 6. Verify persistence across page reload (via IndexedDB snapshot)
-    await page.evaluate(() => window.__CADLINK_RUNTIME__.saveNow());
+    await page.evaluate(() => window.__KLADIS_RUNTIME__.saveNow());
     await page.reload();
     await page.waitForSelector('#portable-project-dialog[open]', { timeout: 10000 });
     await page.getByRole('button', { name: /Восстановить последний снимок/i }).click();
     await page.waitForFunction(() => document.getElementById('excel-open')?.disabled === false, null, { timeout: 15000 });
 
-    const tagCountAfterReload = await page.evaluate(() => window.__CADLINK_RUNTIME__.getCatalog().tags().length);
+    const tagCountAfterReload = await page.evaluate(() => window.__KLADIS_RUNTIME__.getCatalog().tags().length);
     assert.equal(tagCountAfterReload, tagCountAfterImport, 'Tags should persist across reload');
 
     assert.deepEqual(externalRequests, [], 'Portable mode must make ZERO HTTP/HTTPS network requests');
@@ -310,7 +310,7 @@ test('portable IFC import offers a property-set field and saves selected propert
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -342,7 +342,7 @@ $&`);
     await dialog.getByRole('button', { name: 'Импортировать элементы' }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.ok((await page.evaluate(() => window.ifcProgress)).some((pct) => parseFloat(pct) > 0 && parseFloat(pct) < 100));
-    const tag = await page.evaluate(() => window.__CADLINK_RUNTIME__.getCatalog().tag('812-V-001'));
+    const tag = await page.evaluate(() => window.__KLADIS_RUNTIME__.getCatalog().tag('812-V-001'));
     assert.deepEqual(tag?.geometryIds, ['2Demo00000000000000003']);
     assert.equal(tag?.attributes.IFC.Name, 'V3_NE_HI valve');
     assert.equal(tag?.attributes.IFC['AVEVA_EntityParameters.Tag'], '=134237778/313');
@@ -366,7 +366,7 @@ test('portable viewer batches thousands of IFC parts on an orbit frame', async (
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.addInitScript(() => {
       window.ifcDraws = 0;
       const gl = WebGL2RenderingContext.prototype;
@@ -447,7 +447,7 @@ END-ISO-10303-21;`;
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -469,7 +469,7 @@ END-ISO-10303-21;`;
     await dialog.getByRole('button', { name: 'Импортировать элементы' }).click();
     await dialog.waitFor({ state: 'hidden' });
 
-    const codes = await page.evaluate(() => window.__CADLINK_RUNTIME__.getCatalog().tags().map((t) => t.code));
+    const codes = await page.evaluate(() => window.__KLADIS_RUNTIME__.getCatalog().tags().map((t) => t.code));
     assert.ok(codes.includes('1012-ME-001'), 'First layer tag should be imported');
     assert.ok(codes.includes('1012-MP-002'), 'Second layer tag should be imported');
   } finally {
@@ -481,7 +481,7 @@ test('Portable displays a wall-only RVM layer on first load', async t => {
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  offline: true });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   await page.goto(pathToFileURL(portableHtml).href);
   await page.getByRole('button', { name: /Новый пустой проект/i }).click();
   await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -526,7 +526,7 @@ test('portable mode loads paired RVM + ATT files in Web Worker and imports ATT a
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -547,7 +547,7 @@ test('portable mode loads paired RVM + ATT files in Web Worker and imports ATT a
     await dialog.getByRole('button', { name: 'Импортировать элементы' }).click();
     await dialog.waitFor({ state: 'hidden' });
 
-    const tag = await page.evaluate(() => window.__CADLINK_RUNTIME__.getCatalog().tag('V-205'));
+    const tag = await page.evaluate(() => window.__KLADIS_RUNTIME__.getCatalog().tag('V-205'));
     assert.ok(tag, 'RVM tag V-205 should be imported into SQLite');
     assert.equal(tag.ifcClass, 'VALV');
     assert.equal(tag.geometryIds.length, 1);
@@ -580,7 +580,7 @@ test('portable режим открывает NWD/NWC встроенным пар
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -606,7 +606,7 @@ test('portable режим открывает NWD/NWC встроенным пар
       return count > 0;
     }, null, { timeout: 30000 });
 
-    const models = await page.evaluate(() => window.__CADLINK_RUNTIME__.store.listModelFiles());
+    const models = await page.evaluate(() => window.__KLADIS_RUNTIME__.store.listModelFiles());
     assert.ok(models.some((m) => m.format === 'nwc' && /native-sample/.test(m.name)));
   } finally {
     await browser.close();
@@ -638,7 +638,7 @@ test('portable режим отклоняет неполный NWD с больш�
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -657,7 +657,7 @@ test('карточка выбранного узла показывает сво
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -686,7 +686,7 @@ test('portable выбирает NWD-объекты в основном дере�
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.addInitScript(() => {
       window.releasedBuffers = 0;
       const del = WebGL2RenderingContext.prototype.deleteBuffer;
@@ -763,7 +763,7 @@ test('одноимённый тег со старым GUID отображает�
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
@@ -825,7 +825,7 @@ test('единая выборка сохраняет ветку NWD и пока�
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -870,9 +870,9 @@ test('единая выборка сохраняет ветку NWD и пока�
     await page.getByRole('button', { name: 'Выключить ветку TestPlant', exact: true }).click();
     await page.getByText('В кадре 0 объектов', { exact: true }).waitFor();
     await verifyBranchHint(0);
-    await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Наборы', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Наборы', exact: true }).click();
     await page.getByRole('button', { name: 'Показать набор Ветка NWD', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
     await page.getByText('В кадре 0 объектов', { exact: true }).waitFor();
     assert.equal(await branch.evaluate(input => input.indeterminate), true);
     assert.equal(await child.isChecked(), false);
@@ -892,7 +892,7 @@ test('выборка без тегов окрашивает скрытые об�
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -912,7 +912,7 @@ test('выборка без тегов окрашивает скрытые об�
     await page.getByRole('button', { name: 'Применить цвет', exact: true }).click();
     await page.locator('#paint-dialog').waitFor({ state: 'hidden' });
     assert.equal(await eye.getAttribute('aria-pressed'), 'false');
-    const stored = await page.evaluate(() => window.__CADLINK_RUNTIME__.getCatalog().modelColors.listNwd());
+    const stored = await page.evaluate(() => window.__KLADIS_RUNTIME__.getCatalog().modelColors.listNwd());
     assert.deepEqual(stored.map(({ start, end, color }) => [start, end, color]), [[1, 2, '#d01859']]);
 
     const [download] = await Promise.all([
@@ -931,7 +931,7 @@ test('выборка без тегов окрашивает скрытые об�
 
     await page.locator('#object-actions > summary').click();
     await page.locator('#clear-scene-selection').click();
-    await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
     await page.click('#excel-open');
     const importer = page.getByRole('dialog', { name: 'Импорт реестра из Excel' });
     await importer.getByLabel('Файл Excel').setInputFiles({
@@ -944,12 +944,12 @@ test('выборка без тегов окрашивает скрытые об�
     await importNwd.click();
     await importer.waitFor({ state: 'hidden' });
     await page.locator('#excel-tables-close').click();
-    await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
     assert.equal(await tree.getByRole('checkbox', { name: 'Добавить в выборку TestPlant', exact: true }).isChecked(), false);
-    assert.deepEqual(await page.evaluate(() => window.__CADLINK_RUNTIME__.getCatalog().tagSets.list()), []);
+    assert.deepEqual(await page.evaluate(() => window.__KLADIS_RUNTIME__.getCatalog().tagSets.list()), []);
     assert.equal(await eye.getAttribute('aria-pressed'), 'false');
     const saved = await page.evaluate(() => {
-      const catalog = window.__CADLINK_RUNTIME__.getCatalog();
+      const catalog = window.__KLADIS_RUNTIME__.getCatalog();
       const tables = catalog.excelTables.list();
       const sheet = tables.find(({ sheet }) => sheet === 'Свойства NWD');
       return { tables: tables.map(({ sheet }) => sheet), rows: catalog.excelTables.page(sheet.id, { offset: 0, query: 'Масса' }).rows,
@@ -967,11 +967,11 @@ test('импорт подсказывает столбец с тегами и с
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('excel-open').disabled);
-    await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
     await page.click('#excel-open');
     const dialog = page.getByRole('dialog', { name: 'Импорт реестра из Excel' });
     await dialog.getByLabel('Файл Excel').setInputFiles({
@@ -986,7 +986,7 @@ test('импорт подсказывает столбец с тегами и с
     await page.locator('#submit-set').click();
     await dialog.waitFor({ state: 'hidden' });
     const imported = await page.evaluate(() => {
-      const catalog = window.__CADLINK_RUNTIME__.getCatalog();
+      const catalog = window.__KLADIS_RUNTIME__.getCatalog();
       const [table] = catalog.excelTables.list();
       const rows = catalog.excelTables.page(table.id, { offset: 0, query: '' }).rows;
       return { codes: catalog.tags().map(({ code }) => code), rows: rows.map(({ code, values }) => [code, values[2]]) };
@@ -1002,7 +1002,7 @@ test('Legacy XLS is stored in Data and resolves only identical NWD codes in a hi
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -1016,7 +1016,7 @@ test('Legacy XLS is stored in Data and resolves only identical NWD codes in a hi
       rawRows: true,
       rows: [['Тег', 'Статус'], ['V_101', 'Готов'], ['V-102', 'В работе'], ['ZONE', 'Участок']]
     }]));
-    await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
     await page.click('#excel-open');
     const dialog = page.getByRole('dialog', { name: 'Импорт реестра из Excel' });
     await dialog.getByLabel('Файл Excel').setInputFiles({ name: 'legacy.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('legacy') });
@@ -1038,7 +1038,7 @@ test('Legacy XLS is stored in Data and resolves only identical NWD codes in a hi
     assert.equal(await table.getByText('V-102', { exact: true }).count(), 0);
     await page.locator('#excel-tables-close').click();
     await data.getByText(/на проверку NWD — 2/).waitFor({ timeout: 5000 });
-    const matches = await page.evaluate(() => window.__CADLINK_RUNTIME__.getCatalog().nwdTagMatches.list());
+    const matches = await page.evaluate(() => window.__KLADIS_RUNTIME__.getCatalog().nwdTagMatches.list());
     assert.deepEqual(matches.map(({ code, selected }) => [code, selected]), [['V_101', null], ['ZONE', null]]);
     assert.deepEqual(matches[1].candidates[0].property, { group: 'PDMS', name: 'Тип', value: 'ZONE' });
     await data.getByRole('button', { name: 'Проверить связи', exact:true }).click();
@@ -1053,7 +1053,7 @@ test('точный поиск сохраняет родительскую вет
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -1069,7 +1069,7 @@ test('точный поиск сохраняет родительскую вет
     await page.locator('#set-name').fill('Из поиска NWD');
     await page.locator('#submit-set').click();
     await page.locator('#set-dialog').waitFor({state:'hidden'});
-    assert.ok(await page.evaluate(() => window.__CADLINK_RUNTIME__.getCatalog().tagSets.list()[0].nwdNodes.length));
+    assert.ok(await page.evaluate(() => window.__KLADIS_RUNTIME__.getCatalog().tagSets.list()[0].nwdNodes.length));
     await tree.getByText('Дерево совпадений в открытых NWD', { exact: true }).click();
     const result = tree.getByRole('button', { name: 'V-101', exact: true });
     await result.waitFor({ timeout: 5000 });
@@ -1099,7 +1099,7 @@ test('точный поиск сохраняет родительскую вет
     await page.getByRole('button', { name: 'Изолировать найденные', exact: true }).click();
     await page.getByText('В кадре 1 объект', { exact: true }).waitFor();
     await search.fill('');
-    await page.getByRole('navigation', { name: 'Панели CadLink' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели Kladis 3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
     await group.waitFor();
     assert.equal(await result.isVisible(), false, 'Очистка поиска восстанавливает исходное состояние ветки.');
     await page.getByRole('button', { name: 'Поиск', exact: true }).click();
@@ -1117,7 +1117,7 @@ test('показ найденных веток включает геометри
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -1139,7 +1139,7 @@ test('переход в точный поиск снимает условия И
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -1163,7 +1163,7 @@ test('portable режим сохраняет NWD в проект и подска
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
@@ -1175,7 +1175,7 @@ test('portable режим сохраняет NWD в проект и подска
       null,
       { timeout: 20000 }
     );
-    const models = await page.evaluate(() => window.__CADLINK_RUNTIME__.store.listModelFiles());
+    const models = await page.evaluate(() => window.__KLADIS_RUNTIME__.store.listModelFiles());
     assert.ok(models.some((m) => m.format === 'nwd' && /unit-03/.test(m.name)), 'NWD file should be stored in the project');
   } finally {
     await browser.close();
@@ -1189,7 +1189,7 @@ test('Portable searches a closed NWD layer on file:// and reopens its IndexedDB 
   const browser=await chromium.launch({channel:process.env.IFC_BROWSER || 'msedge'});
   t.after(()=>browser.close());
   const context=await browser.newContext({ locale: 'ru-RU' });
-  await context.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await context.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   await context.addInitScript(()=>{
     const post=Worker.prototype.postMessage;
     window.searchBuilds=[];
@@ -1211,10 +1211,10 @@ test('Portable searches a closed NWD layer on file:// and reopens its IndexedDB 
     const page=await context.newPage();
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button',{name:/Новый пустой проект/i}).click();
-    await page.waitForFunction(()=>window.__CADLINK_RUNTIME__?.isReady);
+    await page.waitForFunction(()=>window.__KLADIS_RUNTIME__?.isReady);
     await page.evaluate(async numbers=>{
       const file=new File([new Uint8Array(numbers)],'plant.nwd');
-      await window.__CADLINK_RUNTIME__.store.addModelFile(file.name,file);
+      await window.__KLADIS_RUNTIME__.store.addModelFile(file.name,file);
     },Array.from(bytes));
     await page.locator('#catalog-toggle-search').click();
     await page.locator('#search').fill('67130538/3014');
@@ -1234,7 +1234,7 @@ test('Portable saves filtered tag sets without network', {timeout:50000}, async 
   const browser = await chromium.launch({channel:process.env.IFC_BROWSER || 'msedge'});
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU', viewport:{width:1280,height:900},offline:true});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   const requests = [];
   page.on('request', req => { if (/^https?:/i.test(req.url())) requests.push(req.url()); });
   await page.goto(pathToFileURL(portableHtml).href);
@@ -1248,7 +1248,7 @@ test('Portable batches 101 RVM lines and picks, hides and restores the actual ce
   const browser = await chromium.launch({channel:process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge'});
   t.after(()=>browser.close());
   const page = await browser.newPage({ locale: 'ru-RU', offline:true, viewport:{width:1440,height:900}});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   await page.addInitScript(()=>{
     const gl = WebGL2RenderingContext.prototype, draw = gl.drawElements;
     window.lineCounts = [];
@@ -1286,11 +1286,11 @@ test('Portable isolates folder saves, preserves registry in ZIP and handles Inde
   const browser=await chromium.launch({channel:process.env.IFC_BROWSER || 'msedge'});
   t.after(()=>browser.close());
   const page=await browser.newPage({ locale: 'ru-RU', offline:true});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   await page.goto(pathToFileURL(portableHtml).href);
   await page.waitForSelector('#portable-project-dialog[open]');
 const results=await page.evaluate(async()=>{
-const rt=window.__CADLINK_RUNTIME__,s=rt.store,wait=ms=>new Promise(r=>setTimeout(r,ms));
+const rt=window.__KLADIS_RUNTIME__,s=rt.store,wait=ms=>new Promise(r=>setTimeout(r,ms));
 function dir(name){
  const files=new Map(),missing=()=>{throw new DOMException('missing','NotFoundError')};
  return {kind:'directory',name,queryPermission:async()=>'granted',requestPermission:async()=>'granted',keys:()=>files.keys(),entries:()=>files.entries(),

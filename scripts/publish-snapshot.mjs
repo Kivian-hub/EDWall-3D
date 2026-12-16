@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 const force = args.includes('--force');
 const targetArg = args.find((arg) => !arg.startsWith('--'));
-const target = resolve(targetArg || process.env.CADLINK_PUBLICATION_DIR || join(root, '..', 'publication', 'Portal'));
+const target = resolve(targetArg || process.env.KLADIS_PUBLICATION_DIR || join(root, '..', 'publication', 'Portal'));
 const temp = join(root, '.local', 'scratch', 'publication-snapshot');
 const git = (args, options = {}) => execFileSync('git', args, { cwd: root, maxBuffer: 256 * 1024 * 1024, ...options });
 

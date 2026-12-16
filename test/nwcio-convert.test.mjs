@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { resolveNwcioConverter, convertNavisworksToIfc } from '../server/nwcio-convert.mjs';
-import { NAVISWORKS_CONVERSION_HINT } from '@cadlink/nwd-parser';
+import { NAVISWORKS_CONVERSION_HINT } from '@kladis/nwd-parser';
 
 const FAKE_CONVERTER = `
 import { appendFileSync, writeFileSync } from 'node:fs';

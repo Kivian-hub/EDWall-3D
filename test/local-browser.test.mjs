@@ -29,7 +29,7 @@ test('Web, Portable and report viewer refuse even a different local origin', {ti
   const viewer = await listen(reservation);
   await new Promise(resolve => reservation.close(resolve));
   const child = spawn(process.execPath,[fileURLToPath(new URL('../metabase/model-server.mjs',import.meta.url))],{
-    windowsHide:true, env:{...process.env,CADLINK_VIEWER_PORT:new URL(viewer).port,CADLINK_IFC_ORIGIN:portal.url}
+    windowsHide:true, env:{...process.env,KLADIS_VIEWER_PORT:new URL(viewer).port,KLADIS_IFC_ORIGIN:portal.url}
   });
   t.after(() => child.kill());
   for (let i=0;i<80;i++) {
@@ -45,7 +45,7 @@ test('Web, Portable and report viewer refuse even a different local origin', {ti
     new URL('../dist-portable/index.html',import.meta.url).href;
   for (const url of [portal.url+'/',portable,viewer+'/report-model.html']) {
     const page = await browser.newPage({ locale: 'ru-RU' });
-    await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+    await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
     const requests = [], errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', r => {

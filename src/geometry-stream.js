@@ -10,7 +10,7 @@ const MiB = 1024 * 1024;
 // A crash between transactions can leave an orphan, reclaimed on next open.
 async function openStorage() {
   const db = await new Promise((resolve,reject)=>{
-    const request = indexedDB.open('cadlink-geometry-stream-v1',1);
+    const request = indexedDB.open('kladis-geometry-stream-v1',1);
     request.onupgradeneeded = () => request.result.createObjectStore('pages');
     request.onblocked = () => {
       request.onsuccess = () => request.result.close();
@@ -87,13 +87,13 @@ function makePage(batch, sources, file, split) {
     },
     restoreSource() {
       if (!page.cold) return Promise.resolve();
-      return reading ??= file.slice(0,split,'application/x-cadlink-source').arrayBuffer()
+      return reading ??= file.slice(0,split,'application/x-kladis-source').arrayBuffer()
         .then(buffer=>attach(sources,buffer)).finally(()=>{reading=null;});
     },
     restoreDisplay() {
       const geometry = batch.mesh.geometry;
       if (geometry.attributes.position) return Promise.resolve();
-      return displaying ??= file.slice(split,file.size,'application/x-cadlink-display').arrayBuffer()
+      return displaying ??= file.slice(split,file.size,'application/x-kladis-display').arrayBuffer()
         .then(buffer=>{
           const count = batch.vertexCount*3;
           const position = new BufferAttribute(new Float32Array(buffer,0,count),3);

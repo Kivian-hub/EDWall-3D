@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {resolve} from 'node:path';
 
 const root=resolve(import.meta.dirname,'..');
-const scratch=process.env.CADLINK_SCRATCH_DIR?resolve(process.env.CADLINK_SCRATCH_DIR):resolve(root,'.local/scratch/tests');
+const scratch=process.env.KLADIS_SCRATCH_DIR?resolve(process.env.KLADIS_SCRATCH_DIR):resolve(root,'.local/scratch/tests');
 mkdirSync(scratch,{recursive:true});
 const temp=mkdtempSync(resolve(scratch,'run-'));
 const base=process.argv.includes('--base');
@@ -28,6 +28,6 @@ if(!base){
 // Serve a dedicated test build to avoid overwriting a running Desktop.
 const build=resolve(temp,'web');
 run(['node_modules/vite/bin/vite.js','build','--outDir',build]);
-process.env.CADLINK_WEB_ROOT=build;
+process.env.KLADIS_WEB_ROOT=build;
 const skip=base?['--test-skip-pattern=SQLite returns exact tag codes and the local generator']:[];
 run(['--test',...skip,...read('test-files.json')]);

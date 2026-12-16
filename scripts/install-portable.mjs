@@ -2,7 +2,7 @@ import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, 
 import { join, dirname, relative } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 
-export const portableName = 'CadLink.html';
+export const portableName = 'Kladis3D.html';
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 
 function inventory(stage) {

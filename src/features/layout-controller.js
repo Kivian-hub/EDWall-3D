@@ -125,7 +125,7 @@ export function createLayoutController(ctx) {
           }
         },
         { title: 'Свернуть / показать правую панель', subtitle: 'Карточка и выбор (])', group: 'Интерфейс', action: () => toggleDetail() },
-        { title: 'Переключить тему', subtitle: 'Оформление CadLink', group: 'Интерфейс', action: themeCtrl.open },
+        { title: 'Переключить тему', subtitle: 'Оформление Kladis 3D', group: 'Интерфейс', action: themeCtrl.open },
         { title: 'Справка и горячие клавиши', subtitle: 'Клавиши и сенсорные жесты (?)', group: 'Интерфейс', action: () => get('shortcuts-dialog')?.showModal() },
         ...(networkAvailable ? [{ title: 'Локальная сеть и резервная копия', subtitle: 'QR-коды подключения и резервная копия', group: 'Сеть', action: () => openCatalogSection('network') }] : [])
       ];

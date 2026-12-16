@@ -765,7 +765,7 @@ test('an Excel registry updates cards, creates one set and keeps unmatched tags'
 });
 
 test('canonical English NWD SQLite keys work alongside legacy Russian keys and API errors return structured code + English error', async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'cadlink-nwd-keys-errors-'));
+  const dir = await mkdtemp(join(tmpdir(), 'kladis-nwd-keys-errors-'));
   const dbPath = join(dir, 'tags.sqlite');
   let portal;
   let db;

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import { parseDbCacheDirectory, readNwdContainer } from '@cadlink/nwd-parser';
+import { parseDbCacheDirectory, readNwdContainer } from '@kladis/nwd-parser';
 
 function serialize(write) {
   const chunks = [];

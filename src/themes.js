@@ -11,11 +11,11 @@ const groups = [
     ['macos', 'macOS', 'light'], ['ipados', 'iPadOS', 'light']
   ] },
   { key: 'themes.group.light', choices: [
-    ['light', 'CadLink', 'light'], ['sky', 'Небо', 'light'],
+    ['light', 'Kladis 3D', 'light'], ['sky', 'Небо', 'light'],
     ['sand', 'Песок', 'light'], ['mint', 'Мята', 'light']
   ] },
   { key: 'themes.group.dark', choices: [
-    ['dark', 'CadLink', 'dark'], ['ocean', 'Океан', 'dark'],
+    ['dark', 'Kladis 3D', 'dark'], ['ocean', 'Океан', 'dark'],
     ['ember', 'Медь', 'dark'], ['forest', 'Тайга', 'dark']
   ] }
 ];
@@ -114,7 +114,7 @@ export function initTheme(mount, { fallback = 'light' } = {}) {
     else root.dataset.palette = id;
     trigger.title = t('themes.tooltipWithName', { name: name(id) });
     meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bar').trim() || '#10232c');
-    window.dispatchEvent(new Event('cadlink:theme'));
+    window.dispatchEvent(new Event('kladis:theme'));
     if (!dialog) return;
     syncControls();
   }

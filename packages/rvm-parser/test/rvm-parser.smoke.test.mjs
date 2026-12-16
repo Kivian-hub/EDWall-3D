@@ -10,7 +10,7 @@ import {
 const sampleRvm = [
   'HEAD',
   '     1     2',
-  'CadLink RVM Smoke',
+  'Kladis 3D RVM Smoke',
   'Sample Plant',
   '16 Dec 2026',
   'Ilya',
@@ -45,7 +45,7 @@ const sampleAtt = [
   'END'
 ].join('\n');
 
-test('@cadlink/rvm-parser parses ASCII RVM + ATT pair into renderable Three.js buffers', () => {
+test('@kladis/rvm-parser parses ASCII RVM + ATT pair into renderable Three.js buffers', () => {
   const rvmBytes = new TextEncoder().encode(sampleRvm);
   const attBytes = new TextEncoder().encode(sampleAtt);
   assert.equal(isRvmBytes(rvmBytes), true);

@@ -226,7 +226,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     const brand = document.createElement('div');
     brand.className = 'portable-brand';
     const logo = document.createElement('span');
-    logo.className = 'cadlink-logo';
+    logo.className = 'kladis-logo';
     logo.setAttribute('aria-hidden', 'true');
     const themes = document.getElementById('theme-open').cloneNode(true);
     themes.removeAttribute('id');

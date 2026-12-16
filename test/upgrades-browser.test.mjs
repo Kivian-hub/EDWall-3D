@@ -13,7 +13,7 @@ test('3D tools stay accessible above the model on desktop and phone', { timeout:
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1440, height: 900 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(7000);
   await page.goto(portal.url);
   await page.getByText('Модель загружена', { exact: true }).waitFor();
@@ -65,7 +65,7 @@ test('the scene selects multiple objects with a frame, hides and clears them', {
   portal = await startPortal({port:0,dbPath:join(dir,'tags.sqlite')});
   browser = await chromium.launch({channel:process.env.IFC_BROWSER || 'msedge',args:['--enable-unsafe-swiftshader']});
   const page = await browser.newPage({ locale: 'ru-RU', viewport:{width:1440,height:900}});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(6000);
   await page.goto(portal.url);
   await page.getByText('Модель загружена',{exact:true}).waitFor();
@@ -121,7 +121,7 @@ test('Excel filters keep value labels readable and combine selection, 3D availab
   assert.equal(response.status,201);
   browser = await chromium.launch({channel:process.env.IFC_BROWSER || 'msedge',args:['--enable-unsafe-swiftshader']});
   const page = await browser.newPage({ locale: 'ru-RU', viewport:{width:1104,height:850}});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(6000);
   await page.goto(portal.url);
   await page.locator('#catalog-toggle-data').click();
@@ -183,7 +183,7 @@ test('3D tools, HUD and tag editing work without project management requests', {
     args: ['--enable-unsafe-swiftshader']
   });
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1400, height: 900 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const qaDir = process.env.UPGRADE_QA_DIR;
@@ -237,7 +237,7 @@ test('3D tools, HUD and tag editing work without project management requests', {
   const tree = page.getByRole('region', { name: 'Состав модели', exact: true });
   await tree.getByRole('button', { name: 'Закрыть панель', exact: true }).click();
   await tree.waitFor({ state: 'hidden' });
-  const rail = page.getByRole('navigation', { name: 'Панели CadLink' });
+  const rail = page.getByRole('navigation', { name: 'Панели Kladis 3D' });
   await rail.getByRole('button', { name: 'Модель', exact: true }).click();
   await tree.waitFor();
 

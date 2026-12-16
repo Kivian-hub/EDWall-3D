@@ -5,11 +5,11 @@ import { closeSync, createWriteStream, createReadStream, existsSync, writeSync, 
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createGzip } from 'node:zlib';
 import { IfcAPI } from 'web-ifc';
-import { isRvmBytes, parseRvmToModelData } from '@cadlink/rvm-parser';
+import { isRvmBytes, parseRvmToModelData } from '@kladis/rvm-parser';
 import {
   isNavisworksBytes, NAVISWORKS_EXT_RE, NAVISWORKS_CONVERSION_HINT,
   parseNwdToModelData, estimateNwdComplexity, nwdComplexityError
-} from '@cadlink/nwd-parser';
+} from '@kladis/nwd-parser';
 import { convertNavisworksToIfc, resolveNwcioConverter } from '../../server/nwcio-convert.mjs';
 
 import { pipeline } from 'node:stream/promises';

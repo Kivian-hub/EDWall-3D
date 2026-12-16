@@ -14,7 +14,7 @@ import { paintBackdrop } from './theme-backdrop.js';
 import { computeCoordinationAlignment, decodeMeshStream, pullNwdGeometry, loadPreprocessedMesh } from './mesh-loader.js';
 import { getCachedMesh, putCachedMesh } from './mesh-cache.js';
 import { fingerprintBuffer, parseIfcInWorker, createNwdSessionWorker } from './ifc-worker-client.js';
-import { estimateNwdComplexity, NAVISWORKS_MESH_CACHE_VERSION } from '@cadlink/nwd-parser';
+import { estimateNwdComplexity, NAVISWORKS_MESH_CACHE_VERSION } from '@kladis/nwd-parser';
 import { buildIfcBatches, updateIfcBatches, disposeIfcBatch, pruneIfcBatches } from './ifc-render-batches.js';
 import { apiFetch } from './transport.js';
 import { nwdOverviewBounds } from './nwd-view-bounds.js';
@@ -198,7 +198,7 @@ export function createViewer(container, onPick, {
     sceneBackdrop(backdrop);
     draw();
   }
-  window.addEventListener('cadlink:theme', updateBackdrop);
+  window.addEventListener('kladis:theme', updateBackdrop);
   function visibleTriangleCount() {
     let triangles = 0;
     for (const layer of loadedModels.values()) {
@@ -820,7 +820,7 @@ export function createViewer(container, onPick, {
     const cacheVersion = nwFormat ? `v4-navis${NAVISWORKS_MESH_CACHE_VERSION}` : 'v7';
     const fp = `${cacheVersion}-${Number(coordinateToOrigin)}-${circleSegments}-${excludeClasses.join('_')}-${fingerprint}${attFp}`;
     const cacheKey = 'ifc-p3dm:' + fp;
-    const projectStore = window.__CADLINK_RUNTIME__?.store;
+    const projectStore = window.__KLADIS_RUNTIME__?.store;
     const folderCache = projectStore?.getState().hasFolder;
     onProgress?.('Проверка кэша геометрии…');
     onPercent?.(19);
@@ -1662,7 +1662,7 @@ export function createViewer(container, onPick, {
       for (const material of [...materials.values(), ...paintMaterials.values(), ...translucentMaterials.values(), selectedMaterial, dimmedMaterial, xrayOccluderMaterial]) {
         material.dispose();
       }
-      window.removeEventListener('cadlink:theme', updateBackdrop);
+      window.removeEventListener('kladis:theme', updateBackdrop);
       backdrop.dispose();
       renderer.dispose();
       renderer.domElement.remove();

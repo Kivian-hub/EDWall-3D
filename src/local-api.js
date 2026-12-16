@@ -12,8 +12,8 @@ import { createNwdSessionWorker } from './ifc-worker-client.js';
 import { TagSetError } from '../core/catalog/tag-sets.mjs';
 import { registerLocalHandler } from './transport.js';
 import { createProjectStore } from './project-store.js';
-import { isAttBytes, isRvmBytes } from '@cadlink/rvm-parser';
-import { isNavisworksBytes, navisworksFormatFromName } from '@cadlink/nwd-parser';
+import { isAttBytes, isRvmBytes } from '@kladis/rvm-parser';
+import { isNavisworksBytes, navisworksFormatFromName } from '@kladis/nwd-parser';
 
 let sqlPromise = null;
 
@@ -231,7 +231,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
           status: 200,
           bytes: zipBytes,
           contentType: 'application/zip',
-          filename: `cadlink-backup-${stamp}.zip`
+          filename: `kladis-backup-${stamp}.zip`
         };
       }
 
@@ -470,7 +470,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
       const { dbBytes } = await store.openInMemory({ name, dbBytes: null });
       return openCatalogFromBytes(dbBytes, name);
     },
-    async openDemo({ name = 'CadLink Live Demo', dbBytes, models = [], registry = [] } = {}) {
+    async openDemo({ name = 'Kladis 3D Live Demo', dbBytes, models = [], registry = [] } = {}) {
       if (!dbBytes?.length) throw new Error('Демо-база не загружена.');
       await store.openInMemory({ name, dbBytes });
       for (const entry of models) {
@@ -524,7 +524,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
       if (!catalog) return;
       const bytes = await store.buildBackupZip(catalog.exportBytes(), catalog.attachments.listAll());
       const stamp = new Date().toISOString().slice(0, 10);
-      store.downloadBytes(bytes, `cadlink-backup-${stamp}.zip`, 'application/zip');
+      store.downloadBytes(bytes, `kladis-backup-${stamp}.zip`, 'application/zip');
     }
   };
   for (const key of ['openReport','openFolder','resumeFolder','openEmptyProject','openDemo','openSqliteFile','openIdbSnapshot']) {

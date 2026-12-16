@@ -1,16 +1,16 @@
 // Shared by Node, the web client and the standalone HTML.
-// Numeric private IPv4 is the default; hostnames require explicit opt-in via CADLINK_ALLOWED_LAN_HOSTS.
+// Numeric private IPv4 is the default; hostnames require explicit opt-in via KLADIS_ALLOWED_LAN_HOSTS.
 const HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
 
-export function parseAllowedLanHosts(raw = typeof process !== 'undefined' ? process.env?.CADLINK_ALLOWED_LAN_HOSTS : '') {
+export function parseAllowedLanHosts(raw = typeof process !== 'undefined' ? process.env?.KLADIS_ALLOWED_LAN_HOSTS : '') {
   const allowed = new Set();
   if (raw == null || raw === '') return allowed;
-  if (typeof raw !== 'string') throw new Error('CADLINK_ALLOWED_LAN_HOSTS must be a comma- or space-separated hostname list.');
+  if (typeof raw !== 'string') throw new Error('KLADIS_ALLOWED_LAN_HOSTS must be a comma- or space-separated hostname list.');
   for (const token of raw.split(/[\s,]+/)) {
     const entry = token.trim().toLowerCase();
     if (!entry) continue;
     if (/^\d+(?:\.\d+)*$/.test(entry) || !HOSTNAME_RE.test(entry) || entry.length > 253) {
-      throw new Error(`Недопустимое имя хоста в CADLINK_ALLOWED_LAN_HOSTS: ${token}`);
+      throw new Error(`Недопустимое имя хоста в KLADIS_ALLOWED_LAN_HOSTS: ${token}`);
     }
     allowed.add(entry);
   }
@@ -46,7 +46,7 @@ export function isLocalHttpUrl(value, { allowedHosts = parseAllowedLanHosts() } 
 
 export function localOrigin(value, { allowedHosts = parseAllowedLanHosts() } = {}) {
   if (isLocalHttpUrl(value, { allowedHosts }) && /^https?:\/\/[^/?#]+\/?$/i.test(value)) return new URL(value).origin;
-  throw new Error('Укажите локальный IPv4-адрес HTTP(S) (или разрешённый CADLINK_ALLOWED_LAN_HOSTS) без пути, пароля и параметров.');
+  throw new Error('Укажите локальный IPv4-адрес HTTP(S) (или разрешённый KLADIS_ALLOWED_LAN_HOSTS) без пути, пароля и параметров.');
 }
 
 export function isPortalPath(path) {

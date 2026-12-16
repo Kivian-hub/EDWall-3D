@@ -9,12 +9,12 @@ export function lookupPrivateHost(host, { lookup = dnsLookup } = {}) {
   return new Promise((resolve, reject) => {
     lookup(host, { all: true }, (err, addresses) => {
       if (err) {
-        reject(new Error(`CadLink: не удалось разрешить локальный хост ${host}: ${err.message}`));
+        reject(new Error(`Kladis 3D: не удалось разрешить локальный хост ${host}: ${err.message}`));
         return;
       }
       const list = Array.isArray(addresses) ? addresses : [];
       if (!list.length || !list.every(entry => entry?.family === 4 && isLocalIPv4(entry.address))) {
-        reject(new Error(`CadLink: разрешены только локальные IPv4-соединения (хост ${host} вернул нечастный адрес).`));
+        reject(new Error(`Kladis 3D: разрешены только локальные IPv4-соединения (хост ${host} вернул нечастный адрес).`));
         return;
       }
       resolve(list[0].address);
@@ -40,7 +40,7 @@ function createPrivateLookup(baseLookup) {
       if (err) return callback(err);
       const list = Array.isArray(addresses) ? addresses : [];
       if (!list.length || !list.every(entry => entry?.family === 4 && isLocalIPv4(entry.address))) {
-        return callback(new Error(`CadLink: разрешены только локальные IPv4-соединения (DNS вернул нечастный IP для ${hostname}).`));
+        return callback(new Error(`Kladis 3D: разрешены только локальные IPv4-соединения (DNS вернул нечастный IP для ${hostname}).`));
       }
       if (wantAll) return callback(null, list);
       return callback(null, list[0].address, 4);
@@ -58,7 +58,7 @@ export function installLocalSockets({ allowedHosts, lookup = dnsLookup } = {}) {
     const isOpts = typeof first === 'object' && first !== null;
     const host = isOpts ? first.host : second;
     if (first?.path || (typeof first === 'string' && !/^\d+$/.test(first))) {
-      throw new Error('CadLink: разрешены только локальные IPv4-соединения.');
+      throw new Error('Kladis 3D: разрешены только локальные IPv4-соединения.');
     }
     if (isLocalIPv4(host)) {
       return Reflect.apply(connect, this, args);
@@ -75,6 +75,6 @@ export function installLocalSockets({ allowedHosts, lookup = dnsLookup } = {}) {
       const cb = typeof third === 'function' ? third : undefined;
       return Reflect.apply(connect, this, cb ? [nextOpts, cb] : [nextOpts]);
     }
-    throw new Error('CadLink: разрешены только локальные IPv4-соединения.');
+    throw new Error('Kladis 3D: разрешены только локальные IPv4-соединения.');
   };
 }

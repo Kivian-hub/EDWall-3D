@@ -43,7 +43,7 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
   const portal=portable?null:await startPortal({port:0,host:'127.0.0.1',dbPath:join(root,'tags.sqlite')});
   const browser=await chromium.launch({channel:process.env.IFC_BROWSER||'msedge',args:['--disable-background-networking','--enable-unsafe-swiftshader']});
   const page=await browser.newPage({ locale: 'ru-RU', offline:portable,serviceWorkers:'block',viewport:{width:1440,height:930}});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(portal?.url+'/'))errors.push(r.url());});
@@ -119,13 +119,13 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
       await dialog.locator('input[accept=".xlsx"]').setInputFiles(join(root,'R2','R2.xlsx'));
       await byText(dialog,'Строк — 237');
       await page.evaluate(()=>{
-        const store=window.__CADLINK_RUNTIME__.store;
+        const store=window.__KLADIS_RUNTIME__.store;
         const flush=store.flushSave;
         store.flushSave=async()=>{store.flushSave=flush;throw Error('Тестовый отказ записи');};
       });
       await click('Применить');
       await byText(dialog,'Тестовый отказ записи');
-      const active=await page.evaluate(()=>window.__CADLINK_RUNTIME__.getCatalog().soma.state().active);
+      const active=await page.evaluate(()=>window.__KLADIS_RUNTIME__.getCatalog().soma.state().active);
       assert.equal(active,'DEMO-02-R1-Synapse-1');
       await dialog.getByText('Закрыть',{exact:true}).click();
     }
@@ -136,7 +136,7 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
     await shot('r2');
     if(portable){
       const value=await page.evaluate(async()=>{
-        const runtime=window.__CADLINK_RUNTIME__;
+        const runtime=window.__KLADIS_RUNTIME__;
         const bytes=await runtime.store.loadIdbSnapshot();
         const sql=await runtime.getSqlJs();
         const db=new sql.Database(bytes.dbBytes);

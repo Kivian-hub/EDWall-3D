@@ -16,9 +16,9 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("CadLink")]
-[assembly: AssemblyDescription("CadLink Desktop")]
-[assembly: AssemblyProduct("CadLink")]
+[assembly: AssemblyTitle("Kladis 3D")]
+[assembly: AssemblyDescription("Kladis 3D Desktop")]
+[assembly: AssemblyProduct("Kladis 3D")]
 [assembly: AssemblyVersion("2.2.0.0")]
 [assembly: AssemblyFileVersion("2.2.0.0")]
 
@@ -265,8 +265,8 @@ namespace PortalLauncher
 
     internal static class Program
     {
-        private const string MutexName = @"Local\CadLinkTrayLauncherMutex_8775";
-        private const string StopEventName = @"Local\CadLinkTrayLauncherStop_8775";
+        private const string MutexName = @"Local\Kladis3DTrayLauncherMutex_8775";
+        private const string StopEventName = @"Local\Kladis3DTrayLauncherStop_8775";
 
         [STAThread]
         private static int Main(string[] args)
@@ -317,8 +317,8 @@ namespace PortalLauncher
                 if (portalDir == null)
                 {
                     MessageBox.Show(
-                        Ui.Label("Не найден файл server\\server.mjs.\n\nПоместите CadLink.exe рядом с папкой CadLink или внутрь каталога приложения.","server\\server.mjs was not found.\nKeep CadLink.exe beside the CadLink directory or inside the app folder."),
-                        "CadLink",
+                        Ui.Label("Не найден файл server\\server.mjs.\n\nПоместите Kladis3D.exe рядом с папкой Kladis 3D или внутрь каталога приложения.","server\\server.mjs was not found.\nKeep Kladis3D.exe beside the Kladis 3D directory or inside the app folder."),
+                        "Kladis 3D",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return 1;
@@ -328,8 +328,8 @@ namespace PortalLauncher
                 if (nodePath == null)
                 {
                     MessageBox.Show(
-                        Ui.Label("Не найден Node.js (node.exe).\n\nУстановите Node.js 24 (https://nodejs.org/) или положите портативный node.exe в папку runtime\\ рядом с CadLink.exe.","Node.js was not found. Put Node.js 24 in runtime next to CadLink.exe."),
-                        "CadLink",
+                        Ui.Label("Не найден Node.js (node.exe).\n\nУстановите Node.js 24 (https://nodejs.org/) или положите портативный node.exe в папку runtime\\ рядом с Kladis3D.exe.","Node.js was not found. Put Node.js 24 in runtime next to Kladis3D.exe."),
+                        "Kladis 3D",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return 1;
@@ -370,7 +370,7 @@ namespace PortalLauncher
         public const string HealthUrl = "http://127.0.0.1:8775/api/health";
         public const string BackupUrl = "http://127.0.0.1:8775/api/backup.zip";
         private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        private const string RunValueName = "CadLink";
+        private const string RunValueName = "Kladis 3D";
         private const string LegacyRunValueName = "3DPortal";
 
         public static string ResolvePortalDirectory()
@@ -378,7 +378,7 @@ namespace PortalLauncher
             string exeDir = AppDomain.CurrentDomain.BaseDirectory;
             string[] candidates = new string[]
             {
-                Path.Combine(exeDir, "CadLink"),
+                Path.Combine(exeDir, "Kladis 3D"),
                 Path.Combine(exeDir, "Synapse"),
                 Path.Combine(exeDir, "Portal"),
                 exeDir,
@@ -495,7 +495,7 @@ namespace PortalLauncher
                 ProcessStartInfo psi = new ProcessStartInfo
                 {
                     FileName = "netsh.exe",
-                    Arguments = "advfirewall firewall add rule name=\"CadLink TCP 8775\" dir=in action=allow protocol=TCP localport=8775 profile=private,domain remoteip=LocalSubnet",
+                    Arguments = "advfirewall firewall add rule name=\"Kladis 3D TCP 8775\" dir=in action=allow protocol=TCP localport=8775 profile=private,domain remoteip=LocalSubnet",
                     Verb = "runas",
                     UseShellExecute = true,
                     WindowStyle = ProcessWindowStyle.Hidden
@@ -507,16 +507,16 @@ namespace PortalLauncher
                 }
                 if (exitCode == 0)
                 {
-                    MessageBox.Show(Ui.Label("Правило Брандмауэра Windows для порта 8775 добавлено.","Windows Firewall rule added for port 8775."), "CadLink", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(Ui.Label("Правило Брандмауэра Windows для порта 8775 добавлено.","Windows Firewall rule added for port 8775."), "Kladis 3D", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 else
                 {
-                    MessageBox.Show(Ui.Label("Не удалось добавить правило Брандмауэра (код " + exitCode + ").","Could not add the firewall rule (exit code " + exitCode + ")."), "CadLink", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(Ui.Label("Не удалось добавить правило Брандмауэра (код " + exitCode + ").","Could not add the firewall rule (exit code " + exitCode + ")."), "Kladis 3D", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(Ui.Label("Не удалось добавить правило Брандмауэра:\n","Could not add the firewall rule.\n") + ex.Message, "CadLink", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Ui.Label("Не удалось добавить правило Брандмауэра:\n","Could not add the firewall rule.\n") + ex.Message, "Kladis 3D", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -536,7 +536,7 @@ namespace PortalLauncher
                     using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                     {
                         string body = sr.ReadToEnd();
-                        return body.Contains("\"cadlink\"") || body.Contains("\"synapse\"") || body.Contains("ifc-tag-portal");
+                        return body.Contains("\"kladis\"") || body.Contains("\"synapse\"") || body.Contains("ifc-tag-portal");
                     }
                 }
             }
@@ -559,7 +559,7 @@ namespace PortalLauncher
             string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
             string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-            string profileDir = Path.Combine(localAppData, "CadLinkAppProfile");
+            string profileDir = Path.Combine(localAppData, "Kladis3DAppProfile");
             string[] candidates = new string[]
             {
                 Path.Combine(pf86, @"Microsoft\Edge\Application\msedge.exe"),
@@ -675,7 +675,7 @@ namespace PortalLauncher
             int selfPid = Process.GetCurrentProcess().Id;
             try
             {
-                string[] names = new string[] { "CadLink", "Synapse", "3D Portal" };
+                string[] names = new string[] { "Kladis 3D", "Synapse", "3D Portal" };
                 for (int n = 0; n < names.Length; n++)
                 {
                     Process[] procs = Process.GetProcessesByName(names[n]);
@@ -743,7 +743,7 @@ namespace PortalLauncher
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             Controls.Add(new PictureBox { Image = Icon.ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(25, 17), Size = new Size(32, 32) });
-            Label title = new Label { Text = "CadLink", Font = new Font("Segoe UI", 16f, FontStyle.Bold), ForeColor = Color.White, Location = new Point(63, 17), AutoSize = true };
+            Label title = new Label { Text = "Kladis 3D", Font = new Font("Segoe UI", 16f, FontStyle.Bold), ForeColor = Color.White, Location = new Point(63, 17), AutoSize = true };
             Label sub = new Label { Text = Ui.Label("3D-модели, теги и ведомости","3D models, tags and registers"), Font = new Font("Segoe UI", 9.3f), ForeColor = Color.FromArgb(169, 204, 217), Location = new Point(25, 54), AutoSize = true };
             _lblStatus = new Label { Text = Ui.Label("Инициализация…","Starting…"), Font = new Font("Segoe UI", 9.3f), ForeColor = Color.FromArgb(148, 240, 224), Location = new Point(25, 88), Size = new Size(360, 22) };
             _progressBarTrack = new Panel { Location = new Point(25, 124), Size = new Size(360, 6), BackColor = Color.FromArgb(29, 64, 84) };
@@ -795,7 +795,7 @@ namespace PortalLauncher
         public ControlForm(PortalAppContext ctx)
         {
             _ctx = ctx;
-            Text = Ui.Label("CadLink — Управление сервером, Wi-Fi","CadLink — Server and Wi-Fi");
+            Text = Ui.Label("Kladis 3D — Управление сервером, Wi-Fi","Kladis 3D — Server and Wi-Fi");
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(640, 560);
             MinimumSize = new Size(600, 520);
@@ -808,7 +808,7 @@ namespace PortalLauncher
             header.Controls.Add(new PictureBox { Image = Icon.ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(16, 11), Size = new Size(32, 32) });
             header.Controls.Add(new Label
             {
-                Text = Ui.Label("CadLink — Сервер, Wi-Fi (QR)","CadLink — Server and Wi-Fi (QR)"),
+                Text = Ui.Label("Kladis 3D — Сервер, Wi-Fi (QR)","Kladis 3D — Server and Wi-Fi (QR)"),
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 12f, FontStyle.Bold),
                 AutoSize = true,
@@ -860,7 +860,7 @@ namespace PortalLauncher
                     string err = _ctx.SetLanEnabled(target);
                     if (!string.IsNullOrEmpty(err))
                     {
-                        try { BeginInvoke(new Action(delegate { MessageBox.Show(err, "CadLink", MessageBoxButtons.OK, MessageBoxIcon.Warning); })); } catch { }
+                        try { BeginInvoke(new Action(delegate { MessageBox.Show(err, "Kladis 3D", MessageBoxButtons.OK, MessageBoxIcon.Warning); })); } catch { }
                     }
                     RefreshInfo();
                 });
@@ -1028,7 +1028,7 @@ namespace PortalLauncher
         {
             _portalDir = portalDir;
             _nodePath = nodePath;
-            _logPath = Path.Combine(portalDir, "cadlink.log");
+            _logPath = Path.Combine(portalDir, "kladis.log");
             _lanConfigPath = Path.Combine(portalDir, "data", "home-network.json");
             _noBrowser = noBrowser;
             _minimized = minimized;
@@ -1215,21 +1215,21 @@ namespace PortalLauncher
                 SyncNetworkConfigFile();
 
                 UpdateSplash(Ui.Label("Проверка локального сервера…","Checking local server…"));
-                AppendLog(Ui.Label("Проверка сервера CadLink (порт 8775)…","Checking CadLink server (port 8775)…"));
+                AppendLog(Ui.Label("Проверка сервера Kladis 3D (порт 8775)…","Checking Kladis 3D server (port 8775)…"));
 
                 if (!EnsureServerRunning())
                 {
                     RunOnUiThread(delegate
                     {
                         CloseSplash();
-                        MessageBox.Show(Ui.Label("Сервер CadLink не ответил вовремя.\nПодробности:\n","CadLink server timed out.\nSee log at\n") + _logPath, "CadLink", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(Ui.Label("Сервер Kladis 3D не ответил вовремя.\nПодробности:\n","Kladis 3D server timed out.\nSee log at\n") + _logPath, "Kladis 3D", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         ShutdownAndExit();
                     });
                     return;
                 }
                 if (_shuttingDown) return;
 
-                UpdateSplash(Ui.Label("Готово! Открытие окна приложения…","Ready. Opening CadLink…"));
+                UpdateSplash(Ui.Label("Готово! Открытие окна приложения…","Ready. Opening Kladis 3D…"));
                 Thread.Sleep(150);
                 RunOnUiThread(new Action(OnReadyOnUi));
             }
@@ -1239,7 +1239,7 @@ namespace PortalLauncher
                 RunOnUiThread(delegate
                 {
                     CloseSplash();
-                    MessageBox.Show(Ui.Label("Ошибка запуска CadLink:\n","CadLink startup failed.\n") + ex.Message, "CadLink", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(Ui.Label("Ошибка запуска Kladis 3D:\n","Kladis 3D startup failed.\n") + ex.Message, "Kladis 3D", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     ShutdownAndExit();
                 });
             }
@@ -1249,7 +1249,7 @@ namespace PortalLauncher
         {
             if (PortalController.ProbeHealth())
             {
-                AppendLog(Ui.Label("Обнаружен уже работающий сервер CadLink.","CadLink server already running."));
+                AppendLog(Ui.Label("Обнаружен уже работающий сервер Kladis 3D.","Kladis 3D server already running."));
                 return true;
             }
             string nodeVer;
@@ -1313,7 +1313,7 @@ namespace PortalLauncher
                 PortalController.OpenAppWindow(PortalController.LocalUrl);
                 string lan = ReadConfigUrl("lanHost");
                 string tip = Ui.Label("ПК: 127.0.0.1:8775","PC 127.0.0.1:8775") + (lan != null ? " · Wi-Fi: " + lan : "");
-                _trayIcon.ShowBalloonTip(3000, Ui.Label("CadLink запущен","CadLink is running"), tip, ToolTipIcon.Info);
+                _trayIcon.ShowBalloonTip(3000, Ui.Label("Kladis 3D запущен","Kladis 3D is running"), tip, ToolTipIcon.Info);
             }
         }
 
@@ -1322,7 +1322,7 @@ namespace PortalLauncher
             if (_trayIcon != null) return;
             ContextMenuStrip menu = new ContextMenuStrip();
 
-            ToolStripMenuItem openApp = new ToolStripMenuItem(Ui.Label("Открыть CadLink","Open CadLink"));
+            ToolStripMenuItem openApp = new ToolStripMenuItem(Ui.Label("Открыть Kladis 3D","Open Kladis 3D"));
             openApp.Font = new Font(openApp.Font, FontStyle.Bold);
             openApp.Click += delegate { PortalController.OpenAppWindow(PortalController.LocalUrl); };
 
@@ -1380,7 +1380,7 @@ namespace PortalLauncher
 
             _trayIcon = new NotifyIcon
             {
-                Text = Ui.Label("CadLink — Локальный сервер + Wi-Fi","CadLink — Local server and Wi-Fi"),
+                Text = Ui.Label("Kladis 3D — Локальный сервер + Wi-Fi","Kladis 3D — Local server and Wi-Fi"),
                 Icon = _appIcon,
                 ContextMenuStrip = menu,
                 Visible = true
@@ -1405,7 +1405,7 @@ namespace PortalLauncher
                 {
                     string backupsDir = Path.Combine(_portalDir, "data", "backups");
                     Directory.CreateDirectory(backupsDir);
-                    string target = Path.Combine(backupsDir, "cadlink-backup-" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm") + ".zip");
+                    string target = Path.Combine(backupsDir, "kladis-backup-" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm") + ".zip");
                     HttpWebRequest request = (HttpWebRequest)WebRequest.Create(PortalController.BackupUrl);
                     request.Proxy = null;
                     request.AllowAutoRedirect = false;
@@ -1425,7 +1425,7 @@ namespace PortalLauncher
                 catch (Exception ex)
                 {
                     AppendLog(Ui.Label("[ERR] Ошибка бэкапа: ","[ERR] Backup failed. ") + ex.Message);
-                    RunOnUiThread(delegate { MessageBox.Show(Ui.Label("Не удалось создать бэкап:\n","Could not create backup.\n") + ex.Message, "CadLink", MessageBoxButtons.OK, MessageBoxIcon.Error); });
+                    RunOnUiThread(delegate { MessageBox.Show(Ui.Label("Не удалось создать бэкап:\n","Could not create backup.\n") + ex.Message, "Kladis 3D", MessageBoxButtons.OK, MessageBoxIcon.Error); });
                 }
             });
         }
@@ -1440,7 +1440,7 @@ namespace PortalLauncher
         {
             ThreadPool.QueueUserWorkItem(delegate
             {
-                AppendLog(Ui.Label("Перезапуск сервера CadLink…","Restarting CadLink…"));
+                AppendLog(Ui.Label("Перезапуск сервера Kladis 3D…","Restarting Kladis 3D…"));
                 if (_controlForm != null) _controlForm.SetStateText(Ui.Label("Статус: перезапуск…","Restarting…"));
                 StopServerProcess();
                 Thread.Sleep(350);
@@ -1452,7 +1452,7 @@ namespace PortalLauncher
                 }
                 if (ok && _trayIcon != null)
                 {
-                    RunOnUiThread(delegate { _trayIcon.ShowBalloonTip(2000, "CadLink", Ui.Label("Сервер перезапущен.","Server restarted."), ToolTipIcon.Info); });
+                    RunOnUiThread(delegate { _trayIcon.ShowBalloonTip(2000, "Kladis 3D", Ui.Label("Сервер перезапущен.","Server restarted."), ToolTipIcon.Info); });
                 }
             });
         }

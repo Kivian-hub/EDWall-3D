@@ -89,7 +89,7 @@ export function createApiRouter({
     }
     // Health
     if (pathname === '/api/health' && ['GET', 'HEAD'].includes(method)) {
-      return ok({ app: 'cadlink', version: '2.2.0-beta.1', portable: isPortable, ts: Date.now() });
+      return ok({ app: 'kladis', version: '2.2.0-beta.1', portable: isPortable, ts: Date.now() });
     }
 
     if (pathname === '/api/nwd-search' && method === 'GET' && nwdSearch) return ok(await nwdSearch.search(searchParams));

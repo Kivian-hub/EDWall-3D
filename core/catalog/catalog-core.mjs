@@ -129,7 +129,7 @@ function migrate(db, seedData) {
       db.exec(somaSchema);
       db.exec('PRAGMA user_version=24');
     }
-    if (version > schemaVersion) throw new Error('Откройте проект в более новой версии CadLink.');
+    if (version > schemaVersion) throw new Error('Откройте проект в более новой версии Kladis 3D.');
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
@@ -166,7 +166,7 @@ function cleanLinks(raw) {
     const url = typeof item?.url === 'string' ? item.url.trim().slice(0, 500) : '';
     if (!label || !url) throw new TagSetError(400, 'Укажите название и адрес ссылки.');
     if (!isPortalPath(url)) {
-      throw new TagSetError(400, 'Разрешён только путь внутри CadLink, например /api/attachments/1/file.');
+      throw new TagSetError(400, 'Разрешён только путь внутри Kladis 3D, например /api/attachments/1/file.');
     }
     return { label, url };
   });

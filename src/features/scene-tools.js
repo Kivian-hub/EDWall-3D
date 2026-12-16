@@ -211,7 +211,7 @@ export function createSceneToolsController(ctx) {
     catch { ctx.toaster.show('Снимок не сохранён. Проверьте загрузку геометрии.'); return; }
     const a = document.createElement('a');
     a.href = dataUrl;
-    a.download = `cadlink-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+    a.download = `kladis-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
     a.click();
     try {
       const blob = await (await fetch(dataUrl)).blob();

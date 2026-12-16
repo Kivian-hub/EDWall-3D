@@ -857,7 +857,7 @@ html.compact-ui .portal-header {
 html.compact-ui .portal-title { gap: 6px; flex: 1 1 auto; min-width: 0; }
 html.compact-ui .portal-brand { min-height: 32px; }
 @media (max-width: 1020px) {
-  .portal-brand .cadlink-logo { width: 28px; background-image: var(--cadlink-mark); }
+  .portal-brand .kladis-logo { width: 28px; background-image: var(--kladis-mark); }
 }
 html.compact-ui .hdr-net-btn,
 html.compact-ui .hdr-help-btn,
@@ -1129,8 +1129,8 @@ html.compact-ui .detail-action { width: 100%; min-height: 40px; }
   padding-bottom: 18px; margin-bottom: 8px; border-bottom: 1px solid var(--line);
   color: var(--muted); font-weight: 600; font-size: 13px;
 }
-.portable-brand .cadlink-logo { width: 165px; height: 33px; }
-:root:not([data-theme="dark"]) .portable-brand .cadlink-logo { background-image: url("./brand/cadlink-light.svg?inline"); }
+.portable-brand .kladis-logo { width: 165px; height: 33px; }
+:root:not([data-theme="dark"]) .portable-brand .kladis-logo { background-image: url("./brand/kladis-light.svg?inline"); }
 .portable-dialog-body .form-note { margin: 0; }
 .portable-dialog-body h2 { font-size: 1.38rem; letter-spacing: -.015em; }
 .portable-actions-grid button { min-height: 42px; }
@@ -1505,9 +1505,9 @@ html:not(.compact-ui) .hdr-cmd-btn { padding:4px; }
   transform:translate(-50%,-50%); width:min(480px,calc(96% - var(--detail-occlusion, 0px)));
   text-align:center; color:#f1fafc; display:grid; justify-items:center; gap:18px;
 }
-#first-file .cadlink-mark { width:64px; height:64px; }
+#first-file .kladis-mark { width:64px; height:64px; }
 #first-file strong { font-size:22px; letter-spacing:-.015em; }
-@media (max-height: 540px) { #first-file .cadlink-mark { display:none; } }
+@media (max-height: 540px) { #first-file .kladis-mark { display:none; } }
 #first-file > div { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
 #first-file button, #overview { font-weight:600; font-size:14px; padding:10px 16px; border:1px solid #a2c4d3; border-radius:8px; background:#152f3b; color:white; }
 #first-file #add-model { background:var(--mint); color:#0d343c; border-color:#80ece1; }

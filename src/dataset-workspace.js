@@ -40,7 +40,7 @@ export function setupDatasetWorkspace({ standardField, read, write, geometryKind
     line.textContent = info.enabled ? (info.revision == null ? 'На сервере пока нет публикации.' :
       'Опубликована версия ' + info.revision + ' · ' + new Date(info.publishedAt).toLocaleString(locale()) +
       ' · Файл на сервере ' + info.path) : (location.protocol==='file:' ? 'Portable сохраняет витрину локально.' :
-      'Публикация отключена. Для сервера укажите CADLINK_BI_DIR и CADLINK_PUBLIC_URL.');
+      'Публикация отключена. Для сервера укажите KLADIS_BI_DIR и KLADIS_PUBLIC_URL.');
   }
   async function refreshPublication() {
     const ticket = ++publicationTicket;

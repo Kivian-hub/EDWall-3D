@@ -24,7 +24,7 @@ test('Web imports a SQLite preview and indexes exact PDF and DOCX mentions', { t
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
   t.after(async () => { await browser.close(); await portal.close(); await rm(folder, { recursive: true, force: true }); });
   const page = await browser.newPage({ locale: 'ru-RU' });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   await page.goto(portal.url);
   await page.locator('#catalog-toggle-data').click();
   await page.locator('#excel-open').click();
@@ -82,7 +82,7 @@ test('a planner joins sheets, selects a chart bar and returns to its source on a
   const browser = await chromium.launch({channel:process.env.IFC_BROWSER || 'msedge',args:['--enable-unsafe-swiftshader']});
   t.after(async () => { await browser.close(); await portal.close(); await rm(dir,{recursive:true,force:true}); });
   const page = await browser.newPage({ locale: 'ru-RU', viewport:{width:1400,height:900}});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   const errors = [];
   page.on('pageerror', error=>errors.push(error.message));
   await page.goto(portal.url);
@@ -167,7 +167,7 @@ test('a published snapshot link opens its exact row beyond the first page', asyn
   const browser=await chromium.launch({channel:process.env.IFC_BROWSER || 'msedge',args:['--enable-unsafe-swiftshader']});
   t.after(async()=>{await browser.close();await portal.close();await rm(dir,{recursive:true,force:true});});
   const page=await browser.newPage({ locale: 'ru-RU', viewport:{width:1440,height:900}});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   const key=table.id+':67';
   const params=new URLSearchParams({dataset:snapshot.id,revision:snapshot.revision,asOf:snapshot.createdAt,row:key});
   await page.goto(portal.url+'?'+params);
@@ -187,7 +187,7 @@ test('Desktop saves filtered tag sets', {timeout:50000}, async t => {
   const browser = await chromium.launch({channel:process.env.IFC_BROWSER || 'msedge'});
   t.after(async () => { await browser.close(); await portal.close(); await rm(dir,{recursive:true,force:true}); });
   const page = await browser.newPage({ locale: 'ru-RU', viewport:{width:1280,height:900}});
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   await page.goto(portal.url);
   const { exerciseSetSources } = await import('./set-sources-ui.mjs');
   await exerciseSetSources(page);

@@ -1,4 +1,4 @@
-# Local reverse proxy for the Metabase + CadLink viewer example.
+# Local reverse proxy for the Metabase + Kladis 3D viewer example.
 # Caddy creates a private internal CA on first start. Export and trust its root
 # certificate (see docs/METABASE.md) or browsers will show a certificate warning.
 {

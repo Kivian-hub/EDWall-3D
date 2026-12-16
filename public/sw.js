@@ -1,4 +1,4 @@
-const CACHE_NAME = '3d-portal-shell-cadlink-v5';
+const CACHE_NAME = '3d-portal-shell-kladis-v5';
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {

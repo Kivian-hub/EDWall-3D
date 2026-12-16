@@ -14,21 +14,21 @@ import { createModelRevision, selectionRoutes } from './model-selections.mjs';
 const allowedHosts = parseAllowedLanHosts();
 installLocalSockets({ allowedHosts });
 const portal = fileURLToPath(new URL('../', import.meta.url));
-const bundle = resolve(localFilePath(process.env.CADLINK_VIEWER_DIST || join(portal, 'dist-report')));
-const source = process.env.CADLINK_NWD_FILE ? resolve(localFilePath(process.env.CADLINK_NWD_FILE)) : null;
-const registry = process.env.CADLINK_REGISTRY_DB ? resolve(localFilePath(process.env.CADLINK_REGISTRY_DB)) : null;
-const registryJson = process.env.CADLINK_REGISTRY_JSON && localFilePath(process.env.CADLINK_REGISTRY_JSON);
-const envPort = Number(process.env.CADLINK_VIEWER_PORT || 8776);
+const bundle = resolve(localFilePath(process.env.KLADIS_VIEWER_DIST || join(portal, 'dist-report')));
+const source = process.env.KLADIS_NWD_FILE ? resolve(localFilePath(process.env.KLADIS_NWD_FILE)) : null;
+const registry = process.env.KLADIS_REGISTRY_DB ? resolve(localFilePath(process.env.KLADIS_REGISTRY_DB)) : null;
+const registryJson = process.env.KLADIS_REGISTRY_JSON && localFilePath(process.env.KLADIS_REGISTRY_JSON);
+const envPort = Number(process.env.KLADIS_VIEWER_PORT || 8776);
 const port = Number.isInteger(envPort) && envPort > 0 && envPort <= 65535 ? envPort : 8776;
 const localHost = '127.0.0.1:' + port;
-const viewerOrigin = localOrigin(process.env.CADLINK_VIEWER_ORIGIN || 'http://' + localHost, { allowedHosts });
+const viewerOrigin = localOrigin(process.env.KLADIS_VIEWER_ORIGIN || 'http://' + localHost, { allowedHosts });
 const publicHost = new URL(viewerOrigin).host;
-const ancestors = (process.env.CADLINK_METABASE_ORIGINS || 'http://127.0.0.1:3000')
+const ancestors = (process.env.KLADIS_METABASE_ORIGINS || 'http://127.0.0.1:3000')
   .split(/\s+/).filter(Boolean).map(origin => localOrigin(origin, { allowedHosts })).join(' ');
-const ifcOrigin = localOrigin(process.env.CADLINK_IFC_ORIGIN || 'http://127.0.0.1:8775', { allowedHosts });
+const ifcOrigin = localOrigin(process.env.KLADIS_IFC_ORIGIN || 'http://127.0.0.1:8775', { allowedHosts });
 const revision = createModelRevision(source);
-const mbUrl = localOrigin(process.env.CADLINK_MB_URL || 'http://127.0.0.1:3000', { allowedHosts });
-const authCacheSec = Number(process.env.CADLINK_MB_AUTH_CACHE_SEC ?? 15);
+const mbUrl = localOrigin(process.env.KLADIS_MB_URL || 'http://127.0.0.1:3000', { allowedHosts });
+const authCacheSec = Number(process.env.KLADIS_MB_AUTH_CACHE_SEC ?? 15);
 const cacheTtlMs = Number.isFinite(authCacheSec) && authCacheSec >= 0 ? authCacheSec * 1000 : 15_000;
 const selections = selectionRoutes({
   revision,
@@ -38,7 +38,7 @@ const selections = selectionRoutes({
 const authorize = projectAccess({
   origin: viewerOrigin,
   metabase: mbUrl,
-  cardId: process.env.CADLINK_MB_ACCESS_CARD_ID,
+  cardId: process.env.KLADIS_MB_ACCESS_CARD_ID,
   allowedHosts,
   cacheTtlMs
 });
@@ -58,7 +58,7 @@ async function readRegistry() {
     }));
   }
   if (!registry) {
-    const err = new Error('Не задан CADLINK_REGISTRY_DB или CADLINK_REGISTRY_JSON');
+    const err = new Error('Не задан KLADIS_REGISTRY_DB или KLADIS_REGISTRY_JSON');
     err.code = 'ENOENT';
     throw err;
   }
@@ -108,7 +108,7 @@ const server = createServer(async (req, res) => {
     }
     if (pathname === '/model-selections') return await selections(req, res, searchParams.get('model'));
     if (req.method !== 'GET') { res.writeHead(405).end(); return; }
-    if (pathname === '/health') { res.end('CadLink'); return; }
+    if (pathname === '/health') { res.end('Kladis 3D'); return; }
     if (pathname === '/nwd/registry') {
       if (!source) { res.writeHead(404).end(); return; }
       const tags = await readRegistry();

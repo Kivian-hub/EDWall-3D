@@ -17,7 +17,7 @@ for (const portable of [false, true]) {
     });
     t.after(async () => { await browser.close(); await portal?.close(); await rm(dir, { recursive: true, force: true }); });
 
-    const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'CadLink-Portable', 'CadLink.html');
+    const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Kladis3D-Portable', 'Kladis3D.html');
     const url = portable ? pathToFileURL(file).href : portal.url;
 
     // 1. Default language is ALWAYS English — even on a Russian (ru-RU) browser locale!

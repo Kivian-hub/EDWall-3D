@@ -1,7 +1,7 @@
 import { schemaVersion } from '../core/catalog/schema-version.mjs';
 import { createProjectSaves } from './project-saves.js';
 import { buildArchive, readArchive, archiveLimit } from '../server/project-backup.mjs';
-import { navisworksFormatFromName } from '@cadlink/nwd-parser';
+import { navisworksFormatFromName } from '@kladis/nwd-parser';
 
 const MODEL_EXT_RE = /\.(ifc|rvm|nwd|nwf|nwc)$/i;
 

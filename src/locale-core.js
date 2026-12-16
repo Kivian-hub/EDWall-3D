@@ -1,7 +1,7 @@
 import enLocale from './locales/en.json' with { type: 'json' };
 import ruLocale from './locales/ru.json' with { type: 'json' };
 
-export const LANGUAGE_STORAGE_KEY = 'cadlink.language';
+export const LANGUAGE_STORAGE_KEY = 'kladis.language';
 export const LEGACY_LANGUAGE_STORAGE_KEY = 'synapse.language';
 export const LOCALES = { en: enLocale, ru: ruLocale };
 

@@ -2,7 +2,7 @@
 
 ## English
 
-Use a separate writable workspace and **Node.js 24+**. Follow [the build instructions](README.md) and review the [CadLink Constitution](docs/CONCEPT.md). Keep all runtime traffic strictly local and Portable HTML completely network-free — never add CDN scripts, remote fonts, automatic downloads, or telemetry.
+Use a separate writable workspace and **Node.js 24+**. Follow [the build instructions](README.md) and review the [Kladis 3D Constitution](docs/CONCEPT.md). Keep all runtime traffic strictly local and Portable HTML completely network-free — never add CDN scripts, remote fonts, automatic downloads, or telemetry.
 
 - Include a small synthetic fixture and regression test with every fix or feature. Verify exact tag identity, ambiguity handling, input row counts, value provenance, and totals on **both** SQLite adapters (`node:sqlite` and `sql.js`).
 - Keep user project data separate from UI labels. Update `src/en.json` whenever adding or changing Russian source UI text, and verify `EN ↔ RU` switching, narrow mobile viewports, and the offline Portable HTML build.
@@ -13,7 +13,7 @@ Use a separate writable workspace and **Node.js 24+**. Follow [the build instruc
 
 ## Русский
 
-Работайте в отдельной доступной для записи папке с **Node.js 24+**, следуйте [инструкции сборки](README.ru.md) и [Конституции CadLink](docs/CONCEPT.ru.md). Приложению запрещены любые запросы в интернет — не добавляйте CDN, внешние шрифты, автозагрузки и телеметрию.
+Работайте в отдельной доступной для записи папке с **Node.js 24+**, следуйте [инструкции сборки](README.ru.md) и [Конституции Kladis 3D](docs/CONCEPT.ru.md). Приложению запрещены любые запросы в интернет — не добавляйте CDN, внешние шрифты, автозагрузки и телеметрию.
 
 - Прикладывайте к правкам минимальный синтетический пример и автотест. Проверяйте точную идентификацию тегов, спорные связи, число строк, происхождение значений и итоги на обоих адаптерах SQLite (`node:sqlite` и `sql.js`).
 - Не смешивайте пользовательские значения с подписями интерфейса. Обновляйте `src/en.json` при добавлении или правке русских строк UI и проверяйте переключение `RU ↔ EN`, узкий экран и автономный Portable HTML.

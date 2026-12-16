@@ -1,5 +1,5 @@
 {
-  "name": "@cadlink/nwd-parser",
+  "name": "@kladis/nwd-parser",
   "version": "2.2.0-beta.1",
   "description": "Zero-dependency pure-JS parser for Autodesk Navisworks .nwd and .nwc DbCache binary files (Navisworks 2016–2026) in Node.js and Web Workers.",
   "license": "MIT",
@@ -34,7 +34,7 @@
     "threejs",
     "3d",
     "parser",
-    "cadlink"
+    "kladis"
   ],
   "engines": {
     "node": ">=20"
@@ -47,7 +47,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_GITHUB_USERNAME/CadLink.git",
+    "url": "https://github.com/YOUR_GITHUB_USERNAME/Kladis-3D.git",
     "directory": "packages/nwd-parser"
   }
 }

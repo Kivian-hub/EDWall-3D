@@ -1,12 +1,12 @@
-# Example: Metabase + CadLink 3D viewer behind a local Caddy reverse proxy.
+# Example: Metabase + Kladis 3D 3D viewer behind a local Caddy reverse proxy.
 # Copy this file to docker-compose.yml, put tags.sqlite and plant.nwd into ./data,
-# set CADLINK_MB_ACCESS_CARD_ID in the shell or in a .env file next to this file,
+# set KLADIS_MB_ACCESS_CARD_ID in the shell or in a .env file next to this file,
 # then run: docker compose up --build
 #
 # Build the viewer bundle on the host first: npm run build:report
 # Open Metabase at https://localhost:8443 and the iframe viewer at https://localhost:8444.
 # Trust Caddy's local root certificate once (see docs/METABASE.md).
-name: cadlink-metabase-viewer
+name: kladis-metabase-viewer
 
 services:
   metabase:
@@ -26,17 +26,17 @@ services:
     working_dir: /app
     command: ["node", "metabase/model-server.mjs"]
     environment:
-      CADLINK_VIEWER_DIST: /app/dist-report
-      CADLINK_VIEWER_PORT: 8776
-      CADLINK_VIEWER_ORIGIN: https://localhost:8444
-      CADLINK_METABASE_ORIGINS: https://localhost:8443
-      CADLINK_MB_URL: http://metabase:3000
-      CADLINK_IFC_ORIGIN: http://host.docker.internal:8775
-      CADLINK_REGISTRY_DB: /data/tags.sqlite
-      CADLINK_NWD_FILE: /data/plant.nwd
-      CADLINK_MB_NWD_DB_ID: 2
-      CADLINK_MB_ACCESS_CARD_ID: ${CADLINK_MB_ACCESS_CARD_ID:?Set a restricted Metabase question id}
-      CADLINK_ALLOWED_LAN_HOSTS: localhost,host.docker.internal
+      KLADIS_VIEWER_DIST: /app/dist-report
+      KLADIS_VIEWER_PORT: 8776
+      KLADIS_VIEWER_ORIGIN: https://localhost:8444
+      KLADIS_METABASE_ORIGINS: https://localhost:8443
+      KLADIS_MB_URL: http://metabase:3000
+      KLADIS_IFC_ORIGIN: http://host.docker.internal:8775
+      KLADIS_REGISTRY_DB: /data/tags.sqlite
+      KLADIS_NWD_FILE: /data/plant.nwd
+      KLADIS_MB_NWD_DB_ID: 2
+      KLADIS_MB_ACCESS_CARD_ID: ${KLADIS_MB_ACCESS_CARD_ID:?Set a restricted Metabase question id}
+      KLADIS_ALLOWED_LAN_HOSTS: localhost,host.docker.internal
     volumes:
       - ../:/app:ro
       - ./data:/data:ro

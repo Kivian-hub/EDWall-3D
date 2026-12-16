@@ -1,11 +1,11 @@
-# @cadlink/rvm-parser
+# @kladis/rvm-parser
 
 Pure-JavaScript parser and primitive tessellator for **AVEVA PDMS / E3D `.rvm` (binary & ASCII) 3D models and `.att` attribute files** — runs in Node.js, browsers, and Web Workers without proprietary CAD converters.
 
 ## Installation
 
 ```sh
-npm install @cadlink/rvm-parser
+npm install @kladis/rvm-parser
 # `three` is only needed for the viewer example below
 npm install three
 ```
@@ -15,7 +15,7 @@ npm install three
 ```js
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { parseRvmToModelData } from '@cadlink/rvm-parser';
+import { parseRvmToModelData } from '@kladis/rvm-parser';
 
 const model = parseRvmToModelData(readFileSync('plant.rvm'), {
   attInput: readFileSync('plant.att')
@@ -54,4 +54,4 @@ for (const part of model.parts) {
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). Extracted from [CadLink](../../README.md).
+MIT — see [`LICENSE`](LICENSE). Extracted from [Kladis 3D](../../README.md).

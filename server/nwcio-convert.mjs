@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, renameSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NAVISWORKS_CONVERSION_HINT } from '@cadlink/nwd-parser';
+import { NAVISWORKS_CONVERSION_HINT } from '@kladis/nwd-parser';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 

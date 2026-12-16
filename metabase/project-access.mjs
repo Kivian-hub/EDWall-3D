@@ -18,7 +18,7 @@ export function projectAccess({
   const base = localOrigin(metabase, { allowedHosts });
   if (!cardId && local) return async headers => headers['x-forwarded-for'] ? 403 : 200;
   if (!/^[1-9]\d*$/.test(cardId || '') || !Number.isSafeInteger(Number(cardId))) {
-    throw Error('Set CADLINK_MB_ACCESS_CARD_ID to a restricted project question in Metabase.');
+    throw Error('Set KLADIS_MB_ACCESS_CARD_ID to a restricted project question in Metabase.');
   }
   if (!local && !origin.startsWith('https://')) throw Error('A LAN viewer requires a local HTTPS reverse proxy.');
 

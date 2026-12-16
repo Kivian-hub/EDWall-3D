@@ -26,14 +26,14 @@ test('Viewer requests require live authorization for the configured project',asy
   assert.equal(await offline(headers),503);
 });
 
-test('projectAccess deduplicates concurrent checks, caches 200 only within TTL, and supports CADLINK_ALLOWED_LAN_HOSTS', async () => {
-  const allowedHosts = parseAllowedLanHosts('cadlink.corp.local, metabase.corp.local');
+test('projectAccess deduplicates concurrent checks, caches 200 only within TTL, and supports KLADIS_ALLOWED_LAN_HOSTS', async () => {
+  const allowedHosts = parseAllowedLanHosts('kladis.corp.local, metabase.corp.local');
   let clock = 10_000;
   let calls = 0;
   let nextResponse = () => Response.json({ id: 42, archived: false }, { status: 200 });
 
   const access = projectAccess({
-    origin: 'https://cadlink.corp.local:8443',
+    origin: 'https://kladis.corp.local:8443',
     metabase: 'https://metabase.corp.local',
     cardId: '42',
     allowedHosts,
@@ -70,7 +70,7 @@ test('projectAccess deduplicates concurrent checks, caches 200 only within TTL, 
   assert.equal(calls, 3);
 });
 
-test('Metabase model-server serves report CSS assets with CADLINK_* env vars', async (t) => {
+test('Metabase model-server serves report CSS assets with KLADIS_* env vars', async (t) => {
   const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises');
   const { spawn } = await import('node:child_process');
   const { tmpdir } = await import('node:os');
@@ -91,10 +91,10 @@ test('Metabase model-server serves report CSS assets with CADLINK_* env vars', a
     cwd: process.cwd(),
     env: {
       ...process.env,
-      CADLINK_VIEWER_DIST: dir,
-      CADLINK_VIEWER_PORT: String(port),
-      CADLINK_VIEWER_ORIGIN: `http://127.0.0.1:${port}`,
-      CADLINK_METABASE_ORIGINS: `http://127.0.0.1:${port}`
+      KLADIS_VIEWER_DIST: dir,
+      KLADIS_VIEWER_PORT: String(port),
+      KLADIS_VIEWER_ORIGIN: `http://127.0.0.1:${port}`,
+      KLADIS_METABASE_ORIGINS: `http://127.0.0.1:${port}`
     },
     stdio: 'ignore'
   });

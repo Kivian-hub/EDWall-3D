@@ -1,4 +1,4 @@
-# CadLink • Local benchmark
+# Kladis 3D • Local benchmark
 
 On 16 December 2026 the Windows x64 beta candidate ran on an AMD Ryzen 5 7500F with Node.js 24.21.0 and Edge 159.0.4402.55. The demo is generated from scratch with 130 IFC products, including eight valves. The scene initially displays 128 products because the slab and wall are hidden.
 
@@ -21,7 +21,7 @@ The Portable browser suite additionally reproduces a dense scene using 2,400 IFC
 | Операция | Пять прогонов, мс | Медиана |
 | --- | --- | --- |
 | Открытие Desktop до сообщения о загрузке и видимого 3D-холста | 718, 389, 380, 374, 371 | 380 мс |
-| Открытие автономного `CadLink.html` до выбора проекта | 335, 331, 328, 343, 342 | 335 мс |
+| Открытие автономного `Kladis3D.html` до выбора проекта | 335, 331, 328, 343, 342 | 335 мс |
 | Поиск `V3_NE_HI`, выбор тега и подтверждение подсветки | 98, 142, 99, 98, 95 | 98 мс |
 
 ### Как повторить

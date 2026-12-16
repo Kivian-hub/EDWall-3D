@@ -4,7 +4,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir,cpus} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const dir=await mkdtemp(join(tmpdir(),'cadlink-perf-'));
+const dir=await mkdtemp(join(tmpdir(),'kladis-perf-'));
 const portal=await startPortal({port:0,dbPath:join(dir,'tags.sqlite')});
 const browser=await chromium.launch({channel:process.env.IFC_BROWSER||'msedge',args:['--disable-background-networking','--proxy-server=http://127.0.0.1:1']});
 const samples={desktop:[],portable:[],search:[]};
@@ -15,7 +15,7 @@ try {
     const page=await browser.newPage({offline:portable,viewport:{width:1440,height:900}});
     page.on('request',r=>{if(/^https?:/.test(r.url())&&(portable||new URL(r.url()).origin!==portal.url))unexpected.push(r.url())});
     const start=performance.now();
-    await page.goto(portable?pathToFileURL(join(process.cwd(),'release/CadLink-Portable/CadLink.html')).href:portal.url);
+    await page.goto(portable?pathToFileURL(join(process.cwd(),'release/Kladis3D-Portable/Kladis3D.html')).href:portal.url);
     if(portable){
       await page.locator('#portable-project-dialog[open] .language-switch').waitFor();
       samples.portable.push(Math.round(performance.now()-start));

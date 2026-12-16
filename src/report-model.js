@@ -15,7 +15,7 @@ const el = (id) => document.getElementById(id);
 const isNwd = ['nwd'].includes(new URLSearchParams(location.search).get('model'));
 const name = isNwd ? 'plant.nwd' : 'Техническое помещение · IFC';
 el('title').textContent = name;
-document.title = name + ' · CadLink';
+document.title = name + ' · Kladis 3D';
 const status = el('status');
 el('retry').onclick = () => location.reload();
 let viewer;

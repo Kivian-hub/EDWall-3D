@@ -1,5 +1,5 @@
 {
-  "name": "@cadlink/rvm-parser",
+  "name": "@kladis/rvm-parser",
   "version": "2.2.0-beta.1",
   "description": "Pure-JS parser and primitive tessellator for AVEVA PDMS / E3D .rvm (binary & ASCII) 3D models and .att attribute files.",
   "license": "MIT",
@@ -32,7 +32,7 @@
     "threejs",
     "3d",
     "parser",
-    "cadlink"
+    "kladis"
   ],
   "engines": {
     "node": ">=20"
@@ -45,7 +45,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_GITHUB_USERNAME/CadLink.git",
+    "url": "https://github.com/YOUR_GITHUB_USERNAME/Kladis-3D.git",
     "directory": "packages/rvm-parser"
   }
 }

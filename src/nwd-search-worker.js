@@ -1,4 +1,4 @@
-import { workerSource } from '@cadlink/nwd-parser';
+import { workerSource } from '@kladis/nwd-parser';
 import {buildSearchIndex,unpackSearchIndex,searchIndex} from '../core/nwd/nwd-search-index.mjs';
 import {contentSha256} from './nwd-content-hash.js';
 import {readCachedIndex,readUsableIndexMeta,saveSearchIndex} from './nwd-search-storage.js';

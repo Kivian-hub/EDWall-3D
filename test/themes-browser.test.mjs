@@ -26,7 +26,7 @@ async function saveView(page, name) {
 }
 
 test('Desktop previews all themes without changing the selection, camera or model colors', { timeout: 45000 }, async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'cadlink-themes-'));
+  const dir = await mkdtemp(join(tmpdir(), 'kladis-themes-'));
   const portal = await startPortal({ port: 0, dbPath: join(dir, 'tags.sqlite') });
   t.after(async () => {
     await portal.close();
@@ -35,7 +35,7 @@ test('Desktop previews all themes without changing the selection, camera or mode
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1366, height: 820 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(8000);
   await page.goto(portal.url);
   await page.getByText('Модель загружена', { exact: true }).waitFor({ timeout: 15000 });
@@ -109,12 +109,12 @@ test('Portable can choose a theme offline before opening a project', async t => 
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  offline: true, viewport: { width: 360, height: 700 } });
-  await page.addInitScript(() => { try { localStorage.setItem('cadlink.language', 'ru'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
   page.setDefaultTimeout(8000);
   const requests = [];
   page.on('request', req => { if (/^https?:/.test(req.url())) requests.push(req.url()); });
   const url = process.env.IFC_PORTABLE_HTML ? pathToFileURL(process.env.IFC_PORTABLE_HTML)
-    : new URL('../release/CadLink-Portable/CadLink.html', import.meta.url);
+    : new URL('../release/Kladis3D-Portable/Kladis3D.html', import.meta.url);
   await page.goto(url.href);
   await page.locator('.portable-brand .theme-trigger').click();
   await page.locator('[data-choice=ipados]').click();

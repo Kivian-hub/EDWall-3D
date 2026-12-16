@@ -1,7 +1,7 @@
 {
-  "name": "cadlink",
+  "name": "kladis-3d",
   "version": "2.2.0-beta.1",
-  "description": "CadLink — offline-first single-file HTML & Desktop 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM) to BOM/Excel/SQL data linker and Metabase 3D viewer",
+  "description": "Kladis 3D — offline-first single-file HTML & Desktop 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM) to BOM/Excel/SQL data linker and Metabase 3D viewer",
   "author": "Ilya",
   "keywords": [
     "bim",
@@ -16,7 +16,7 @@
     "metabase",
     "offline-first",
     "bom",
-    "cadlink"
+    "kladis"
   ],
   "license": "MIT",
   "private": true,
@@ -73,10 +73,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_GITHUB_USERNAME/CadLink.git"
+    "url": "https://github.com/YOUR_GITHUB_USERNAME/Kladis-3D.git"
   },
-  "homepage": "https://YOUR_GITHUB_USERNAME.github.io/CadLink/",
+  "homepage": "https://YOUR_GITHUB_USERNAME.github.io/Kladis 3D/",
   "bugs": {
-    "url": "https://github.com/YOUR_GITHUB_USERNAME/CadLink/issues"
+    "url": "https://github.com/YOUR_GITHUB_USERNAME/Kladis 3D/issues"
   }
 }

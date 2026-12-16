@@ -1,5 +1,5 @@
 /* Each preview and the workspace use the same palette. The two original
-   CadLink modes keep their existing glass.css values. */
+   Kladis 3D modes keep their existing glass.css values. */
 [data-palette="light"], [data-palette="dark"] {
   --bar:#10232c; --signal:#55e3c3; --scene-edge:#132a35;
   --paper:#fff; --text:#172f39; --action:#006b60;
@@ -497,15 +497,15 @@
   backdrop-filter:blur(18px) saturate(145%);
 }
 :root[data-theme=light]:is([data-palette=macos],[data-palette=ipados]) .report-brand img {
-  content:url("./brand/cadlink-light.svg?inline");
+  content:url("./brand/kladis-light.svg?inline");
 }
 @media (min-width:1021px) {
-  :root[data-theme=light]:is([data-palette=macos],[data-palette=ipados]) .portal-brand .cadlink-logo {
-    background-image:url("./brand/cadlink-light.svg?inline");
+  :root[data-theme=light]:is([data-palette=macos],[data-palette=ipados]) .portal-brand .kladis-logo {
+    background-image:url("./brand/kladis-light.svg?inline");
   }
 }
 @media (max-width:1020px) {
-  :root[data-theme=light]:is([data-palette=macos],[data-palette=ipados]) .portal-brand .cadlink-logo {
+  :root[data-theme=light]:is([data-palette=macos],[data-palette=ipados]) .portal-brand .kladis-logo {
     background-color:#10232c; background-size:83%; border-radius:8px;
   }
 }
@@ -580,15 +580,15 @@
   background-image:repeating-linear-gradient(0deg,#132d1c0b 0 1px,transparent 1px 4px);
 }
 :root[data-theme=light]:is([data-palette=matrix],[data-palette=fallout]) .report-brand img {
-  content:url("./brand/cadlink-light.svg?inline");
+  content:url("./brand/kladis-light.svg?inline");
 }
 @media (min-width:1021px) {
-  :root[data-theme=light]:is([data-palette=matrix],[data-palette=fallout]) .portal-brand .cadlink-logo {
-    background-image:url("./brand/cadlink-light.svg?inline");
+  :root[data-theme=light]:is([data-palette=matrix],[data-palette=fallout]) .portal-brand .kladis-logo {
+    background-image:url("./brand/kladis-light.svg?inline");
   }
 }
 @media (max-width:1020px) {
-  :root[data-theme=light]:is([data-palette=matrix],[data-palette=fallout]) .portal-brand .cadlink-logo {
+  :root[data-theme=light]:is([data-palette=matrix],[data-palette=fallout]) .portal-brand .kladis-logo {
     background-color:#10232c; background-size:83%; border-radius:4px;
   }
 }
@@ -652,6 +652,6 @@
   color:#102a37; text-shadow:none;
 }
 :root[data-theme=light]:is([data-scene-background=plain],[data-palette=matrix],[data-palette=fallout],
- [data-palette=pixel8],[data-palette=pixel16]) #first-file .cadlink-mark {
+ [data-palette=pixel8],[data-palette=pixel16]) #first-file .kladis-mark {
   background-color:#10232c; border-radius:14px; background-size:80%;
 }

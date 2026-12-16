@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 
-const markerEn = 'CadLink · selection v1\n';
-const markerRu = 'CadLink · выборка v1\n';
+const markerEn = 'Kladis 3D · selection v1\n';
+const markerRu = 'Kladis 3D · выборка v1\n';
 const legacyMarkers = ['Synapse · selection v1\n', 'Synapse · выборка v1\n', '3D Portal · выборка v1\n'];
 const issue = (status, message) => Object.assign(new Error(message), { status });
 const string = (s, max) => typeof s === 'string' && s.trim().length && s.length <= max && !/[\x00-\x1f]/.test(s);
@@ -40,7 +40,7 @@ export function createModelRevision(source) {
   let cached;
   return async function revision(model) {
     if (model === 'ifc') return 'ifc:default'; // IFC selection membership uses registry codes.
-    if (!source) throw issue(404, 'Файл модели NWD не настроен (CADLINK_NWD_FILE).');
+    if (!source) throw issue(404, 'Файл модели NWD не настроен (KLADIS_NWD_FILE).');
     const info = await stat(source);
     const key = [info.ino, info.size, info.mtimeMs].join(':');
     if (cached?.key !== key) {
@@ -74,7 +74,7 @@ export function selectionRoutes({ revision, metabase, viewerOrigin }) {
         return result.json();
       }
       const user = await api('/user/current');
-      const collection = Number(process.env.CADLINK_MB_COLLECTION_ID || user.personal_collection_id);
+      const collection = Number(process.env.KLADIS_MB_COLLECTION_ID || user.personal_collection_id);
       if (!Number.isSafeInteger(collection) || collection < 1) throw issue(403, 'Недоступна коллекция для выборок.');
       const version = await revision(model);
       const expectedVersion = new URL(req.url, viewerOrigin).searchParams.get('version');
@@ -110,10 +110,10 @@ export function selectionRoutes({ revision, metabase, viewerOrigin }) {
       const lang = input?.lang === 'en' ? 'en' : 'ru';
       const databases = (await api('/database')).data;
       const configured = model === 'ifc'
-        ? process.env.CADLINK_MB_IFC_DB_ID
-        : process.env.CADLINK_MB_NWD_DB_ID;
+        ? process.env.KLADIS_MB_IFC_DB_ID
+        : process.env.KLADIS_MB_NWD_DB_ID;
       const db = databases.find(d => configured ? d.id === Number(configured) :
-        (model === 'ifc' ? ['CadLink', 'Реестр CadLink', 'Реестр Synapse', 'Synapse', 'Реестр 3D Portal'].includes(d.name) : ['CadLink · NWD', 'Synapse · NWD'].includes(d.name)));
+        (model === 'ifc' ? ['Kladis 3D', 'Реестр Kladis 3D', 'Реестр Synapse', 'Synapse', 'Реестр 3D Portal'].includes(d.name) : ['Kladis 3D · NWD', 'Synapse · NWD'].includes(d.name)));
       if (!db || !['sqlite', 'postgres'].includes(db.engine)) throw issue(400, 'Для выборок укажите доступную базу SQLite или PostgreSQL.');
       const marker = lang === 'en' ? markerEn : markerRu;
       const card = await api('/card', { name: input.name.trim(), collection_id: collection, display: 'table',

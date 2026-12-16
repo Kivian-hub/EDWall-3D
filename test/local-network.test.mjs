@@ -118,7 +118,7 @@ test('LAN is opt-in by default, personal phone uses session token, and publicati
   assert.equal(handshake.status, 302);
   assert.equal(handshake.headers.get('location'), '/?tag=V3_NW_LO');
   const setCookie = handshake.headers.get('set-cookie') || '';
-  assert.match(setCookie, /cadlink_lan=[a-f0-9]+;.*HttpOnly;.*SameSite=Strict/);
+  assert.match(setCookie, /kladis_lan=[a-f0-9]+;.*HttpOnly;.*SameSite=Strict/);
   const cookie = setCookie.split(';')[0];
 
   // Replay of the same QR URL is rejected (401), and loopback network-info exposes a rotated exchange code
@@ -182,10 +182,10 @@ test('LAN is opt-in by default, personal phone uses session token, and publicati
   assert.equal((await fetch(biPortal.url + '/api/tags')).status, 200);
 });
 
-test('CADLINK_ALLOWED_LAN_HOSTS allows allowlisted internal hostnames only when resolved strictly to private IPv4', async () => {
-  assert.throws(() => parseAllowedLanHosts('203.0.113.5'), /CADLINK_ALLOWED_LAN_HOSTS/);
-  assert.throws(() => parseAllowedLanHosts('https://metabase.corp.local'), /CADLINK_ALLOWED_LAN_HOSTS/);
-  assert.throws(() => parseAllowedLanHosts('*.corp.local'), /CADLINK_ALLOWED_LAN_HOSTS/);
+test('KLADIS_ALLOWED_LAN_HOSTS allows allowlisted internal hostnames only when resolved strictly to private IPv4', async () => {
+  assert.throws(() => parseAllowedLanHosts('203.0.113.5'), /KLADIS_ALLOWED_LAN_HOSTS/);
+  assert.throws(() => parseAllowedLanHosts('https://metabase.corp.local'), /KLADIS_ALLOWED_LAN_HOSTS/);
+  assert.throws(() => parseAllowedLanHosts('*.corp.local'), /KLADIS_ALLOWED_LAN_HOSTS/);
 
   const allowedHosts = parseAllowedLanHosts('metabase.corp.local, pg-intranet.local');
   assert.equal(localOrigin('https://metabase.corp.local:8443/', { allowedHosts }), 'https://metabase.corp.local:8443');

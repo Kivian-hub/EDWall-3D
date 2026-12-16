@@ -3,11 +3,11 @@ import { IFCELEMENT, IfcAPI } from 'web-ifc';
 import { readIfcModel, ifcGeometrySettings, duplicateIfcKeys } from '../core/ifc/ifc-model.mjs';
 import wasmUrl from 'web-ifc/web-ifc.wasm?url';
 import { compareRevisionLinks } from './ifc-revision-links.js';
-import { extractRvmRevisionElements, isRvmBytes, parseRvmToModelData } from '@cadlink/rvm-parser';
+import { extractRvmRevisionElements, isRvmBytes, parseRvmToModelData } from '@kladis/rvm-parser';
 import {
   workerSource, isNavisworksBytes, NAVISWORKS_CONVERSION_HINT, NAVISWORKS_EXT_RE,
   parseNwdToModelData, extractNwdRevisionElements, estimateNwdComplexity, nwdComplexityError
-} from '@cadlink/nwd-parser';
+} from '@kladis/nwd-parser';
 import { openNwdSession } from '../core/nwd/nwd-session.mjs';
 import { inspectNwdCoverage, resolveNwdRegistry, verifyNwdSelections } from '../core/nwd/nwd-coverage.mjs';
 import { contentSha256 } from './nwd-content-hash.js';
