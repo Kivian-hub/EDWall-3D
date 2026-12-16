@@ -1,6 +1,6 @@
 # Kladis 3D 0.1-beta — local acceptance record
 
-**Candidate baseline:** `93416ac` plus this documentation-only commit. **Status:** automated checks passed; public release / owner GO not recorded.
+**Candidate baseline:** `f85a679` plus this acceptance-record refresh. **Status:** automated checks passed; public release / owner GO not recorded.
 
 This record stores what was actually run and what remains open. It is not a GO decision. The owner makes that decision on the final artifacts after the full section 9A acceptance.
 
@@ -16,7 +16,7 @@ Environment: Windows, Node.js 24.21.0, npm 11.19.0, Edge 159.0.4402.55, AMD Ryze
 | `npm run test:browser` | 35/35 pass |
 | `npm run test:portable` | 32/32 pass |
 | `npm run test:packages` and `node scripts/test-packages-isolated.mjs` | pass (Tarballs, NWC/RVM fixtures, strict tsc) |
-| `npm run verify:public`, `npm run verify:identity` | pass (371 files at the gate run) |
+| `npm run verify:public`, `npm run verify:identity` | pass (372 files after the latest snapshot/benchmark updates) |
 | ESLint | 0 errors, 1 pre-existing unused-disable warning in vendored Earcut |
 | `npm audit --audit-level=high` | 0 vulnerabilities |
 | `npm run typecheck:packages` | pass |
@@ -36,3 +36,5 @@ Additional local evidence: the Windows installer smoke on a temporary build exer
 3. **Actual publication:** no GitHub remote, authenticated `gh` session, protected `release` environment/reviewers, or npm trusted-publisher configuration was available. The release workflow, provenance, draft release and OIDC npm publishing have therefore not executed in GitHub. Downloaded-artifact SHA-256 verification (A10) was not performed.
 4. **Full section 9A manual acceptance:** automated and local smoke checks cover many scenarios, but the complete clean-machine/manual acceptance, including real Metabase Docker authorization and multi-revision dashboard checks, has not been recorded.
 5. **Owner GO:** not given. `0.1-beta` remains a release candidate, not a published release.
+
+The publication snapshot was also exercised to a scratch target: 372 files, a manifest without a source-commit field, no internal root documents, and `verify:public` ran first. The temporary snapshot was removed.
