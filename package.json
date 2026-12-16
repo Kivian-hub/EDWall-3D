@@ -72,7 +72,7 @@
     "pdfkit": "0.17.2",
     "playwright-core": "1.65.2",
     "typescript": "^7.0.2",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vite-plugin-singlefile": "^2.3.4"
   },
   "overrides": {
