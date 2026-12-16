@@ -20,7 +20,7 @@ export function isNavisworksBytes(input: Uint8Array | ArrayBuffer): boolean;
 export function navisworksFormatFromName(filename: string): 'nwd' | 'nwf' | 'nwc' | '';
 
 export interface NwdContainer {
-  streams: Array<{ index: number; header: string; offset: number; data: Uint8Array | null }>;
+  streams: Array<{ data: Uint8Array; fileOffset: number; compressedLength: number; sectionIndex: number }>;
   sawHeader: boolean;
 }
 
@@ -57,10 +57,15 @@ export interface NwdModelData {
 
 export const NWD_MAX_TRIANGLES: number;
 export const NWD_MAX_RECORDS: number;
-
-export function inflateZlib(bytes: Uint8Array | ArrayBuffer | ModelSource, pos?: number): { data: Uint8Array; consumed: number };
-export function readNwdContainer(input: Uint8Array | ArrayBuffer | ModelSource): NwdContainer;
-export function readNwdDirectory(input: Uint8Array | ArrayBuffer | ModelSource): unknown;
+export const NWD_DEFAULT_MAX_OUTPUT_BYTES: number;
+export const NWD_DEFAULT_MAX_STREAMS: number;
+export const NWD_DEFAULT_MAX_DECODE_STEPS: number;
+export class NwdLimitError extends RangeError { code: 'NWD_LIMIT_EXCEEDED'; limitName: string; limit: number; actual: number; }
+export interface NwdParseOptions { maxOutputBytes?: number; maxStreams?: number; maxDecodeSteps?: number; budget?: NwdParseBudget; }
+export class NwdParseBudget { maxOutputBytes: number; maxStreams: number; maxDecodeSteps: number; outputBytes: number; streams: number; decodeSteps: number; constructor(options?: NwdParseOptions); beginStream(): void; completeStream(bytes: number): void; assertOutput(start: number, end: number): void; }
+export function inflateZlib(bytes: Uint8Array | ArrayBuffer | ModelSource, pos?: number, options?: NwdParseOptions): { data: Uint8Array; consumed: number };
+export function readNwdContainer(input: Uint8Array | ArrayBuffer | ModelSource, options?: NwdParseOptions): NwdContainer;
+export function readNwdDirectory(input: Uint8Array | ArrayBuffer | ModelSource, options?: NwdParseOptions): unknown;
 export function parseDbCacheDirectory(data: Uint8Array): unknown;
 export function locateModelSegments(container: NwdContainer): Record<string, any> | null;
 export function readGuidStore(data: Uint8Array): string[];
@@ -69,10 +74,10 @@ export function readFragments(data: Uint8Array, sharedNodes?: unknown): unknown[
 export function readGeometrySegment(chunks: unknown[], tocData: Uint8Array): unknown[];
 export function parseGeometryRecord(record: Uint8Array, normalBits: number, options?: { summary?: boolean; render?: boolean }): unknown;
 export function buildNwdRenderGeometry(record: unknown, mirroredPose?: boolean | null): NwdModelGeometry | null;
-export function estimateNwdComplexity(input: Uint8Array | ArrayBuffer | ModelSource): NwdComplexityEstimate | null;
-export function nwdComplexityError(est: NwdComplexityEstimate | null): string | null;
-export function extractNwdRevisionElements(input: Uint8Array | ArrayBuffer | ModelSource): Array<{ id: string; tag: string; name: string }>;
-export function parseNwdToModelData(input: Uint8Array | ArrayBuffer | ModelSource, options?: { coordinateToOrigin?: boolean }): NwdModelData;
+export function estimateNwdComplexity(input: Uint8Array | ArrayBuffer | ModelSource, options?: NwdParseOptions): NwdComplexityEstimate | null;
+export function nwdComplexityError(est: NwdComplexityEstimate | null): Error | null;
+export function extractNwdRevisionElements(input: Uint8Array | ArrayBuffer | ModelSource, options?: NwdParseOptions): Array<{ id: string; tag: string; name: string }>;
+export function parseNwdToModelData(input: Uint8Array | ArrayBuffer | ModelSource, options?: NwdParseOptions & { coordinateToOrigin?: boolean }): NwdModelData;
 export const parseNwd: typeof parseNwdToModelData;
 export function syntheticIfcGuid(name: string, id?: number): string;
 export function guidToIfcGlobalId(guidBytes: Uint8Array): string;

@@ -55,6 +55,46 @@ test('inflateZlib раскрывает поток со смещением и п�
   corrupt[corrupt.length - 1] ^= 0xff;
   assert.throws(() => inflateZlib(corrupt, 0), /adler|checksum/i);
 });
+test('inflateZlib rejects decompression output beyond maxOutputBytes before allocating it', () => {
+  const bomb = deflateSync(Buffer.alloc(8 * 1024 * 1024));
+  assert.ok(bomb.length < 100 * 1024, 'test bomb should be highly compressed');
+  assert.throws(() => inflateZlib(bomb, 0, { maxOutputBytes: 1024 * 1024 }), (error) => {
+    assert.equal(error.name, 'NwdLimitError');
+    assert.equal(error.limitName, 'maxOutputBytes');
+    assert.equal(error.limit, 1024 * 1024);
+    assert.ok(error.actual > error.limit);
+    return true;
+  });
+  const ok = deflateSync(Buffer.from('ok'.repeat(1000)));
+  assert.equal(inflateZlib(ok, 0, { maxOutputBytes: 1024 * 1024 }).data.length, 2000);
+});
+
+test('parseNwdToModelData honors the shared output budget before model validation', () => {
+  const file = u8(HEADER, deflateSync(Buffer.alloc(800 * 1024, 65)));
+  assert.throws(() => parseNwdToModelData(file, { maxOutputBytes: 64 * 1024 }), (error) => {
+    assert.equal(error.name, 'NwdLimitError');
+    assert.equal(error.limitName, 'maxOutputBytes');
+    return true;
+  });
+  assert.throws(() => inflateZlib(deflateSync(Buffer.alloc(5000, 65)), 0, { maxDecodeSteps: 10 }), (error) => {
+    assert.equal(error.name, 'NwdLimitError');
+    assert.equal(error.limitName, 'maxDecodeSteps');
+    return true;
+  });
+});
+
+test('readNwdContainer shares one output and stream budget across the whole file', () => {
+  const a = deflateSync(Buffer.alloc(700 * 1024, 97));
+  const b = deflateSync(Buffer.alloc(700 * 1024, 98));
+  const file = u8(HEADER, a, b);
+  assert.throws(() => readNwdContainer(file, { maxOutputBytes: 1024 * 1024 }), /maxOutputBytes/);
+  assert.throws(() => readNwdContainer(file, { maxStreams: 1 }), /maxStreams/);
+  const good = readNwdContainer(file, { maxOutputBytes: 2 * 1024 * 1024, maxStreams: 2 });
+  assert.equal(good.streams.length, 2);
+  assert.equal(good.streams[0].data.length, 700 * 1024);
+  assert.equal(good.streams[1].data[0], 98);
+});
+
 
 test('inflateZlib сохраняет границы stored-блоков и соседних потоков после чтения кода Хаффмана', async () => {
   const first = Buffer.from('fragment'.repeat(10000));

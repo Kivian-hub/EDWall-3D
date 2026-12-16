@@ -38,6 +38,48 @@ const DIST_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 
 const CLEN_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
 const HUFFMAN_LOOKUP_BITS = 9;
 
+export const NWD_DEFAULT_MAX_OUTPUT_BYTES = 512 * 1024 * 1024;
+export const NWD_DEFAULT_MAX_STREAMS = 10000;
+export const NWD_DEFAULT_MAX_DECODE_STEPS = 200000000;
+
+export class NwdLimitError extends RangeError {
+  constructor(limitName, limit, actual, hint = '') {
+    super(`NWD parse limit exceeded: ${limitName} — actual ${actual}, limit ${limit}${hint ? '. ' + hint : ''}`);
+    this.name = 'NwdLimitError';
+    this.code = 'NWD_LIMIT_EXCEEDED';
+    this.limitName = limitName;
+    this.limit = limit;
+    this.actual = actual;
+  }
+}
+
+export class NwdParseBudget {
+  constructor({ maxOutputBytes = NWD_DEFAULT_MAX_OUTPUT_BYTES, maxStreams = NWD_DEFAULT_MAX_STREAMS, maxDecodeSteps = NWD_DEFAULT_MAX_DECODE_STEPS } = {}) {
+    for (const [name, value] of Object.entries({ maxOutputBytes, maxStreams, maxDecodeSteps })) {
+      if (!Number.isSafeInteger(value) || value < 1) throw new RangeError(`${name} must be a positive safe integer`);
+    }
+    this.maxOutputBytes = maxOutputBytes;
+    this.maxStreams = maxStreams;
+    this.maxDecodeSteps = maxDecodeSteps;
+    this.outputBytes = 0;
+    this.streams = 0;
+    this.decodeSteps = 0;
+  }
+  beginStream() {
+    if (this.streams + 1 > this.maxStreams) throw new NwdLimitError('maxStreams', this.maxStreams, this.streams + 1);
+  }
+  completeStream(bytes) {
+    const actual = this.outputBytes + bytes;
+    if (actual > this.maxOutputBytes) throw new NwdLimitError('maxOutputBytes', this.maxOutputBytes, actual);
+    this.outputBytes = actual;
+    this.streams++;
+  }
+  assertOutput(start, end) {
+    const actual = start + end;
+    if (actual > this.maxOutputBytes) throw new NwdLimitError('maxOutputBytes', this.maxOutputBytes, actual);
+  }
+}
+
 function buildHuffman(lengths, n) {
   const counts = new Array(16).fill(0);
   for (let i = 0; i < n; i++) counts[lengths[i]]++;
@@ -126,8 +168,12 @@ function decodeSymbol(br, h) {
   throw new Error('inflate: invalid huffman code');
 }
 
-function inflateBlock(br, out, litH, distH) {
+function inflateBlock(br, out, litH, distH, budget) {
   for (;;) {
+    if (budget) {
+      budget.decodeSteps++;
+      if (budget.decodeSteps > budget.maxDecodeSteps) throw new NwdLimitError('maxDecodeSteps', budget.maxDecodeSteps, budget.decodeSteps);
+    }
     const sym = decodeSymbol(br, litH);
     if (sym < 256) {
       out.push(sym);
@@ -147,8 +193,10 @@ function inflateBlock(br, out, litH, distH) {
 }
 
 class ByteSink {
-  constructor() {
-    this.buf = new Uint8Array(65536);
+  constructor(budget) {
+    this.budget = budget;
+    this.startOutput = budget.outputBytes;
+    this.buf = new Uint8Array(Math.min(65536, Math.max(1, budget.maxOutputBytes - this.startOutput)));
     this.length = 0;
   }
   push(byte) {
@@ -156,8 +204,10 @@ class ByteSink {
     this.buf[this.length++] = byte;
   }
   reserve(end) {
+    this.budget.assertOutput(this.startOutput, end);
     if (end > this.buf.length) {
-      const next = new Uint8Array(Math.max(end, this.buf.length * 2));
+      const nextLength = Math.min(Math.max(end, this.buf.length * 2), this.budget.maxOutputBytes - this.startOutput);
+      const next = new Uint8Array(nextLength);
       next.set(this.buf);
       this.buf = next;
     }
@@ -180,9 +230,9 @@ class ByteSink {
   }
 }
 
-function inflateRaw(bytes, pos) {
+function inflateRaw(bytes, pos, budget) {
   const br = makeBitReader(bytes, pos);
-  const out = new ByteSink();
+  const out = new ByteSink(budget);
   let final = 0;
   do {
     final = readBits(br, 1);
@@ -201,7 +251,7 @@ function inflateRaw(bytes, pos) {
       out.append(bytes.subarray(br.pos, br.pos + len));
       br.pos += len;
     } else if (type === 1) {
-      inflateBlock(br, out, FIXED_LIT, FIXED_DIST);
+      inflateBlock(br, out, FIXED_LIT, FIXED_DIST, budget);
     } else if (type === 2) {
       const hlit = readBits(br, 5) + 257;
       const hdist = readBits(br, 5) + 1;
@@ -231,7 +281,7 @@ function inflateRaw(bytes, pos) {
       if (lengths[256] === 0) throw new Error('inflate: missing end-of-block code');
       const litH = buildHuffman(lengths.slice(0, hlit), hlit);
       const distH = buildHuffman(lengths.slice(hlit), hdist);
-      inflateBlock(br, out, litH, distH);
+      inflateBlock(br, out, litH, distH, budget);
     } else {
       throw new Error('inflate: invalid block type');
     }
@@ -239,17 +289,20 @@ function inflateRaw(bytes, pos) {
   return { data: out.result(), pos: br.pos - (br.bitcnt >> 3) };
 }
 
-export function inflateZlib(bytes, pos = 0) {
+export function inflateZlib(bytes, pos = 0, options = {}) {
+  const budget = options.budget instanceof NwdParseBudget ? options.budget : new NwdParseBudget(options);
+  budget.beginStream();
   const b = isModelSource(bytes) || bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (pos + 2 > b.length) throw new Error('zlib: truncated header');
   const cmf = b.at(pos), flg = b.at(pos + 1);
   if ((cmf & 0x0f) !== 8 || (cmf >> 4) > 7 || ((cmf << 8) | flg) % 31 !== 0 || (flg & 0x20)) {
     throw new Error('zlib: invalid header');
   }
-  const { data, pos: end } = inflateRaw(b, pos + 2);
+  const { data, pos: end } = inflateRaw(b, pos + 2, budget);
   if (end + 4 > b.length) throw new Error('zlib: truncated adler32 trailer');
   const stored = ((b.at(end) << 24) | (b.at(end + 1) << 16) | (b.at(end + 2) << 8) | b.at(end + 3)) >>> 0;
   if (adler32(data) !== stored) throw new Error('zlib: adler32 checksum mismatch');
+  budget.completeStream(data.length);
   return { data, consumed: end + 4 - pos };
 }
 
@@ -259,7 +312,8 @@ export function inflateZlib(bytes, pos = 0) {
 
 const LC_HEADER = '#LcUStream';
 
-export function readNwdContainer(input) {
+export function readNwdContainer(input, options = {}) {
+  const budget = options.budget instanceof NwdParseBudget ? options.budget : new NwdParseBudget(options);
   const bytes = isModelSource(input) || input instanceof Uint8Array ? input : new Uint8Array(input);
   const text = new TextDecoder('latin1');
   const streams = [];
@@ -280,11 +334,12 @@ export function readNwdContainer(input) {
     }
     if (bytes.at(pos) === 0x78 && pos + 2 <= bytes.length && (((bytes.at(pos) << 8) | bytes.at(pos + 1)) % 31 === 0)) {
       try {
-        const { data, consumed } = inflateZlib(bytes, pos);
+        const { data, consumed } = inflateZlib(bytes, pos, { budget });
         streams.push({ data, fileOffset: pos, compressedLength: consumed, sectionIndex });
         pos += consumed;
         continue;
-      } catch {
+      } catch (error) {
+        if (error instanceof NwdLimitError) throw error;
         // Not a valid stream at this candidate; keep scanning.
       }
     }
@@ -1806,7 +1861,7 @@ const LC_MAGIC_BYTES = [0x23, 0x4c, 0x63, 0x55, 0x53, 0x74, 0x72, 0x65, 0x61, 0x
 
 // Standard DbCache containers end with an offset to the directory
 // followed by the 52-byte stream marker. Validate both before using it.
-export function footerDirectory(bytes) {
+export function footerDirectory(bytes, options = {}) {
   if (bytes.length < 60) return null;
   const tail = bytes.subarray(bytes.length - 60, bytes.length);
   if (!LC_MAGIC_BYTES.every((c,i) => tail[8+i] === c)) return null;
@@ -1814,17 +1869,21 @@ export function footerDirectory(bytes) {
   if (offset < 52 || offset > bytes.length - 140 ||
       !LC_MAGIC_BYTES.every((c,i) => bytes.at(offset+i) === c)) return null;
   try {
-    const {data, consumed} = inflateZlib(bytes, offset+72);
+    const {data, consumed} = inflateZlib(bytes, offset+72, options);
     if (offset + 72 + consumed !== bytes.length - 68) return null;
     const directory = parseDbCacheDirectory(data);
     if (directory?.entries.every(e => e.offset + e.length <= offset)) return directory;
-  } catch { /* Non-standard version. Use the regular container scan. */ }
+  } catch (error) {
+    if (error instanceof NwdLimitError) throw error;
+    /* Non-standard version. Use the regular container scan. */
+  }
   return null;
 }
 
-export function readNwdDirectory(input) {
+export function readNwdDirectory(input, options = {}) {
+  const budget = options.budget instanceof NwdParseBudget ? options.budget : new NwdParseBudget(options);
   const bytes = isModelSource(input) || input instanceof Uint8Array ? input : new Uint8Array(input);
-  const fast = footerDirectory(bytes);
+  const fast = footerDirectory(bytes, { budget });
   if (fast) return fast;
   const headers = [];
   for (let p = 0; p + LC_MAGIC_BYTES.length <= bytes.length; p++) {
@@ -1846,17 +1905,20 @@ export function readNwdDirectory(input) {
   for (let p = headers[1]; p < Math.min(headers[1] + 64, bytes.length); p++) {
     if (bytes.at(p) !== 0x78) continue;
     try {
-      dir = inflateZlib(bytes, p).data;
+      dir = inflateZlib(bytes, p, { budget }).data;
       break;
-    } catch {}
+    } catch (error) {
+      if (error instanceof NwdLimitError) throw error;
+    }
   }
   if (!dir) return null;
   return parseDbCacheDirectory(dir);
 }
 
-export function estimateNwdComplexity(input) {
+export function estimateNwdComplexity(input, options = {}) {
+  const budget = options.budget instanceof NwdParseBudget ? options.budget : new NwdParseBudget(options);
   const bytes = isModelSource(input) || input instanceof Uint8Array ? input : new Uint8Array(input);
-  const directory = readNwdDirectory(bytes);
+  const directory = readNwdDirectory(bytes, { budget });
   if (!directory) return null;
 
   let geometryBytes = 0;
@@ -1867,13 +1929,14 @@ export function estimateNwdComplexity(input) {
     const seg = segmentName(e);
     if (seg === 'LcOpNwdGeometry' && e.a === 4 && e.b > 0) {
       try {
-        const toc = inflateZlib(bytes, e.offset + e.length - e.b).data;
+        const toc = inflateZlib(bytes, e.offset + e.length - e.b, { budget }).data;
         const dv = new DataView(toc.buffer, toc.byteOffset, toc.byteLength);
         records = dv.getInt32(0, true);
         const chunkCount = dv.getInt32(4, true);
         if (records < 0 || 8 + 4 * chunkCount + 4 * records > toc.length) return null;
         for (let k = 0; k < records; k++) geometryBytes += dv.getInt32(8 + 4 * chunkCount + 4 * k, true);
-      } catch {
+      } catch (error) {
+        if (error instanceof NwdLimitError) throw error;
         return null;
       }
     } else if (seg === 'LcOpNwdFragments') {
@@ -2027,16 +2090,17 @@ export function rowMajorDeterminant(m) {
 }
 
 /// Элементы для аудита ревизий: [{id, tag, name}] как у extractRvmRevisionElements.
-export function extractNwdRevisionElements(input) {
-  const model = parseNwdToModelData(input, { coordinateToOrigin: false });
+export function extractNwdRevisionElements(input, options = {}) {
+  const model = parseNwdToModelData(input, { ...options, coordinateToOrigin: false });
   return model.elements.map(([guid]) => {
     const meta = model.extraMeta[guid] || {};
     return { id: guid, tag: meta.tag || meta.name || guid, name: meta.name || guid };
   });
 }
 
-export function parseNwdToModelData(input, { coordinateToOrigin = true } = {}) {
-  const container = readNwdContainer(input);
+export function parseNwdToModelData(input, { coordinateToOrigin = true, budget: suppliedBudget, ...budgetOptions } = {}) {
+  const budget = suppliedBudget instanceof NwdParseBudget ? suppliedBudget : new NwdParseBudget(budgetOptions);
+  const container = readNwdContainer(input, { budget });
   const segments = locateModelSegments(container);
   if (!segments) {
     throw new Error('Файл Navisworks не содержит модели в строгом формате DbCache (поддерживаются NWD/NWC Navisworks 2016–2026).');
