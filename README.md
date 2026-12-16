@@ -95,6 +95,7 @@ Application and distribution limits in 0.1-beta:
 - **Metabase integration is beta:** use a dedicated per-project question and a local HTTPS reverse proxy. Never expose the viewer or Desktop to the public internet.
 - **Navisworks NWF** with external references must first be exported to a self-contained NWD or IFC.
 - **Local AI is Desktop-only:** it runs in a Node.js worker thread inside the Desktop server, never in Portable HTML or the Live Demo.
+- **Portable autosave is not yet worker-offloaded:** the `sql.js` export still runs on the UI thread; the saved project is data-safe, but a very large project can cause a brief UI pause.
 - **NWD triangle caps are safety budgets:** the default 5M/opt-in 10M cap does not promise that every model of that size fits a browser tab. Large production models were not benchmarked here; see [BENCHMARK.md](docs/BENCHMARK.md) for the synthetic fixtures that were measured.
 
 ## Experimental & Advanced Modules
@@ -115,6 +116,8 @@ These modules are present in 0.1-beta, but they are not the stable core. Their l
 | **Kladis 3D** (`kladis-3d`) | Offline 3D ↔ equipment-register linking, parsers and viewer | [kladis-eng/kladis-3d](https://github.com/kladis-eng/kladis-3d) — this repository |
 | **Kladis Soma** (`soma`) | Project data-model / ISM management | [kladis-eng/soma](https://github.com/kladis-eng/soma) — planned organization repository |
 | **Kladis Agent** (`agent`) | Local AI agent | [kladis-eng/agent](https://github.com/kladis-eng/agent) — planned organization repository |
+
+Automated acceptance evidence and open gates: [0.1-beta acceptance record](docs/ACCEPTANCE-0.1-beta.md).
 
 ## Design principles and editions
 
