@@ -8,6 +8,7 @@
   "test/project-access.test.mjs",
   "test/soma.test.mjs",
   "test/audit.test.mjs",
+  "test/sqlite-export.test.mjs",
   "test/local-network.test.mjs",
   "test/constitution.test.mjs",
   "test/dataset-engine.test.mjs",

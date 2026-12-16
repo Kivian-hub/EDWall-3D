@@ -95,7 +95,7 @@ Application and distribution limits in 0.1-beta:
 - **Metabase integration is beta:** use a dedicated per-project question and a local HTTPS reverse proxy. Never expose the viewer or Desktop to the public internet.
 - **Navisworks NWF** with external references must first be exported to a self-contained NWD or IFC.
 - **Local AI is Desktop-only:** it runs in a Node.js worker thread inside the Desktop server, never in Portable HTML or the Live Demo.
-- **Portable autosave is not yet worker-offloaded:** the `sql.js` export still runs on the UI thread; the saved project is data-safe, but a very large project can cause a brief UI pause.
+- **Portable autosave exports SQLite snapshots in a Web Worker:** the catalog stays synchronous on the main thread and mirrors its SQL writes into a worker-side `sql.js` connection, where `PRAGMA quick_check` and the full snapshot export run. If the worker is unavailable, export falls back to the main connection. The mirror keeps a second database copy in memory; a freeze measurement on 30–100 MB projects has not been recorded yet.
 - **NWD triangle caps are safety budgets:** the default 5M/opt-in 10M cap does not promise that every model of that size fits a browser tab. Large production models were not benchmarked here; see [BENCHMARK.md](docs/BENCHMARK.md) for the synthetic fixtures that were measured.
 
 ## Experimental & Advanced Modules

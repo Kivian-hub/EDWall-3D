@@ -11,12 +11,22 @@ import { createNwdSessionWorker } from './ifc-worker-client.js';
 import { TagSetError } from '../core/catalog/tag-sets.mjs';
 import { registerLocalHandler } from './transport.js';
 import { createProjectStore, modelRevisionOf } from './project-store.js';
+import { createSqliteExportMirror } from './sqlite-export-mirror.js';
 import { defaultP3dmOptionsForModel } from './p3dm-cache-profile.js';
 import { createPortableDatasetPublisher } from './portable-dataset-publisher.js';
 import { isAttBytes, isRvmBytes } from '@kladis/rvm-parser';
 import { isNavisworksBytes, navisworksFormatFromName } from '@kladis/nwd-parser';
 
 let sqlPromise = null;
+
+// A Blob worker cannot resolve a relative Vite asset URL against its own
+// location, so the page passes an absolute URL (or the portable data: URL).
+function sqlWorkerWasmUrl() {
+  if (typeof window !== 'undefined' && window.location) {
+    return new URL(sqlWasmUrl, window.location.href).href;
+  }
+  return sqlWasmUrl;
+}
 
 function decodeDataUrlBase64(dataUrl) {
   const comma = dataUrl.indexOf(',');
@@ -84,6 +94,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
   const modelIds = new Map();
   let nextModelId = 0;
   let ready = false;
+  let exportMirror = null;
   let reportModel;
   let hydrateReportTag;
   let cacheBytes = 0;
@@ -154,7 +165,14 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
     if (catalog) {
       try { catalog.close(); } catch {}
     }
-    const db = openSqlJsDatabase(SQL, bytes || undefined);
+    exportMirror = null;
+    // The synchronous catalog connection stays on this thread. The mirror
+    // records its writes and owns the expensive snapshot export in a worker.
+    exportMirror = createSqliteExportMirror(openSqlJsDatabase(SQL, bytes || undefined), {
+      wasmUrl: sqlWorkerWasmUrl(),
+      snapshotBytes: bytes || null
+    });
+    const db = exportMirror.db;
     catalog = createCatalog(db, { seedData: null });
     if (reportTags) {
       const tag = db.prepare('INSERT INTO tags (code,display_name,ifc_name,ifc_class,category,storey,module,pbs,discipline,attributes_json,excel_attributes_json,excel_source,links_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
@@ -242,7 +260,8 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
   function triggerAutosave() {
     if (!catalog || reportModel) return;
     const current = catalog;
-    store.scheduleSave(() => current.exportBytes());
+    const mirror = exportMirror;
+    store.scheduleSave(() => mirror ? mirror.exportBytes() : current.exportBytes());
   }
 
   async function handleLocalRequest({ method, pathname, searchParams, body, headers, rawBody }) {
@@ -592,8 +611,10 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
     async saveNow() {
       if (!catalog) return;
       const current = catalog;
-      await store.flushSave(() => current.exportBytes());
+      const mirror = exportMirror;
+      await store.flushSave(() => mirror ? mirror.exportBytes() : current.exportBytes());
     },
+    getExportDiagnostics: () => exportMirror ? exportMirror.diagnostics() : null,
     downloadSqlite() {
       if (!catalog) return;
       const bytes = catalog.exportBytes();

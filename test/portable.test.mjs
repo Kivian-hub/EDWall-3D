@@ -1440,7 +1440,7 @@ test('Portable reuses cache/*.p3dm.gz on reload, rebuilds a corrupt cache, and i
   await page.waitForSelector('#portable-project-dialog[open]');
   await page.getByRole('button', { name: /Продолжить работу с/ }).click();
   await page.waitForFunction(() => document.getElementById('connection').textContent.includes('Модель загружена'));
-  assert.deepEqual(await page.evaluate(() => window.meshPosts), [], 'second open must use the cached P3DM without parsing');
+  assert.deepEqual((await page.evaluate(() => window.meshPosts)).filter((type) => type === 'mesh'), [], 'second open must use the cached P3DM without parsing');
   assert.match(await page.locator('#shown-count').innerText(), /128/);
 
   // Damage the gzip payload but keep its size and manifest entry: it must count as a miss.
@@ -1598,7 +1598,7 @@ test('Portable falls back to OPFS persistent browser storage without a folder pi
   await page.locator('#portable-open-opfs').click();
   await page.waitForFunction(() => window.__KLADIS_RUNTIME__.store.getState().mode === 'opfs');
   await page.waitForFunction(() => document.getElementById('connection').textContent.includes('Модель загружена'));
-  assert.deepEqual(await page.evaluate(() => window.meshPosts), [], 'OPFS geometry cache is reused after reload');
+  assert.deepEqual((await page.evaluate(() => window.meshPosts)).filter((type) => type === 'mesh'), [], 'OPFS geometry cache is reused after reload');
   assert.match(await page.locator('#shown-count').innerText(), /128/);
   const restored = await page.evaluate(async () => {
     const store = window.__KLADIS_RUNTIME__.store;
@@ -1823,4 +1823,133 @@ test('Portable NWD geometry budget defaults to 5M, needs confirmation for 10M an
   await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
   await page.locator('#settings-open').click();
   assert.equal(await page.locator('#settings-nwd-budget').inputValue(), '5000000', 'the safe fallback survives a reload');
+});
+
+test('Portable autosaves through the sql.js export worker and the saved bytes equal the main connection', { timeout: 120000 }, async (t) => {
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 1400, height: 900 } });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
+  page.setDefaultTimeout(20000);
+  const unexpected = [];
+  page.on('request', request => { if (/^https?:/i.test(request.url())) unexpected.push(request.url()); });
+  await page.goto(pathToFileURL(portableHtml).href);
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.evaluate(() => {
+    function dir(name) {
+      const files = new Map();
+      const missing = () => { throw new DOMException('missing', 'NotFoundError'); };
+      return { kind: 'directory', name, queryPermission: async () => 'granted', requestPermission: async () => 'granted',
+        keys: () => files.keys(), entries: () => files.entries(),
+        async getDirectoryHandle(n, opt) { if (!files.has(n) && opt?.create) files.set(n, dir(n)); return files.get(n) ?? missing(); },
+        async getFileHandle(n, opt) {
+          if (!files.has(n) && opt?.create) {
+            let blob = new File([], n);
+            files.set(n, { kind: 'file', name: n, getFile: async () => blob, createWritable: async () => ({
+              write: async data => { blob = new File([data], n); }, close: async () => {} }) });
+          }
+          return files.get(n) ?? missing();
+        }
+      };
+    }
+    window.__exportTestDir = dir('export-worker-project');
+    window.showDirectoryPicker = async () => window.__exportTestDir;
+  });
+  await page.getByRole('button', { name: 'Выбрать папку проекта' }).click();
+  await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
+  await page.locator('#catalog-toggle-data').click();
+  await page.locator('#excel-open').click();
+  await page.locator('#excel-file').setInputFiles({ name: 'worker.csv', mimeType: 'text/csv', buffer: Buffer.from('Тег,Статус\nP-01,Готов\nP-02,Нет\nP-03,Готов\n') });
+  await page.locator('#excel-tag-column').selectOption('0');
+  await page.locator('#excel-submit').click();
+  await page.locator('#excel-sheet-table tbody tr').first().waitFor();
+  // The Excel route calls apiFetch, which schedules autosave; no saveNow is invoked here.
+  await page.waitForFunction(() => {
+    const state = window.__KLADIS_RUNTIME__.store.getState();
+    return Boolean(state.lastSavedAt) && !state.dirty && !state.saving;
+  });
+  const result = await page.evaluate(async () => {
+    const rt = window.__KLADIS_RUNTIME__;
+    const diagnostics = rt.getExportDiagnostics();
+    const root = window.__exportTestDir;
+    const file = await (await root.getFileHandle('project.sqlite')).getFile();
+    const saved = new Uint8Array(await file.arrayBuffer());
+    const expected = rt.getCatalog().exportBytes();
+    let equal = saved.length === expected.length;
+    for (let i = 0; equal && i < saved.length; i++) if (saved[i] !== expected[i]) equal = false;
+    const SQL = await rt.getSqlJs();
+    const db = new SQL.Database(saved);
+    const quick = db.exec('PRAGMA quick_check')[0].values[0][0];
+    const tags = db.exec('SELECT count(*) FROM tags')[0].values[0][0];
+    db.close();
+    return { diagnostics, equal, savedLength: saved.length, expectedLength: expected.length, quick, tags,
+      state: rt.store.getState() };
+  });
+  assert.equal(result.diagnostics.state, 'ready');
+  assert.ok(result.diagnostics.workerExports > 0, 'autosave must use the worker snapshot');
+  assert.equal(result.diagnostics.mainExports, 0, 'autosave must not export sql.js on the UI thread');
+  assert.equal(result.equal, true, 'the worker snapshot must be byte-identical to the main connection');
+  assert.equal(result.quick, 'ok');
+  assert.ok(result.tags >= 3);
+  assert.equal(result.state.lastError, null);
+  assert.deepEqual(unexpected, []);
+});
+
+test('Portable autosave falls back to the main sql.js connection when Web Worker is unavailable', { timeout: 90000 }, async (t) => {
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1400, height: 900 } });
+  await page.addInitScript(() => { Object.defineProperty(window, 'Worker', { value: undefined, configurable: true }); });
+  page.setDefaultTimeout(20000);
+  await page.goto(pathToFileURL(portableHtml).href);
+  await page.waitForSelector('#portable-project-dialog[open]');
+  const result = await page.evaluate(async () => {
+    const rt = window.__KLADIS_RUNTIME__;
+    const files = new Map();
+    const missing = () => { throw new DOMException('missing', 'NotFoundError'); };
+    function dir(name) {
+      return { kind: 'directory', name, queryPermission: async () => 'granted', requestPermission: async () => 'granted',
+        keys: () => files.keys(), entries: () => files.entries(),
+        async getDirectoryHandle(n, opt) { if (!files.has(n) && opt?.create) files.set(n, dir(n)); return files.get(n) ?? missing(); },
+        async getFileHandle(n, opt) {
+          if (!files.has(n) && opt?.create) {
+            let blob = new File([], n);
+            files.set(n, { kind: 'file', name: n, getFile: async () => blob, createWritable: async () => ({
+              write: async data => { blob = new File([data], n); }, close: async () => {} }) });
+          }
+          return files.get(n) ?? missing();
+        }
+      };
+    }
+    const root = dir('fallback-project');
+    window.showDirectoryPicker = async () => root;
+    await rt.openFolder();
+    const catalog = rt.getCatalog();
+    catalog.importExcel({ name: 'Fallback', source: 'fallback.xlsx', sheet: 'Sheet', headerRow: 1, tagColumn: 0,
+      headers: ['Tag', 'Status'], rows: [['F-01', 'Ready'], ['F-02', 'Not ready']] });
+    await rt.saveNow();
+    const first = rt.getExportDiagnostics();
+    catalog.importExcel({ name: 'Fallback 2', source: 'fallback-2.xlsx', sheet: 'Sheet', headerRow: 1, tagColumn: 0,
+      headers: ['Tag', 'Status'], rows: [['F-03', 'Ready']] });
+    await rt.saveNow();
+    const second = rt.getExportDiagnostics();
+    const file = await (await root.getFileHandle('project.sqlite')).getFile();
+    const saved = new Uint8Array(await file.arrayBuffer());
+    const expected = catalog.exportBytes();
+    let equal = saved.length === expected.length;
+    for (let i = 0; equal && i < saved.length; i++) if (saved[i] !== expected[i]) equal = false;
+    const SQL = await rt.getSqlJs();
+    const db = new SQL.Database(saved);
+    const quick = db.exec('PRAGMA quick_check')[0].values[0][0];
+    db.close();
+    return { first, second, equal, quick, state: rt.store.getState() };
+  });
+  assert.equal(result.first.state, 'failed');
+  assert.equal(result.first.workerExports, 0);
+  assert.ok(result.first.mainExports >= 1);
+  assert.ok(result.second.mainExports > result.first.mainExports, 'fallback must stay active for later saves');
+  assert.equal(result.equal, true);
+  assert.equal(result.quick, 'ok');
+  assert.equal(result.state.lastError, null);
+  assert.equal(result.state.dirty, false);
 });

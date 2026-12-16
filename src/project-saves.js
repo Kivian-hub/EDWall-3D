@@ -24,7 +24,9 @@ export function createProjectSaves({ write, changed }) {
     s.lastError = null;
     const job = s.tail.then(async () => {
       try {
-        const bytes = getBytes();
+        // The getter may be asynchronous (a worker snapshot) or synchronous.
+        // Awaiting it here keeps one serialized write queue for both forms.
+        const bytes = await getBytes();
         if (!bytes) throw new Error('Не удалось получить данные для сохранения.');
         s.warning = await write(s.destination, bytes);
         s.saved = version;
