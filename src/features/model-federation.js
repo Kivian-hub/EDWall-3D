@@ -1,6 +1,8 @@
 import { formatBytes } from '../portal-ui.js';
 import { apiFetch, isPortableMode, projectPrefix } from '../transport.js';
 import { button, element, fileStem, modelFormatLabel } from './dom-helpers.js';
+import { t } from '../i18n.js';
+import { formatNwdGeometryBudget, readNwdGeometryBudget } from '../nwd-geometry-budget.js';
 
 export function createModelFederationController(ctx) {
   const { get } = ctx;
@@ -115,6 +117,9 @@ export function createModelFederationController(ctx) {
         element('span', `${fmtLabel} ${formatBytes(m.sizeBytes)}`),
         element('span', statusText)
       );
+      if (['nwd', 'nwc', 'nwf'].includes(m.format)) {
+        meta.append(element('span', t('nwd.limit', { limit: formatNwdGeometryBudget(readNwdGeometryBudget()) })));
+      }
       if (m.format === 'rvm') {
         const attBtn = button(m.hasAtt ? `ATT ${formatBytes(m.attSizeBytes)}` : '+ ATT', 'secondary-action', () => {
           pickAndAttachAtt(m);

@@ -12,6 +12,7 @@ import { nwdWithProperties } from './nwd-properties-fixture.mjs';
 import { nwdObjectHeaders, nwdPropertyHeaders } from '../core/excel/excel-nwd-workbook.mjs';
 import { createCatalog } from '../core/catalog/catalog-core.mjs';
 import { openNodeDatabase } from '../core/db/node-db.mjs';
+import { DatabaseSync } from 'node:sqlite';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const portableHtml = process.env.IFC_PORTABLE_HTML || join(root, 'release', 'Kladis3D-Portable', 'Kladis3D.html');
@@ -1607,4 +1608,219 @@ test('Portable falls back to OPFS persistent browser storage without a folder pi
   });
   assert.deepEqual(restored.models, ['models/plant-room.ifc']);
   assert.equal(restored.attachment, 'note');
+});
+
+
+// Seeds a small grouped dataset through the in-page catalog API; the UI then
+// opens it through a portable dataset link.
+async function seedPortableDataset(page) {
+  return await page.evaluate(() => {
+    const catalog = window.__KLADIS_RUNTIME__.getCatalog();
+    const { tableId } = catalog.importExcel({ name: 'Источник', source: 'v.xlsx', sheet: 'Лист', headerRow: 1, tagColumn: 0,
+      headers: ['Тег', 'Зона'], rows: [['A-1', 'Север'], ['A-2', 'Юг'], ['A-3', 'Север']] });
+    const recipe = { leftTableId: tableId, grain: 'row', groupBy: 'L:B', metric: { op: 'count' } };
+    const saved = catalog.datasets.save({ name: 'Проверка', mode: 'snapshot', recipe }, { complete: false, models: [] });
+    return { id: saved.id, revision: saved.revision, tableId, total: saved.result.totals.value };
+  });
+}
+
+test('Portable publishes a snapshot as a verified SQLite download in memory mode', { timeout: 120000 }, async (t) => {
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ locale: 'ru-RU', viewport: { width: 1400, height: 900 }, acceptDownloads: true });
+  const page = await context.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
+  page.setDefaultTimeout(20000);
+  await page.goto(pathToFileURL(portableHtml).href);
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.getByRole('button', { name: /Новый пустой проект/i }).click();
+  await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
+  const snapshot = await seedPortableDataset(page);
+  assert.equal(snapshot.revision, 1);
+  await page.evaluate(() => window.__KLADIS_RUNTIME__.saveNow());
+  await page.evaluate(({ id, revision }) => { location.hash = 'dataset=' + id + '&revision=' + revision; }, snapshot);
+  await page.reload();
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.getByRole('button', { name: /Восстановить последний снимок/i }).click();
+  await page.waitForSelector('#dataset-dialog[open]');
+  await page.waitForFunction(() => !document.getElementById('ds-publish').hidden);
+  assert.equal(await page.locator('#ds-publication').innerText(), 'Витрина ещё не опубликована.');
+
+  page.once('dialog', (dialog) => dialog.accept());
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#ds-publish').click();
+  const download = await downloadPromise;
+  assert.equal(download.suggestedFilename(), 'dataset-' + snapshot.id + '-r' + snapshot.revision + '.sqlite');
+  assert.equal(await download.failure(), null);
+  const db = new DatabaseSync(await download.path());
+  try {
+    assert.equal(db.prepare('PRAGMA quick_check').get().quick_check, 'ok');
+    const meta = db.prepare('SELECT dataset_id, snapshot_revision, portal_url FROM dataset_metadata').get();
+    assert.equal(meta.dataset_id, snapshot.id);
+    assert.equal(meta.snapshot_revision, snapshot.revision);
+    assert.match(meta.portal_url, /[?&]dataset=1&revision=1&asOf=/);
+    const facts = db.prepare('SELECT COUNT(*) AS count, SUM(metric_value) AS total FROM dataset_facts').get();
+    assert.equal(facts.count, 3);
+    assert.equal(facts.total, snapshot.total);
+  } finally { db.close(); }
+  await page.waitForFunction((revision) =>
+    document.getElementById('ds-publication').textContent.includes('Опубликована версия ' + revision), snapshot.revision);
+  assert.match(await page.locator('#ds-publication').innerText(),
+    new RegExp('Файл витрины dataset-' + snapshot.id + '-r' + snapshot.revision + '\\.sqlite'));
+});
+
+test('Portable folder publication writes versioned marts files for two snapshots', { timeout: 150000 }, async (t) => {
+  const url = await servePortableHtml(t);
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ locale: 'ru-RU', viewport: { width: 1400, height: 900 }, acceptDownloads: true });
+  const page = await context.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
+  page.setDefaultTimeout(20000);
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.goto(url);
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle('dataset-site', { create: true });
+    for await (const [name] of dir.entries()) await dir.removeEntry(name, { recursive: true });
+    window.showDirectoryPicker = async () => dir;
+  });
+  await page.getByRole('button', { name: 'Выбрать папку проекта' }).click();
+  await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
+  const snapshot = await seedPortableDataset(page);
+  await page.evaluate(() => window.__KLADIS_RUNTIME__.saveNow());
+  await page.evaluate(({ id, revision }) => { location.hash = 'dataset=' + id + '&revision=' + revision; }, snapshot);
+  await page.reload();
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.getByRole('button', { name: /Продолжить работу с/ }).click();
+  await page.waitForSelector('#dataset-dialog[open]');
+  await page.waitForFunction(() => !document.getElementById('ds-publish').hidden);
+  await page.locator('#ds-publish').click();
+  await page.waitForFunction((revision) =>
+    document.getElementById('ds-publication').textContent.includes('Опубликована версия ' + revision), snapshot.revision);
+  const names = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle('dataset-site');
+    const marts = await dir.getDirectoryHandle('marts');
+    const out = [];
+    for await (const [name] of marts.entries()) out.push(name);
+    return out.sort();
+  });
+  assert.deepEqual(names, ['dataset-1-r1.sqlite', 'dataset-1.sqlite']);
+  assert.equal(downloads, 0, 'folder publication writes files instead of downloading');
+
+  const snapshot2 = await page.evaluate(({ id, tableId }) => {
+    const catalog = window.__KLADIS_RUNTIME__.getCatalog();
+    const recipe = { leftTableId: tableId, grain: 'row', groupBy: 'L:B', metric: { op: 'count' },
+      filters: [{ field: 'L:B', op: 'eq', value: 'Север' }] };
+    const saved = catalog.datasets.save({ id, name: 'Проверка', mode: 'snapshot', recipe }, { complete: false, models: [] });
+    return { revision: saved.revision };
+  }, snapshot);
+  assert.equal(snapshot2.revision, 2);
+  await page.evaluate(() => window.__KLADIS_RUNTIME__.saveNow());
+  await page.evaluate(({ id, revision }) => { location.hash = 'dataset=' + id + '&revision=' + revision; },
+    { id: snapshot.id, revision: snapshot2.revision });
+  await page.reload();
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.getByRole('button', { name: /Продолжить работу с/ }).click();
+  await page.waitForSelector('#dataset-dialog[open]');
+  await page.waitForFunction(() => !document.getElementById('ds-publish').hidden);
+  assert.match(await page.locator('#ds-publication').innerText(), /Опубликована версия 1/);
+  await page.locator('#ds-publish').click();
+  await page.waitForFunction(() => document.getElementById('ds-publication').textContent.includes('Опубликована версия 2'));
+  const metadata = await page.evaluate(async () => {
+    const store = window.__KLADIS_RUNTIME__.store;
+    const SQL = await window.__KLADIS_RUNTIME__.getSqlJs();
+    const out = {};
+    for (const name of ['dataset-1.sqlite', 'dataset-1-r1.sqlite', 'dataset-1-r2.sqlite']) {
+      const file = await store.readMartFile(name);
+      const db = new SQL.Database(file.bytes);
+      try { out[name] = db.exec('SELECT snapshot_revision FROM dataset_metadata')[0].values[0][0]; }
+      finally { db.close(); }
+    }
+    return out;
+  });
+  assert.deepEqual(metadata, { 'dataset-1.sqlite': 2, 'dataset-1-r1.sqlite': 1, 'dataset-1-r2.sqlite': 2 });
+  assert.equal(downloads, 0);
+});
+
+test('Portable NWD geometry budget defaults to 5M, needs confirmation for 10M and falls back after a memory error', { timeout: 150000 }, async (t) => {
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge', args: ['--enable-unsafe-swiftshader'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 1400, height: 900 } });
+  await page.addInitScript(() => { try { localStorage.setItem('kladis.language', 'ru'); } catch {} });
+  await page.addInitScript(() => {
+    window.__sceneMessages = [];
+    window.__failNwLoad = false;
+    const original = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message, ...rest) {
+      if (window.__failNwLoad && message && message.type === 'nwLoad') throw new RangeError('Array buffer allocation failed');
+      return original.call(this, message, ...rest);
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      const el = document.getElementById('scene-message');
+      if (el) new MutationObserver(() => window.__sceneMessages.push(el.textContent))
+        .observe(el, { childList: true, subtree: true, characterData: true });
+    });
+  });
+  page.setDefaultTimeout(20000);
+  await page.goto(pathToFileURL(portableHtml).href);
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.getByRole('button', { name: /Новый пустой проект/i }).click();
+  await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
+  const viewerBudget = () => page.evaluate(() => {
+    const viewer = window.__KLADIS_RUNTIME__.getViewer();
+    return { enabled: viewer.getMaximumNwdGeometry(), sessions: viewer.getNwdSessions().map((s) => s.cap) };
+  });
+  await page.locator('#settings-open').click();
+  assert.equal(await page.locator('#settings-nwd-budget').inputValue(), '5000000');
+  assert.match(await page.locator('#settings-nwd-budget-hint').innerText(), /5/);
+  await page.locator('#settings-dialog .settings-close').click();
+
+  const buffer = readFileSync(new URL('./fixtures/native-sample.nwc', import.meta.url));
+  await page.setInputFiles('#ifc-upload-input', { name: 'native-sample.nwd', mimeType: 'application/octet-stream', buffer });
+  await page.waitForFunction(() => document.querySelector('#tag-tree')?.textContent.includes('TestPlant'));
+  assert.deepEqual(await viewerBudget(), { enabled: false, sessions: [5000000] });
+  await page.waitForFunction(() => window.__sceneMessages.some((message) => message.includes('5 000 000')));
+  assert.match(await page.locator('#model-fed-list').innerText(), /Лимит геометрии NWD: 5 000 000 треугольников/);
+
+  let acceptWarning = false;
+  page.on('dialog', (dialog) => acceptWarning ? dialog.accept() : dialog.dismiss());
+  await page.locator('#settings-open').click();
+  await page.locator('#settings-nwd-budget').selectOption('10000000');
+  assert.equal(await page.locator('#settings-nwd-budget').inputValue(), '5000000', 'a cancelled warning keeps the safe limit');
+  assert.equal(await page.evaluate(() => localStorage.getItem('kladis.nwdGeometryBudget')), null);
+  acceptWarning = true;
+  await page.locator('#settings-nwd-budget').selectOption('10000000');
+  assert.equal(await page.locator('#settings-nwd-budget').inputValue(), '10000000');
+  assert.equal(await page.evaluate(() => localStorage.getItem('kladis.nwdGeometryBudget')), '10000000');
+  assert.deepEqual(await viewerBudget(), { enabled: true, sessions: [10000000] });
+  await page.waitForFunction(() => (document.getElementById('model-fed-list')?.innerText || '').includes('10 000 000'));
+  await page.locator('#settings-dialog .settings-close').click();
+
+  const hash = () => page.evaluate(async () => {
+    const digest = await crypto.subtle.digest('SHA-256', window.__KLADIS_RUNTIME__.getCatalog().exportBytes());
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  });
+  const before = await hash();
+  await page.evaluate(() => { window.__failNwLoad = true; });
+  await page.locator('#tag-tree').getByRole('button', { name: 'Включить ветку TestPlant', exact: true }).click();
+  await page.waitForFunction(() => (document.getElementById('portal-toast')?.textContent || '').includes('Недостаточно памяти'));
+  assert.deepEqual(await viewerBudget(), { enabled: false, sessions: [5000000] });
+  assert.equal(await page.evaluate(() => localStorage.getItem('kladis.nwdGeometryBudget')), '5000000');
+  assert.equal(await page.locator('#shown-count').innerText(), 'В кадре 0 объектов');
+  assert.equal(await hash(), before, 'a failed load must not change the saved project database');
+  await page.locator('#settings-open').click();
+  assert.equal(await page.locator('#settings-nwd-budget').inputValue(), '5000000');
+  await page.locator('#settings-dialog .settings-close').click();
+
+  await page.reload();
+  await page.waitForSelector('#portable-project-dialog[open]');
+  await page.getByRole('button', { name: /Новый пустой проект/i }).click();
+  await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
+  await page.locator('#settings-open').click();
+  assert.equal(await page.locator('#settings-nwd-budget').inputValue(), '5000000', 'the safe fallback survives a reload');
 });

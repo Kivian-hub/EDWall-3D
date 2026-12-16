@@ -37,10 +37,18 @@ export function setupDatasetWorkspace({ standardField, read, write, geometryKind
     const line = get('ds-publication');
     line.hidden = !savedId || revision == null;
     get('ds-publish').hidden = !info.enabled;
-    line.textContent = info.enabled ? (info.revision == null ? 'На сервере пока нет публикации.' :
-      'Опубликована версия ' + info.revision + ' · ' + new Date(info.publishedAt).toLocaleString(locale()) +
-      ' · Файл на сервере ' + info.path) : (location.protocol==='file:' ? 'Portable сохраняет витрину локально.' :
-      'Публикация отключена. Для сервера укажите KLADIS_BI_DIR и KLADIS_PUBLIC_URL.');
+    if (!info.enabled) {
+      line.textContent = location.protocol==='file:' ? 'Portable сохраняет витрину локально.' :
+        'Публикация отключена. Для сервера укажите KLADIS_BI_DIR и KLADIS_PUBLIC_URL.';
+      return;
+    }
+    if (info.revision == null) {
+      line.textContent = info.local ? 'Витрина ещё не опубликована.' : 'На сервере пока нет публикации.';
+      return;
+    }
+    line.textContent = 'Опубликована версия ' + info.revision + ' · ' +
+      new Date(info.publishedAt).toLocaleString(locale()) + ' · ' +
+      (info.local ? 'Файл витрины ' : 'Файл на сервере ') + info.path;
   }
   async function refreshPublication() {
     const ticket = ++publicationTicket;

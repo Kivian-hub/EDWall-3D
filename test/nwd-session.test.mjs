@@ -386,3 +386,25 @@ test('К2: NWD background bindings respect case, punctuation and literal names',
  const rows=['v-101','V101','V.101','V-0101','V-101'].map(code=>({code,branch:'TestPlant',kind:'Частичное'}));
  assert.deepEqual(session.registryNodes(rows).map(r=>r.ids.length),[0,0,0,0,1]);
 });
+
+test('NWD geometry budget defaults to the safe 5M and accepts only an explicit 10M choice', async () => {
+  const budget = await import('../src/nwd-geometry-budget.js');
+  const saved = globalThis.localStorage;
+  const store = new Map();
+  globalThis.localStorage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)) };
+  try {
+    assert.equal(budget.NWD_GEOMETRY_BUDGET_SAFE, 5000000);
+    assert.equal(budget.NWD_GEOMETRY_BUDGET_MAX, 10000000);
+    assert.equal(budget.readNwdGeometryBudget(), 5000000, 'a fresh browser starts at the safe limit');
+    assert.equal(budget.maximumNwdGeometryEnabled(), false);
+    assert.equal(budget.writeNwdGeometryBudget(10), 5000000, 'only an explicit 10M raises the limit');
+    assert.equal(budget.writeNwdGeometryBudget(10000000), 10000000);
+    assert.equal(budget.readNwdGeometryBudget(), 10000000);
+    assert.equal(budget.maximumNwdGeometryEnabled(), true);
+    assert.equal(budget.formatNwdGeometryBudget(5000000), '5 000 000');
+    assert.equal(budget.isNwdMemoryError(new RangeError('Array buffer allocation failed')), true);
+    assert.equal(budget.isNwdMemoryError(new Error('bad file')), false);
+  } finally {
+    if (saved === undefined) delete globalThis.localStorage; else globalThis.localStorage = saved;
+  }
+});

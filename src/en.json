@@ -2859,5 +2859,7 @@
   "Z макс": "Z max",
   "Z мин": "Z min",
   "Сканируйте QR-код на телефоне или скопируйте ссылку ниже.": "Scan the QR code on your phone or copy the link below.",
-  "Ссылка слишком длинная для QR-кода — используйте кнопку копирования ниже.": "Link is too long for a QR code — use the copy button below."
+  "Ссылка слишком длинная для QR-кода — используйте кнопку копирования ниже.": "Link is too long for a QR code — use the copy button below.",
+  "Витрина ещё не опубликована.": "The data mart has not been published yet.",
+  "Файл витрины": "Data mart file"
 }

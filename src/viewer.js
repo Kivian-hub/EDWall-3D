@@ -20,6 +20,8 @@ import { apiFetch } from './transport.js';
 import { nwdOverviewBounds } from './nwd-view-bounds.js';
 import { fitsReportCube } from '../core/dataset/report-cube.mjs';
 import { ifcP3dmProfile, isMobileGeometryClient } from './p3dm-cache-profile.js';
+import { t as translateUi } from './i18n.js';
+import { NWD_GEOMETRY_BUDGET_MAX, NWD_GEOMETRY_BUDGET_SAFE, formatNwdGeometryBudget, isNwdMemoryError } from './nwd-geometry-budget.js';
 
 const palette = {
   IfcValve: '#efa56b',
@@ -104,6 +106,7 @@ export function createViewer(container, onPick, {
   onEmptyPick
 } = {}) {
   const isMobile = isMobileGeometryClient();
+  let maximumNwdGeometry = Boolean(useMaximumNwdGeometry);
   const batchBudget = (isMobile ? 64 : 384) * 1024 * 1024;
   const renderer = new WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   const fullPixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
@@ -195,6 +198,26 @@ export function createViewer(container, onPick, {
   const { loadModel } = loader;
   const nwdSessions = new Map();
   const openingNwdWorkers = new Set();
+  function setMaximumNwdGeometry(enabled) {
+    maximumNwdGeometry = Boolean(enabled);
+    for (const session of nwdSessions.values()) {
+      const next = maximumNwdGeometry
+        ? (session.maximumCap ?? session.branchCap)
+        : (session.safeCap ?? session.defaultCap);
+      session.cap = next;
+      session.defaultCap = next;
+    }
+  }
+  function reportNwdMemoryError(error) {
+    if (!maximumNwdGeometry || !isNwdMemoryError(error)) return false;
+    setMaximumNwdGeometry(false);
+    try {
+      window.dispatchEvent(new CustomEvent('kladis:nwd-budget-fallback', {
+        detail: { budget: NWD_GEOMETRY_BUDGET_SAFE }
+      }));
+    } catch {}
+    return true;
+  }
   function updateBackdrop() {
     sceneBackdrop(backdrop);
     draw();
@@ -631,7 +654,9 @@ export function createViewer(container, onPick, {
     openingNwdWorkers.add(worker);
     const cancel = () => worker.close();
     opts.signal?.addEventListener('abort', cancel, {once:true});
-    onProgress?.('Индексация модели Navisworks (компактный режим)…');
+    onProgress?.(translateUi('nwd.indexingLimit', {
+      limit: formatNwdGeometryBudget(maximumNwdGeometry ? NWD_GEOMETRY_BUDGET_MAX : NWD_GEOMETRY_BUDGET_SAFE)
+    }));
     try {
       const opened = await worker.call('nwOpen', { source: bytes, spatialIndex: opts.spatialIndex }, bytes instanceof Blob ? [] : [bytes.buffer], ({ message, percent }) => {
         onProgress?.(message);
@@ -643,14 +668,15 @@ export function createViewer(container, onPick, {
         stats: { elements: 0, geometries: 0, parts: 0, triangles: 0 }
       }, classByGuid, { ...opts, allowEmpty: true });
       assertCurrent();
-      const cap = useMaximumNwdGeometry ? opened.branchCap : opened.cap;
+      const cap = maximumNwdGeometry ? opened.branchCap : opened.cap;
       nwdSessions.set(modelKey, {
         modelKey, size, worker, sourceRevision: opts.sourceRevision, contentHash:opened.contentHash, classByGuid, loadedTriangles: 0, cap,
-        rcsTiles: opened.stats?.rcsTiles, defaultCap: cap, branchCap: opened.branchCap, queue: Promise.resolve()
+        rcsTiles: opened.stats?.rcsTiles, defaultCap: cap, branchCap: opened.branchCap, safeCap: opened.cap, maximumCap: opened.branchCap, queue: Promise.resolve()
       });
       return stats;
     } catch (error) {
       worker.close();
+      if (reportNwdMemoryError(error)) throw new Error(translateUi('nwd.memoryFallback'));
       throw error;
     } finally {
       opts.signal?.removeEventListener('abort', cancel);
@@ -700,6 +726,7 @@ export function createViewer(container, onPick, {
     } catch (error) {
       if (mounted && nwdSessions.get(modelKey) === session) await removeElements(modelKey, mounted);
       await worker.call('nwDiscard').catch(() => {});
+      if (reportNwdMemoryError(error)) throw new Error(translateUi('nwd.memoryFallback'));
       throw error;
     }
   }
@@ -1501,6 +1528,8 @@ export function createViewer(container, onPick, {
       size();
     },
     getNwdSessions: () => [...nwdSessions.values()],
+    setMaximumNwdGeometry,
+    getMaximumNwdGeometry: () => maximumNwdGeometry,
     hasNwdSession: (modelKey) => nwdSessions.has(modelKey),
     getNwdLocation: (guid) => {
       const entry = elements.get(guid)?.find(({ modelKey, meta }) => nwdSessions.has(modelKey) && meta?.nwdOccurrence != null);
@@ -1519,9 +1548,21 @@ export function createViewer(container, onPick, {
     unloadNwdGeometry: (session, target) => queueNwdChange(session, (assertCurrent) => dropNwdGeometry(session, target, assertCurrent)),
     showNwdBranches,
     nwdTree: (session, parentId, offset, limit, filterId) => session.worker.call('nwTree', { parentId, offset, limit, filterId }),
-    nwdSearch: (session, query, extraIds, geometryOnly) => session.worker.call('nwSearch', { query, extraIds, geometryOnly }),
-    nwdSearchGeometry: (session, filterId, extraIds, elements) =>
-      session.worker.call('nwSearchGeometry', { filterId, extraIds, elements, maxTriangles: session.branchCap - session.loadedTriangles }),
+    async nwdSearch(session, query, extraIds, geometryOnly) {
+      try { return await session.worker.call('nwSearch', { query, extraIds, geometryOnly }); }
+      catch (error) {
+        if (reportNwdMemoryError(error)) throw new Error(translateUi('nwd.memoryFallback'));
+        throw error;
+      }
+    },
+    async nwdSearchGeometry(session, filterId, extraIds, elements) {
+      try {
+        return await session.worker.call('nwSearchGeometry', { filterId, extraIds, elements, maxTriangles: session.branchCap - session.loadedTriangles });
+      } catch (error) {
+        if (reportNwdMemoryError(error)) throw new Error(translateUi('nwd.memoryFallback'));
+        throw error;
+      }
+    },
     loadNwdSearchGeometry(session, { batches, triangles }, current, preview = 0) {
       return queueNwdChange(session, async (assertCurrent) => {
         if (session.loadedTriangles + triangles > session.branchCap) {

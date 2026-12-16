@@ -828,6 +828,35 @@ export function createProjectStore() {
     return { removed };
   }
 
+  // Verified dataset marts for Metabase (folder projects only):
+  // marts/dataset-<id>.sqlite is the current file and dataset-<id>-r<rev>.sqlite
+  // is its immutable archive. Other modes download the verified file instead.
+  function martFileName(name) {
+    if (typeof name !== 'string' || !/^dataset-[1-9]\d*(?:-r[1-9]\d*)?\.sqlite$/.test(name)) {
+      throw new Error('Недопустимое имя файла витрины.');
+    }
+    return name;
+  }
+
+  async function readMartFile(name) {
+    if (mode !== 'folder' || !dirHandle) return null;
+    try {
+      const sub = await getSubDir(dirHandle, 'marts', false);
+      const file = await (await sub.getFileHandle(martFileName(name))).getFile();
+      return { bytes: new Uint8Array(await file.arrayBuffer()), size: file.size, lastModified: file.lastModified };
+    } catch (error) {
+      if (error.name === 'NotFoundError') return null;
+      throw error;
+    }
+  }
+
+  async function writeMartFile(name, bytes) {
+    if (mode !== 'folder' || !dirHandle) throw new Error('Запись витрин доступна только в папке проекта.');
+    const sub = await getSubDir(dirHandle, 'marts', true);
+    await writeFileAtomic(sub, martFileName(name), bytes);
+    return 'marts/' + name;
+  }
+
   // Zip backup in browser
   async function buildBackupZip(dbBytes, attachmentsMeta = []) {
     const entries = [{path:'project.sqlite', read:()=>dbBytes}];
@@ -931,6 +960,8 @@ export function createProjectStore() {
     listP3dmCache,
     invalidateModelCache,
     syncP3dmCache,
+    readMartFile,
+    writeMartFile,
     buildBackupZip, restoreBackup
   };
 }

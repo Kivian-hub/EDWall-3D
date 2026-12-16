@@ -152,5 +152,16 @@
   "settings.title": "Settings",
   "settings.language": "Interface language",
   "settings.languageHint": "English is the default. Russian is available here and the choice is saved for this browser.",
+  "settings.performance": "Performance",
+  "settings.nwdBudget": "NWD geometry budget",
+  "settings.nwdBudgetHint": "The selected limit is shown before a NWD model loads. The safe default is 5 million triangles.",
+  "settings.nwdBudget5": "5 million triangles (safe default)",
+  "settings.nwdBudget10": "10 million triangles (more memory)",
+  "settings.nwdBudgetWarn": "Use up to 10 million NWD triangles? This needs much more browser memory. Large models can fail to load; the safe default is 5 million.",
+  "settings.nwdBudgetDevice": "Browser-reported device memory: {gb} GB (a hint only).",
+  "settings.nwdBudgetDeviceUnknown": "This browser does not report device memory.",
+  "nwd.limit": "NWD geometry limit: {limit} triangles",
+  "nwd.indexingLimit": "Indexing Navisworks model (compact mode)… NWD geometry limit: {limit} triangles",
+  "nwd.memoryFallback": "Not enough memory to load NWD geometry at the selected limit. The limit was lowered to the safe 5 million triangles. Unload another branch or reopen the model.",
   "project.defaultName": "Demo · Pump station"
 }

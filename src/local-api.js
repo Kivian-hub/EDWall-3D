@@ -12,6 +12,7 @@ import { TagSetError } from '../core/catalog/tag-sets.mjs';
 import { registerLocalHandler } from './transport.js';
 import { createProjectStore, modelRevisionOf } from './project-store.js';
 import { defaultP3dmOptionsForModel } from './p3dm-cache-profile.js';
+import { createPortableDatasetPublisher } from './portable-dataset-publisher.js';
 import { isAttBytes, isRvmBytes } from '@kladis/rvm-parser';
 import { isNavisworksBytes, navisworksFormatFromName } from '@kladis/nwd-parser';
 
@@ -75,6 +76,7 @@ const MIME_BY_EXT = {
 
 export function createLocalPortalRuntime({ activeNwdSession = () => null } = {}) {
   const store = createProjectStore();
+  const publisher = createPortableDatasetPublisher(store, { getSqlJs });
   let catalog = null;
   let sharedRouter = null;
   let nwdSearch;
@@ -226,6 +228,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
       catalog,
       readNwdCoverage,
       nwdRevisions: revisions,
+      publisher,
       getProject: currentProjectMeta,
       interpretQuery: null,
       modelName: 'Правила + нечёткий поиск',

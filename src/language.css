@@ -27,5 +27,7 @@
 .settings-head h2 { margin:0 auto 0 0; font-size:20px; }
 .settings-close { width:32px; min-height:32px; font-size:22px; line-height:1; border:1px solid transparent; background:transparent; color:inherit; border-radius:7px; cursor:pointer; }
 .settings-field { display:grid; gap:6px; font-weight:600; }
-#settings-language { padding:7px 9px; border-radius:8px; border:1px solid var(--border-control,#3a525d); background:var(--surface-input,#17303c); color:inherit; font:inherit; }
+#settings-language, #settings-nwd-budget { padding:7px 9px; border-radius:8px; border:1px solid var(--border-control,#3a525d); background:var(--surface-input,#17303c); color:inherit; font:inherit; }
 .settings-hint { margin:0; font-size:12px; line-height:1.45; color:var(--muted,#a9c0ca); }
+.settings-section { display:grid; gap:8px; padding-top:12px; border-top:1px solid color-mix(in srgb,currentColor 22%,transparent); }
+.settings-section-title { margin:0; font-size:15px; }

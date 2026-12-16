@@ -5,7 +5,8 @@ import { createLayoutController } from './features/layout-controller.js';
 import { createSceneToolsController } from './features/scene-tools.js';
 import { createExcelExportActions } from './features/excel-export-actions.js';
 import {clampCompactCatalogW, readCatalogLayout, saveCatalogLayout} from './catalog-layout.js';
-import { currentLanguage, setupLanguage, setupSettings, t, translateText } from './i18n.js';
+import { currentLanguage, onLanguageChange, setI18nText, setupLanguage, setupSettings, t, translateText } from './i18n.js';
+import { NWD_GEOMETRY_BUDGET_MAX, NWD_GEOMETRY_BUDGET_SAFE, deviceMemoryHintGb, maximumNwdGeometryEnabled, readNwdGeometryBudget, writeNwdGeometryBudget } from './nwd-geometry-budget.js';
 import { setupSoma } from './soma-ui.js';
 import { tagFields, nwdFields } from './soma-card.js';
 import { createCatalogNavigation } from './catalog-navigation.js';
@@ -2613,7 +2614,7 @@ async function initializeProject() {
         onEmptyPick: () => {
           if (!clearingScene && !linkingTagCode && hasSceneSelection()) deselectScene();
         },
-        useMaximumNwdGeometry: !isPortableMode(),
+        useMaximumNwdGeometry: maximumNwdGeometryEnabled(),
         onHover: (info) => {
           if (!info) return hud.showTooltip(null);
           const tag = tagByGuid.get(info.guid);
@@ -3842,6 +3843,8 @@ if (isPortableMode()) {
   localRuntime = createLocalPortalRuntime({ activeNwdSession: url =>
     viewer?.getNwdSessions().find(session => session.modelKey === url) });
   window.__KLADIS_RUNTIME__ = localRuntime;
+  // Read-only access for diagnostics/tests; UI code uses the controllers instead.
+  localRuntime.getViewer = () => viewer;
   if (!report) portableStart = setupPortableStartScreen({
     runtime: localRuntime,
     mountHeaderEl: get('header-utilities'),
@@ -3944,3 +3947,63 @@ if (report) {
 
 setupLanguage('#header-utilities');
 setupSettings('#header-utilities');
+setupNwdGeometryBudgetSettings();
+
+function setupNwdGeometryBudgetSettings() {
+  const dialog = document.getElementById('settings-dialog');
+  if (!dialog || document.getElementById('settings-nwd-budget')) return;
+  const section = document.createElement('section');
+  section.id = 'settings-performance';
+  section.className = 'settings-section';
+  const heading = document.createElement('h3');
+  heading.className = 'settings-section-title';
+  setI18nText(heading, 'settings.performance');
+  const label = document.createElement('label');
+  label.className = 'settings-field';
+  label.htmlFor = 'settings-nwd-budget';
+  setI18nText(label, 'settings.nwdBudget');
+  const select = document.createElement('select');
+  select.id = 'settings-nwd-budget';
+  const hint = document.createElement('p');
+  hint.className = 'settings-hint';
+  hint.id = 'settings-nwd-budget-hint';
+  setI18nText(hint, 'settings.nwdBudgetHint');
+  const device = document.createElement('p');
+  device.className = 'settings-hint';
+  device.id = 'settings-nwd-budget-device';
+  const fillOptions = () => {
+    const current = select.value || String(readNwdGeometryBudget());
+    select.replaceChildren(
+      new Option(t('settings.nwdBudget5'), String(NWD_GEOMETRY_BUDGET_SAFE)),
+      new Option(t('settings.nwdBudget10'), String(NWD_GEOMETRY_BUDGET_MAX))
+    );
+    select.value = current === String(NWD_GEOMETRY_BUDGET_MAX) ? String(NWD_GEOMETRY_BUDGET_MAX) : String(NWD_GEOMETRY_BUDGET_SAFE);
+  };
+  const renderDevice = () => {
+    const gb = deviceMemoryHintGb();
+    device.textContent = gb === null ? t('settings.nwdBudgetDeviceUnknown') : t('settings.nwdBudgetDevice', { gb });
+  };
+  fillOptions();
+  renderDevice();
+  select.addEventListener('change', () => {
+    const requested = Number(select.value);
+    if (requested === NWD_GEOMETRY_BUDGET_MAX && readNwdGeometryBudget() !== NWD_GEOMETRY_BUDGET_MAX) {
+      if (!window.confirm(t('settings.nwdBudgetWarn'))) {
+        select.value = String(readNwdGeometryBudget());
+        return;
+      }
+    }
+    const chosen = writeNwdGeometryBudget(requested);
+    select.value = String(chosen);
+    viewer?.setMaximumNwdGeometry?.(chosen === NWD_GEOMETRY_BUDGET_MAX);
+    void loadModelList();
+  });
+  onLanguageChange(() => { fillOptions(); renderDevice(); });
+  window.addEventListener('kladis:nwd-budget-fallback', () => {
+    writeNwdGeometryBudget(NWD_GEOMETRY_BUDGET_SAFE);
+    select.value = String(NWD_GEOMETRY_BUDGET_SAFE);
+    void loadModelList();
+  });
+  section.append(heading, label, select, hint, device);
+  dialog.append(section);
+}

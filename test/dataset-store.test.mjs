@@ -242,3 +242,76 @@ test('dataset geometry filters match the sheet and frozen revisions retain their
     recipe:{ ...recipe, sheetSelection:{ geometry:'linked' } }
   })), ['A-2']);
 });
+
+test('Portable dataset publisher validates marts, archives revisions and rejects facts mismatch without replacing the previous publication', async () => {
+  const { createPortableDatasetPublisher } = await import('../core/dataset/portable-publisher.mjs');
+  const files = new Map();
+  const downloads = [];
+  let mode = 'folder';
+  const store = {
+    getState: () => ({ mode }),
+    async readMartFile(name) {
+      const file = files.get(name);
+      return file ? { bytes: file.bytes, size: file.bytes.length, lastModified: 1767323045000 } : null;
+    },
+    async writeMartFile(name, bytes) { files.set(name, { bytes: new Uint8Array(bytes) }); },
+    downloadBytes(bytes, filename) { downloads.push({ bytes: new Uint8Array(bytes), filename }); }
+  };
+  const make = (revision, value = 10, id = 4, url = 'http://127.0.0.1:8775/projects/p/') => {
+    const db = new SQL.Database();
+    try {
+      db.run('CREATE TABLE dataset_metadata(dataset_id INTEGER, snapshot_revision INTEGER, portal_url TEXT)');
+      db.run('INSERT INTO dataset_metadata VALUES (?,?,?)', [id, revision, url]);
+      db.run('CREATE TABLE dataset_facts(fact_key TEXT PRIMARY KEY, metric_value REAL, source_table_id INTEGER, source_row_number INTEGER)');
+      db.run('INSERT INTO dataset_facts VALUES (?,?,?,?)', ['a:1', value, 1, 2]);
+      return db.export();
+    } finally { db.close(); }
+  };
+  const facts = value => [['a:1', value, 1, 2]];
+  const publisher = createPortableDatasetPublisher(store, { getSqlJs: async () => SQL });
+  const first = make(1, 10);
+  const published = await publisher.publish({ id: 4, revision: 1, bytes: first, expectedFacts: facts(10) });
+  assert.equal(published.storage, 'folder');
+  assert.equal((await publisher.status(4)).revision, 1);
+  assert.deepEqual([...files.keys()].sort(), ['dataset-4-r1.sqlite', 'dataset-4.sqlite']);
+  assert.deepEqual(Buffer.from(files.get('dataset-4-r1.sqlite').bytes), Buffer.from(first));
+  assert.equal(downloads.length, 0);
+
+  const second = make(2, 20);
+  await publisher.publish({ id: 4, revision: 2, bytes: second, expectedFacts: facts(20) });
+  assert.equal((await publisher.status(4)).revision, 2);
+  assert.deepEqual(Buffer.from(files.get('dataset-4-r1.sqlite').bytes), Buffer.from(first), 'old archive remains available');
+  assert.deepEqual(Buffer.from(files.get('dataset-4.sqlite').bytes), Buffer.from(second), 'active file is the new revision');
+  assert.deepEqual(Buffer.from(files.get('dataset-4-r2.sqlite').bytes), Buffer.from(second));
+  await assert.rejects(publisher.publish({ id: 4, revision: 1, bytes: first, expectedFacts: facts(10) }), /более новая/);
+  assert.equal((await publisher.status(4)).revision, 2);
+
+  await assert.rejects(publisher.publish({ id: 4, revision: 3, bytes: make(3, 30), expectedFacts: facts(10) }), /Сверка/);
+  assert.equal((await publisher.status(4)).revision, 2, 'failed facts check keeps the previous publication');
+  await assert.rejects(publisher.publish({ id: 4, revision: 2, bytes: make(2, 99) }), /отличается/);
+  assert.deepEqual(Buffer.from(files.get('dataset-4.sqlite').bytes), Buffer.from(second));
+  await assert.rejects(publisher.publish({ id: 4, revision: 4, bytes: make(5, 40) }), /Проверка витрины/);
+  await assert.rejects(publisher.publish({ id: 4, revision: 4, bytes: new Uint8Array([1, 2, 3, 4]) }), (error) => error.status === 409);
+  assert.equal(files.has('dataset-4-r4.sqlite'), false);
+
+  mode = 'memory';
+  files.clear();
+  const memoryPublisher = createPortableDatasetPublisher(store, { getSqlJs: async () => SQL });
+  const downloaded = await memoryPublisher.publish({ id: 4, revision: 1, bytes: first, expectedFacts: facts(10) });
+  assert.equal(downloaded.storage, 'download');
+  assert.equal(downloaded.downloaded, true);
+  assert.equal(downloads.length, 1);
+  assert.equal(downloads[0].filename, 'dataset-4-r1.sqlite');
+  assert.deepEqual(Buffer.from(downloads[0].bytes), Buffer.from(first));
+  assert.equal(files.size, 0, 'memory mode offers a download instead of writing a folder');
+  assert.equal((await memoryPublisher.status(4)).revision, 1);
+  mode = 'opfs';
+  const opfsPublisher = createPortableDatasetPublisher(store, { getSqlJs: async () => SQL });
+  await opfsPublisher.publish({ id: 4, revision: 2, bytes: second, expectedFacts: facts(20) });
+  assert.equal(downloads.length, 2);
+  assert.equal(downloads[1].filename, 'dataset-4-r2.sqlite');
+  assert.equal(files.size, 0);
+  const invalidBefore = downloads.length;
+  await assert.rejects(opfsPublisher.publish({ id: 4, revision: 3, bytes: make(3, 30), expectedFacts: facts(10) }), /Сверка/);
+  assert.equal(downloads.length, invalidBefore, 'invalid mart must not be downloaded');
+});
