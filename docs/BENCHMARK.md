@@ -16,24 +16,24 @@ The Portable browser suite additionally reproduces a dense scene using 2,400 IFC
 
 ### Live Demo cold load (`dist-demo`)
 
-Measured on the same machine on 16 December 2026: 32 GB system RAM, a fresh headless Edge 159.0.4402.55 process and a new page context for each of five runs, viewport 1440 × 900, locale en-US. The current `dist-demo` was served from a local Node HTTP server at `http://127.0.0.1:<port>/kladis-3d/` without compression and with `Cache-Control: no-store`; CDP cache was disabled. Time is counted from navigation start to the application's own ready signal — `#connection` has `data-state="ready"` and shows “Model loaded” after `#demo-bar` is visible. This is not a Lighthouse TTI, and no network throttling was applied.
+Measured on the same machine on 16 December 2026: 32 GB system RAM, a fresh headless Edge 159.0.4402.55 process and a new page context for each of five runs, viewport 1440 × 900, locale en-US. The current `dist-demo` was served from a local Node HTTP server at `http://127.0.0.1:<port>/kladis-3d/` without compression and with `Cache-Control: no-store`; CDP cache was disabled. Time is counted from navigation start to the application's own ready signal — `#connection` has `data-state="ready"` and shows “Model loaded” after `#demo-bar` is visible. This is not a Lighthouse TTI, and no network throttling was applied. Reproduce with `npm run build:demo` followed by `npm run benchmark:demo`; the script starts its own loopback server and prints the JSON report.
 
 | Cold-load run | Time to ready signal, ms | First Contentful Paint, ms |
 | --- | ---: | ---: |
-| 1 | 952 | 484 |
-| 2 | 955 | 396 |
-| 3 | 967 | 480 |
-| 4 | 1049 | 828 |
-| 5 | 954 | 400 |
-| **Median** | **955** | **480** |
+| 1 | 917 | 716 |
+| 2 | 967 | 784 |
+| 3 | 978 | 484 |
+| 4 | 939 | 764 |
+| 5 | 950 | 436 |
+| **Median** | **950** | **716** |
 
-The cold-load sequence returned 10 responses with 8,622,100 bytes of uncompressed response bodies. The static initial shell — HTML plus entry module plus stylesheet — is 2,012,782 bytes. No compression or CDN caching was measured; GitHub Pages may transfer fewer bytes than this loopback measurement.
+The cold-load sequence returned 10 responses with 8,644,511 bytes of uncompressed response bodies. The static initial shell — HTML plus entry module plus stylesheet — is 2,035,193 bytes. No compression or CDN caching was measured; GitHub Pages may transfer fewer bytes than this loopback measurement.
 
 | Cold-load response | Bytes |
 | --- | ---: |
 | `index.html` | 187,870 |
-| entry JavaScript | 1,683,269 |
-| stylesheet | 141,643 |
+| entry JavaScript | 1,705,362 |
+| stylesheet | 141,961 |
 | IFC worker chunk | 3,778,179 |
 | `web-ifc` WASM | 1,721,836 |
 | sql.js WASM | 688,280 |
@@ -41,11 +41,11 @@ The cold-load sequence returned 10 responses with 8,622,100 bytes of uncompresse
 | `models/plant-room.ifc` | 57,501 |
 | `registry/register-en.xlsx` | 2,723 |
 | `registry/site-update.csv` | 351 |
-| **Total, 10 responses** | **8,622,100** |
+| **Total, 10 responses** | **8,644,511** |
 
-The page-level CDP `Network` session saw 9 responses with transfer sizes (headers included) totaling 6,901,930 bytes; the `web-ifc.wasm` response is requested by the IFC worker and is not reported by that session. The 8,622,100-byte total is the server's body-byte count for all 10 responses, so it includes that WASM body. All five runs produced the same byte totals and no request left the local origin.
+The page-level CDP `Network` session saw 9 responses with transfer sizes (headers included) totaling 6,924,341 bytes; the `web-ifc.wasm` response is requested by the IFC worker and is not reported by that session. The 8,644,511-byte total is the server's body-byte count for all 10 responses, so it includes that WASM body. All five runs produced the same byte totals and no request left the local origin.
 
-CDP `JSHeapUsedSize` immediately after the ready signal ranged from 9.5 MB to 18.0 MB (median 9.5 MB); this is JavaScript heap only and excludes WASM, DOM, GPU and renderer memory. It is not a memory requirement. The fixture is the synthetic 130-product pump station described above; production NWD/IFC models were not measured.
+CDP `JSHeapUsedSize` immediately after the ready signal ranged from 9.6 MB to 18.2 MB (median 18.1 MB); this is JavaScript heap only and excludes WASM, DOM, GPU and renderer memory. It is not a memory requirement. The fixture is the synthetic 130-product pump station described above; production NWD/IFC models were not measured.
 
 ---
 
@@ -67,24 +67,24 @@ CDP `JSHeapUsedSize` immediately after the ready signal ranged from 9.5 MB to 18
 
 ### Холодная загрузка Live Demo (`dist-demo`)
 
-Замер выполнен на той же машине 16 декабря 2026 года: 32 ГБ оперативной памяти, свежий headless-процесс Edge 159.0.4402.55 и новый контекст страницы для каждого из пяти прогонов, окно 1440 × 900, локаль en-US. Текущий `dist-demo` отдавался локальным HTTP-сервером Node по `http://127.0.0.1:<port>/kladis-3d/` без сжатия и с `Cache-Control: no-store`; кэш CDP был отключён. Время считается от начала навигации до собственного сигнала готовности приложения — у `#connection` установлен `data-state="ready"` и показано «Model loaded» после появления `#demo-bar`. Это не Lighthouse TTI, ограничение пропускной способности сети не применялось.
+Замер выполнен на той же машине 16 декабря 2026 года: 32 ГБ оперативной памяти, свежий headless-процесс Edge 159.0.4402.55 и новый контекст страницы для каждого из пяти прогонов, окно 1440 × 900, локаль en-US. Текущий `dist-demo` отдавался локальным HTTP-сервером Node по `http://127.0.0.1:<port>/kladis-3d/` без сжатия и с `Cache-Control: no-store`; кэш CDP был отключён. Время считается от начала навигации до собственного сигнала готовности приложения — у `#connection` установлен `data-state="ready"` и показано «Model loaded» после появления `#demo-bar`. Это не Lighthouse TTI, ограничение пропускной способности сети не применялось. Для повторения выполните `npm run build:demo`, затем `npm run benchmark:demo`: скрипт запускает собственный loopback-сервер и печатает JSON-отчёт.
 
 | Прогон холодной загрузки | Время до сигнала готовности, мс | First Contentful Paint, мс |
 | --- | ---: | ---: |
-| 1 | 952 | 484 |
-| 2 | 955 | 396 |
-| 3 | 967 | 480 |
-| 4 | 1049 | 828 |
-| 5 | 954 | 400 |
-| **Медиана** | **955** | **480** |
+| 1 | 917 | 716 |
+| 2 | 967 | 784 |
+| 3 | 978 | 484 |
+| 4 | 939 | 764 |
+| 5 | 950 | 436 |
+| **Медиана** | **950** | **716** |
 
-Холодная загрузка получила 10 ответов общим объёмом 8 622 100 байт несжатых тел ответов. Статическая начальная оболочка — HTML плюс входной модуль плюс таблица стилей — составляет 2 012 782 байта. Сжатие и кэширование CDN не измерялись; GitHub Pages может передать меньше байт, чем этот замер по loopback.
+Холодная загрузка получила 10 ответов общим объёмом 8 644 511 байт несжатых тел ответов. Статическая начальная оболочка — HTML плюс входной модуль плюс таблица стилей — составляет 2 035 193 байта. Сжатие и кэширование CDN не измерялись; GitHub Pages может передать меньше байт, чем этот замер по loopback.
 
 | Ответ холодной загрузки | Байты |
 | --- | ---: |
 | `index.html` | 187 870 |
-| входной JavaScript | 1 683 269 |
-| таблица стилей | 141 643 |
+| входной JavaScript | 1 705 362 |
+| таблица стилей | 141 961 |
 | фрагмент воркера IFC | 3 778 179 |
 | WASM `web-ifc` | 1 721 836 |
 | WASM sql.js | 688 280 |
@@ -92,8 +92,8 @@ CDP `JSHeapUsedSize` immediately after the ready signal ranged from 9.5 MB to 18
 | `models/plant-room.ifc` | 57 501 |
 | `registry/register-en.xlsx` | 2 723 |
 | `registry/site-update.csv` | 351 |
-| **Итого, 10 ответов** | **8 622 100** |
+| **Итого, 10 ответов** | **8 644 511** |
 
-Сетевая сессия CDP уровня страницы увидела 9 ответов с размером передачи (с заголовками) 6 901 930 байт; ответ `web-ifc.wasm` запрашивает воркер IFC, поэтому эта сессия его не показывает. Итог 8 622 100 байт — подсчёт тел ответов на сервере для всех 10 ответов, он включает тело этого WASM. Все пять прогонов дали одинаковый итог по байтам, и ни один запрос не ушёл за локальный источник.
+Сетевая сессия CDP уровня страницы увидела 9 ответов с размером передачи (с заголовками) 6 924 341 байт; ответ `web-ifc.wasm` запрашивает воркер IFC, поэтому эта сессия его не показывает. Итог 8 644 511 байт — подсчёт тел ответов на сервере для всех 10 ответов, он включает тело этого WASM. Все пять прогонов дали одинаковый итог по байтам, и ни один запрос не ушёл за локальный источник.
 
-`JSHeapUsedSize` из CDP сразу после сигнала готовности составил от 9,5 до 18,0 МБ (медиана 9,5 МБ); это только куча JavaScript и без WASM, DOM, GPU и памяти рендерера. Это не требование к памяти. Фикстура — та же синтетическая насосная станция на 130 элементов; производственные модели NWD/IFC не измерялись.
+`JSHeapUsedSize` из CDP сразу после сигнала готовности составил от 9,6 до 18,2 МБ (медиана 18,1 МБ); это только куча JavaScript и без WASM, DOM, GPU и памяти рендерера. Это не требование к памяти. Фикстура — та же синтетическая насосная станция на 130 элементов; производственные модели NWD/IFC не измерялись.
