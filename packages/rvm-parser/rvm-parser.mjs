@@ -1,5 +1,5 @@
 import { isModelSource } from './model-source.mjs';
-import { Earcut } from 'three/src/extras/Earcut.js';
+import earcut from './earcut.mjs';
 
 /**
  * Isomorphic AVEVA PDMS / E3D RVM (binary + text) & ATT parser and tessellator.
@@ -1293,7 +1293,7 @@ function tessellateFacetGroup(polygons) {
         ids.push(point.idx);
       }
     }
-    const triangles = Earcut.triangulate(xy, holes);
+    const triangles = earcut(xy, holes);
     const reverse = [nx, ny, nz][dropAxis] < 0;
     for (let i = 0; i < triangles.length; i += 3) {
       const a = ids[triangles[i]], b = ids[triangles[i+1]], c = ids[triangles[i+2]];

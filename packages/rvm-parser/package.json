@@ -20,7 +20,9 @@
     "rvm-parser.mjs",
     "model-source.mjs",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "earcut.mjs",
+    "NOTICE"
   ],
   "keywords": [
     "aveva",

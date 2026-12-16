@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   isAttBytes,
   isRvmBytes,
@@ -59,4 +60,13 @@ test('@kladis/rvm-parser parses ASCII RVM + ATT pair into renderable Three.js bu
   assert.ok(model.geometries.length >= 1);
   assert.ok(model.parts.length >= 1);
   assert.ok(model.totalTriangles > 0);
+});
+
+test('@kladis/rvm-parser has no hidden three dependency and ships its Earcut license', () => {
+  const source = readFileSync(new URL('../rvm-parser.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /from\s+['"]three(?:\/|['"])/);
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.ok(pkg.files.includes('earcut.mjs'));
+  assert.ok(pkg.files.includes('NOTICE'));
+  assert.match(readFileSync(new URL('../NOTICE', import.meta.url), 'utf8'), /ISC License/);
 });
