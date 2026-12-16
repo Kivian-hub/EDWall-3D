@@ -3,8 +3,9 @@ import { isModelSource } from './model-source.mjs';
  * Isomorphic Autodesk Navisworks NWD/NWC parser (geometry + element identity).
  * Zero external dependencies — works in Node.js and browser Web Workers.
  *
- * Clean-room port of the MIT-licensed NwcIO reader (https://github.com/IOExtend/NwcIO),
- * following its docs/format-notes.md. Produces the portal P3DM modelData shape
+ * JavaScript port derived from the MIT-licensed NwcIO reader
+ * (https://github.com/IOExtend/NwcIO, commit 8e978abd3cf7c6faf4691cf57a55823e9b2e5975; v0.19.0), see NOTICE.
+ * Produces the Kladis 3D P3DM modelData shape
  * {geometries, elements, parts, coordinationMatrix} like rvm-parser.mjs.
  *
  * Scope v1: strict DbCache path — container, hierarchy (names/GUIDs), fragments
