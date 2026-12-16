@@ -10,7 +10,8 @@ test('Viewer requests require live authorization for the configured project',asy
   let current={id:8,archived:false};
   const access=projectAccess({...config,cardId:'8',cacheTtlMs:0,request:async(url,opts)=>{
     assert.equal(url,config.metabase+'/api/card/8');
-    assert.equal(opts.redirect,'error');
+    assert.equal(opts.headers['X-Metabase-Session'],'synthetic-test-session');
+    assert.ok(opts.signal);
     return Response.json(current,{status:current.status??200});
   }});
   const headers={cookie:'metabase.SESSION=synthetic-test-session'};

@@ -4,7 +4,7 @@
 
 The [metabase/](../metabase/) directory contains a compact HTTP service (`model-server.mjs`), selection routes (`model-selections.mjs`), and a sample environment file (`viewer.env.example`) for Node.js 24+. After running `npm run build:report`, the service serves the embedded viewer page (`dist-report/report-model.html`) and the expandable full Kladis 3D workspace (`dist-report/full/index.html`). The Metabase dashboard passes the selected equipment tag code via the URL hash fragment.
 
-All HTTP(S) endpoints must use a numeric local-network IPv4 address or `127.0.0.1` by default, or an internal corporate hostname explicitly allowlisted in `KLADIS_ALLOWED_LAN_HOSTS` (verified to resolve exclusively to private IPv4 before TCP connect). Redirects are disabled. Both the 3D model and the register must reside on local storage. `KLADIS_MB_AUTH_CACHE_SEC` (default `15`, `0` disables) caches successful (`200`) Metabase session checks per hashed session cookie and deduplicates parallel bursts without ever caching `401`/`403`/`503`.
+Outgoing HTTP(S) URLs must use a numeric local-network IPv4 address, `localhost`, or an internal corporate hostname explicitly allowlisted in `KLADIS_ALLOWED_LAN_HOSTS`. Every outgoing request, including every redirect hop, resolves the hostname again and rejects the request unless **all** DNS answers are private IPv4 or loopback (`::1` is accepted as loopback; IPv4 is preferred and used for `localhost`). The connection is pinned to the validated address and keeps the original hostname for TLS SNI. Redirects are followed manually only after the new URL passes the same allowlist, DNS and address checks; a public or non-allowlisted redirect target is blocked before a request is made. The viewer listens on `127.0.0.1` by default; set `KLADIS_VIEWER_HOST` explicitly to `0.0.0.0`, `::1` or a private IPv4 address when another listener is required. `X-Forwarded-For` and `Forwarded` are accepted only when the socket peer is explicitly listed in `KLADIS_TRUSTED_PROXY_CIDRS` (comma- or space-separated IPv4/IPv6 addresses or CIDR prefixes; empty by default). A loopback, Docker or other private peer is **not** trusted merely because of its address: forwarding headers from any unlisted client are rejected. For a trusted proxy every hop must be a valid local address, and malformed, ambiguous or conflicting chains are rejected; a direct client is identified only by its socket address. IPv4-mapped IPv6 addresses are normalized to IPv4. Both the 3D model and the register must reside on local storage. `KLADIS_MB_AUTH_CACHE_SEC` (default `15`, `0` disables) caches successful (`200`) Metabase session checks per hashed session cookie and deduplicates parallel bursts without ever caching `401`/`403`/`503`.
 
 ## Isolated project access
 
@@ -38,7 +38,7 @@ For SQLite data marts in Metabase, configure read-only access (`read-only?` in t
    node --env-file=metabase/viewer.env metabase/model-server.mjs
    ```
 
-The service listens on loopback (`127.0.0.1`). Check `http://127.0.0.1:8776/health` locally. Keep deployment strictly inside your local infrastructure — never publish to the public internet. Access over LAN is supported through an internal HTTPS reverse proxy at `KLADIS_VIEWER_ORIGIN`, preserving the original `Host` or `127.0.0.1:8776`.
+The service listens on loopback (`127.0.0.1`) by default; `KLADIS_VIEWER_HOST` selects another local listener only when set explicitly. Check `http://127.0.0.1:8776/health` locally. Keep deployment strictly inside your local infrastructure — never publish to the public internet. Access over LAN is supported through an internal HTTPS reverse proxy at `KLADIS_VIEWER_ORIGIN`, preserving the original `Host` or `127.0.0.1:8776`. That proxy must be listed in `KLADIS_TRUSTED_PROXY_CIDRS` and must replace (not extend) client-supplied forwarding headers.
 
 ### Docker Compose example (beta)
 
@@ -47,7 +47,7 @@ The service listens on loopback (`127.0.0.1`). Check `http://127.0.0.1:8776/heal
 1. Build the viewer bundle: `npm run build:report`.
 2. Create `metabase/data/` and copy `tags.sqlite` and `plant.nwd` into it.
 3. Copy `metabase/compose.env.example` to `metabase/.env` and set `KLADIS_MB_ACCESS_CARD_ID` to a restricted question ID from your Metabase instance.
-4. Start the stack: `cd metabase && docker compose -f docker-compose.example.yml up -d`.
+4. From the `metabase/` directory, start the stack: `docker compose -f docker-compose.example.yml up -d`.
 5. Trust Caddy's local root certificate once. Export it with
    `docker compose -f docker-compose.example.yml cp proxy:/data/caddy/pki/authorities/local/root.crt caddy-root.crt`
    and import it into your operating system's trusted root store. Browsers reject Caddy's private CA until you do.
@@ -57,7 +57,7 @@ The service listens on loopback (`127.0.0.1`). Check `http://127.0.0.1:8776/heal
    <iframe allow="fullscreen" src="https://localhost:8444/report-model.html?model=nwd#{{tag}}"></iframe>
    ```
 
-The viewer reaches Metabase over the Docker network (`http://metabase:3000`), while both browser endpoints use the same `localhost` host so the Metabase session cookie is sent to the viewer. `KLADIS_IFC_ORIGIN` points to host port 8775 for optional IFC projects. This example is for local use only — never expose these ports to the internet.
+The viewer reaches Metabase over the Docker network (`http://metabase:3000`; `metabase` is in `KLADIS_ALLOWED_LAN_HOSTS`), while both browser endpoints use the same `localhost` host so the Metabase session cookie is sent to the viewer. `KLADIS_IFC_ORIGIN` points to host port 8775 for optional IFC projects. `KLADIS_VIEWER_HOST=0.0.0.0` is set explicitly for the container so Caddy can reach `viewer:8776`. All published ports are bound to `127.0.0.1` only. The bundled Compose network uses `172.28.0.0/24`; only the proxy has the fixed `172.28.0.10` address trusted by `KLADIS_TRUSTED_PROXY_CIDRS=172.28.0.10/32`. If you change that subnet, change both the proxy address and the trusted CIDR. Caddy strips client-supplied forwarding headers and then adds the real peer as `X-Forwarded-For`; the viewer validates every hop. This example is for local use only — never expose these ports to the internet.
 
 ## Connecting a register
 

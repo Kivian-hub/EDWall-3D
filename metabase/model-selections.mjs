@@ -55,7 +55,7 @@ export function createModelRevision(source) {
   };
 }
 
-export function selectionRoutes({ revision, metabase, viewerOrigin }) {
+export function selectionRoutes({ revision, metabase, viewerOrigin, request = fetch }) {
   return async function selections(req, res, model) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
@@ -66,7 +66,7 @@ export function selectionRoutes({ revision, metabase, viewerOrigin }) {
       const session = /(?:^|;\s*)metabase\.SESSION=([^;\s]+)/.exec(req.headers.cookie || '')?.[1];
       if (!session) throw issue(401, 'Откройте дашборд под своей учётной записью Metabase. Для записи нужен общий хост с просмотрщиком.');
       async function api(path, body) {
-        const result = await fetch(metabase + '/api' + path, { redirect: 'error', signal: AbortSignal.timeout(30000),
+        const result = await request(metabase + '/api' + path, { signal: AbortSignal.timeout(30000),
           method: body ? 'POST' : 'GET', headers: { 'X-Metabase-Session': session, 'Content-Type': 'application/json' },
           ...(body ? { body: JSON.stringify(body) } : {}) });
         if (!result.ok) throw issue(result.status, 'Metabase вернул HTTP ' + result.status +

@@ -29,7 +29,6 @@ export function projectAccess({
   async function verifySession(session) {
     try {
       const response = await request(base + '/api/card/' + cardId, {
-        redirect: 'error',
         signal: AbortSignal.timeout(6000),
         headers: { 'X-Metabase-Session': session }
       });

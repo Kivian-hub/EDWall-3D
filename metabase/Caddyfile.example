@@ -13,5 +13,12 @@ localhost:8443 {
 
 localhost:8444 {
 	tls internal
+	# Never forward a client-supplied chain. Caddy adds X-Forwarded-For for the
+	# real peer after these headers are removed; the viewer accepts them only
+	# from the trusted proxy address and validates every hop again.
+	request_header -Forwarded
+	request_header -X-Forwarded-For
+	request_header -X-Forwarded-Host
+	request_header -X-Forwarded-Proto
 	reverse_proxy viewer:8776
 }

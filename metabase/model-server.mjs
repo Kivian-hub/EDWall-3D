@@ -1,7 +1,8 @@
 import '../server/env-compat.mjs';
 import { projectAccess } from './project-access.mjs';
-import { localFilePath, localOrigin, parseAllowedLanHosts, portalCsp, isLocalIPv4 } from '../server/local-policy.mjs';
-import { installLocalSockets } from '../server/local-sockets.mjs';
+import { localFilePath, localOrigin, parseAllowedLanHosts, parseLocalListenHost, portalCsp } from '../server/local-policy.mjs';
+import { installLocalSockets, parseTrustedProxyCidrs, resolveRequestClient } from '../server/local-sockets.mjs';
+import { createLocalFetch } from '../server/local-fetch.mjs';
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
@@ -13,6 +14,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { createModelRevision, selectionRoutes } from './model-selections.mjs';
 
 const allowedHosts = parseAllowedLanHosts();
+const trustedProxies = parseTrustedProxyCidrs();
+const localRequest = createLocalFetch({ allowedHosts });
 installLocalSockets({ allowedHosts });
 const portal = fileURLToPath(new URL('../', import.meta.url));
 const bundle = resolve(localFilePath(process.env.KLADIS_VIEWER_DIST || join(portal, 'dist-report')));
@@ -22,8 +25,11 @@ const registryJson = process.env.KLADIS_REGISTRY_JSON && localFilePath(process.e
 const envPort = Number(process.env.KLADIS_VIEWER_PORT || 8776);
 const port = Number.isInteger(envPort) && envPort > 0 && envPort <= 65535 ? envPort : 8776;
 const localHost = '127.0.0.1:' + port;
+const viewerHost = parseLocalListenHost(process.env.KLADIS_VIEWER_HOST);
 const viewerOrigin = localOrigin(process.env.KLADIS_VIEWER_ORIGIN || 'http://' + localHost, { allowedHosts });
 const publicHost = new URL(viewerOrigin).host;
+const requestHosts = new Set([localHost, 'localhost:' + port, publicHost]);
+if (viewerHost !== '0.0.0.0') requestHosts.add((viewerHost === '::1' ? '[::1]' : viewerHost) + ':' + port);
 const ancestors = (process.env.KLADIS_METABASE_ORIGINS || 'http://127.0.0.1:3000')
   .split(/\s+/).filter(Boolean).map(origin => localOrigin(origin, { allowedHosts })).join(' ');
 const ifcOrigin = localOrigin(process.env.KLADIS_IFC_ORIGIN || 'http://127.0.0.1:8775', { allowedHosts });
@@ -34,14 +40,16 @@ const cacheTtlMs = Number.isFinite(authCacheSec) && authCacheSec >= 0 ? authCach
 const selections = selectionRoutes({
   revision,
   metabase: mbUrl,
-  viewerOrigin
+  viewerOrigin,
+  request: localRequest
 });
 const authorize = projectAccess({
   origin: viewerOrigin,
   metabase: mbUrl,
   cardId: process.env.KLADIS_MB_ACCESS_CARD_ID,
   allowedHosts,
-  cacheTtlMs
+  cacheTtlMs,
+  request: localRequest
 });
 const forward = new Set(['/model.ifc', '/api/models/default/mesh', '/api/tags']);
 
@@ -93,9 +101,13 @@ async function readRegistry() {
 
 const server = createServer(async (req, res) => {
   try {
-    if (!isLocalIPv4(req.socket.remoteAddress) ||
-        (req.headers['x-forwarded-for'] && !isLocalIPv4(req.headers['x-forwarded-for'])) || req.headers.forwarded ||
-        ![localHost, publicHost].includes(req.headers.host)) {
+    const client = resolveRequestClient({
+      remoteAddress: req.socket.remoteAddress,
+      headers: req.headers,
+      trustedProxies
+    });
+    const hostHeader = String(req.headers.host || '').toLowerCase();
+    if (!client.ok || !requestHosts.has(hostHeader)) {
       res.writeHead(403).end(); return;
     }
     const { pathname, searchParams } = new URL(req.url, 'http://127.0.0.1');
@@ -118,7 +130,7 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (forward.has(pathname) || /^\/api\/tags\/[^/]+$/.test(pathname)) {
-      const response = await fetch(ifcOrigin + pathname, { redirect: 'error' });
+      const response = await localRequest(ifcOrigin + pathname);
       res.writeHead(response.status, { 'Content-Type': response.headers.get('Content-Type') || 'application/octet-stream' });
       if (response.body) await pipeline(Readable.fromWeb(response.body), res);
       else res.end();
@@ -145,4 +157,4 @@ const server = createServer(async (req, res) => {
     if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(error.message);
   }
 });
-server.listen(port, '127.0.0.1');
+server.listen(port, viewerHost);

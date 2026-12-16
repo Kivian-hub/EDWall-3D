@@ -1,11 +1,14 @@
-# Example: Metabase + Kladis 3D 3D viewer behind a local Caddy reverse proxy.
+# Example: Metabase + Kladis 3D viewer behind a local Caddy reverse proxy.
 # Copy this file to docker-compose.yml, put tags.sqlite and plant.nwd into ./data,
 # set KLADIS_MB_ACCESS_CARD_ID in the shell or in a .env file next to this file,
-# then run: docker compose up --build
+# then from this directory run:
+#   docker compose -f docker-compose.example.yml up -d
 #
 # Build the viewer bundle on the host first: npm run build:report
 # Open Metabase at https://localhost:8443 and the iframe viewer at https://localhost:8444.
 # Trust Caddy's local root certificate once (see docs/METABASE.md).
+# Ports are published on 127.0.0.1 only. The proxy is the only trusted peer
+# allowed to supply X-Forwarded-For through the dedicated Compose network.
 name: kladis-metabase-viewer
 
 services:
@@ -19,6 +22,8 @@ services:
       - metabase-data:/metabase-data
     ports:
       - "127.0.0.1:3000:3000"
+    networks:
+      - kladis
     restart: unless-stopped
 
   viewer:
@@ -28,6 +33,8 @@ services:
     environment:
       KLADIS_VIEWER_DIST: /app/dist-report
       KLADIS_VIEWER_PORT: 8776
+      # Caddy is in another container, so binding all container interfaces is explicit.
+      KLADIS_VIEWER_HOST: 0.0.0.0
       KLADIS_VIEWER_ORIGIN: https://localhost:8444
       KLADIS_METABASE_ORIGINS: https://localhost:8443
       KLADIS_MB_URL: http://metabase:3000
@@ -36,27 +43,40 @@ services:
       KLADIS_NWD_FILE: /data/plant.nwd
       KLADIS_MB_NWD_DB_ID: 2
       KLADIS_MB_ACCESS_CARD_ID: ${KLADIS_MB_ACCESS_CARD_ID:?Set a restricted Metabase question id}
-      KLADIS_ALLOWED_LAN_HOSTS: localhost,host.docker.internal
+      KLADIS_ALLOWED_LAN_HOSTS: metabase,localhost,host.docker.internal
+      # Only the fixed proxy address on the dedicated network may supply forwarding headers.
+      KLADIS_TRUSTED_PROXY_CIDRS: 172.28.0.10/32
     volumes:
       - ../:/app:ro
       - ./data:/data:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    networks:
+      - kladis
     restart: unless-stopped
 
   proxy:
     image: caddy:2-alpine
     ports:
-      - "8443:8443"
-      - "8444:8444"
+      - "127.0.0.1:8443:8443"
+      - "127.0.0.1:8444:8444"
     volumes:
       - ./Caddyfile.example:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks:
+      kladis:
+        ipv4_address: 172.28.0.10
     depends_on:
       - metabase
       - viewer
     restart: unless-stopped
+
+networks:
+  kladis:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
 
 volumes:
   metabase-data:
