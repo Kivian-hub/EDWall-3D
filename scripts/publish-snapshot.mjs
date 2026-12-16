@@ -22,11 +22,13 @@ if (existsSync(target) && !force) throw new Error('Target already exists. Pass -
 const dirty = git(['status', '--porcelain', '--untracked-files=normal'], { encoding: 'utf8' }).trim();
 if (dirty) throw new Error('Commit or remove local changes before creating a publication snapshot:\n' + dirty);
 const commit = git(['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+// Publish only after the public-tree and secret checks pass.
+execFileSync(process.execPath, [join(root, 'scripts', 'verify-public.mjs')], { cwd: root, stdio: 'inherit' });
 const paths = git(['ls-tree', '-r', '-z', '--name-only', 'HEAD']).toString('utf8').split('\0').filter(Boolean);
 
 rmSync(temp, { recursive: true, force: true });
 mkdirSync(temp, { recursive: true });
-const manifest = { commit, files: {} };
+const manifest = { files: {} };
 for (const [index, path] of paths.entries()) {
   const bytes = git(['cat-file', 'blob', 'HEAD:' + path]);
   const destination = join(temp, path);
@@ -42,7 +44,7 @@ for (const path of paths) {
   if (actual !== manifest.files[path]) throw new Error('Hash mismatch after writing ' + path);
 }
 const digest = createHash('sha256').update(JSON.stringify(manifest.files)).digest('hex');
-writeFileSync(join(temp, 'PUBLICATION-SHA256.json'), JSON.stringify({ ...manifest, treeSha256: digest }, null, 2) + '\n');
+writeFileSync(join(temp, 'PUBLICATION-SHA256.json'), JSON.stringify({ files: manifest.files, treeSha256: digest }, null, 2) + '\n');
 
 mkdirSync(dirname(target), { recursive: true });
 const previous = target + '.previous-' + process.pid;
