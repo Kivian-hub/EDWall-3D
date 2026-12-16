@@ -12,13 +12,17 @@
       "types": "./index.d.ts",
       "import": "./index.mjs"
     },
-    "./model-source": "./model-source.mjs"
+    "./model-source": {
+      "types": "./model-source.d.ts",
+      "import": "./model-source.mjs"
+    }
   },
   "files": [
     "index.mjs",
     "index.d.ts",
     "rvm-parser.mjs",
     "model-source.mjs",
+    "model-source.d.ts",
     "README.md",
     "LICENSE",
     "earcut.mjs",
@@ -37,7 +41,7 @@
     "kladis"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"

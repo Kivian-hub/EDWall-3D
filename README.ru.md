@@ -49,7 +49,7 @@ import { readFileSync } from 'node:fs';
 import { parseNwd } from '@kladis/nwd-parser';
 
 const model = parseNwd(readFileSync('plant.nwd'));
-console.log(model.stats); // элементы, меши, треугольники, границы...
+console.log(model.stats); // { elements, geometries, parts, triangles, skippedNonTriangles }
 ```
 
 - [@kladis/nwd-parser](packages/nwd-parser/README.md) — Navisworks 2016–2026 `.nwd`/`.nwc` DbCache: иерархия, GUID, трансформации, геометрия, свойства, потоковый ModelSource.

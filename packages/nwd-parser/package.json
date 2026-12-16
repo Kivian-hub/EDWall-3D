@@ -12,15 +12,23 @@
       "types": "./index.d.ts",
       "import": "./index.mjs"
     },
-    "./navisworks": "./navisworks.mjs",
-    "./model-source": "./model-source.mjs"
+    "./navisworks": {
+      "types": "./navisworks.d.ts",
+      "import": "./navisworks.mjs"
+    },
+    "./model-source": {
+      "types": "./model-source.d.ts",
+      "import": "./model-source.mjs"
+    }
   },
   "files": [
     "index.mjs",
     "index.d.ts",
     "nwd-parser.mjs",
     "navisworks.mjs",
+    "navisworks.d.ts",
     "model-source.mjs",
+    "model-source.d.ts",
     "README.md",
     "LICENSE",
     "NOTICE"
@@ -37,7 +45,7 @@
     "kladis"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"
