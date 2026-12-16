@@ -22,6 +22,7 @@ if (existsSync(target) && !force) throw new Error('Target already exists. Pass -
 const dirty = git(['status', '--porcelain', '--untracked-files=normal'], { encoding: 'utf8' }).trim();
 if (dirty) throw new Error('Commit or remove local changes before creating a publication snapshot:\n' + dirty);
 const commit = git(['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+const prefix = git(['rev-parse', '--show-prefix'], { encoding: 'utf8' }).trim();
 // Publish only after the public-tree and secret checks pass.
 execFileSync(process.execPath, [join(root, 'scripts', 'verify-public.mjs')], { cwd: root, stdio: 'inherit' });
 const paths = git(['ls-tree', '-r', '-z', '--name-only', 'HEAD']).toString('utf8').split('\0').filter(Boolean);
@@ -30,7 +31,7 @@ rmSync(temp, { recursive: true, force: true });
 mkdirSync(temp, { recursive: true });
 const manifest = { files: {} };
 for (const [index, path] of paths.entries()) {
-  const bytes = git(['cat-file', 'blob', 'HEAD:' + path]);
+  const bytes = git(['cat-file', 'blob', 'HEAD:' + prefix + path]);
   const destination = join(temp, path);
   mkdirSync(dirname(destination), { recursive: true });
   writeFileSync(destination, bytes);
