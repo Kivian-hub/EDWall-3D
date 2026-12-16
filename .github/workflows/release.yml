@@ -1,0 +1,264 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate tag, identity, and required checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.identity.outputs.tag }}
+      public_version: ${{ steps.identity.outputs.public_version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Validate tag against the single source of truth and main ancestry
+        id: identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_tag="$(node --input-type=module -e "import('./scripts/release-identity.mjs').then((m) => process.stdout.write(m.TAG))")"
+          expected_version="$(node --input-type=module -e "import('./scripts/release-identity.mjs').then((m) => process.stdout.write(m.PUBLIC_VERSION))")"
+          if [ "$GITHUB_REF_TYPE" != "tag" ] || [ "$GITHUB_REF_NAME" != "$expected_tag" ]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' does not match the release identity '$expected_tag'."
+            exit 1
+          fi
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::Checked out commit does not match GITHUB_SHA."
+            exit 1
+          fi
+          if ! git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+            git fetch --no-tags origin main:refs/remotes/origin/main
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag commit $GITHUB_SHA is not on main."
+            exit 1
+          fi
+          echo "tag=$expected_tag" >> "$GITHUB_OUTPUT"
+          echo "public_version=$expected_version" >> "$GITHUB_OUTPUT"
+          echo "Validated $expected_tag at $GITHUB_SHA on main."
+      - name: Require a successful check.yml run for this commit on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow check.yml --commit "$GITHUB_SHA" --event push --branch main --status success --limit 10 --json headSha,conclusion,url)"
+          count="$(printf '%s' "$runs" | jq --arg sha "$GITHUB_SHA" '[.[] | select(.headSha == $sha and .conclusion == "success")] | length')"
+          if [ "$count" -lt 1 ]; then
+            echo "::error::No successful check.yml push run on main for $GITHUB_SHA. Wait for checks or rerun this workflow."
+            exit 1
+          fi
+  build:
+    name: Build release artifacts once
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      IFC_BROWSER: msedge
+      KLADIS_ARTIFACTS_DIR: ${{ github.workspace }}/release/artifacts
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify public tree and release identity
+        run: |
+          npm run verify:public
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run verify:identity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build all editions and the launcher
+        run: |
+          npm run build:all
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build:exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Locate the matching Node.js distribution license
+        shell: pwsh
+        run: |
+          $nodeDir = Split-Path -Parent (Get-Command node).Source
+          $license = Join-Path $nodeDir 'LICENSE'
+          if (-not (Test-Path -LiteralPath $license)) {
+            throw "The installed Node.js distribution has no LICENSE file at $license. Set NODE_DISTRIBUTION_LICENSE to the matching Node.js LICENSE."
+          }
+          if ((Get-Content -Raw -LiteralPath $license) -notmatch 'Node[.]js') {
+            throw "The Node.js LICENSE at $license does not mention Node.js."
+          }
+          "NODE_DISTRIBUTION_LICENSE=$license" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build Setup.exe, Portable ZIP, Windows-x64 ZIP and SHA256SUMS.txt
+        id: release
+        shell: pwsh
+        run: |
+          npm run release:windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dir = Get-ChildItem -Directory -LiteralPath $env:KLADIS_ARTIFACTS_DIR -Filter 'Kladis-3D-*' | Select-Object -First 1
+          if (-not $dir) { throw 'release:windows did not leave a Kladis-3D-* directory under KLADIS_ARTIFACTS_DIR.' }
+          "dir=$($dir.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          node scripts/verify-release-assets.mjs $dir.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Pack npm package tarballs once
+        run: node scripts/pack-npm-release.mjs "$env:KLADIS_ARTIFACTS_DIR/npm-release"
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kladis-3d-release-assets
+          path: ${{ steps.release.outputs.dir }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload npm tarballs and manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kladis-3d-npm-tarballs
+          path: ${{ env.KLADIS_ARTIFACTS_DIR }}/npm-release
+          if-no-files-found: error
+          retention-days: 7
+  smoke:
+    name: Smoke-test final artifacts
+    needs: [validate, build]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      IFC_BROWSER: msedge
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: kladis-3d-release-assets
+          path: release-smoke-assets
+      - name: Smoke-test the actual Setup.exe and both ZIPs
+        run: node scripts/smoke-release-windows.mjs --artifacts "${{ github.workspace }}/release-smoke-assets"
+  draft-release:
+    name: Create attested draft release
+    needs: [validate, build, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: kladis-3d-release-assets
+          path: release-assets
+      - name: Verify artifact names and SHA-256 before attestation
+        run: node scripts/verify-release-assets.mjs release-assets
+      - name: Confirm the checked-out tag still matches the validated identity
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF_NAME" = "${{ needs.validate.outputs.tag }}"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$GITHUB_REF_NAME^{commit}")"
+      - name: Attest build provenance for the release assets
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: |
+            release-assets/Kladis-3D-*-Setup.exe
+            release-assets/Kladis-3D-*-Portable.zip
+            release-assets/Kladis-3D-*-Windows-x64.zip
+            release-assets/SHA256SUMS.txt
+      - name: Create draft GitHub release with verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.validate.outputs.tag }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A release for $TAG already exists. Publish a new prerelease version instead of overwriting it."
+            exit 1
+          fi
+          gh release create "$TAG" release-assets/Kladis-3D-* release-assets/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --draft --prerelease --verify-tag --title "Kladis 3D ${{ needs.validate.outputs.public_version }}" --generate-notes
+      - name: Verify the uploaded draft assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "${{ needs.validate.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,assets > "$RUNNER_TEMP/draft-release.json"
+          node scripts/verify-release-assets.mjs release-assets --draft-json "$RUNNER_TEMP/draft-release.json"
+  publish-npm:
+    name: Publish parser packages with OIDC provenance
+    needs: [validate, build, smoke, draft-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: kladis-3d-npm-tarballs
+          path: npm-release
+      - name: Verify the pre-built tarballs and manifest
+        run: node scripts/publish-npm-release.mjs npm-release --verify-only
+      - name: Publish both tarballs with provenance
+        run: node scripts/publish-npm-release.mjs npm-release
+  publish-release:
+    name: Publish verified GitHub release
+    needs: [validate, draft-release, publish-npm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the draft after npm publication succeeded
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.validate.outputs.tag }}"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          state="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"
+          if [ "$state" != "false" ]; then
+            echo "::error::Release $TAG is still a draft after publication."
+            exit 1
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url

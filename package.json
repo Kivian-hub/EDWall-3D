@@ -48,6 +48,8 @@
     "lint": "eslint .",
     "verify:public": "node scripts/verify-public.mjs",
     "release:windows": "node scripts/release-windows.mjs",
+    "build:installer": "node scripts/build-installer.mjs",
+    "typecheck:packages": "tsc --noEmit -p tsconfig.packages.json",
     "build:demo": "node scripts/build-demo.mjs",
     "publish:snapshot": "node scripts/publish-snapshot.mjs",
     "verify:identity": "node scripts/verify-identity.mjs",

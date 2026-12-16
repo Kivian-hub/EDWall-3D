@@ -42,8 +42,11 @@ assert.ok(!read('launcher/PortalLauncher.cs').includes('AssemblyVersion('), 'lau
 assert.match(read('launcher/build-exe.ps1'), /package\.json/);
 assert.match(read('launcher/build-exe.ps1'), /VersionInfo\.g\.cs/);
 for (const doc of ['README.md', 'README.ru.md']) {
+  assert.ok(read(doc).includes(ARTIFACTS.setup), doc + ' must mention the current Desktop installer');
   assert.ok(read(doc).includes(ARTIFACTS.portable), doc + ' must mention the current portable artifact');
   assert.ok(read(doc).includes(ARTIFACTS.windows), doc + ' must mention the current desktop archive');
 }
+assert.ok(existsSync(join(root, 'installer', 'kladis-3d.iss')), 'The Inno Setup script is missing');
+assert.ok(existsSync(join(root, '.github', 'workflows', 'release.yml')), 'The release workflow is missing');
 assert.ok(existsSync(join(root, 'docs', 'CONCEPT.md')));
 console.log(`Release identity verified: ${DISPLAY_NAME} ${PUBLIC_VERSION} (${SEMVER}), tag ${TAG}.`);

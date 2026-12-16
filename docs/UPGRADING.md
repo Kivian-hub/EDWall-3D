@@ -20,6 +20,21 @@ Cache keys that include `x-kladis-model-revision` use the new name; the old `x-p
 
 The current Soma import profile is `Kladis`. Existing packages with the legacy `CadLink` or `Synapse` profile are still accepted by the import decoder; their accepted profile values are not advertised for new packages. Re-importing a package replaces its metadata with the new profile name. Nothing is sent over the network.
 
+## Windows installer, update and uninstall
+
+`Kladis-3D-<version>-Setup.exe` is the recommended Desktop install. It installs for the current user by default under `%LOCALAPPDATA%\Programs\Kladis 3D` without administrator rights; an all-users install is an explicit option in the wizard. It creates a Start-menu shortcut and an optional desktop shortcut, and offers **Launch Kladis 3D** on the final page.
+
+Program files are separate from user data. Installed builds keep mutable data in `%LOCALAPPDATA%\Kladis3D\data` (`KLADIS_DATA_DIR` overrides it); the program directory contains no `tags.sqlite`. A newer `Setup.exe` replaces program files only. If Kladis 3D is running, Setup asks the launcher to stop through its `--stop` path before updating; if the running copy cannot be located, the setup AppMutex prompt asks you to close it. Uninstall preserves the data directory. The uninstaller shows an explicit Yes/No question before deleting it; silent uninstall takes the safe No answer.
+
+The installed tree carries its own runtime, so data from an older folder can be copied with the bundled Node.js:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Kladis 3D\runtime\node.exe" "$env:LOCALAPPDATA\Programs\Kladis 3D\scripts\migrate-data-dir.mjs" --list
+& "$env:LOCALAPPDATA\Programs\Kladis 3D\runtime\node.exe" "$env:LOCALAPPDATA\Programs\Kladis 3D\scripts\migrate-data-dir.mjs" --from "<old data directory>"
+```
+
+The command asks for confirmation without `--yes`, writes a backup under `data-backups` next to the new data directory, copies atomically and never modifies the old directory. Set `KLADIS_DATA_DIR` if the destination was changed.
+
 ## Data directory and existing project data
 
 Mutable data (`tags.sqlite`, `projects/`, `home-network.json`, `custom-models/`, `mesh-cache/`, `attachments/`, backups and logs) lives in one writable data directory. Set `KLADIS_DATA_DIR` to choose it. Installed builds default to `%LOCALAPPDATA%\Kladis3D\data`; development and ZIP builds use `Portal\data`.

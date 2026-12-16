@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "strict": true,
+    "noEmit": true,
+    "types": []
+  },
+  "files": [
+    "packages/nwd-parser/index.d.ts",
+    "packages/rvm-parser/index.d.ts"
+  ]
+}

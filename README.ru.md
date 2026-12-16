@@ -30,7 +30,8 @@
 | **[Живое демо](https://kladis-eng.github.io/kladis-3d/)** | Без установки. Насосная станция, конфликт и кейс проверки уже загружены. |
 | **Portable HTML** · `Kladis-3D-0.1-beta-Portable.zip` | Один `Kladis3D.html` (~12 МБ) для Edge/Chrome, без установки и сети. Скачайте из Releases и откройте `Demo-Project`. |
 | **Отдельные парсеры** | `npm install @kladis/nwd-parser @kladis/rvm-parser` — см. ниже. |
-| **Desktop** · `Kladis-3D-0.1-beta-Windows-x64.zip` | Неподписанная сборка для Windows x64 со встроенным Node.js 24. Сначала сверьте `SHA256SUMS.txt`. |
+| **Установщик Desktop** · `Kladis-3D-0.1-beta-Setup.exe` | Рекомендуется. Установка Windows x64 для текущего пользователя без прав администратора; ярлык в меню «Пуск»; данные хранятся в `%LOCALAPPDATA%\Kladis3D\data` и переживают обновление и удаление. Неподписанная бета. |
+| **Desktop ZIP** · `Kladis-3D-0.1-beta-Windows-x64.zip` | Переносимая сборка Windows x64 со встроенным Node.js 24 для ИТ-развёртывания и изолированных сетей. Сначала сверьте `SHA256SUMS.txt`. |
 | **Metabase + viewer** | [Пример Docker Compose](metabase/docker-compose.example.yml) и [руководство](docs/METABASE.ru.md). Сборка локально: `npm run build:report`. |
 
 В синтетическом демо откройте `Demo-Project/registry/register-en.xlsx` (лист **Register**, строка заголовков 2, столбец тега **Tag**), затем `site-update.csv`. В карточке **V3_NE_HI → Источники значений** сравните `Ready` и `In progress`; две работы дают **100 + 200 = 300**. В отдельном пустом проекте `examples/review.ifc` + `examples/review.csv` показывают точное и спорное совпадение.
@@ -79,7 +80,7 @@ console.log(model.stats); // { elements, geometries, parts, triangles, skippedNo
 
 ## Известные ограничения беты
 
-- **Неподписанный Windows-бинарник:** сверьте `SHA256SUMS.txt` или используйте Portable HTML.
+- **Неподписанный установщик и бинарники Windows:** сверьте `SHA256SUMS.txt`; SmartScreen может предупредить. Альтернатива — Portable HTML.
 - **Схема 25:** сделайте копию проекта схемы 1–24 до открытия; старые сборки схемы 25 не откроют.
 - **Браузеры для Portable:** чтение и запись папки работают в Edge и Chrome. Firefox/Safari без выбора папки используют постоянное хранилище браузера (OPFS), если оно доступно; иначе переходят в режим памяти — выгрузите ZIP-копию до закрытия вкладки.
 - **Многопользовательские хосты (RDS/Citrix/VDI):** используйте только Portable HTML; `127.0.0.1` общий для сессий ОС.
@@ -109,7 +110,7 @@ npm run build:demo      # статическое демо для GitHub Pages ->
 ```
 
 - Браузерные тесты в Chrome: `IFC_BROWSER=chrome`.
-- Сборка релиза Windows: `npm run build:exe`, переменная `NODE_DISTRIBUTION_LICENSE` с файлом лицензии именно вашей сборки Node.js, затем `npm run release:windows` на чистом клоне.
+- Сборка релиза Windows: `npm run build:exe`, переменная `NODE_DISTRIBUTION_LICENSE` с файлом лицензии именно вашей сборки Node.js, затем `npm run release:windows` на чистом клоне. Нужен Inno Setup 6 (ISCC.exe в PATH, в каталоге установки по умолчанию или в `ISCC_EXE`); команда записывает `Kladis-3D-0.1-beta-Setup.exe`, Portable- и Windows-x64-архивы и `SHA256SUMS.txt` в одну выведенную папку внутри `release/artifacts/`. `npm run build:installer` пересобирает только Setup.exe из подготовленного дерева `.local/installer-stage`. Релиз собирает и публикует только workflow по тегу — см. [CONTRIBUTING.md](CONTRIBUTING.md).
 - Необязательные компоненты (веса Qwen3-0.6B, конвертер NwcIO) и перечень сторонних лицензий: [docs/COMPONENTS.ru.md](docs/COMPONENTS.ru.md). Резервные копии и перенос больших папок: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 
 ## Лицензии и товарные знаки

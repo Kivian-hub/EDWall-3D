@@ -30,7 +30,8 @@ The Live Demo opens on a full-color pump station. Click **Show value conflict** 
 | **[Live Demo](https://kladis-eng.github.io/kladis-3d/)** | Zero setup. Pump station preloaded, conflict and review case ready. |
 | **Portable HTML** · `Kladis-3D-0.1-beta-Portable.zip` | One `Kladis3D.html` (~12 MB) for Edge/Chrome, no install or network. Download from Releases and open `Demo-Project`. |
 | **Standalone parsers** | `npm install @kladis/nwd-parser @kladis/rvm-parser` — see below. |
-| **Desktop** · `Kladis-3D-0.1-beta-Windows-x64.zip` | Unsigned Windows x64 bundle with Node.js 24. Verify `SHA256SUMS.txt` first. |
+| **Desktop installer** · `Kladis-3D-0.1-beta-Setup.exe` | Recommended. Per-user Windows x64 setup, no admin rights; Start-menu shortcut; data stays in `%LOCALAPPDATA%\Kladis3D\data` across updates and uninstall. Unsigned beta. |
+| **Desktop ZIP** · `Kladis-3D-0.1-beta-Windows-x64.zip` | Portable Windows x64 bundle with Node.js 24 for IT deployment or air-gapped use. Verify `SHA256SUMS.txt` first. |
 | **Metabase + viewer** | [Docker Compose example](metabase/docker-compose.example.yml) plus [setup guide](docs/METABASE.md). Build locally with `npm run build:report`. |
 
 On the included synthetic demo, open `Demo-Project/registry/register-en.xlsx` (sheet **Register**, header row 2, tag column **Tag**), then `site-update.csv`. Open **V3_NE_HI → Value sources** to compare `Ready` and `In progress`; two work orders total **100 + 200 = 300**. In a separate empty project, `examples/review.ifc` + `examples/review.csv` show the exact and ambiguous match cases.
@@ -79,7 +80,7 @@ Kladis 3D has two purposes — single-user local work (**Desktop**, **Portable H
 
 ## Known beta limitations
 
-- **Unsigned Windows binary:** verify `SHA256SUMS.txt`, or use the Portable HTML.
+- **Unsigned Windows installer and binaries:** verify `SHA256SUMS.txt`; SmartScreen may warn, or use the Portable HTML.
 - **Schema 25:** back up a schema 1–24 project before opening it; older builds cannot open schema 25.
 - **Portable browsers:** folder read/write needs Edge or Chrome. Firefox/Safari without the folder picker use persistent browser storage (OPFS) when the browser allows it; otherwise they fall back to memory mode — export a ZIP backup before closing.
 - **Multi-user hosts (RDS/Citrix/VDI):** use Portable HTML only; `127.0.0.1` is shared across sessions.
@@ -109,7 +110,7 @@ npm run build:demo      # static demo for GitHub Pages -> dist-demo/
 ```
 
 - Run browser tests in Chrome with `IFC_BROWSER=chrome`.
-- Package Windows releases: `npm run build:exe`, set `NODE_DISTRIBUTION_LICENSE` to the `LICENSE` file from the exact Node.js build, then run `npm run release:windows` on a clean Git checkout.
+- Package Windows releases: `npm run build:exe`, set `NODE_DISTRIBUTION_LICENSE` to the `LICENSE` file from the exact Node.js build, then run `npm run release:windows` on a clean Git checkout. It needs Inno Setup 6 (ISCC.exe on PATH, in its default install directory, or named by `ISCC_EXE`) and writes `Kladis-3D-0.1-beta-Setup.exe`, the Portable and Windows-x64 ZIPs plus `SHA256SUMS.txt` to one printed directory below `release/artifacts/`. `npm run build:installer` recompiles only Setup.exe from the staged tree in `.local/installer-stage`. Releases are produced and published only by the tag-driven workflow described in [CONTRIBUTING.md](CONTRIBUTING.md).
 - Optional fixtures (Qwen3-0.6B weights, NwcIO converter) and the third-party inventory: [docs/COMPONENTS.md](docs/COMPONENTS.md). Backups and large-folder transfer: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 
 ## Licensing & Trademarks
