@@ -2,7 +2,7 @@
 
 # Apache Superset — local snapshot viewer integration contract
 
-Status: **contract, dataset template, and link template prepared.** To run against a real local Superset instance, supply one of:
+The local test uses Superset 6.0.0 with synthetic data and a single trusted user. Supply one of the following local inputs.
 
 - an offline pinned `apache/superset` image loaded into WSL Docker (exact tag and digest) plus its local metadata database; or
 - an offline Python wheelhouse with a pinned `apache-superset` release and dependencies matching the local CPython.
@@ -26,6 +26,12 @@ Recommended local dashboard layout (verify on the pinned Superset build before c
 3. Open the same scene from a table row using the row URL (`scene_url`), or keep a local iframe/HTML chart whose URL is the pinned scene URL; a second card for revision 2 demonstrates that both revisions remain readable at the same time.
 4. Configure a dashboard filter for the tag if the chosen Superset build supports parameterized iframe/URL templates; otherwise row URL links open the same interactive Viewer directly.
 5. Save the dashboard configuration/export and browser screenshots as evidence.
+
+## Offline operation
+
+Block outbound traffic independently of the app settings. In the pinned Superset 6.0.0 build, the web shell can still try to load the Scarf pixel and error pages can request Google Fonts even with analytics disabled and no custom fonts configured. Restrict the Superset origin with a Content Security Policy. The local test limits images to `'self' data: blob:`, styles to `'self' 'unsafe-inline'`, fonts to `'self' data:`, connections to `'self'` and frames to the explicit local Viewer origin. Preserve the other protections in your existing policy. Check login, embedded views and denied requests in an isolated browser before use.
+
+Dashboard permissions alone do not restrict a direct Viewer URL. With local owner access enabled, any process able to reach the loopback listener can use that grant. Disable local owner access on shared workstations and verify identity on every request.
 
 ## Local origins, embedding and access guard
 

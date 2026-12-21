@@ -66,7 +66,7 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
       }
     }catch(e){
       if(ticket!==generation)return;
-      notify(t('somaUi.spellingsUnavailable', { message: e.message }));
+      notify({ key: 'somaUi.spellingsUnavailable', vars: { message: e.message } });
     }
     const grouped=new Map();
     for(const tag of tags){
@@ -171,7 +171,7 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
             const fresh=await load();
             if(!active())return;
             await change('apply',{...fresh,token:p.token});
-            if(active()){dialog.close();notify(t('somaUi.standardApplied', { current: current() }));}
+            if(active()){dialog.close();notify({ key: 'somaUi.standardApplied', vars: { current: current() } });}
           }catch(e){if(active()){error(e);message.prepend(t('somaUi.applyPrefix', { id: p.id }));}}
           finally{busy=false;tools.inert=false;close.disabled=false;}
         };

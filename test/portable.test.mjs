@@ -39,6 +39,14 @@ async function servePortableHtml(t) {
   return 'http://127.0.0.1:' + server.address().port + '/Tectum3D.html';
 }
 
+// Selecting OPFS precedes loading the SQLite catalog and its external blobs.
+async function waitForOpfsCatalog(page) {
+  await page.waitForFunction(() => {
+    const runtime = window.__TECTUM_RUNTIME__;
+    return runtime.store.getState().mode === 'opfs' && runtime.isReady;
+  });
+}
+
 async function waitForPageValue(page, fn, timeout = 20000, arg = undefined) {
   const deadline = Date.now() + timeout;
   for (;;) {
@@ -1788,7 +1796,7 @@ test('Portable OPFS project persists the NWD session index under cache/nwd', { t
     for await (const [name] of dir.entries()) await dir.removeEntry(name, { recursive: true });
   });
   await page.locator('#portable-open-opfs').click();
-  await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+  await waitForOpfsCatalog(page);
   await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
   const tree = page.locator('#tag-tree');
   await page.setInputFiles('#ifc-upload-input', { name: 'native-sample.nwd', mimeType: 'application/octet-stream', buffer: fixtureBytes });
@@ -1807,7 +1815,7 @@ test('Portable OPFS project persists the NWD session index under cache/nwd', { t
   await page.waitForFunction(() => window.nwOpenResults.some((result) => result.indexCache === 'folder'));
   const cachedOpen = await page.evaluate(() => window.nwOpenResults.find((result) => result.indexCache === 'folder'));
   assert.ok(cachedOpen.stages.includes('Сохранённый индекс Navisworks загружен.'));
-  await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+  await waitForOpfsCatalog(page);
   await tree.getByRole('button', { name: 'TestPlant', exact: true }).waitFor();
 });
 
@@ -1839,7 +1847,7 @@ test('Portable OPFS adopts a previously loaded NWD branch from cache/nwd-branche
     for await (const [name] of dir.entries()) await dir.removeEntry(name, { recursive: true });
   });
   await page.locator('#portable-open-opfs').click();
-  await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+  await waitForOpfsCatalog(page);
   await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
   const tree = page.locator('#tag-tree');
   const readBranchCache = () => page.evaluate(async () => {
@@ -1891,7 +1899,7 @@ test('Portable OPFS adopts a previously loaded NWD branch from cache/nwd-branche
   await page.waitForSelector('#portable-project-dialog[open]');
   await page.waitForSelector('#portable-open-opfs');
   await page.locator('#portable-open-opfs').click();
-  await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+  await waitForOpfsCatalog(page);
   await tree.getByRole('button', { name: 'Включить ветку TestPlant', exact: true }).waitFor();
   await expectShownCount(page, 'В кадре 0 объектов', 'a warm reopen still starts with the branch unloaded');
   await page.evaluate(() => { window.nwdPosts = []; });
@@ -1925,7 +1933,7 @@ test('Portable OPFS adopts a previously loaded NWD branch from cache/nwd-branche
   await page.waitForSelector('#portable-project-dialog[open]');
   await page.waitForSelector('#portable-open-opfs');
   await page.locator('#portable-open-opfs').click();
-  await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+  await waitForOpfsCatalog(page);
   await tree.getByRole('button', { name: 'Включить ветку TestPlant', exact: true }).waitFor();
   await page.evaluate(() => { window.nwdPosts = []; });
   await tree.getByRole('button', { name: 'Включить ветку TestPlant', exact: true }).click();
@@ -2131,7 +2139,7 @@ test('Portable falls back to OPFS persistent browser storage without a folder pi
   await page.waitForSelector('#portable-project-dialog[open]');
   await page.waitForSelector('#portable-open-opfs');
   await page.locator('#portable-open-opfs').click();
-  await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+  await waitForOpfsCatalog(page);
   assert.equal(await page.evaluate(() => window.__TECTUM_RUNTIME__.store.getState().canUseFolderApi), false);
   await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
   await page.setInputFiles('#ifc-upload-input', demoIfc);
@@ -2156,7 +2164,7 @@ test('Portable falls back to OPFS persistent browser storage without a folder pi
   await page.waitForSelector('#portable-project-dialog[open]');
   await page.waitForSelector('#portable-open-opfs');
   await page.locator('#portable-open-opfs').click();
-  await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+  await waitForOpfsCatalog(page);
   await page.waitForFunction(() => document.getElementById('connection').textContent.includes('Модель загружена'));
   assert.deepEqual((await page.evaluate(() => window.meshPosts)).filter((type) => type === 'mesh'), [], 'OPFS geometry cache is reused after reload');
   await page.waitForFunction(() => document.getElementById('shown-count').textContent.includes('128'));
@@ -2704,7 +2712,7 @@ test('Portable OPFS stores and adopts a forced-chunked NWD branch and falls back
     for await (const [name] of dir.entries()) await dir.removeEntry(name, { recursive: true });
   });
   await page.locator('#portable-open-opfs').click();
-  await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+  await waitForOpfsCatalog(page);
   await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
   const tree = page.locator('#tag-tree');
   const waitChunkedEntry = async (previousFile = null) => {
@@ -2737,7 +2745,7 @@ test('Portable OPFS stores and adopts a forced-chunked NWD branch and falls back
     await page.waitForSelector('#portable-project-dialog[open]');
     await page.waitForSelector('#portable-open-opfs');
     await page.locator('#portable-open-opfs').click();
-    await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+    await waitForOpfsCatalog(page);
     await tree.getByRole('button', { name: 'Включить ветку TestPlant', exact: true }).waitFor();
   };
   await page.setInputFiles('#ifc-upload-input', { name: 'native-sample.nwd', mimeType: 'application/octet-stream', buffer: fixtureBytes });
@@ -3110,7 +3118,7 @@ test('Portable OPFS stores document blobs in the project folder and reuses them 
     await page.goto(url);
     await page.waitForSelector('#portable-project-dialog[open]');
     await page.locator('#portable-open-opfs').click();
-    await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+    await waitForOpfsCatalog(page);
     const upload = async () => {
       await page.evaluate(() => window.__TECTUM_DOCUMENT_WORKSPACE__.show());
       await page.locator('#documents-dialog').waitFor();
@@ -3140,7 +3148,7 @@ test('Portable OPFS stores document blobs in the project folder and reuses them 
     await page.reload();
     await page.waitForSelector('#portable-project-dialog[open]');
     await page.locator('#portable-open-opfs').click();
-    await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().mode === 'opfs');
+    await waitForOpfsCatalog(page);
     const reopened = await readOpfs();
     assert.deepEqual(reopened, stored);
     assert.deepEqual(errors, []);

@@ -8,6 +8,7 @@ All notable user-facing changes to Tectum 3D are documented in this file.
 - Hosted Viewer exports now include checksums for both viewer files and only the required model files. Re-export old reports before sharing. Existing full snapshot archives remain private backups.
 - Require an explicit access policy even on loopback. Prevent persistent caching of protected reports, retain earlier dashboard selection messages and support revocation on reload.
 - Bundle the offline Airflow publisher with the DAG. Prepare the BI sample directly from two exported Hosted reports.
+- Refresh Standard import notifications on language changes and clarify the number of matches in the PDF text layer.
 - Show the loaded Navisworks geometry state for selected register tags. Label missing previous requirements in English and Russian.
 - Preserve existing desktop shortcuts on silent Windows upgrades and retire only unmodified, superseded RC4 assets.
 - Restore compatibility with earlier Windows data and browser preferences. See [Upgrading](docs/UPGRADING.md) for backup, migration and rollback steps.

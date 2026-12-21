@@ -80,6 +80,14 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
     await page.getByRole('button',{name:'Включить ветку TestPlant',exact:true}).waitFor({state:'attached'});
     await page.locator('#catalog-toggle-data').click();
     await apply('R1',portable?'xlsx':'csv');
+    const language = page.locator('#header-utilities .language-switch');
+    const toast = page.locator('#portal-toast');
+    const original = await toast.innerText();
+    assert.match(original, /^Стандарт применён · .+/);
+    await language.click();
+    assert.equal(await toast.innerText(), original.replace('Стандарт применён', 'Standard applied'));
+    await language.click();
+    assert.equal(await toast.innerText(), original);
     await openSoma();
     await dialog.locator('input[accept=".xlsx"]').setInputFiles(join(root,'negative','R2-without-ClassRules.xlsx'));
     await byText(dialog,'ClassRules');

@@ -1640,7 +1640,7 @@
   "documents.pdfEncrypted": "This PDF is password-protected. Remove the password and try again.",
   "documents.officeEncrypted": "This Office file is password-protected or uses an encrypted container. Remove protection and try again.",
   "documents.pdfTextLayer": "PDF text layer",
-  "documents.pdfTextLayerCount": "PDF text layer · {count} mentions",
+  "documents.pdfTextLayerCount": "PDF text layer · Matches: {count}",
   "snapshotReport.partialGeometry": "Some geometry of the selected tag is missing from this snapshot.",
   "common.settings": "Settings",
   "common.language": "Interface language",
