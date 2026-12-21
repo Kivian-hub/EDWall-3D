@@ -2,7 +2,7 @@
 
 # Architecture & Product Overview
 
-Tectum 3D is an offline-first 3D layer for engineering registers, dashboards, and project documents. Select an equipment tag in a spreadsheet, dashboard, or PDF and inspect the matching object in 3D with its surrounding context, source provenance, and linked files — or select an object in 3D to jump straight back to every source record.
+EDWall-3D is an offline-first 3D layer for engineering registers, dashboards, and project documents. Select an equipment tag in a spreadsheet, dashboard, or PDF and inspect the matching object in 3D with its surrounding context, source provenance, and linked files — or select an object in 3D to jump straight back to every source record.
 
 ## Editions
 
@@ -10,8 +10,8 @@ Portable and Desktop prepare and link data. The Viewer reads the geometry and ta
 
 | Edition | Purpose | Storage & Runtime |
 | --- | --- | --- |
-| **Portable HTML** | Single self-contained HTML file (`Tectum3D.html`) for locked-down workstations with only a browser. | Project folder or memory with `.tectum.zip` export. OPFS is available on supported web origins. File launch works without a backend or network. |
-| **Desktop** | Windows x64 app (`Tectum3D.exe`, installer or ZIP) for larger models, local PostgreSQL sources, and LAN phone access. | Local Node.js 24 server bound to `127.0.0.1` by default; SQLite projects in `%LOCALAPPDATA%\Tectum3D\data`. |
+| **Portable HTML** | Single self-contained HTML file (`EDWall-3D.html`) for locked-down workstations with only a browser. | Project folder or memory with `.edwall.zip` export. OPFS is available on supported web origins. File launch works without a backend or network. |
+| **Desktop** | Windows x64 app (`EDWall-3D.exe`, installer or ZIP) for larger models, local PostgreSQL sources, and LAN phone access. | Local Node.js 24 server bound to `127.0.0.1` by default; SQLite projects in `%LOCALAPPDATA%\Tectum3D\data`. |
 | **Dashboard 3D Viewer** | Read-only snapshots embedded in Metabase or single-user Superset, linked from Grafana or Power BI Desktop. Airflow can publish them. | Offline report or immutable revision at `/r/<snapshotId>/<revision>/viewer.html`. [Integration matrix](INTEGRATIONS.md) |
 
 ## Core Model
@@ -20,11 +20,11 @@ Portable and Desktop prepare and link data. The Viewer reads the geometry and ta
 - **Cell-level provenance.** Follow imported register values to their source cells. Model properties and linked PDF pages retain their own references. Choosing a preferred value preserves the other sources.
 - **Unlinked rows stay visible:** missing 3D geometry never hides records from tables or alters source totals.
 - **Immutable published snapshots:** dashboard links pin both snapshot ID and revision so historical links continue to show the exact revision they were created against.
-- **Strict parsers:** `@tectum-3d/nwd-parser` (Navisworks `.nwd`/`.nwc` DbCache) and `@tectum-3d/rvm-parser` (AVEVA PDMS/E3D `.rvm` + `.att`) validate structure strictly and fail with clear errors rather than returning empty models.
+- **Strict parsers:** `@edwall-3d/nwd-parser` (Navisworks `.nwd`/`.nwc` DbCache) and `@edwall-3d/rvm-parser` (AVEVA PDMS/E3D `.rvm` + `.att`) validate structure strictly and fail with clear errors rather than returning empty models.
 
 ## Network Policy
 
-Tectum 3D defaults to **Local only** with zero outbound internet requests, zero telemetry, and no CDN assets. Optional LAN and allowlisted corporate-hostname modes are documented in [NETWORK-MODES.md](NETWORK-MODES.md) and [LOCAL_NETWORK.md](LOCAL_NETWORK.md).
+EDWall-3D defaults to **Local only** with zero outbound internet requests, zero telemetry, and no CDN assets. Optional LAN and allowlisted corporate-hostname modes are documented in [NETWORK-MODES.md](NETWORK-MODES.md) and [LOCAL_NETWORK.md](LOCAL_NETWORK.md).
 
 ## Related Documentation
 

@@ -111,7 +111,7 @@ function launchLauncher(exe, dataDirectory) {
 }
 
 async function waitForHealth() {
-  const health = await waitFor('Tectum 3D /api/health', async () => {
+  const health = await waitFor('EDWall-3D /api/health', async () => {
     const value = await getHealth();
     return value && value.app === 'tectum' ? value : null;
   }, 45000, 300);
@@ -120,10 +120,10 @@ async function waitForHealth() {
 }
 
 async function stopLauncher(exe, child) {
-  assert.ok(await getHealth(), 'Tectum 3D is not answering before --stop');
+  assert.ok(await getHealth(), 'EDWall-3D is not answering before --stop');
   runProcess(exe, ['--stop'], { timeout: 30000 });
-  await waitFor('Tectum 3D to stop listening', async () => (await getHealth()) === null, 20000);
-  try { await waitFor('Tectum 3D launcher to exit', () => child.exitCode !== null, 20000); }
+  await waitFor('EDWall-3D to stop listening', async () => (await getHealth()) === null, 20000);
+  try { await waitFor('EDWall-3D launcher to exit', () => child.exitCode !== null, 20000); }
   catch (error) {
     try { child.kill(); } catch { /* already gone */ }
     throw error;
@@ -154,7 +154,7 @@ async function checkPortable(artifacts) {
   const directory = join(work, 'portable');
   mkdirSync(directory);
   const { files } = await extractZip(join(artifacts, ARTIFACTS.portable), directory);
-  for (const name of ['Tectum3D.html', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.txt', 'START.md', 'Demo-Project/project.sqlite',
+  for (const name of ['EDWall-3D.html', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.txt', 'START.md', 'Demo-Project/project.sqlite',
     'Examples/valve.nwd', 'Examples/unit-02.rvm', 'Examples/unit-02.att']) {
     assert.ok(files[name], 'Portable ZIP is missing ' + name);
   }
@@ -169,7 +169,7 @@ async function checkPortable(artifacts) {
     const pageErrors = [];
     page.on('request', (request) => { if (/^https?:/i.test(request.url())) externalRequests.push(request.url()); });
     page.on('pageerror', (error) => pageErrors.push(error.message));
-    await page.goto(pathToFileURL(join(directory, 'Tectum3D.html')).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.goto(pathToFileURL(join(directory, 'EDWall-3D.html')).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.getByRole('button', { name: 'Choose project folder' }).waitFor({ state: 'visible', timeout: 60000 });
     await page.waitForTimeout(500);
     assert.ok((await page.title()).startsWith(DISPLAY_NAME), 'Portable title must use the release name');
@@ -189,9 +189,9 @@ async function checkWindowsZip(artifacts) {
   mkdirSync(directory);
   const { files } = await extractZip(join(artifacts, ARTIFACTS.windows), directory);
   for (const name of [
-    'Tectum3D.exe', 'runtime/node.exe', 'runtime/LICENSE.txt', 'LICENSE', 'THIRD-PARTY-NOTICES.txt',
-    'Tectum 3D/server/server.mjs', 'Tectum 3D/dist/index.html', 'Tectum 3D/core/catalog/schema-version.mjs',
-    'Tectum 3D/node_modules/three/package.json', 'Tectum 3D/scripts/migrate-data-dir.mjs',
+    'EDWall-3D.exe', 'runtime/node.exe', 'runtime/LICENSE.txt', 'LICENSE', 'THIRD-PARTY-NOTICES.txt',
+    'EDWall-3D/server/server.mjs', 'EDWall-3D/dist/index.html', 'EDWall-3D/core/catalog/schema-version.mjs',
+    'EDWall-3D/node_modules/three/package.json', 'EDWall-3D/scripts/migrate-data-dir.mjs',
     'Demo-Project/registry/registry.xlsx', 'Examples/review.ifc'
   ]) {
     assert.ok(files[name], 'Windows-x64 ZIP is missing ' + name);
@@ -199,7 +199,7 @@ async function checkWindowsZip(artifacts) {
   assert.ok(!Object.keys(files).some((name) => /(^|\/)data\/(tags\.sqlite|home-network\.json|projects\/)/.test(name)), 'Windows-x64 ZIP contains user data');
   const nodeVersion = runProcess(files['runtime/node.exe'], ['--version'], { timeout: 30000 }).stdout.trim();
   assert.match(nodeVersion, /^v24\./, 'Bundled Node.js is not version 24');
-  const zipExe = files['Tectum3D.exe'];
+  const zipExe = files['EDWall-3D.exe'];
   const child = launchLauncher(zipExe, join(work, 'zip-userdata'));
   await waitForHealth();
   await stopLauncher(zipExe, child);
@@ -215,7 +215,7 @@ async function checkInstaller(artifacts) {
 
   runProcess(setup, installArgs);
   for (const relativePath of [
-    'Tectum3D.exe', 'runtime/node.exe', 'runtime/LICENSE.txt', 'LICENSE', 'THIRD-PARTY-NOTICES.txt',
+    'EDWall-3D.exe', 'runtime/node.exe', 'runtime/LICENSE.txt', 'LICENSE', 'THIRD-PARTY-NOTICES.txt',
     'server/server.mjs', 'dist/index.html', 'core/catalog/schema-version.mjs', 'node_modules/three/package.json',
     'Demo-Project/project.sqlite', 'Examples/review.ifc'
   ]) {
@@ -231,32 +231,32 @@ async function checkInstaller(artifacts) {
 
   // First run: start the installed launcher, let it create its data directory and
   // import a record through the local API.
-  let child = launchLauncher(join(installDir, 'Tectum3D.exe'), dataDir);
+  let child = launchLauncher(join(installDir, 'EDWall-3D.exe'), dataDir);
   await waitForHealth();
   await waitFor('tags.sqlite in TECTUM_DATA_DIR', () => existsSync(join(dataDir, 'tags.sqlite')), 20000);
   await importSmokeRecord();
   writeFileSync(join(dataDir, 'release-smoke-marker.json'), JSON.stringify({ version: PUBLIC_VERSION, record: smokeRecord }) + '\n');
-  await stopLauncher(join(installDir, 'Tectum3D.exe'), child);
+  await stopLauncher(join(installDir, 'EDWall-3D.exe'), child);
   const databaseBeforeUpdate = sha256File(join(dataDir, 'tags.sqlite'));
 
   // The launcher is running again when Setup.exe starts the update. Setup asks it
   // to stop through --stop, replaces only program files, and must not touch data.
-  child = launchLauncher(join(installDir, 'Tectum3D.exe'), dataDir);
+  child = launchLauncher(join(installDir, 'EDWall-3D.exe'), dataDir);
   await waitForHealth();
   runProcess(setup, installArgs);
-  assert.equal(await getHealth(), null, 'Installer should have stopped the running Tectum 3D');
+  assert.equal(await getHealth(), null, 'Installer should have stopped the running EDWall-3D');
   assert.equal(sha256File(join(dataDir, 'tags.sqlite')), databaseBeforeUpdate, 'Upgrade changed the user database');
   assert.ok(existsSync(join(dataDir, 'release-smoke-marker.json')), 'Upgrade removed user data');
 
-  child = launchLauncher(join(installDir, 'Tectum3D.exe'), dataDir);
+  child = launchLauncher(join(installDir, 'EDWall-3D.exe'), dataDir);
   await waitForHealth();
   const found = await api('/api/search?q=' + encodeURIComponent(smokeRecord));
   assert.equal(found.status, 200);
   assert.ok(found.body.codes.includes(smokeRecord), 'User record was lost after the in-place upgrade');
-  await stopLauncher(join(installDir, 'Tectum3D.exe'), child);
+  await stopLauncher(join(installDir, 'EDWall-3D.exe'), child);
 
   runProcess(uninstaller, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], { timeout: 300000 });
-  await waitFor('uninstaller to remove Tectum3D.exe', () => !existsSync(join(installDir, 'Tectum3D.exe')), 20000);
+  await waitFor('uninstaller to remove EDWall-3D.exe', () => !existsSync(join(installDir, 'EDWall-3D.exe')), 20000);
   assert.ok(existsSync(join(dataDir, 'tags.sqlite')), 'Uninstall deleted the user database without consent');
   assert.ok(existsSync(join(dataDir, 'release-smoke-marker.json')), 'Uninstall deleted the user data directory without consent');
   if (startShortcut) assert.ok(!existsSync(startShortcut), 'Uninstall left the Start-menu shortcut behind');

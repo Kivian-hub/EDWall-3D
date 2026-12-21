@@ -46,7 +46,7 @@ test('Portable publishes a verified pinned snapshot zip and advances only to a n
   const page = await browser.newPage({ locale: 'en-US', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   await page.addInitScript(() => {
     Object.defineProperty(navigator.storage, 'estimate', { configurable: true, value: async () => ({ usage: 1048576, quota: 1073741824 }) });
   });
@@ -102,9 +102,9 @@ test('Portable publishes a verified pinned snapshot zip and advances only to a n
   await page.locator('#portable-project-dialog[open]').waitFor();
   assert.match(await page.locator('#portable-archive-estimate').innerText(), /Project archive estimate: .*limit 1\.00 GB/);
   const [zipDownload] = await Promise.all([
-    page.waitForEvent('download'), page.getByRole('button', { name: 'Export .tectum.zip', exact: true }).click()
+    page.waitForEvent('download'), page.getByRole('button', { name: 'Export .edwall.zip', exact: true }).click()
   ]);
-  assert.match(zipDownload.suggestedFilename(), /\.tectum\.zip$/);
+  assert.match(zipDownload.suggestedFilename(), /\.edwall\.zip$/);
   const projectZipBytes = await readFile(await zipDownload.path());
   const projectZip = await JSZip.loadAsync(projectZipBytes);
   const archiveManifest = JSON.parse(await projectZip.file('backup-info.json').async('string'));
@@ -134,7 +134,7 @@ test('Portable workflow menu exposes Model/Table/Links/Documents/Reports and Adv
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 850 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   await page.goto(pathToFileURL(file).href);
   await page.getByRole('button', { name: /New empty project/ }).click();
   const nav = page.locator('#workflow-nav');
@@ -180,7 +180,7 @@ test('Portable Demo button opens the embedded demo from file:// without a folder
   const errors = [], requests = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
-  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   await page.goto(pathToFileURL(file).href);
   const demo = page.locator('#portable-start-primary').getByRole('button', { name: 'Demo', exact: true });
   await demo.waitFor();
@@ -195,14 +195,14 @@ test('Portable Demo button opens the embedded demo from file:// without a folder
   assert.deepEqual(errors, []);
 });
 test('OPFS project keeps a snapshot revision under snapshots/<id>/<revision> without network', { timeout: 90000 }, async t => {
-  const html = await readFile(process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Tectum3D-Portable', 'Tectum3D.html'));
+  const html = await readFile(process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html'));
   const server = createServer((req, res) => {
-    if (req.url === '/Tectum3D.html' || req.url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(html); }
+    if (req.url === '/EDWall-3D.html' || req.url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(html); }
     else { res.writeHead(404); res.end(); }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections?.(); }));
-  const url = 'http://127.0.0.1:' + server.address().port + '/Tectum3D.html';
+  const url = 'http://127.0.0.1:' + server.address().port + '/EDWall-3D.html';
   const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
@@ -214,7 +214,7 @@ test('OPFS project keeps a snapshot revision under snapshots/<id>/<revision> wit
   await opener.click();
   await page.locator('#snapshot-dialog[open]').waitFor();
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#snapshot-publish-confirm').click()]);
-  assert.match(download.suggestedFilename(), /^tectum-snapshot-.+-r1\.zip$/);
+  assert.match(download.suggestedFilename(), /^edwall-snapshot-.+-r1\.zip$/);
   await page.locator('#snapshot-success').waitFor();
   const stored = await page.evaluate(async () => {
     const state = window.__TECTUM_RUNTIME__.getCatalog().settings.get('snapshot.last', null);
@@ -244,7 +244,7 @@ test('Published snapshot downloads a standalone read-only 3D report that restore
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   await page.goto(pathToFileURL(file).href);
   await page.locator('#portable-start-primary').getByRole('button', { name: 'Demo', exact: true }).click();
   await page.waitForFunction(() => window.__TECTUM_RUNTIME__?.isReady === true, null, { timeout: 20000 });
@@ -265,7 +265,7 @@ test('Published snapshot downloads a standalone read-only 3D report that restore
   assert.match(zipDownload.suggestedFilename(), /\.zip$/);
   assert.ok(last?.snapshotId);
   const [reportDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#snapshot-download-report').click()]);
-  assert.match(reportDownload.suggestedFilename(), /^tectum-report-.+-r1\.html$/);
+  assert.match(reportDownload.suggestedFilename(), /^edwall-report-.+-r1\.html$/);
   const reportPath = await reportDownload.path();
   assert.ok(reportPath);
   const reportBytes = await readFile(reportPath);
@@ -327,7 +327,7 @@ test('Published snapshot downloads a standalone read-only 3D report that restore
   await report.close();
 
   const [bundleDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#snapshot-download-report-bundle').click()]);
-  assert.match(bundleDownload.suggestedFilename(), /^tectum-report-bundle-.+-r1\.zip$/);
+  assert.match(bundleDownload.suggestedFilename(), /^edwall-report-bundle-.+-r1\.zip$/);
   const bundlePath = await bundleDownload.path();
   const bundle = await JSZip.loadAsync(await readFile(bundlePath));
   const prefix = 'r/' + last.snapshotId + '/1/';
@@ -370,7 +370,7 @@ test('Published snapshot downloads a standalone read-only 3D report that restore
   await assertNoReportCache(hosted);
   await hosted.close();
   try {
-  const routeDir = await mkdtemp(join(tmpdir(), 'tectum-snapshot-route-'));
+  const routeDir = await mkdtemp(join(tmpdir(), 'edwall-snapshot-route-'));
   await grantLocalSnapshot(routeDir, last.snapshotId);
   for (const [name, bytes] of bundleEntries) {
     if (!name.startsWith(prefix)) continue;
@@ -437,7 +437,7 @@ test('Snapshot report loads both IFC and NWD models from the frozen snapshot', {
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   await page.goto(pathToFileURL(file).href);
   await page.locator('#portable-start-primary').getByRole('button', { name: 'Demo', exact: true }).click();
   await page.waitForFunction(() => window.__TECTUM_RUNTIME__?.isReady === true, null, { timeout: 20000 });
@@ -495,7 +495,7 @@ test('NWD snapshot report resolves a branch tag and loads its geometry on demand
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   await page.goto(pathToFileURL(file).href);
   await page.setInputFiles('#portable-open-file', { name: 'project.sqlite', mimeType: 'application/octet-stream', buffer: await readFile(database) });
   await page.waitForFunction(() => window.__TECTUM_RUNTIME__?.isReady === true, null, { timeout: 20000 });
@@ -551,7 +551,7 @@ test('RVM snapshot report loads paired ATT and resolves a seeded RVM tag', { tim
   const page = await browser.newPage({ locale: 'ru-RU', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   await page.addInitScript(() => { try { localStorage.setItem('tectum.language', 'ru'); } catch {} });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   await page.goto(pathToFileURL(file).href);
   await page.getByRole('button', { name: /Новый пустой проект/i }).click();
   await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);

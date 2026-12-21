@@ -18,7 +18,7 @@ import { paintBackdrop } from './theme-backdrop.js';
 import { computeCoordinationAlignment, decodeMeshStream, pullNwdGeometry, loadPreprocessedMesh } from './mesh-loader.js';
 import { getCachedMesh, putCachedMesh } from './mesh-cache.js';
 import { fingerprintBuffer, parseIfcInWorker, createNwdSessionWorker } from './ifc-worker-client.js';
-import { estimateNwdComplexity } from '@tectum-3d/nwd-parser';
+import { estimateNwdComplexity } from '@edwall-3d/nwd-parser';
 import { buildIfcBatches, updateIfcBatches, disposeIfcBatch, pruneIfcBatches } from './ifc-render-batches.js';
 import { apiFetch } from './transport.js';
 import { nwdOverviewBounds } from './nwd-view-bounds.js';

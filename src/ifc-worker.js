@@ -3,11 +3,11 @@ import { blobWriter } from '../core/ifc/p3dm-writer.mjs';
 import { IFCELEMENT, IfcAPI } from 'web-ifc';
 import { readIfcModel, ifcGeometrySettings, duplicateIfcKeys } from '../core/ifc/ifc-model.mjs';
 import { compareRevisionLinks } from './ifc-revision-links.js';
-import { extractRvmRevisionElements, isRvmBytes, parseRvmToModelData } from '@tectum-3d/rvm-parser';
+import { extractRvmRevisionElements, isRvmBytes, parseRvmToModelData } from '@edwall-3d/rvm-parser';
 import {
   workerSource, isNavisworksBytes, NAVISWORKS_EXT_RE,
   parseNwdToModelData, extractNwdRevisionElements, estimateNwdComplexity, nwdComplexityError
-} from '@tectum-3d/nwd-parser';
+} from '@edwall-3d/nwd-parser';
 import { NAVISWORKS_CONVERSION_HINT } from './navisworks-conversion-hint.js';
 import { nwdComplexityRefusal, normalizeNwdGeometryBudget } from './nwd-geometry-budget.js';
 import { prepareNwdLod, simplifyNwdGeometry } from './nwd-lod.js';
@@ -298,7 +298,7 @@ self.onmessage = async (event) => {
           session = openNwdSession(bytes, { ...options, onIndex, largeMetadataBudget });
         } catch (error) {
           if (refusal) {
-            const failure = new Error('Navisworks model is too large for the current Tectum 3D geometry budget.');
+            const failure = new Error('Navisworks model is too large for the current EDWall-3D geometry budget.');
             failure.code = refusal.code;
             failure.details = refusal.details;
             throw failure;

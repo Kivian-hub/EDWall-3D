@@ -38,7 +38,7 @@ export function buildViewerExample(portablePath, channel = process.env.IFC_BROWS
     // The full backup is private. Leave it in the temporary browser context.
     await download('#snapshot-publish-confirm');
     const report = await download('#snapshot-download-report');
-    assert.match(report.suggestedFilename(), /^tectum-report-.+-r1\.html$/);
+    assert.match(report.suggestedFilename(), /^edwall-report-.+-r1\.html$/);
     return readFile(await report.path());
   });
 }

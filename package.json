@@ -1,8 +1,8 @@
 {
-  "name": "tectum-3d",
+  "name": "edwall-3d",
   "version": "1.3.0-rc.5",
   "description": "Offline 3D workspace for linking IFC, Navisworks and AVEVA models to equipment registers, PDF pages and dashboard snapshots",
-  "author": "Tectum 3D contributors",
+  "author": "EDWall-3D contributors",
   "keywords": [
     "bim",
     "cad",
@@ -16,7 +16,7 @@
     "metabase",
     "offline-first",
     "bom",
-    "tectum"
+    "edwall"
   ],
   "license": "MIT",
   "private": true,
@@ -88,10 +88,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Kivian-hub/tectum-3d.git"
+    "url": "https://github.com/Kivian-hub/EDWall-3D.git"
   },
-  "homepage": "https://github.com/Kivian-hub/tectum-3d",
+  "homepage": "https://github.com/Kivian-hub/EDWall-3D",
   "bugs": {
-    "url": "https://github.com/Kivian-hub/tectum-3d/issues"
+    "url": "https://github.com/Kivian-hub/EDWall-3D/issues"
   }
 }

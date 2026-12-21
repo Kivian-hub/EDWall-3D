@@ -21,7 +21,7 @@ function currentModelName() { return customModelName || t('reportModel.ifcModelN
 function syncHeaderTitle() {
   const titleName = currentModelName();
   el('title').textContent = code ? titleName + ' · ' + code : titleName;
-  document.title = titleName + ' · Tectum 3D';
+  document.title = titleName + ' · EDWall-3D';
   el('scene').querySelector('canvas')?.setAttribute('aria-label', titleName);
 }
 const status = el('status');

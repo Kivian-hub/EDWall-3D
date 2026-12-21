@@ -142,9 +142,9 @@ export async function publishSnapshot({ runtime, now = () => new Date(), seed } 
     throw error;
   }
   return { manifest, manifestSha256, archive, storedPath, reportDocument, reportTooLarge,
-    reportFilename: 'tectum-report-' + snapshotId + '-r' + revision + '.html',
-    reportBundle, reportBundleFilename: 'tectum-report-bundle-' + snapshotId + '-r' + revision + '.zip',
-    filename: 'tectum-snapshot-' + snapshotId + '-r' + revision + '.zip' };
+    reportFilename: 'edwall-report-' + snapshotId + '-r' + revision + '.html',
+    reportBundle, reportBundleFilename: 'edwall-report-bundle-' + snapshotId + '-r' + revision + '.zip',
+    filename: 'edwall-snapshot-' + snapshotId + '-r' + revision + '.zip' };
 }
 
 let dialog = null;

@@ -11,7 +11,7 @@ const read = (name) => readFileSync(join(root, name), 'utf8');
 test('release identity is derived from package.json and maps the public tag', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(DISPLAY_NAME, 'Tectum 3D');
+  assert.equal(DISPLAY_NAME, 'EDWall-3D');
   assert.equal(PACKAGE_NAME, pkg.name);
   assert.equal(SEMVER, pkg.version);
   assert.equal(SEMVER, lock.version);
@@ -19,15 +19,15 @@ test('release identity is derived from package.json and maps the public tag', ()
   assert.equal(TAG, 'v' + PUBLIC_VERSION);
   assert.equal(ASSEMBLY_VERSION, SEMVER.split('-')[0] + '.0');
   assert.deepEqual(ARTIFACTS, {
-    setup: `Tectum-3D-${SEMVER}-Setup.exe`,
-    portable: `Tectum-3D-${SEMVER}-Portable.zip`,
-    windows: `Tectum-3D-${SEMVER}-Windows-x64.zip`,
-    viewer: `Tectum-3D-${SEMVER}-Dashboard-Viewer.zip`,
+    setup: `EDWall-3D-${SEMVER}-Setup.exe`,
+    portable: `EDWall-3D-${SEMVER}-Portable.zip`,
+    windows: `EDWall-3D-${SEMVER}-Windows-x64.zip`,
+    viewer: `EDWall-3D-${SEMVER}-Dashboard-Viewer.zip`,
   });
 });
 
-test('workspace packages share the single version and @tectum-3d scope', () => {
-  for (const [dir, expected] of [['nwd-parser', '@tectum-3d/nwd-parser'], ['rvm-parser', '@tectum-3d/rvm-parser']]) {
+test('workspace packages share the single version and @edwall-3d scope', () => {
+  for (const [dir, expected] of [['nwd-parser', '@edwall-3d/nwd-parser'], ['rvm-parser', '@edwall-3d/rvm-parser']]) {
     const pkg = JSON.parse(read(`packages/${dir}/package.json`));
     assert.equal(pkg.name, expected);
     assert.equal(pkg.version, SEMVER);

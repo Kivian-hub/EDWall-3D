@@ -8,7 +8,7 @@ import {
 const encoder = new TextEncoder();
 
 const rvmText = [
-  'HEAD', '     1     2', 'Tectum 3D RVM test', 'Streaming sample', '16 Dec 2026', 'Tester',
+  'HEAD', '     1     2', 'EDWall-3D RVM test', 'Streaming sample', '16 Dec 2026', 'Tester',
   'MODL', '     1     1', 'PROJECT', 'MODEL',
   'CNTB', '     1     2', '/SITE-1', '         0.0         0.0         0.0', '     1',
   'CNTB', '     1     2', '/PUMP-101', '         0.0         0.0         0.0', '     1',

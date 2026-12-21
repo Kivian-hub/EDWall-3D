@@ -25,7 +25,7 @@ test('project selector sits next to the logo at desktop and phone widths', { tim
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1440, height: 900 } });
   await page.addInitScript(() => { try { localStorage.setItem('tectum.language', 'ru'); } catch {} });
   const selector = page.getByRole('combobox', { name: 'Проект', exact: true });
-  const brand = page.getByRole('link', { name: 'Tectum 3D', exact: true });
+  const brand = page.getByRole('link', { name: 'EDWall-3D', exact: true });
   await page.goto(portal.url + path);
   await selector.waitFor({ timeout: 5000 });
   for (const width of [1440, 390]) {
@@ -35,9 +35,9 @@ test('project selector sits next to the logo at desktop and phone widths', { tim
     const select = await selector.boundingBox();
     assert.ok(select.x - logo.x - logo.width <= 20, 'Project selector follows the icon with a compact gap');
     assert.equal(await brand.innerText(), '');
-    assert.match(await page.title(), /Tectum 3D/);
+    assert.match(await page.title(), /EDWall-3D/);
     assert.ok(logo.width >= 26 && logo.height >= 26);
-    assert.match(await brand.locator('.tectum-logo').evaluate(el => getComputedStyle(el).backgroundImage), /url\(/);
+    assert.match(await brand.locator('.edwall-logo').evaluate(el => getComputedStyle(el).backgroundImage), /url\(/);
     assert.equal(await page.locator('.portal-header').getByText(/3D-реестр/).count(), 0);
     assert.equal(await selector.inputValue(), path);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
@@ -352,7 +352,7 @@ test('NWD tree keeps a model root, deep indentation and every paged sibling', { 
   assert.deepEqual(await children.locator(':scope > [data-nwd-id] > .nwd-row .nwd-name').allTextContents(),
     ['V-101', 'Repeated name', 'Repeated name', ...Array.from({ length: 203 }, (_, index) => 'Element ' + (index + 3))]);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Дерево', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Дерево', exact: true }).click();
   const nameWidth = await children.getByRole('button', { name: 'V-101', exact: true }).evaluate(button => button.clientWidth);
   assert.ok(nameWidth >= 120, 'Deep names keep usable width on a phone');
   const body = tree.locator('.nwd-model-body');
@@ -381,7 +381,7 @@ async function openCatalogPage(t) {
 
 test('desktop rail opens every section directly and preserves search', { timeout: 30000 }, async (t) => {
   const page = await openCatalogPage(t);
-  const rail = page.getByRole('navigation', { name: 'Панели Tectum 3D' });
+  const rail = page.getByRole('navigation', { name: 'Панели EDWall-3D' });
   const tree = rail.getByRole('button', { name: 'Модель', exact: true });
   const buttons = rail.locator('button:visible');
   assert.deepEqual(await buttons.evaluateAll(items => items.map(el => el.getAttribute('aria-label'))),

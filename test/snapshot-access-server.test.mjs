@@ -242,3 +242,22 @@ test('the service worker leaves pinned snapshot requests to the authorization se
     });
   }
 });
+
+test('service worker keeps other apps’ caches and never serves stale project data', async () => {
+  const handlers = new Map();
+  const origin = 'http://127.0.0.1:8775';
+  const deleted = [];
+  const self = { location: { origin }, clients: { claim() {} },
+    addEventListener: (name, handler) => handlers.set(name, handler) };
+  const caches = { keys: async () => ['another-app', '3d-portal-shell-tectum-v6'],
+    delete: async key => deleted.push(key) };
+  runInNewContext(await readFile(new URL('../public/sw.js', import.meta.url), 'utf8'), { self, URL, caches });
+  let ready;
+  handlers.get('activate')({ waitUntil(promise) { ready = promise; } });
+  await ready;
+  assert.deepEqual(deleted, ['3d-portal-shell-tectum-v6']);
+  for (const path of ['/api/tags', '/api/tags?project=1', '/api/documents', '/report/private']) {
+    handlers.get('fetch')({ request: { url: origin + path, method: 'GET' },
+      respondWith() { assert.fail('Unexpected cached response for ' + path); } });
+  }
+});

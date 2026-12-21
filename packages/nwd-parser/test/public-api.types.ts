@@ -20,9 +20,9 @@ import {
   type NwdFragment, type NwdGeometryRecord, type NwdGeometrySummary, type NwdParseOptions,
   type NwdPropertyTab, type NwdRevisionElement, type NwdPartitionHeader,
   type NwdModelDataOptions, type NwdInflateResult, type NwdStream
-} from '@tectum-3d/nwd-parser';
-import { ModelSource as SubpathModelSource } from '@tectum-3d/nwd-parser/model-source';
-import { navisworksFormatFromName as subpathFormat } from '@tectum-3d/nwd-parser/navisworks';
+} from '@edwall-3d/nwd-parser';
+import { ModelSource as SubpathModelSource } from '@edwall-3d/nwd-parser/model-source';
+import { navisworksFormatFromName as subpathFormat } from '@edwall-3d/nwd-parser/navisworks';
 
 const input = new Uint8Array(0);
 const options: NwdParseOptions = {

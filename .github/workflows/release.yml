@@ -118,8 +118,8 @@ jobs:
         run: |
           npm run release:windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $dir = Get-ChildItem -Directory -LiteralPath $env:TECTUM_ARTIFACTS_DIR -Filter 'Tectum-3D-*' | Select-Object -First 1
-          if (-not $dir) { throw 'release:windows did not leave a Tectum-3D-* directory under TECTUM_ARTIFACTS_DIR.' }
+          $dir = Get-ChildItem -Directory -LiteralPath $env:TECTUM_ARTIFACTS_DIR -Filter 'EDWall-3D-*' | Select-Object -First 1
+          if (-not $dir) { throw 'release:windows did not leave an EDWall-3D-* directory under TECTUM_ARTIFACTS_DIR.' }
           "dir=$($dir.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           node scripts/verify-release-assets.mjs $dir.FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -128,14 +128,14 @@ jobs:
       - name: Upload release artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: tectum-3d-release-assets
+          name: edwall-3d-release-assets
           path: ${{ steps.release.outputs.dir }}
           if-no-files-found: error
           retention-days: 7
       - name: Upload npm tarballs and manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: tectum-3d-npm-tarballs
+          name: edwall-3d-npm-tarballs
           path: ${{ env.TECTUM_ARTIFACTS_DIR }}/npm-release
           if-no-files-found: error
           retention-days: 7
@@ -160,7 +160,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tectum-3d-release-assets
+          name: edwall-3d-release-assets
           path: release-smoke-assets
       - name: Smoke-test the installer and all three ZIPs
         run: node scripts/smoke-release-windows.mjs --artifacts "${{ github.workspace }}/release-smoke-assets"
@@ -180,7 +180,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tectum-3d-release-assets
+          name: edwall-3d-release-assets
           path: release-assets
       - name: Verify artifact names and SHA-256 before attestation
         run: node scripts/verify-release-assets.mjs release-assets
@@ -194,10 +194,10 @@ jobs:
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: |
-            release-assets/Tectum-3D-*-Setup.exe
-            release-assets/Tectum-3D-*-Portable.zip
-            release-assets/Tectum-3D-*-Windows-x64.zip
-            release-assets/Tectum-3D-*-Dashboard-Viewer.zip
+            release-assets/EDWall-3D-*-Setup.exe
+            release-assets/EDWall-3D-*-Portable.zip
+            release-assets/EDWall-3D-*-Windows-x64.zip
+            release-assets/EDWall-3D-*-Dashboard-Viewer.zip
             release-assets/SHA256SUMS.txt
       - name: Create draft GitHub release with verified assets
         env:
@@ -209,7 +209,7 @@ jobs:
             echo "::error::A release for $TAG already exists. Publish a new prerelease version instead of overwriting it."
             exit 1
           fi
-          gh release create "$TAG" release-assets/Tectum-3D-* release-assets/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --draft --prerelease --verify-tag --title "Tectum 3D ${{ needs.validate.outputs.public_version }}" --notes-file docs/RELEASE-NOTES.md
+          gh release create "$TAG" release-assets/EDWall-3D-* release-assets/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --draft --prerelease --verify-tag --title "EDWall-3D ${{ needs.validate.outputs.public_version }}" --notes-file docs/RELEASE-NOTES.md
       - name: Verify the uploaded draft assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -235,7 +235,7 @@ jobs:
           node-version: 24
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tectum-3d-npm-tarballs
+          name: edwall-3d-npm-tarballs
           path: npm-release
       - name: Verify the pre-built tarballs and manifest
         run: node scripts/publish-npm-release.mjs npm-release --verify-only

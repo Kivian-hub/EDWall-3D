@@ -1374,7 +1374,7 @@ function renderSelection({ activate = false } = {}) {
     }
   }
   const hasObjects = bulkSearchGeometry?.revision === selectionRevision && bulkSearchGeometry.ids.length;
-  const saveNew = button(report ? t('main.saveSetInTectum') : t('main.saveToSet'),
+  const saveNew = button(report ? t('main.saveSetInEDWall') : t('main.saveToSet'),
     report ? 'secondary-action' : 'detail-action', () => openSetDialog('create'));
   saveNew.disabled = !setsReady || (!chosen.length && !checkedNwd.size && !hasObjects && !activeNwd);
   if (set && !set.rules) {
@@ -2690,7 +2690,7 @@ async function initializeProject() {
     const datasetLink=new URLSearchParams(isPortableMode() ? location.hash.slice(1) : location.search);
     if (!report && datasetLink.has('dataset')) void datasetWorkspace.show(datasetLink.get('dataset'),datasetLink.get('revision'),datasetLink);
     const projectName = catalog.project.name === 'Demo · Pump station' ? t('project.defaultName') : catalog.project.name;
-    document.title = [projectName, 'Tectum 3D'].filter(Boolean).join(' · ');
+    document.title = [projectName, 'EDWall-3D'].filter(Boolean).join(' · ');
     get('model-name').textContent = projectName;
     get('model-name').title = [projectName, catalog.project.schema].filter(Boolean).join(' · ');
     connection.textContent = t('main.databaseConnected');
@@ -3585,7 +3585,7 @@ let localRuntime = null;
 let portableStart = null;
 if (isPortableMode()) {
   document.body.classList.add('portable-mode');
-  document.title = 'Tectum 3D · Portable';
+  document.title = 'EDWall-3D · Portable';
   // In a standalone HTML file the web root is not a project URL.
   const brand = document.querySelector('.portal-brand');
   brand.removeAttribute('href');
@@ -3628,7 +3628,7 @@ async function startDemo() {
     clearSessionContext();
     search.value = '';
     await localRuntime.openDemo({
-      name: 'Tectum 3D Live Demo',
+      name: 'EDWall-3D Live Demo',
       dbBytes: database,
       models: [{ filename: 'plant-room.ifc', file: new File([plant], 'plant-room.ifc') }],
       registry: [
@@ -3646,7 +3646,7 @@ async function startDemo() {
     clearSessionContext();
     search.value = '';
     await localRuntime.openDemo({
-      name: 'Tectum 3D Live Demo · Review case',
+      name: 'EDWall-3D Live Demo · Review case',
       dbBytes: database,
       models: [{ filename: 'review.ifc', file: new File([review], 'review.ifc') }],
       registry: [{ filename: 'review.csv', file: new File([reviewCsv], 'review.csv') }]

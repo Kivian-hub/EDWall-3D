@@ -50,7 +50,11 @@ export async function exerciseSetSources(page) {
   await page.locator('.document-tags input').fill('QA-');
   assert.equal(await page.locator('.document-tags li').count(),2);
   await save(page.locator('.document-tags .detail-action'), 'Из документа',2);
-  await page.locator('.document-tags input').fill('');
+  const documentFilter = page.locator('.document-tags input');
+  await documentFilter.selectText();
+  await documentFilter.press('Backspace');
+  await page.locator('.document-tags li').filter({hasText:'B-002'}).waitFor();
+  assert.equal(await page.locator('.document-tags li').count(), 3);
   await append(page.locator('.document-tags .detail-action'),'Из документа');
   await click('documents-close');
   await click('excel-open');

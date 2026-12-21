@@ -72,7 +72,7 @@ export function checkLinks(files, roots) {
 }
 
 export function checkInstallExamples(text) {
-  assert.doesNotMatch(text, /\bnpm\s+(?:install|i)\b[^\r\n]*@tectum-3d\/(?:nwd|rvm)-parser\b/i,
+  assert.doesNotMatch(text, /\bnpm\s+(?:install|i)\b[^\r\n]*@edwall-3d\/(?:nwd|rvm)-parser\b/i,
     'Use a local parser tarball until registry publication has been verified');
 }
 
@@ -86,7 +86,7 @@ export function verifyDocs(paths) {
     assert.ok(text.includes('Demo.html') && text.includes('SHA256SUMS.txt'), name + ' needs the demo and integrity instructions');
   }
   for (const parser of ['nwd', 'rvm']) {
-    const archive = 'tectum-3d-' + parser + '-parser-' + SEMVER + '.tgz';
+    const archive = 'edwall-3d-' + parser + '-parser-' + SEMVER + '.tgz';
     for (const name of ['docs/DEVELOPMENT.md', 'packages/' + parser + '-parser/README.md']) {
       assert.ok(files.get(name)?.includes(archive), name + ' needs ' + archive);
     }

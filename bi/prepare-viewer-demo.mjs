@@ -71,7 +71,7 @@ await writeFile(join(badInbox, 'inputs.json'), await readFile(join(r1, 'inputs.j
 const csv = rows.map(row => row.join(',')).join('\n') + '\n';
 const datasource = { type: 'grafana-testdata-datasource', uid: 'tectum-offline' };
 const dashboard = {
-  title: 'Tectum 3D snapshot links',
+  title: 'EDWall-3D snapshot links',
   uid: 'tectum-snapshot-viewer',
   schemaVersion: 39,
   panels: [{

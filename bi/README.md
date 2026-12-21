@@ -55,7 +55,7 @@ published/links. Retain proof that the negative run does not change either
 published bundle. An Airflow scheduler acceptance run can trigger the same
 configurations through the local scheduler and verify task states and XComs.
 
-Host the publication through Tectum 3D on 127.0.0.1:18804. Under the data
+Host the publication through EDWall-3D on 127.0.0.1:18804. Under the data
 directory make snapshots a directory junction (Windows) or symlink (Linux)
 to workspace/published/r. Place snapshot-access.json beside the server DB.
 Grant local-owner access only for the intended snapshot ID, revisions and time.

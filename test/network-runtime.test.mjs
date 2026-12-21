@@ -98,9 +98,9 @@ test('revoking an allowlist entry aborts its active request and a new profile pa
   runtime.removeAllowlist(entry.key);
   await assert.rejects(pending, (error) => error.code === 'NETWORK_REQUEST_ABORTED');
   await assert.rejects(runtime.netFetch('https://api.example.test/v1/tags', { purpose: 'sync', connectorId: 'metabase' }), (error) => error.code === 'NETWORK_ORIGIN_NOT_APPROVED');
-  assert.equal(networkProfileKey({ protocol: 'file:', pathname: '/one/Tectum3D.html' }), networkProfileKey({ protocol: 'file:', pathname: '/one/Tectum3D.html' }));
-  assert.notEqual(networkProfileKey({ protocol: 'file:', pathname: '/one/Tectum3D.html' }), networkProfileKey({ protocol: 'file:', pathname: '/two/Tectum3D.html' }));
-  assert.ok(networkProfileKey({ protocol: 'file:', pathname: '/one/Tectum3D.html' }).startsWith(NETWORK_PROFILE_PREFIX));
+  assert.equal(networkProfileKey({ protocol: 'file:', pathname: '/one/EDWall-3D.html' }), networkProfileKey({ protocol: 'file:', pathname: '/one/EDWall-3D.html' }));
+  assert.notEqual(networkProfileKey({ protocol: 'file:', pathname: '/one/EDWall-3D.html' }), networkProfileKey({ protocol: 'file:', pathname: '/two/EDWall-3D.html' }));
+  assert.ok(networkProfileKey({ protocol: 'file:', pathname: '/one/EDWall-3D.html' }).startsWith(NETWORK_PROFILE_PREFIX));
 });
 
 test('Live Demo lock forces Local only even when another profile stored a wider mode', async () => {

@@ -1,3 +1,4 @@
+import { gunzipSync } from 'fflate';
 import { bindDialogFocusReturn, languageButton, onLanguageChange, setI18nAriaLabel, setI18nText, setI18nTitle, t } from './i18n.js';
 import { formatBytes } from './portal-ui.js';
 import { archiveLimit } from '../server/project-backup.mjs';
@@ -15,10 +16,10 @@ function readPortableDemo() {
   if (!holder) return null;
   try {
     const data = JSON.parse(holder.textContent);
-    if (!data?.databaseBase64 || !Array.isArray(data.models) || !Array.isArray(data.registry)) return null;
+    if (!data?.databaseGzip || !Array.isArray(data.models) || !Array.isArray(data.registry)) return null;
     return {
       name: data.name || 'Demo · Pump station',
-      dbBytes: decodeBase64Bytes(data.databaseBase64),
+      dbBytes: gunzipSync(decodeBase64Bytes(data.databaseGzip)),
       models: data.models.map(entry => ({ filename: entry.filename,
         file: new File([decodeBase64Bytes(entry.base64)], entry.filename, { type: entry.mime || 'application/octet-stream' }) })),
       registry: data.registry.map(entry => ({ filename: entry.filename,
@@ -382,7 +383,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     const brand = document.createElement('div');
     brand.className = 'portable-brand';
     const logo = document.createElement('span');
-    logo.className = 'tectum-logo';
+    logo.className = 'edwall-logo';
     logo.setAttribute('aria-hidden', 'true');
     const themes = document.getElementById('theme-open').cloneNode(true);
     themes.removeAttribute('id');

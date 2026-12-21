@@ -237,7 +237,7 @@ test('3D tools, HUD and tag editing work without project management requests', {
   const tree = page.getByRole('region', { name: 'Состав модели', exact: true });
   await tree.getByRole('button', { name: 'Закрыть панель', exact: true }).click();
   await tree.waitFor({ state: 'hidden' });
-  const rail = page.getByRole('navigation', { name: 'Панели Tectum 3D' });
+  const rail = page.getByRole('navigation', { name: 'Панели EDWall-3D' });
   await rail.getByRole('button', { name: 'Модель', exact: true }).click();
   await tree.waitFor();
 

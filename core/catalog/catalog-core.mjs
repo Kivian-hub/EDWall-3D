@@ -134,7 +134,7 @@ function migrate(db, seedData) {
     }
     if (version < 25) migrateParentMetadata(db);
     if (version < 26) migrateDocumentModel(db);
-    if (version > schemaVersion) throw new Error('Откройте проект в более новой версии Tectum 3D.');
+    if (version > schemaVersion) throw new Error('Откройте проект в более новой версии EDWall-3D.');
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
@@ -171,7 +171,7 @@ function cleanLinks(raw) {
     const url = typeof item?.url === 'string' ? item.url.trim().slice(0, 500) : '';
     if (!label || !url) throw new TagSetError(400, 'Укажите название и адрес ссылки.');
     if (!isPortalPath(url)) {
-      throw new TagSetError(400, 'Разрешён только путь внутри Tectum 3D, например /api/attachments/1/file.');
+      throw new TagSetError(400, 'Разрешён только путь внутри EDWall-3D, например /api/attachments/1/file.');
     }
     return { label, url };
   });

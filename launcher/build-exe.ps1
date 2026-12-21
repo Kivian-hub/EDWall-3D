@@ -8,7 +8,7 @@ $rootDir = Split-Path -Parent $portalDir
 $srcPath = Join-Path $launcherDir 'PortalLauncher.cs'
 $icoPath = Join-Path $launcherDir 'portal.ico'
 $releaseDir = Join-Path $portalDir 'release'
-$defaultExe = Join-Path $releaseDir 'Tectum3D.exe'
+$defaultExe = Join-Path $releaseDir 'EDWall-3D.exe'
 $outExe = if ($OutputPath) { $OutputPath } else { $defaultExe }
 
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $outExe) | Out-Null
@@ -27,7 +27,7 @@ Set-Content -LiteralPath $versionInfoPath -Encoding UTF8 -Value @(
     ('[assembly: AssemblyInformationalVersion("' + $pkgVersion + '")]')
 )
 
-# Use the versioned Tectum 3D icon shared with the local site.
+# Use the versioned EDWall-3D icon shared with the local site.
 if (-not (Test-Path -LiteralPath $icoPath)) { throw 'Missing launcher/portal.ico' }
 
 # Locate .NET Framework C# compiler
@@ -57,7 +57,7 @@ if (-not $csc) {
     "$versionInfoPath"
 
 if ($LASTEXITCODE -ne 0) {
-    throw "Ошибка компиляции Tectum3D.exe (код $LASTEXITCODE)."
+    throw "Ошибка компиляции EDWall-3D.exe (код $LASTEXITCODE)."
 }
 
 $info = Get-Item $outExe

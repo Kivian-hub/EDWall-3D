@@ -5,7 +5,7 @@ import { isModelSource } from './model-source.mjs';
  *
  * JavaScript port derived from the MIT-licensed NwcIO reader
  * (https://github.com/IOExtend/NwcIO, commit 8e978abd3cf7c6faf4691cf57a55823e9b2e5975; v0.19.0), see NOTICE.
- * Produces the Tectum 3D P3DM modelData shape
+ * Produces the EDWall-3D P3DM modelData shape
  * {geometries, elements, parts, coordinationMatrix} like rvm-parser.mjs.
  *
  * Scope v1: strict DbCache path — container, hierarchy (names/GUIDs), fragments
@@ -1961,7 +1961,7 @@ export function nwdComplexityError(est) {
   if (!est) return null;
   if (est.estTriangles > NWD_MAX_TRIANGLES || est.records > NWD_MAX_RECORDS) {
     return new Error(
-      `Navisworks model is too large for Tectum 3D: about ${Math.round(est.estTriangles / 1e6)} million triangles ` +
+      `Navisworks model is too large for EDWall-3D: about ${Math.round(est.estTriangles / 1e6)} million triangles ` +
       `and ${est.records.toLocaleString('en-US')} geometry records (limit: ${NWD_MAX_TRIANGLES / 1e6} million triangles). ` +
       'Parsing and displaying such a model requires tens of gigabytes of memory and is not available in the browser. ' +
       'Split the model into parts in Navisworks (export by zone or discipline) and open the parts separately.'

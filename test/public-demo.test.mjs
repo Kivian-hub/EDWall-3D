@@ -75,7 +75,7 @@ test('Metabase selectionRoutes emits English SQL columns when lang=en and reads 
     const u = String(url);
     if (u.endsWith('/api/user/current')) return Response.json({ personal_collection_id: 7 });
     if (u.includes('/api/collection/7/items')) return Response.json({ data: savedCards, total: savedCards.length });
-    if (u.endsWith('/api/database')) return Response.json({ data: [{ id: 1, name: 'Tectum 3D', engine: 'sqlite' }] });
+    if (u.endsWith('/api/database')) return Response.json({ data: [{ id: 1, name: 'EDWall-3D', engine: 'sqlite' }] });
     if (u.endsWith('/api/card') && opts.method === 'POST') {
       const payload = JSON.parse(opts.body);
       created.push(payload);
@@ -117,7 +117,7 @@ test('Metabase selectionRoutes emits English SQL columns when lang=en and reads 
     const postRes = await run('POST', { name: 'Valves', lang: 'en', codes: ['V3_NE_HI'], nwdNodes: [] });
     assert.equal(postRes.status, 201);
     assert.match(created[0].dataset_query.native.query, /WITH selection\("Type","Tag or element","Node ID","Model"\)/);
-    assert.ok(created[0].description.startsWith('Tectum 3D · selection v1\n'));
+    assert.ok(created[0].description.startsWith('EDWall-3D · selection v1\n'));
 
     const getRes = await run('GET');
     assert.equal(getRes.status, 200);

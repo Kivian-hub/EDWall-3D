@@ -1,5 +1,5 @@
 /**
- * Public type declarations for @tectum-3d/rvm-parser.
+ * Public type declarations for @edwall-3d/rvm-parser.
  * Every runtime export of ./index.mjs is declared below.
  */
 

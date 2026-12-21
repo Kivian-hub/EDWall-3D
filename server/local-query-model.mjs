@@ -84,7 +84,7 @@ export function localQueryModel() {
     close() {
       if (!worker) return;
       const current = worker;
-      disconnect(current, new Error('Tectum 3D завершает работу.'));
+      disconnect(current, new Error('EDWall-3D завершает работу.'));
       void current.terminate();
     }
   };

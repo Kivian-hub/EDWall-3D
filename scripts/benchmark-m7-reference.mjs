@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const demoIfc='data/plant-room.ifc';
-const portableHtml='release/Tectum3D-Portable/Tectum3D.html';
+const portableHtml='release/EDWall-3D-Portable/EDWall-3D.html';
 const input=readFileSync(demoIfc,'utf8');
 const valve=input.match(/^#4102=IFCVALVE\('([^']+)'[^\r\n]+/m);
 const copies=Array.from({length:8800},(_,i)=>valve[0].replace('#4102=',`#${20000+i}=`).replace(valve[1],`1${String(i).padStart(21,'0')}`));

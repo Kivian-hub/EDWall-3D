@@ -1,4 +1,4 @@
-# Example: Metabase + Tectum 3D viewer behind a local Caddy reverse proxy.
+# Example: Metabase + EDWall-3D viewer behind a local Caddy reverse proxy.
 # Copy this file to docker-compose.yml, put tags.sqlite and plant.nwd into ./data,
 # set TECTUM_MB_ACCESS_CARD_ID in the shell or in a .env file next to this file,
 # then from this directory run:

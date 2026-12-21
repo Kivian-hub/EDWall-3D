@@ -1,4 +1,5 @@
 import '../server/env-compat.mjs';
+import { gzipSync } from 'node:zlib';
 import { notices } from './notices.mjs';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
@@ -13,7 +14,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const jsonOutput = process.argv.includes('--json');
 const stageOnly = process.argv.includes('--stage-only');
 const log = (...args) => (jsonOutput ? console.error : console.log)(...args);
-const installed = join(root, 'release', 'Tectum3D-Portable');
+const installed = join(root, 'release', 'EDWall-3D-Portable');
 const versions = process.env.TECTUM_ARTIFACTS_DIR ? resolve(process.env.TECTUM_ARTIFACTS_DIR) : join(root, 'release', 'artifacts');
 const backupRoot = process.env.TECTUM_BACKUPS_DIR ? resolve(process.env.TECTUM_BACKUPS_DIR) : join(root, '.local', 'backups', 'portable');
 mkdirSync(versions, { recursive: true });
@@ -33,7 +34,7 @@ mkdirSync(join(demoDir, 'models'), { recursive: true });
 mkdirSync(join(demoDir, 'registry'), { recursive: true });
 mkdirSync(join(demoDir, 'documents'), { recursive: true });
 
-const targetHtml = join(releaseDir, 'Tectum3D.html');
+const targetHtml = join(releaseDir, 'EDWall-3D.html');
 copyFileSync(builtHtml, targetHtml);
 writeFileSync(join(releaseDir,'THIRD-PARTY-NOTICES.txt'),notices());
 copyFileSync(join(root,'LICENSE'),join(releaseDir,'LICENSE'));
@@ -62,7 +63,7 @@ if (existsSync(demoSiteUpdate)) {
 
 // Embed the small demo project in the single Portable HTML so its Demo button
 // works from file:// without fetch, a folder picker or a local server.
-const embeddedDemo = { name: 'Demo · Pump station', databaseBase64: Buffer.from(database).toString('base64'), models: [], registry: [] };
+const embeddedDemo = { name: 'Demo · Pump station', databaseGzip: gzipSync(database, { level: 9 }).toString('base64'), models: [], registry: [] };
 if (existsSync(demoIfc)) embeddedDemo.models.push({ filename: 'plant-room.ifc', mime: 'application/octet-stream', base64: readFileSync(demoIfc).toString('base64') });
 for (const [filename, path] of [['registry.xlsx', demoExcel], ['register-en.xlsx', demoExcelEn], ['site-update.csv', demoSiteUpdate]]) {
   if (existsSync(path)) embeddedDemo.registry.push({ filename, mime: 'application/octet-stream', base64: readFileSync(path).toString('base64') });
@@ -101,7 +102,7 @@ if (process.argv.includes('--with-converter') && existsSync(join(nwcioDir, 'NwcI
     'if errorlevel 1 (',
     '  echo Conversion failed. Ensure .NET Runtime 8.0+ is installed.',
     ') else (',
-    '  echo Ready: "%~dpn1.ifc". Add it in Tectum 3D via Model -> Model files.',
+    '  echo Ready: "%~dpn1.ifc". Add it in EDWall-3D via Model -> Model files.',
     ')',
     'pause',
     ''
@@ -109,14 +110,14 @@ if (process.argv.includes('--with-converter') && existsSync(join(nwcioDir, 'NwcI
   writeFileSync(join(converterDir, 'README.txt'), `NAVISWORKS CONVERTER (NWD / NWC -> IFC)
 =======================================
 
-Tectum 3D opens NWD and NWC files directly in the browser — this converter is
+EDWall-3D opens NWD and NWC files directly in the browser — this converter is
 only a fallback for files unsupported by the built-in parser.
 Converter: NwcIO (MIT, https://github.com/IOExtend/NwcIO).
 
 Usage:
 1. Drag an .nwd or .nwc file onto Convert-NWD-to-IFC.cmd.
 2. An .ifc file will appear beside the original file.
-3. In Tectum 3D, open Model -> Model files and pick the resulting .ifc.
+3. In EDWall-3D, open Model -> Model files and pick the resulting .ifc.
 
 Export NWF assemblies with external references to NWD or IFC first.
 Requires .NET Runtime 8.0+ (https://dotnet.microsoft.com/download).
@@ -126,7 +127,7 @@ Requires .NET Runtime 8.0+ (https://dotnet.microsoft.com/download).
   log('   Optional converter is not included in the base package.');
 }
 
-const readmeText = `TECTUM 3D — PORTABLE EDITION (OFFLINE BROWSER ONLY)
+const readmeText = `EDWall-3D — PORTABLE EDITION (OFFLINE BROWSER ONLY)
 =================================================
 
 English
@@ -134,7 +135,7 @@ English
 Run on a locked-down workstation without installation, admin rights or network access:
 
 1. Extract the entire ZIP into a writable folder.
-2. Double-click "Tectum3D.html" in Microsoft Edge or Google Chrome.
+2. Double-click "EDWall-3D.html" in Microsoft Edge or Google Chrome.
 3. Click "Demo" to open the built-in demo offline. Use "New project" or "Open project" for your own data (or choose a project folder).
 4. Open START.md to compare Excel and CSV and explore the model examples in Examples/.
 
@@ -147,7 +148,7 @@ If folder access is restricted by IT policy:
 Запуск на рабочем ПК без установки программ, прав администратора и сети:
 
 1. Распакуйте архив целиком в доступную для записи папку.
-2. Откройте файл «Tectum3D.html» двойным щелчком в Microsoft Edge или Chrome.
+2. Откройте файл «EDWall-3D.html» двойным щелчком в Microsoft Edge или Chrome.
 3. Нажмите «Демо», чтобы открыть встроенный демонстрационный проект офлайн. Для своих данных используйте «Новый проект» или «Открыть проект» (либо выберите папку проекта).
 4. Подтвердите браузеру доступ на чтение и запись в эту папку. Подробный маршрут — в START.md.
 
@@ -168,8 +169,8 @@ If folder access is restricted by IT policy:
 1. Откройте Microsoft Excel → Данные → Получить данные → Из базы данных → Из SQL Server.
 2. Задайте нужный SQL-запрос (SELECT) и загрузите таблицу на лист.
 3. Сохраните файл в папку проекта (например, registry/tags.xlsx).
-4. В Tectum 3D нажмите «Импорт Excel», сопоставьте столбцы и сохраните профиль импорта.
-5. Для обновления данных: в Excel нажмите «Обновить всё» → Сохранить, затем в Tectum 3D
+4. В EDWall-3D нажмите «Импорт Excel», сопоставьте столбцы и сохраните профиль импорта.
+5. Для обновления данных: в Excel нажмите «Обновить всё» → Сохранить, затем в EDWall-3D
    нажмите «Импорт Excel → Обновить из файла».
 
 Если политика ИТ запрещает выбор папок:

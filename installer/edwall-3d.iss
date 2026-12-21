@@ -1,7 +1,7 @@
-; Tectum 3D per-user Windows installer (Inno Setup 6).
+; EDWall-3D per-user Windows installer (Inno Setup 6).
 ; Build with: npm run build:installer
 ; The build script supplies StageDir, OutputDir, AppVersion and AppVersionNumeric.
-; StageDir must be the prepared application tree (Tectum3D.exe at its root); it is
+; StageDir must be the prepared application tree (EDWall-3D.exe at its root); it is
 ; never the user's data directory. Runtime data lives in %LOCALAPPDATA%\Tectum3D\data.
 
 #ifndef StageDir
@@ -17,7 +17,7 @@
   #error AppVersionNumeric must be supplied by scripts/build-installer.mjs
 #endif
 
-#define MyAppName "Tectum 3D"
+#define MyAppName "EDWall-3D"
 #define MyAppId "Tectum3D"
 #define LegacyMutex "Local\Kladis3DTrayLauncherMutex_8775"
 #define LauncherMutex "Local\Tectum3DTrayLauncherMutex_8775"
@@ -27,19 +27,19 @@ AppId={#MyAppId}
 AppName={#MyAppName}
 AppVersion={#AppVersion}
 AppVerName={#MyAppName} {#AppVersion}
-AppPublisher=Tectum 3D contributors
-AppPublisherURL=https://github.com/Kivian-hub/tectum-3d
-AppSupportURL=https://github.com/Kivian-hub/tectum-3d/issues
-AppUpdatesURL=https://github.com/Kivian-hub/tectum-3d/releases
-AppCopyright=Copyright (c) Tectum 3D contributors
+AppPublisher=EDWall-3D contributors
+AppPublisherURL=https://github.com/Kivian-hub/EDWall-3D
+AppSupportURL=https://github.com/Kivian-hub/EDWall-3D/issues
+AppUpdatesURL=https://github.com/Kivian-hub/EDWall-3D/releases
+AppCopyright=Copyright (c) EDWall-3D contributors
 VersionInfoVersion={#AppVersionNumeric}
 VersionInfoProductVersion={#AppVersionNumeric}
 VersionInfoProductTextVersion={#AppVersion}
 VersionInfoTextVersion={#AppVersion}
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription={#MyAppName} installer
-VersionInfoCompany=Tectum 3D contributors
-DefaultDirName={autopf}\Tectum 3D
+VersionInfoCompany=EDWall-3D contributors
+DefaultDirName={autopf}\EDWall-3D
 DefaultGroupName={#MyAppName}
 UsePreviousGroup=no
 DisableProgramGroupPage=yes
@@ -48,9 +48,9 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=Tectum-3D-{#AppVersion}-Setup
+OutputBaseFilename=EDWall-3D-{#AppVersion}-Setup
 SetupIconFile=..\launcher\portal.ico
-UninstallDisplayIcon={app}\Tectum3D.exe
+UninstallDisplayIcon={app}\EDWall-3D.exe
 UninstallDisplayName={#MyAppName} {#AppVersion}
 AppMutex={#LauncherMutex},{#LegacyMutex}
 CloseApplications=yes
@@ -72,13 +72,13 @@ Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
 Source: "tectum-installed.ini"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\Tectum3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Tectum3D.exe"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\EDWall-3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\EDWall-3D.exe"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Tectum3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Tectum3D.exe"; Tasks: desktopicon
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Tectum3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Tectum3D.exe"; Tasks: not desktopicon; Check: PreserveSilentLegacyIcon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\EDWall-3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\EDWall-3D.exe"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\EDWall-3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\EDWall-3D.exe"; Tasks: not desktopicon; Check: PreserveSilentLegacyIcon
 
 [Run]
-Filename: "{app}\Tectum3D.exe"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\EDWall-3D.exe"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const
@@ -126,7 +126,7 @@ end;
 
 function StopCurrent(): Boolean;
 begin
-  Result := StopRunningLauncher('{#LauncherMutex}', 'Local\Tectum3DTrayLauncherStop_8775', 'Tectum 3D');
+  Result := StopRunningLauncher('{#LauncherMutex}', 'Local\Tectum3DTrayLauncherStop_8775', 'EDWall-3D');
 end;
 
 function InitializeSetup(): Boolean;
@@ -145,7 +145,7 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if FileExists(AddBackslash(WizardDirValue) + 'Kladis3D.exe') then
-    Result := 'Choose a separate folder for Tectum 3D. Keep the Kladis 3D installation for rollback.';
+    Result := 'Choose a separate folder for EDWall-3D. Keep the Kladis 3D installation for rollback.';
 end;
 
 function LegacyInstallDir(): String;
@@ -173,6 +173,12 @@ begin
   end;
 end;
 
+function HasPreviousIcon(): Boolean;
+begin
+  Result := IsLegacyShortcut(ExpandConstant('{autodesktop}\Tectum 3D.lnk'),
+    ExpandConstant('{app}\Tectum3D.exe'));
+end;
+
 function PreserveSilentLegacyIcon(): Boolean;
 var
   I: Integer;
@@ -186,7 +192,7 @@ begin
     if (Pos('/TASKS=', Arg) = 1) or
        ((Pos('/MERGETASKS=', Arg) = 1) and (Pos('!DESKTOPICON', Arg) > 0)) then Exit;
   end;
-  Result := IsLegacyShortcut(ExpandConstant('{autodesktop}\Kladis 3D.lnk'), LegacyInstallDir() + 'Kladis3D.exe');
+  Result := HasPreviousIcon() or IsLegacyShortcut(ExpandConstant('{autodesktop}\Kladis 3D.lnk'), LegacyInstallDir() + 'Kladis3D.exe');
 end;
 
 procedure InitializeWizard();
@@ -247,11 +253,26 @@ begin
   if CurStep <> ssPostInstall then
     Exit;
   CleanRc4Assets();
+  Previous := ExpandConstant('{app}\');
+  GroupDir := ExpandConstant('{autoprograms}\Tectum 3D\');
+  RemoveLegacyShortcut(GroupDir + 'Tectum 3D.lnk', Previous + 'Tectum3D.exe');
+  RemoveLegacyShortcut(GroupDir + 'Uninstall Tectum 3D.lnk', Previous + 'unins000.exe');
+  RemoveLegacyShortcut(ExpandConstant('{autodesktop}\Tectum 3D.lnk'), Previous + 'Tectum3D.exe');
+  RemoveDir(GroupDir);
+  if not IsAdminInstallMode then
+    if RegQueryStringValue(HKCU, RunKey, 'Tectum 3D', RunCommand) then
+      if CompareText(RunCommand, '"' + Previous + 'Tectum3D.exe" --minimized') = 0 then
+        if not RegValueExists(HKCU, RunKey, 'EDWall-3D') then
+          if RegWriteStringValue(HKCU, RunKey, 'EDWall-3D', '"' + Previous + 'EDWall-3D.exe" --minimized') then
+            RegDeleteValue(HKCU, RunKey, 'Tectum 3D');
+  if FileExists(Previous + 'Tectum3D.exe') then
+    if CompareText(GetSHA256OfFile(Previous + 'Tectum3D.exe'), '7ffb1cb0a904fab729c5c5be773ef15cc0b52829c140676a4f81016151d07383') = 0 then
+      DeleteFile(Previous + 'Tectum3D.exe');
   Previous := LegacyInstallDir();
   GroupDir := ExpandConstant('{autoprograms}\Kladis 3D\');
   RemoveLegacyShortcut(GroupDir + 'Kladis 3D.lnk', Previous + 'Kladis3D.exe');
   RemoveLegacyShortcut(GroupDir + 'Uninstall Kladis 3D.lnk', Previous + 'unins000.exe');
-  if FileExists(ExpandConstant('{autodesktop}\Tectum 3D.lnk')) or
+  if FileExists(ExpandConstant('{autodesktop}\EDWall-3D.lnk')) or
      (not PreserveSilentLegacyIcon()) then
     RemoveLegacyShortcut(ExpandConstant('{autodesktop}\Kladis 3D.lnk'), Previous + 'Kladis3D.exe');
   RemoveDir(GroupDir);
@@ -260,9 +281,9 @@ begin
   if RegQueryStringValue(HKCU, RunKey, 'Kladis 3D', RunCommand) then
     if CompareText(RunCommand, '"' + Previous + 'Kladis3D.exe" --minimized') = 0 then
     begin
-      if not RegValueExists(HKCU, RunKey, 'Tectum 3D') then
-        RegWriteStringValue(HKCU, RunKey, 'Tectum 3D', '"' + ExpandConstant('{app}\Tectum3D.exe') + '" --minimized');
-      if RegValueExists(HKCU, RunKey, 'Tectum 3D') then
+      if not RegValueExists(HKCU, RunKey, 'EDWall-3D') then
+        RegWriteStringValue(HKCU, RunKey, 'EDWall-3D', '"' + ExpandConstant('{app}\EDWall-3D.exe') + '" --minimized');
+      if RegValueExists(HKCU, RunKey, 'EDWall-3D') then
         RegDeleteValue(HKCU, RunKey, 'Kladis 3D');
     end;
 end;
@@ -275,13 +296,13 @@ var
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    if RegQueryStringValue(HKCU, RunKey, 'Tectum 3D', RunCommand) then
-      if CompareText(RunCommand, '"' + ExpandConstant('{app}\Tectum3D.exe') + '" --minimized') = 0 then
-        RegDeleteValue(HKCU, RunKey, 'Tectum 3D');
+    if RegQueryStringValue(HKCU, RunKey, 'EDWall-3D', RunCommand) then
+      if CompareText(RunCommand, '"' + ExpandConstant('{app}\EDWall-3D.exe') + '" --minimized') = 0 then
+        RegDeleteValue(HKCU, RunKey, 'EDWall-3D');
     DataRoot := ExpandConstant('{localappdata}\Tectum3D');
     if DirExists(DataRoot) then
     begin
-      if SuppressibleMsgBox('Tectum 3D keeps your projects, settings and backups in:' + #13#10 + DataRoot + #13#10#13#10 + 'Delete this Tectum 3D data now? Choose No to keep it.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
+      if SuppressibleMsgBox('EDWall-3D keeps your projects, settings and backups in:' + #13#10 + DataRoot + #13#10#13#10 + 'Delete this EDWall-3D data now? Choose No to keep it.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
         DelTree(DataRoot, True, True, True);
     end;
   end;

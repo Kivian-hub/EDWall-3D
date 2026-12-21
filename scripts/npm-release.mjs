@@ -12,8 +12,8 @@ import { SEMVER, PUBLIC_VERSION, TAG } from './release-identity.mjs';
 const root = resolve(import.meta.dirname, '..');
 
 export const PACKAGE_DEFINITIONS = [
-  { dir: 'nwd-parser', name: '@tectum-3d/nwd-parser' },
-  { dir: 'rvm-parser', name: '@tectum-3d/rvm-parser' }
+  { dir: 'nwd-parser', name: '@edwall-3d/nwd-parser' },
+  { dir: 'rvm-parser', name: '@edwall-3d/rvm-parser' }
 ];
 const MANIFEST_NAME = 'npm-packages.json';
 const REQUIRED_FILES = ['LICENSE', 'NOTICE', 'README.md', 'index.d.ts', 'index.mjs'];
@@ -79,7 +79,7 @@ export function packNpmRelease(outputDirectory = process.env.TECTUM_NPM_RELEASE_
     const entry = packed[0];
     assert.equal(entry.name, definition.name);
     assert.equal(entry.version, SEMVER);
-    assert.ok(entry.filename === 'tectum-3d-' + definition.dir + '-' + SEMVER + '.tgz', 'Unexpected tarball name: ' + entry.filename);
+    assert.ok(entry.filename === 'edwall-3d-' + definition.dir + '-' + SEMVER + '.tgz', 'Unexpected tarball name: ' + entry.filename);
     const path = join(output, entry.filename);
     assert.ok(existsSync(path), 'npm pack did not create ' + path);
     const bytes = readFileSync(path);

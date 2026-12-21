@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Tectum Server 0.2-beta — Linux x86-64, Node.js 24.
+# EDWall-3D Server 0.2-beta — Linux x86-64, Node.js 24.
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

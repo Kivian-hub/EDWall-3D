@@ -1,5 +1,5 @@
 /* Each preview and the workspace use the same palette. The two original
-   Tectum 3D modes keep their existing glass.css values. */
+   EDWall-3D modes keep their existing glass.css values. */
 [data-palette="light"], [data-palette="dark"] {
   --bar:#10232c; --signal:#55e3c3; --scene-edge:#132a35;
   --paper:#fff; --text:#172f39; --action:#006b60;
@@ -497,15 +497,15 @@
   backdrop-filter:blur(18px) saturate(145%);
 }
 :root[data-theme=light]:is([data-palette=macos],[data-palette=ipados]) .report-brand img {
-  content:url("./brand/tectum-light.svg?inline");
+  content:var(--edwall-light);
 }
 @media (min-width:1021px) {
-  :root[data-theme=light]:is([data-palette=macos],[data-palette=ipados]) .portal-brand .tectum-logo {
-    background-image:url("./brand/tectum-light.svg?inline");
+  :root[data-theme=light]:is([data-palette=macos],[data-palette=ipados]) .portal-brand .edwall-logo {
+    background-image:var(--edwall-light);
   }
 }
 @media (max-width:1020px) {
-  :root[data-theme=light]:is([data-palette=macos],[data-palette=ipados]) .portal-brand .tectum-logo {
+  :root[data-theme=light]:is([data-palette=macos],[data-palette=ipados]) .portal-brand .edwall-logo {
     background-color:#10232c; background-size:83%; border-radius:8px;
   }
 }
@@ -580,15 +580,15 @@
   background-image:repeating-linear-gradient(0deg,#132d1c0b 0 1px,transparent 1px 4px);
 }
 :root[data-theme=light]:is([data-palette=matrix],[data-palette=fallout]) .report-brand img {
-  content:url("./brand/tectum-light.svg?inline");
+  content:var(--edwall-light);
 }
 @media (min-width:1021px) {
-  :root[data-theme=light]:is([data-palette=matrix],[data-palette=fallout]) .portal-brand .tectum-logo {
-    background-image:url("./brand/tectum-light.svg?inline");
+  :root[data-theme=light]:is([data-palette=matrix],[data-palette=fallout]) .portal-brand .edwall-logo {
+    background-image:var(--edwall-light);
   }
 }
 @media (max-width:1020px) {
-  :root[data-theme=light]:is([data-palette=matrix],[data-palette=fallout]) .portal-brand .tectum-logo {
+  :root[data-theme=light]:is([data-palette=matrix],[data-palette=fallout]) .portal-brand .edwall-logo {
     background-color:#10232c; background-size:83%; border-radius:4px;
   }
 }
@@ -652,6 +652,6 @@
   color:#102a37; text-shadow:none;
 }
 :root[data-theme=light]:is([data-scene-background=plain],[data-palette=matrix],[data-palette=fallout],
- [data-palette=pixel8],[data-palette=pixel16]) #first-file .tectum-mark {
+ [data-palette=pixel8],[data-palette=pixel16]) #first-file .edwall-mark {
   background-color:#10232c; border-radius:14px; background-size:80%;
 }

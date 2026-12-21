@@ -1,4 +1,4 @@
-// One-release compatibility aliases for environment names used before the Tectum 3D rename.
+// One-release compatibility aliases for environment names used before the EDWall-3D rename.
 // The new TECTUM_* name always wins. Values are never logged.
 export const LEGACY_ENV_PAIRS = Object.freeze([
   // Keep explicit paths. Do not automatically reactivate a legacy LAN listener.
@@ -44,8 +44,8 @@ export function installLegacyEnvAliases(env = process.env, warn = (message) => c
     if (env[current] === undefined) { env[current] = env[legacy]; adopted.push(current); }
     else if (env[current] !== env[legacy]) ignored.push(current);
   }
-  if (adopted.length) warn('[Tectum 3D] Legacy environment aliases accepted for one release: ' + adopted.join(', ') + '. Rename them to TECTUM_*.');
-  if (ignored.length) warn('[Tectum 3D] TECTUM_* takes precedence over legacy names for: ' + ignored.join(', '));
+  if (adopted.length) warn('[EDWall-3D] Legacy environment aliases accepted for one release: ' + adopted.join(', ') + '. Rename them to TECTUM_*.');
+  if (ignored.length) warn('[EDWall-3D] TECTUM_* takes precedence over legacy names for: ' + ignored.join(', '));
   return { adopted, ignored };
 }
 

@@ -114,7 +114,7 @@ test('Portable can choose a theme offline before opening a project', async t => 
   const requests = [];
   page.on('request', req => { if (/^https?:/.test(req.url())) requests.push(req.url()); });
   const url = process.env.IFC_PORTABLE_HTML ? pathToFileURL(process.env.IFC_PORTABLE_HTML)
-    : new URL('../release/Tectum3D-Portable/Tectum3D.html', import.meta.url);
+    : new URL('../release/EDWall-3D-Portable/EDWall-3D.html', import.meta.url);
   await page.goto(url.href);
   await page.locator('.portable-brand .theme-trigger').click();
   await page.locator('[data-choice=ipados]').click();

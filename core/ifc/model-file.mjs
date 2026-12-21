@@ -1,6 +1,6 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { ModelSource } from '@tectum-3d/nwd-parser';
+import { ModelSource } from '@edwall-3d/nwd-parser';
 
 export function withModelFile(path, run) {
   if (!path) return run(null);

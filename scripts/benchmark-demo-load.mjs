@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 const root = resolve(process.argv[2] || 'dist-demo');
 const RUNS = Number(process.argv[3] || 5);
 const GZIP = process.argv.includes('--gzip');
-const PREFIX = '/tectum-3d';
+const PREFIX = '/EDWall-3D';
 const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.wasm':'application/wasm', '.sqlite':'application/octet-stream', '.ifc':'application/octet-stream', '.xlsx':'application/octet-stream', '.csv':'text/csv', '.png':'image/png' };
 const serverBytes = new Map();
 let serverEncodedTotal = 0;

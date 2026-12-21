@@ -1,4 +1,4 @@
-# @tectum-3d/nwd-parser
+# @edwall-3d/nwd-parser
 
 A zero-dependency, pure-JavaScript parser for **Autodesk Navisworks `.nwd` and `.nwc` DbCache** files. It runs in Node.js, browsers and Web Workers without Navisworks or native addons.
 
@@ -12,14 +12,14 @@ Pack the workspace from the RC5 source root. Install the resulting local file in
 npm pack ./packages/nwd-parser --offline --ignore-scripts
 
 # Copy the generated .tgz files to your application and run there
-npm install --offline --ignore-scripts --no-audit --no-fund ./tectum-3d-nwd-parser-1.3.0-rc.5.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-nwd-parser-1.3.0-rc.5.tgz
 ```
 
 ## Quick start
 
 ```js
 import { readFileSync } from 'node:fs';
-import { parseNwd } from '@tectum-3d/nwd-parser';
+import { parseNwd } from '@edwall-3d/nwd-parser';
 
 const model = parseNwd(readFileSync('plant.nwd'));
 console.log(model.stats);
@@ -60,7 +60,7 @@ for (const part of model.parts) {
 
 ```js
 import { readFileSync } from 'node:fs';
-import { ModelSource, parseNwd } from '@tectum-3d/nwd-parser';
+import { ModelSource, parseNwd } from '@edwall-3d/nwd-parser';
 
 const bytes = readFileSync('plant.nwd');
 const source = new ModelSource(bytes.length, (offset, length) => bytes.subarray(offset, offset + length), 1 << 20);
@@ -71,7 +71,7 @@ The `read` callback must return exactly `length` bytes at `offset`. A smaller wi
 
 ## API Reference
 
-All names below are exported from the package root. The typed `@tectum-3d/nwd-parser/model-source` and `@tectum-3d/nwd-parser/navisworks` subpaths export the `ModelSource` helpers and Navisworks helpers respectively.
+All names below are exported from the package root. The typed `@edwall-3d/nwd-parser/model-source` and `@edwall-3d/nwd-parser/navisworks` subpaths export the `ModelSource` helpers and Navisworks helpers respectively.
 
 ### `parseNwd(input, options?)` / `parseNwdToModelData(input, options?)`
 
@@ -182,4 +182,4 @@ These exports are part of the public runtime API for consumers that need record-
 ## Attribution & License
 
 - **MIT License** — see [`LICENSE`](LICENSE).
-- NWD/NWC DbCache binary format research informed by [NwcIO](https://github.com/IOExtend/NwcIO) (MIT, `NOTICE`). Extracted from [Tectum 3D](https://github.com/Kivian-hub/tectum-3d).
+- NWD/NWC DbCache binary format research informed by [NwcIO](https://github.com/IOExtend/NwcIO) (MIT, `NOTICE`). Extracted from [EDWall-3D](https://github.com/Kivian-hub/EDWall-3D).

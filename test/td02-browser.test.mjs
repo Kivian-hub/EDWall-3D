@@ -15,7 +15,7 @@ import PDFDocument from 'pdfkit';
 import { startPortal } from '../server/server.mjs';
 import { nwdWithProperties } from './nwd-properties-fixture.mjs';
 
-const portableFile = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+const portableFile = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
 const screensDir = process.env.TD02_SCREENS_DIR || '';
 
 function sha256Hex(bytes) {
@@ -125,8 +125,7 @@ test('D1: Portable and Desktop preserve Registry -> Object -> Document (p. 2) ->
     });
     const rowBtn = page.locator('#excel-sheet-table tbody [data-sheet-tag="V3_NE_HI"]').first();
     await rowBtn.waitFor({ state: 'visible' });
-    await rowBtn.focus();
-    await page.keyboard.press('Enter');
+    await rowBtn.press('Enter');
 
     // Verify linked 3D object is picked and card exposes direct PDF p. 2 anchor
     await page.waitForFunction(() => (window.__TECTUM_SCENE_DIAGNOSTICS__?.picked ?? 0) >= 1 && window.__TECTUM_ACTIVE_TAG__?.()?.code === 'V3_NE_HI');

@@ -20,7 +20,7 @@ const origin=axis([0,0,0]);
 const pos=ref('IFCLOCALPLACEMENT($,'+origin+')');
 const context=ref("IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-5,"+origin+",$)");
 const units=ref('IFCUNITASSIGNMENT(('+ref('IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)')+'))');
-const project=ref("IFCPROJECT('"+guid()+"',$,'Tectum 3D Lab',$,$,$,$,("+context+"),"+units+")");
+const project=ref("IFCPROJECT('"+guid()+"',$,'EDWall-3D Lab',$,$,$,$,("+context+"),"+units+")");
 const storey=ref("IFCBUILDINGSTOREY('"+guid()+"',$,'Plant level',$,$,"+pos+",$,$,.ELEMENT.,0.)");
 ref("IFCRELAGGREGATES('"+guid()+"',$,$,$,"+project+",("+storey+"))");
 const colors=new Map();
@@ -86,7 +86,7 @@ box('EQ4_RISER',equipment,steel,[5.15,0,0],.75,1.35,2.2,'service riser cabinet')
 for (let j=0;j<5;j++) box('EQ4-P'+j,'IfcMember',grey,[5.15,-.68,.5+j*.28],.62,.04,.09,'grille');
 assert.equal(products.length,130);
 ref("IFCRELCONTAINEDINSPATIALSTRUCTURE('"+guid()+"',$,$,$,("+products.join(',')+"),"+storey+")");
-const ifc="ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME('plant-room.ifc','2026-12-15T00:00:00',('Tectum 3D'),('Demo'),'Tectum 3D','Tectum 3D','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n"+lines.join('\n')+'\nENDSEC;\nEND-ISO-10303-21;\n';
+const ifc="ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME('plant-room.ifc','2026-12-15T00:00:00',('EDWall-3D'),('Demo'),'EDWall-3D','EDWall-3D','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n"+lines.join('\n')+'\nENDSEC;\nEND-ISO-10303-21;\n';
 emit('data/plant-room.ifc',ifc);
 emit('data/tags.csv',csv.join('\n')+'\n');
 emit('data/scan-properties.json',JSON.stringify(props,null,2)+'\n');

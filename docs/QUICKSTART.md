@@ -1,8 +1,8 @@
-# Tectum 3D 1.3.0-rc.5 · Quick start / Быстрый старт
+# EDWall-3D 1.3.0-rc.5 · Quick start / Быстрый старт
 
 ## English
 
-**Start with Portable.** Compare the archive's SHA-256 with the matching entry in `SHA256SUMS.txt` from the same release. Extract `Tectum-3D-1.3.0-rc.5-Portable.zip` and open `Tectum3D.html` in Edge or Chrome. The downloaded app works offline.
+**Start with Portable.** Compare the archive's SHA-256 with the matching entry in `SHA256SUMS.txt` from the same release. Extract `EDWall-3D-1.3.0-rc.5-Portable.zip` and open `EDWall-3D.html` in Edge or Chrome. The downloaded app works offline.
 
 ### Check a valve
 
@@ -22,17 +22,17 @@ Start a **New project** for each exercise. Open **Model → Model files**. If th
 
 For a review exercise use `Examples/review.ifc` with `Examples/review.csv`. Inspect **Linked**, **Needs review** and **No 3D** before committing. Preserve case, spaces and leading zeros. Use text cells for codes.
 
-**Keep your work.** In memory mode export **Project → Export .tectum.zip** before closing the tab. Reopen the backup in a separate project and check a known tag and document. The standalone HTML opened from disk does not offer origin-private browser storage.
+**Keep your work.** In memory mode export **Project → Export .edwall.zip** before closing the tab. Reopen the backup in a separate project and check a known tag and document. The standalone HTML opened from disk does not offer origin-private browser storage.
 
 ### Desktop on Windows x64
 
-Run `Tectum-3D-1.3.0-rc.5-Setup.exe` for the current user or extract the full `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` to a new writable folder and run `Tectum3D.exe`. The installer is unsigned. The local server defaults to `127.0.0.1:8775`. Use **Exit** in the tray to stop it.
+Run `EDWall-3D-1.3.0-rc.5-Setup.exe` for the current user or extract the full `EDWall-3D-1.3.0-rc.5-Windows-x64.zip` to a new writable folder and run `EDWall-3D.exe`. The installer is unsigned. The local server defaults to `127.0.0.1:8775`. Use **Exit** in the tray to stop it.
 
 Before upgrading, close Desktop and copy the complete data folder. The default is `%LOCALAPPDATA%\Tectum3D\data` for Setup or `data` beside the ZIP launcher. Keep your previous build. For rollback, pair it with the pre-upgrade copy. Use Portable on shared Windows hosts.
 
 ## Русский
 
-**Начните с Portable.** Сверьте SHA-256 архива со строкой в `SHA256SUMS.txt` того же выпуска. Распакуйте `Tectum-3D-1.3.0-rc.5-Portable.zip` и откройте `Tectum3D.html` в Edge или Chrome. Нажмите **RU**. Приложение работает без интернета.
+**Начните с Portable.** Сверьте SHA-256 архива со строкой в `SHA256SUMS.txt` того же выпуска. Распакуйте `EDWall-3D-1.3.0-rc.5-Portable.zip` и откройте `EDWall-3D.html` в Edge или Chrome. Нажмите **RU**. Приложение работает без интернета.
 
 ### Проверьте клапан
 
@@ -52,10 +52,10 @@ Before upgrading, close Desktop and copy the complete data folder. The default i
 
 Для проверки спорных совпадений используйте `Examples/review.ifc` и `Examples/review.csv`. Перед импортом проверьте связанные строки, спорные варианты и строки без 3D. Сохраняйте регистр букв, пробелы и ведущие нули. Используйте текстовые ячейки для кодов.
 
-**Сохраните работу.** В режиме работы в памяти до закрытия вкладки выберите **Проект → Экспортировать .tectum.zip**. Откройте копию отдельно и проверьте знакомый тег и документ. Хранилище OPFS при запуске HTML с диска недоступно.
+**Сохраните работу.** В режиме работы в памяти до закрытия вкладки выберите **Проект → Экспортировать .edwall.zip**. Откройте копию отдельно и проверьте знакомый тег и документ. Хранилище OPFS при запуске HTML с диска недоступно.
 
 ### Desktop на Windows x64
 
-Запустите `Tectum-3D-1.3.0-rc.5-Setup.exe` для текущего пользователя или распакуйте `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` в новую папку с правом записи и запустите `Tectum3D.exe`. Установщик без цифровой подписи. Локальный адрес по умолчанию — `127.0.0.1:8775`. Для остановки выйдите через значок в трее.
+Запустите `EDWall-3D-1.3.0-rc.5-Setup.exe` для текущего пользователя или распакуйте `EDWall-3D-1.3.0-rc.5-Windows-x64.zip` в новую папку с правом записи и запустите `EDWall-3D.exe`. Установщик без цифровой подписи. Локальный адрес по умолчанию — `127.0.0.1:8775`. Для остановки выйдите через значок в трее.
 
 До обновления закройте Desktop и скопируйте всю папку данных. По умолчанию это `%LOCALAPPDATA%\Tectum3D\data` для Setup или `data` рядом с программой для ZIP. Для отката используйте предыдущую сборку и копию данных до обновления. На общих терминальных серверах используйте Portable.

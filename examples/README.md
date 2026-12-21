@@ -10,7 +10,7 @@ Open **Demo** in Portable. Compare [register-en.xlsx](register-en.xlsx) and [sit
 
 ## A duplicate name and a case difference
 
-Choose **Try the review case** in the [live demo](https://kivian-hub.github.io/tectum-3d/). The input files are [review.ifc](review.ifc) and [review.csv](review.csv). The model property for this exercise is **Name**.
+Choose **Try the review case** in the [live demo](https://kivian-hub.github.io/EDWall-3D/). The input files are [review.ifc](review.ifc) and [review.csv](review.csv). The model property for this exercise is **Name**.
 
 | Code | Expected result | Reason |
 | --- | --- | --- |

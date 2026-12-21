@@ -30,7 +30,7 @@ export function isPublicNetworkAddress(address) {
   return false;
 }
 
-function policyError(code, message, details) { return new NetworkPolicyError(code, message || 'Tectum 3D network policy blocked the request.', details); }
+function policyError(code, message, details) { return new NetworkPolicyError(code, message || 'EDWall-3D network policy blocked the request.', details); }
 
 export function createPinnedLookup(address, family) {
   return function pinnedLookup(_hostname, options, callback) {
@@ -47,7 +47,7 @@ function serializeBody(body) {
   if (Buffer.isBuffer(body)) return body;
   if (ArrayBuffer.isView(body)) return Buffer.from(body.buffer, body.byteOffset, body.byteLength);
   if (body instanceof ArrayBuffer) return Buffer.from(body);
-  throw new Error('Tectum 3D: network fetch supports string, URLSearchParams or binary request bodies only.');
+  throw new Error('EDWall-3D: network fetch supports string, URLSearchParams or binary request bodies only.');
 }
 
 function sendRequest(url, target, { method, headers, payload, signal }) {
@@ -92,22 +92,22 @@ async function lookupAll(hostname, lookup) {
   return await new Promise((resolve, reject) => {
     try {
       lookup(host, { all: true }, (error, addresses) => {
-        if (error) reject(policyError('NETWORK_DNS_FAILED', 'Tectum 3D: could not resolve the approved network host.'));
+        if (error) reject(policyError('NETWORK_DNS_FAILED', 'EDWall-3D: could not resolve the approved network host.'));
         else resolve(Array.isArray(addresses) ? addresses : []);
       });
-    } catch { reject(policyError('NETWORK_DNS_FAILED', 'Tectum 3D: could not resolve the approved network host.')); }
+    } catch { reject(policyError('NETWORK_DNS_FAILED', 'EDWall-3D: could not resolve the approved network host.')); }
   });
 }
 
 function selectTarget(addresses, scope) {
-  if (!addresses.length) throw policyError('NETWORK_DNS_EMPTY', 'Tectum 3D: the approved host returned no addresses.');
+  if (!addresses.length) throw policyError('NETWORK_DNS_EMPTY', 'EDWall-3D: the approved host returned no addresses.');
   const allowed = (entry) => {
     const address = normalizeIpAddress(entry?.address);
     const family = Number(entry?.family) || isIP(address);
     if (scope === 'lan') return family === 4 && isLocalIPv4(address);
     return family === 4 || family === 6 ? isPublicNetworkAddress(address) : false;
   };
-  if (!addresses.every(allowed)) throw policyError(scope === 'lan' ? 'NETWORK_DNS_NOT_PRIVATE' : 'NETWORK_DNS_NOT_PUBLIC', 'Tectum 3D: every DNS answer must belong to the approved network scope.');
+  if (!addresses.every(allowed)) throw policyError(scope === 'lan' ? 'NETWORK_DNS_NOT_PRIVATE' : 'NETWORK_DNS_NOT_PUBLIC', 'EDWall-3D: every DNS answer must belong to the approved network scope.');
   const chosen = addresses[0];
   return { address: normalizeIpAddress(chosen.address), family: Number(chosen.family) || isIP(normalizeIpAddress(chosen.address)) };
 }
@@ -122,7 +122,7 @@ export function createNodeNetFetch({ policy, getPolicy, lookup = dnsLookup, maxR
     const { purpose, connectorId, ...fetchInit } = init || {};
     let method = String(fetchInit.method || 'GET').toUpperCase();
     let url;
-    try { url = new URL(String(input)); } catch { throw policyError('NETWORK_INVALID_URL', 'Tectum 3D: invalid network URL.'); }
+    try { url = new URL(String(input)); } catch { throw policyError('NETWORK_INVALID_URL', 'EDWall-3D: invalid network URL.'); }
     const purposeText = typeof purpose === 'string' ? purpose.trim() : '';
     const consumer = typeof connectorId === 'string' ? connectorId.trim() : '';
     let current = url;
@@ -138,7 +138,7 @@ export function createNodeNetFetch({ policy, getPolicy, lookup = dnsLookup, maxR
       const decision = evaluateNetworkRequest(state, { url: current.href, method, purpose: purposeText, connectorId: consumer });
       if (!decision.allowed) {
         record({ at: now().toISOString(), origin: current.origin, consumer, purpose: purposeText, method, responseBytes: null, result: 'blocked', code: decision.code });
-        throw policyError(decision.code, 'Tectum 3D: the network policy denied this request.', { origin: current.origin });
+        throw policyError(decision.code, 'EDWall-3D: the network policy denied this request.', { origin: current.origin });
       }
       let addresses;
       try { addresses = await lookupAll(current.hostname, lookup); }
@@ -153,23 +153,23 @@ export function createNodeNetFetch({ policy, getPolicy, lookup = dnsLookup, maxR
         return responseFrom(response, method);
       }
       response.resume();
-      if (redirectMode === 'error') { record({ at: now().toISOString(), origin: current.origin, consumer, purpose: purposeText, method, responseBytes: null, result: 'blocked', code: 'NETWORK_REDIRECT_BLOCKED' }); throw policyError('NETWORK_REDIRECT_BLOCKED', 'Tectum 3D: redirects are disabled for this request.'); }
-      if (redirects >= maxRedirects) throw policyError('NETWORK_TOO_MANY_REDIRECTS', 'Tectum 3D: too many redirects.');
+      if (redirectMode === 'error') { record({ at: now().toISOString(), origin: current.origin, consumer, purpose: purposeText, method, responseBytes: null, result: 'blocked', code: 'NETWORK_REDIRECT_BLOCKED' }); throw policyError('NETWORK_REDIRECT_BLOCKED', 'EDWall-3D: redirects are disabled for this request.'); }
+      if (redirects >= maxRedirects) throw policyError('NETWORK_TOO_MANY_REDIRECTS', 'EDWall-3D: too many redirects.');
       const location = response.headers.location;
       if (!location) return responseFrom(response, method);
       let next;
-      try { next = new URL(location, current); } catch { throw policyError('NETWORK_INVALID_REDIRECT', 'Tectum 3D: invalid redirect location.'); }
+      try { next = new URL(location, current); } catch { throw policyError('NETWORK_INVALID_REDIRECT', 'EDWall-3D: invalid redirect location.'); }
       if (status === 303 || ((status === 301 || status === 302) && method === 'POST')) {
         if (method !== 'HEAD') {
           // A redirect method change must not bypass the read-only internet rule.
           const probe = evaluateNetworkRequest(state, { url: next.href, method: 'GET', purpose: purposeText, connectorId: consumer });
-          if (!probe.allowed) { record({ at: now().toISOString(), origin: next.origin, consumer, purpose: purposeText, method, responseBytes: null, result: 'blocked', code: probe.code }); throw policyError(probe.code, 'Tectum 3D: the redirect target is not allowed.'); }
+          if (!probe.allowed) { record({ at: now().toISOString(), origin: next.origin, consumer, purpose: purposeText, method, responseBytes: null, result: 'blocked', code: probe.code }); throw policyError(probe.code, 'EDWall-3D: the redirect target is not allowed.'); }
         }
         method = method === 'HEAD' ? 'HEAD' : 'GET';
         payload = undefined;
         headers.delete('content-type'); headers.delete('content-length'); headers.delete('transfer-encoding');
       }
-      if (next.username || next.password) throw policyError('NETWORK_CREDENTIALS_NOT_ALLOWED', 'Tectum 3D: credentials in redirect URLs are not allowed.');
+      if (next.username || next.password) throw policyError('NETWORK_CREDENTIALS_NOT_ALLOWED', 'EDWall-3D: credentials in redirect URLs are not allowed.');
       if (next.origin !== current.origin) {
         headers.delete('authorization'); headers.delete('cookie'); headers.delete('proxy-authorization');
       }

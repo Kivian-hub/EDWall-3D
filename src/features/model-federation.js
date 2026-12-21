@@ -38,7 +38,7 @@ export function createModelFederationController(ctx) {
         } else {
           const response = await apiFetch('/api/backup.zip');
           if (!response.ok) throw new Error('HTTP ' + response.status);
-          downloadBlob(await response.blob(), 'tectum-project.tectum.zip');
+          downloadBlob(await response.blob(), 'EDWall-3D.edwall.zip');
         }
       } catch (exportError) {
         ctx.toaster?.show(t('model.limitExportFailed', { message: exportError.message || String(exportError) }));

@@ -1,6 +1,6 @@
 [Documentation](README.md) · [Русский](#русский)
 
-# Build and test Tectum 3D
+# Build and test EDWall-3D
 
 ## Source map
 
@@ -32,7 +32,7 @@ npm run test:browser
 npm run test:local
 ```
 
-Open `release/Tectum3D-Portable/Tectum3D.html` or run `npm start` for the local server. The web demo is in `dist-demo/`. `npm run verify:docs` checks the Git index's public paths, anchors, navigation and release references offline. Stage new documentation for this check. The optional extended suite needs [separate assets](COMPONENTS.md).
+Open `release/EDWall-3D-Portable/EDWall-3D.html` or run `npm start` for the local server. The web demo is in `dist-demo/`. `npm run verify:docs` checks the Git index's public paths, anchors, navigation and release references offline. Stage new documentation for this check. The optional extended suite needs [separate assets](COMPONENTS.md).
 
 ## Standalone parsers
 
@@ -46,14 +46,14 @@ npm pack ./packages/rvm-parser --offline --ignore-scripts
 Copy both tarballs into your own Node.js application directory and run the following command there.
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund ./tectum-3d-nwd-parser-1.3.0-rc.5.tgz ./tectum-3d-rvm-parser-1.3.0-rc.5.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-nwd-parser-1.3.0-rc.5.tgz ./edwall-3d-rvm-parser-1.3.0-rc.5.tgz
 ```
 
 Save this as `inspect.mjs` and run `node inspect.mjs path/to/valve.nwd` with the example from the Portable ZIP.
 
 ```js
 import { readFileSync } from 'node:fs';
-import { parseNwd } from '@tectum-3d/nwd-parser';
+import { parseNwd } from '@edwall-3d/nwd-parser';
 
 const model = parseNwd(readFileSync(process.argv[2]));
 console.log(model.stats);
@@ -74,6 +74,6 @@ Use the output directory printed by the last command with `node scripts/verify-r
 
 ## Русский
 
-Для сборки нужна отдельная копия Git, Node.js 24+, npm и Edge или Chrome. [Команды проверки](#clean-checkout) выполняются из корня исходников. Для автономной установки подготовьте кэш npm. Результат Portable открывается из `release/Tectum3D-Portable/Tectum3D.html`. Для сервера выполните `npm start`.
+Для сборки нужна отдельная копия Git, Node.js 24+, npm и Edge или Chrome. [Команды проверки](#clean-checkout) выполняются из корня исходников. Для автономной установки подготовьте кэш npm. Результат Portable открывается из `release/EDWall-3D-Portable/EDWall-3D.html`. Для сервера выполните `npm start`.
 
 [Парсеры](#standalone-parsers) можно собрать без публикации в npm. Выполните команды `npm pack` в корне исходников, перенесите оба архива в папку своего приложения и запустите там команду `npm install`. Для [сборки Windows](#windows-packaging) нужны Inno Setup 6, браузер и лицензия используемой версии Node.js.

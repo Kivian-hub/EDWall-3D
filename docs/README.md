@@ -1,11 +1,11 @@
-[Tectum 3D](../README.md) / Documentation · [Русский](README.ru.md)
+[EDWall-3D](../README.md) / Documentation · [Русский](README.ru.md)
 
 # What are you trying to do?
 
 | Start here | Next step |
 | --- | --- |
 | [Open a model and check a valve](QUICKSTART.md) | [Practice with IFC, CSV, NWD and RVM](../examples/README.md) |
-| [Bring in a Tectum Standard package](SOMA.md) | [Check supported versions and limitations](LIMITS.md) |
+| [Bring in an EDWall-Standard package](SOMA.md) | [Check supported versions and limitations](LIMITS.md) |
 | [Share a frozen 3D view](SNAPSHOT-REPORT.md) | [Open the Viewer example](VIEWER-QUICKSTART.md) |
 | [Choose a dashboard integration](INTEGRATIONS.md) | [Configure Metabase](METABASE.md) · [Superset](SUPERSET.md) · [Airflow, Grafana and Power BI Desktop](../bi/README.md) |
 | [Move or restore a project](PORTABLE-PROJECT-ARCHIVE.md) | [Update or roll back Desktop](UPGRADING.md) |
@@ -21,7 +21,7 @@
 | Folder permissions are unavailable | Use memory mode and export a project archive before closing the tab. |
 | A scan has no PDF matches | Check that the page contains selectable text. Review the document and link it manually if necessary. |
 
-For further help, [report a reproducible problem](https://github.com/Kivian-hub/tectum-3d/issues/new/choose) using a synthetic example. [Security and privacy](../SECURITY.md) explains how to handle sensitive reports.
+For further help, [report a reproducible problem](https://github.com/Kivian-hub/EDWall-3D/issues/new/choose) using a synthetic example. [Security and privacy](../SECURITY.md) explains how to handle sensitive reports.
 
 ## Operations and design
 

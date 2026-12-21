@@ -1,4 +1,4 @@
-// Build the Tectum 3D Setup.exe from an already prepared installer staging tree.
+// Build the EDWall-3D Setup.exe from an already prepared installer staging tree.
 // Usage: npm run build:installer [-- --stage <dir> --output <dir>]
 // Defaults: .local/installer-stage (created by npm run release:windows) -> release/
 // Requires Inno Setup 6 (ISCC.exe) on PATH, at the default install location, or ISCC_EXE.
@@ -60,7 +60,7 @@ export function validateInstallerStage(stage) {
     throw new Error('Installer staging directory not found: ' + stageDir + '. Run npm run release:windows first.');
   }
   const required = [
-    'Tectum3D.exe',
+    'EDWall-3D.exe',
     'runtime/node.exe',
     'runtime/LICENSE.txt',
     'LICENSE',
@@ -115,8 +115,8 @@ function parseArgs(argv) {
 }
 
 export function buildInstaller({ stage = join(root, '.local', 'installer-stage'), output = join(root, 'release'), iscc } = {}) {
-  const iss = join(root, 'installer', 'tectum-3d.iss');
-  if (!existsSync(iss)) throw new Error('Inno Setup script not found: ' + iss + '. Restore installer/tectum-3d.iss.');
+  const iss = join(root, 'installer', 'edwall-3d.iss');
+  if (!existsSync(iss)) throw new Error('Inno Setup script not found: ' + iss + '. Restore installer/edwall-3d.iss.');
   const stageDir = validateInstallerStage(stage);
   const outputDir = resolve(output);
   mkdirSync(outputDir, { recursive: true });

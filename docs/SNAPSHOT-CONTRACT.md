@@ -1,4 +1,4 @@
-# Tectum 3D snapshot contract (schema 1)
+# EDWall-3D snapshot contract (schema 1)
 
 Defines the immutable snapshot directory structure, manifest validation, and revision-pinned viewer links.
 
@@ -33,8 +33,8 @@ Both ZIPs use this schema and carry the same revision identity, timestamp and so
 
 | Output | Files covered by `snapshot.json` |
 | --- | --- |
-| Private `tectum-snapshot-…zip` | SQLite database, register sources, models, attachments and external document blobs |
-| Hosted `tectum-report-bundle-…zip` | `viewer.html`, `viewer-data.json`, IFC/NWD/NWC/RVM models and paired ATT files |
+| Private `edwall-snapshot-…zip` | SQLite database, register sources, models, attachments and external document blobs |
+| Hosted `edwall-report-bundle-…zip` | `viewer.html`, `viewer-data.json`, IFC/NWD/NWC/RVM models and paired ATT files |
 
 The hosted ZIP contains exactly `snapshot.json` and the files listed in it under `r/<snapshotId>/<revision>/`. The viewer payload's nested `manifest.files` lists only the model assets to avoid a checksum cycle. The backup manifest and its digest stay private. Use the digest of the hosted manifest for BI checks. Verify stored bytes before installation. When an origin allowlist is configured, the server injects it into the HTML response in memory. Compare the stored HTML, since the response then differs.
 

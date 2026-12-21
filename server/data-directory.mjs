@@ -19,8 +19,8 @@ export function resolveDataDirectory({ portalRoot, env = process.env, platform =
   const configured = String(env[DATA_DIRECTORY_ENV] || '').trim() || String(env.KLADIS_DATA_DIR || '').trim();
   if (configured) return path.resolve(configured);
   if (platform === 'win32' && localAppData) {
-    const roots = [path.join(localAppData, 'Programs', 'Tectum 3D')];
-    if (programFiles) roots.push(path.join(programFiles, 'Tectum 3D'));
+    const roots = ['EDWall-3D', 'Tectum 3D'].map(name => path.join(localAppData, 'Programs', name));
+    if (programFiles) roots.push(path.join(programFiles, 'EDWall-3D'), path.join(programFiles, 'Tectum 3D'));
     if (roots.some((root) => isInside(portalRoot, root)) || existsSync(path.join(portalRoot, 'tectum-installed.ini'))) {
       return path.join(localAppData, 'Tectum3D', 'data');
     }
@@ -47,7 +47,7 @@ export function legacyDataDirectoryCandidates({ portalRoot, dataDirectory = reso
   add(path.join(portalRoot, 'data'));
   if (platform === 'win32' && localAppData) {
     add(path.join(localAppData, 'Tectum3D', 'data'));
-    add(path.join(localAppData, 'Programs', 'Tectum 3D', 'data'));
+    add(path.join(localAppData, 'Programs', 'EDWall-3D', 'data'));
     add(path.join(localAppData, 'Programs', 'CadLink', 'data'));
     for (const legacy of previousInstallations(localAppData, env)) add(legacy);
   }

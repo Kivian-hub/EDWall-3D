@@ -2,7 +2,7 @@ import { textT as t } from './text-i18n.js';
 import { schemaVersion } from '../core/catalog/schema-version.mjs';
 import { createProjectSaves } from './project-saves.js';
 import { buildArchive, readArchive, archiveLimit } from '../server/project-backup.mjs';
-import { navisworksFormatFromName } from '@tectum-3d/nwd-parser';
+import { navisworksFormatFromName } from '@edwall-3d/nwd-parser';
 import { pruneFolderNwdSessionCache } from './nwd-session-cache.js';
 import { pruneGeometryPageCache } from './geometry-page-cache.js';
 import { pruneNwdBranchCache } from './nwd-branch-cache.js';
@@ -301,13 +301,13 @@ export function createProjectStore() {
       const handle = await getOpfsDirectory(false);
       const db = await readFileIfExists(handle, 'project.sqlite');
       if (!db) return null;
-      return { name: 'Tectum 3D browser storage', databaseSizeBytes: db.length };
+      return { name: 'EDWall-3D browser storage', databaseSizeBytes: db.length };
     } catch { return null; }
   }
 
   async function openOpfs() {
     const handle = await getOpfsDirectory(true);
-    const result = await activateDirectory(handle, 'opfs', 'Tectum 3D browser storage');
+    const result = await activateDirectory(handle, 'opfs', 'EDWall-3D browser storage');
     opfsAvailability = true;
     try { await navigator.storage.persist?.(); } catch {}
     return result;

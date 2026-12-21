@@ -214,7 +214,7 @@ export function createSceneToolsController(ctx) {
     catch { ctx.toaster.show({ key: 'sceneTools.snapshotNotSaved' }); return; }
     const a = document.createElement('a');
     a.href = dataUrl;
-    a.download = `tectum-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+    a.download = `EDWall-3D-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
     a.click();
     try {
       const blob = await (await apiFetch(dataUrl)).blob();

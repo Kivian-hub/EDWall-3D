@@ -11,7 +11,7 @@ import {
 const sampleRvm = [
   'HEAD',
   '     1     2',
-  'Tectum 3D RVM Smoke',
+  'EDWall-3D RVM Smoke',
   'Sample Plant',
   '16 Dec 2026',
   'Ilya',
@@ -46,7 +46,7 @@ const sampleAtt = [
   'END'
 ].join('\n');
 
-test('@tectum-3d/rvm-parser parses ASCII RVM + ATT pair into renderable Three.js buffers', () => {
+test('@edwall-3d/rvm-parser parses ASCII RVM + ATT pair into renderable Three.js buffers', () => {
   const rvmBytes = new TextEncoder().encode(sampleRvm);
   const attBytes = new TextEncoder().encode(sampleAtt);
   assert.equal(isRvmBytes(rvmBytes), true);
@@ -62,7 +62,7 @@ test('@tectum-3d/rvm-parser parses ASCII RVM + ATT pair into renderable Three.js
   assert.ok(model.totalTriangles > 0);
 });
 
-test('@tectum-3d/rvm-parser has no hidden three dependency and ships its Earcut license', () => {
+test('@edwall-3d/rvm-parser has no hidden three dependency and ships its Earcut license', () => {
   const source = readFileSync(new URL('../rvm-parser.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /from\s+['"]three(?:\/|['"])/);
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));

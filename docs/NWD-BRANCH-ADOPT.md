@@ -22,7 +22,7 @@ worker to validate the exact selection plan and commit the loaded bookkeeping.
 On this path the viewer does not issue `nwLoad`, and the worker does not
 iterate NWD geometry records or run `simplifyNwdGeometry`.
 
-The branch remains unloaded when the project opens. Tectum 3D requires
+The branch remains unloaded when the project opens. EDWall-3D requires
 NWD branches to stay unloaded after reload; adopt-load only makes enabling a
 previously loaded branch cheap.
 

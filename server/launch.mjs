@@ -59,7 +59,7 @@ async function launch() {
     }
     const deadline = Date.now() + 12000;
     while (!await isReady()) {
-      if (Date.now() > deadline) throw new Error('Tectum 3D did not start in time. See tectum.log for details.');
+      if (Date.now() > deadline) throw new Error('EDWall-3D did not start in time. See tectum.log for details.');
       await wait(250);
     }
   }

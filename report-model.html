@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tectum 3D · 3D</title>
+<title>EDWall-3D · Dashboard Viewer</title>
 <link rel="icon" href="/src/brand/mark.svg?inline" type="image/svg+xml">
 <style>
 .report-brand{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}.report-brand strong{overflow-wrap:anywhere}
@@ -38,7 +38,7 @@ dialog label{display:grid;gap:4px;margin:8px 0}dialog input{width:100%;padding:7
 #set-list{display:grid;gap:5px}#set-list button{text-align:left}#sets-feedback{min-height:1.4em;color:#ffd790}
 @media(max-width:480px){header{padding:5px 8px;gap:4px}.toolrow{gap:4px}button,select{font-size:12px;padding:4px 6px}footer{font-size:12px;padding:5px 8px}#viewer-docs-panel{top:auto;bottom:8px;left:8px;right:8px}}
 </style></head><body class="report-page">
-<header><div class="report-brand"><img src="/src/brand/tectum-dark.svg?inline" alt="Tectum 3D"><strong id="title">Модель отчёта</strong><span id="viewer-readonly-badge" class="report-badge" data-i18n="common.readOnly">Только чтение</span></div>
+<header><div class="report-brand"><img src="/src/brand/edwall-dark.svg?inline" alt="EDWall-3D"><strong id="title">Модель отчёта</strong><span id="viewer-readonly-badge" class="report-badge" data-i18n="common.readOnly">Только чтение</span></div>
 <fieldset class="toolrow" id="modes" disabled aria-label="Область просмотра">
 <button data-mode="context">Окружение</button><button data-mode="isolate">Только объект</button><button data-mode="overview">Общий вид</button>
 </fieldset><div class="report-actions"><button id="viewer-back-report" type="button" data-i18n="viewer.backToReport" hidden>Вернуться к отчёту</button><button id="expand" disabled>Развернуть 3D</button></div></header>
@@ -53,9 +53,9 @@ dialog label{display:grid;gap:4px;margin:8px 0}dialog input{width:100%;padding:7
 </fieldset></details>
 <details id="viewer-docs-panel" hidden><summary id="viewer-docs-summary" data-i18n="viewer.linkedDocuments">Связанные документы</summary><div id="viewer-docs-body" class="viewer-docs-body"></div></details></main>
 <footer role="status"><span id="status">Открытие модели…</span><span id="distance"></span><button id="viewer-reset-overview" type="button" data-i18n="viewer.resetOverview" hidden>Показать общий вид</button><button id="retry" hidden>Повторить загрузку</button></footer>
-<section id="workspace" hidden aria-label="Развёрнутый вид Tectum 3D">
+<section id="workspace" hidden aria-label="Развёрнутый вид EDWall-3D">
 <nav><strong id="workspace-name"></strong><span id="workspace-status" role="status"></span><button id="sets" disabled>Выборки Metabase</button><button id="collapse">Вернуться к отчёту</button></nav>
-<iframe id="full-portal" title="Дерево элементов и инструменты Tectum 3D"></iframe>
+<iframe id="full-portal" title="Дерево элементов и инструменты EDWall-3D"></iframe>
 <dialog id="sets-dialog" aria-labelledby="sets-title"><header><h2 id="sets-title">Выборки Metabase</h2><button id="close-sets" aria-label="Закрыть выборки">Закрыть</button></header>
 <p id="set-count"></p><label>Название выборки<input id="set-name" maxlength="150" autocomplete="off"></label>
 <button id="save-set">Сохранить в Metabase</button><p id="sets-feedback" role="status"></p>

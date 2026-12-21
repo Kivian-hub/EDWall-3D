@@ -12,7 +12,7 @@ const MAX_PROXY_HOPS = 16;
 export function selectLocalAddress(host, addresses) {
   const list = Array.isArray(addresses) ? addresses : [];
   if (!list.length) {
-    throw new Error(`Tectum 3D: ${host} returned no addresses; only private IPv4 or loopback addresses are allowed.`);
+    throw new Error(`EDWall-3D: ${host} returned no addresses; only private IPv4 or loopback addresses are allowed.`);
   }
   const local = [];
   for (const entry of list) {
@@ -20,7 +20,7 @@ export function selectLocalAddress(host, addresses) {
     if (isLocalIPv4(address)) local.push({ address, family: 4 });
     else if (address === '::1') local.push({ address, family: 6 });
     else {
-      throw new Error(`Tectum 3D: only private IPv4 or loopback addresses are allowed; ${host} returned a non-local address.`);
+      throw new Error(`EDWall-3D: only private IPv4 or loopback addresses are allowed; ${host} returned a non-local address.`);
     }
   }
   return local.find(entry => entry.family === 4) ?? local[0];
@@ -31,11 +31,11 @@ export async function resolveLocalHost(host, { lookup = dnsLookup } = {}) {
   if (isLocalIPv4(literal)) return { address: literal, family: 4 };
   if (literal === '::1') return { address: '::1', family: 6 };
   if (isIP(literal)) {
-    throw new Error('Tectum 3D: only private IPv4 or loopback addresses are allowed.');
+    throw new Error('EDWall-3D: only private IPv4 or loopback addresses are allowed.');
   }
   const addresses = await new Promise((resolve, reject) => {
     lookup(host, { all: true }, (error, result) => {
-      if (error) reject(new Error(`Tectum 3D: could not resolve local host ${host}: ${error.message}`));
+      if (error) reject(new Error(`EDWall-3D: could not resolve local host ${host}: ${error.message}`));
       else resolve(result);
     });
   });
@@ -83,7 +83,7 @@ export function installLocalSockets({ allowedHosts, lookup = dnsLookup } = {}) {
     const isOpts = typeof first === 'object' && first !== null;
     const host = isOpts ? first.host : second;
     if (first?.path || (typeof first === 'string' && !/^\d+$/.test(first))) {
-      throw new Error('Tectum 3D: only local IPv4 connections are allowed.');
+      throw new Error('EDWall-3D: only local IPv4 connections are allowed.');
     }
     if (isLocalIPv4(host)) {
       return Reflect.apply(connect, this, args);
@@ -107,7 +107,7 @@ export function installLocalSockets({ allowedHosts, lookup = dnsLookup } = {}) {
       const cb = typeof third === 'function' ? third : undefined;
       return Reflect.apply(connect, this, cb ? [nextOpts, cb] : [nextOpts]);
     }
-    throw new Error('Tectum 3D: only local IPv4 connections are allowed.');
+    throw new Error('EDWall-3D: only local IPv4 connections are allowed.');
   };
 }
 

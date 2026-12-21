@@ -35,11 +35,11 @@ try {
   assert.equal(tarballs.length, 2);
   const consumer = join(temp, 'consumer');
   mkdirSync(consumer);
-  writeFileSync(join(consumer, 'package.json'), JSON.stringify({ name: 'tectum-parser-consumer', private: true, type: 'module', scripts: { 'tsc-check': 'tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM types.ts' } }));
+  writeFileSync(join(consumer, 'package.json'), JSON.stringify({ name: 'edwall-parser-consumer', private: true, type: 'module', scripts: { 'tsc-check': 'tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM types.ts' } }));
   run(['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', ...tarballs.map((name) => join(temp, name))], consumer);
   for (const name of packages) {
-    const installed = JSON.parse(readFileSync(join(consumer, 'node_modules', '@tectum-3d', name, 'package.json'), 'utf8'));
-    assert.equal(installed.name, '@tectum-3d/' + name);
+    const installed = JSON.parse(readFileSync(join(consumer, 'node_modules', '@edwall-3d', name, 'package.json'), 'utf8'));
+    assert.equal(installed.name, '@edwall-3d/' + name);
     assert.equal(installed.version, SEMVER);
     assert.deepEqual(installed.dependencies ?? {}, {});
   }
@@ -47,15 +47,15 @@ try {
   writeFileSync(join(consumer, 'check.mjs'), [
     "import assert from 'node:assert/strict';",
     "import { readFileSync } from 'node:fs';",
-    "import { ModelSource, isNavisworksBytes, parseNwd, parseNwdToModelData } from '@tectum-3d/nwd-parser';",
-    "import { isAttBytes, isRvmBytes, parseAtt, parseRvmToModelData } from '@tectum-3d/rvm-parser';",
+    "import { ModelSource, isNavisworksBytes, parseNwd, parseNwdToModelData } from '@edwall-3d/nwd-parser';",
+    "import { isAttBytes, isRvmBytes, parseAtt, parseRvmToModelData } from '@edwall-3d/rvm-parser';",
     "const nwc = readFileSync(new URL('./native-sample.nwc', import.meta.url));",
     "assert.equal(isNavisworksBytes(nwc), true);",
     "const nwdModel = parseNwd(nwc);",
     "assert.ok(nwdModel.elements.length > 0 && nwdModel.geometries.length > 0 && nwdModel.parts.length > 0);",
     "const source = new ModelSource(nwc.length, (offset, length) => nwc.subarray(offset, offset + length), 4096);",
     "assert.equal(parseNwdToModelData(source).elements.length, nwdModel.elements.length);",
-    "const rvm = new TextEncoder().encode('HEAD\\n     1     2\\nTectum 3D RVM Smoke\\nSample Plant\\n16 Dec 2026\\nIlya\\nMODL\\n     1     1\\nSITE\\nPIPEWORK\\nCNTB\\n     1     2\\n/PUMP-101\\n         0.0         0.0         0.0\\n     1\\nPRIM\\n     1     1\\n     2\\n  1.0  0.0  0.0  0.0\\n  0.0  1.0  0.0  0.0\\n  0.0  0.0  1.0  0.0\\n  0.0  0.0  0.0  1.0\\n     0.0     0.0     0.0     1.0     1.0     1.0\\n     2.0     1.0     1.0\\nCNTE\\n     1     2\\nEND:\\n     1     2');",
+    "const rvm = new TextEncoder().encode('HEAD\\n     1     2\\nEDWall-3D RVM Smoke\\nSample Plant\\n16 Dec 2026\\nIlya\\nMODL\\n     1     1\\nSITE\\nPIPEWORK\\nCNTB\\n     1     2\\n/PUMP-101\\n         0.0         0.0         0.0\\n     1\\nPRIM\\n     1     1\\n     2\\n  1.0  0.0  0.0  0.0\\n  0.0  1.0  0.0  0.0\\n  0.0  0.0  1.0  0.0\\n  0.0  0.0  0.0  1.0\\n     0.0     0.0     0.0     1.0     1.0     1.0\\n     2.0     1.0     1.0\\nCNTE\\n     1     2\\nEND:\\n     1     2');",
     "const att = new TextEncoder().encode('NEW /PUMP-101\\n  TYPE := PUMP\\n  DESCRIPTION := Centrifugal Pump\\nEND\\n');",
     "assert.equal(isRvmBytes(rvm), true); assert.equal(isAttBytes(att), true);",
     "assert.ok(parseAtt(att).count >= 1);",
@@ -65,8 +65,8 @@ try {
     ''
   ].join('\n'));
   writeFileSync(join(consumer, 'types.ts'), [
-    "import { ModelSource, NwdLimitError, NwdParseBudget, parseNwd, parseNwdToModelData, type NwdModelData, NWD_DEFAULT_MAX_OUTPUT_BYTES } from '@tectum-3d/nwd-parser';",
-    "import { isRvmBytes, parseRvmToModelData, type RvmModelData } from '@tectum-3d/rvm-parser';",
+    "import { ModelSource, NwdLimitError, NwdParseBudget, parseNwd, parseNwdToModelData, type NwdModelData, NWD_DEFAULT_MAX_OUTPUT_BYTES } from '@edwall-3d/nwd-parser';",
+    "import { isRvmBytes, parseRvmToModelData, type RvmModelData } from '@edwall-3d/rvm-parser';",
     "const input = new Uint8Array(0);",
     "const parsed: NwdModelData = parseNwd(input, { maxOutputBytes: NWD_DEFAULT_MAX_OUTPUT_BYTES, maxStreams: 1, maxDecodeSteps: 100 });",
     "const budget: NwdParseBudget = new NwdParseBudget({ maxOutputBytes: 1024, maxStreams: 2, maxDecodeSteps: 100 });",

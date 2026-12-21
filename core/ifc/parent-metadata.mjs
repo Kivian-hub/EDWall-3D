@@ -1,4 +1,4 @@
-// Legacy RVM/IFC producer keys used the Russian prefix until Tectum 3D 0.1-beta.
+// Legacy RVM/IFC producer keys used the Russian prefix until EDWall-3D 0.1-beta.
 export const LEGACY_PARENT_PREFIX = 'Родитель.';
 export const PARENT_PREFIX = 'Parent.';
 

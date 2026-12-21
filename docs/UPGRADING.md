@@ -1,25 +1,25 @@
-# Upgrading to Tectum 3D 1.3.0-rc.5
+# Upgrading to EDWall-3D 1.3.0-rc.5
 
 Before opening a project in a new build, export your work and keep a copy of the previous installer. Stop Desktop from its tray icon and close any separate servers. Copy a complete data directory, including SQLite sidecars and attachments. Copying only a database file can lose recent edits.
 
 ## Windows Desktop
 
-Run `Tectum-3D-1.3.0-rc.5-Setup.exe`. The default installation is per user under `%LOCALAPPDATA%\Programs\Tectum 3D`. The wizard also offers an all-users installation. Choose a separate directory from Kladis. The program and its data have independent locations.
+Run `EDWall-3D-1.3.0-rc.5-Setup.exe`. The default installation is per user under `%LOCALAPPDATA%\Programs\EDWall-3D`. The wizard also offers an all-users installation. Choose a separate directory from Kladis. The program and its data have independent locations.
 
-Setup asks before stopping the Tectum or Kladis tray launcher. It signals the launcher's own stop event and waits for it to exit. Silent setup requests the same stop automatically. If a launcher fails to exit, stop it from the notification area and try again. The new launcher only shuts down the server it started.
+Setup asks before stopping the EDWall-3D or legacy tray launcher. It signals the launcher's own stop event and waits for it to exit. Silent setup requests the same stop automatically. If a launcher fails to exit, stop it from the notification area and try again. The new launcher only shuts down the server it started.
 
 Setup creates Start menu shortcuts and offers a Desktop shortcut. It removes recognized Kladis shortcuts in the selected installation scope and carries forward the standard per-user startup command. The old installation remains registered so you can roll back.
 
 ### First launch
 
-Launch `Tectum3D.exe` under the Windows account that owns the projects. Silent setup does not launch Desktop. Allow enough free space for a backup and, for an import, a second copy of the data.
+Launch `EDWall-3D.exe` under the Windows account that owns the projects. Silent setup does not launch Desktop. Allow enough free space for a backup and, for an import, a second copy of the data.
 
 | Starting point | What Desktop does before opening the server |
 | --- | --- |
 | Public Tectum RC4 | Makes a verified backup of the existing `%LOCALAPPDATA%\Tectum3D\data` directory and continues using that directory. Existing Tectum data takes priority if Kladis data also exists. |
-| Kladis RC3 | Checks `%LOCALAPPDATA%\Kladis3D\data`, the previous installation's `data` folder and the standard per-user program folder. Copies a single source into an empty Tectum location. The original stays intact. |
+| Kladis RC3 | Checks `%LOCALAPPDATA%\Kladis3D\data`, the previous installation's `data` folder and the standard per-user program folder. Copies a single source into an empty data directory. The original stays intact. |
 | Older custom installation | Setup identifies the new installation even in a custom folder. A previous in-program `data` directory with a database is also eligible for import. |
-| Explicit data directory or extracted ZIP | Uses the specified directory or the ZIP's `Tectum 3D\data` directory. Automatic installed migration and its backup do not run. Make your own backup first. |
+| Explicit data directory or extracted ZIP | Uses the specified directory or the ZIP's `EDWall-3D\data` directory. Automatic installed migration and its backup do not run. Make your own backup first. |
 
 Imports include `tags.sqlite`, its WAL and sidecars, nested `projects`, documents, custom models, settings and caches. Desktop compares the file contents, checks SQLite integrity on a staged copy and switches directories only after verification. Imports start in **Local only** mode with automatic LAN discovery disabled. Review LAN settings before re-enabling access. An existing Tectum installation keeps its settings.
 
@@ -30,11 +30,11 @@ Look for `.tectum-installed-1.3.0-rc.5.json` in the active data directory. Its `
 If more than one older directory contains databases, a destination has conflicting files or a copy fails validation, Desktop stops before starting the server. Leave all source directories intact. For an explicit import, choose an **empty** destination, exit all launchers and run the bundled command in PowerShell. Adjust the program path for a custom installation.
 
 ```powershell
-$app = Join-Path $env:LOCALAPPDATA 'Programs\Tectum 3D'
+$app = Join-Path $env:LOCALAPPDATA 'Programs\EDWall-3D'
 $env:TECTUM_DATA_DIR = Join-Path $env:LOCALAPPDATA 'Tectum3D\recovered'
 & "$app\runtime\node.exe" "$app\scripts\migrate-data-dir.mjs" --list
 & "$app\runtime\node.exe" "$app\scripts\migrate-data-dir.mjs" --from '<old data directory>'
-if ($LASTEXITCODE -eq 0) { & "$app\Tectum3D.exe" }
+if ($LASTEXITCODE -eq 0) { & "$app\EDWall-3D.exe" }
 ```
 
 Replace the placeholder with the selected directory. The command asks for confirmation unless you supply `--yes`. It creates a verified backup beside the destination in `data-backups` and records `.tectum-data-migration.json` in the imported directory. It never merges into a non-empty directory. The example sets an override for this PowerShell session only. To keep using this directory from shortcuts, set the same user environment variable in Windows.
@@ -43,7 +43,7 @@ Replace the placeholder with the selected directory. The command asks for confir
 
 1. Exit Desktop and preserve any edits made in RC5 in a separate copy. A rollback snapshot only contains data from before the upgrade.
 2. For Kladis, start the original `Kladis3D.exe` from its installation folder. For RC4, keep the RC5 directory aside, restore a **copy** of the entire pre-upgrade snapshot to the original data path, then reinstall the previous program before opening the project. Leave the backup itself untouched.
-3. Uninstall keeps local data by default. Answer **No** to the data deletion prompt. Silent uninstall also keeps it. **Yes** deletes the Tectum user data root, including its backups. Preserve another copy outside this root before choosing that option. Uninstalling Tectum leaves the Kladis installation and its own data root in place.
+3. Uninstall keeps local data by default. Answer **No** to the data deletion prompt. Silent uninstall also keeps it. **Yes** deletes the Tectum user data root, including its backups. Preserve another copy outside this root before choosing that option. Uninstalling EDWall-3D leaves the Kladis installation and its own data root in place.
 
 ## Environment variables
 
@@ -61,9 +61,13 @@ The primary LAN cookie is `tectum_lan` and the primary request header is `x-tect
 
 Cache keys that include `x-tectum-model-revision` use the new name; the old `x-portal-model-revision` response header can still be read after an upgrade. The standalone geometry stream uses `application/x-tectum-page`.
 
-## Soma packages
+## Standard packages
 
 Existing projects and unchanged 1.0.0 packages using the earlier `Synapse`, `Kladis` or `CadLink` profile remain supported. Repeating an identical import preserves its digest, original metadata and history. A changed payload with the same import identity is rejected. Keep the original package and review conflicting revisions before proceeding.
+
+## EDWall-3D compatibility
+
+The installer keeps the existing application ID. An upgrade can retain the previous program directory. Use the path shown in Setup when following the recovery example. The per-user data directory, environment variables, browser storage, exchange profiles, report messages and Airflow DAG ID retain their previous identifiers. Do not rename them. Portable opens existing `.tectum.zip` files through **Open project** and exports new copies as `.edwall.zip`. Keep the original until you have checked the new copy.
 
 ## Project metadata
 

@@ -14,14 +14,14 @@ const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);
 
 function allowedUrl(value, allowedHosts) {
   let url;
-  try { url = new URL(String(value)); } catch { throw new Error('Tectum 3D: invalid local URL.'); }
+  try { url = new URL(String(value)); } catch { throw new Error('EDWall-3D: invalid local URL.'); }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error('Tectum 3D: only HTTP(S) URLs are allowed.');
+    throw new Error('EDWall-3D: only HTTP(S) URLs are allowed.');
   }
-  if (url.username || url.password) throw new Error('Tectum 3D: credentials in URLs are not allowed.');
+  if (url.username || url.password) throw new Error('EDWall-3D: credentials in URLs are not allowed.');
   const host = url.hostname.toLowerCase();
   if (!isLocalIPv4(host) && !isLocalhostName(host) && !isAllowedLanHost(host, allowedHosts)) {
-    throw new Error('Tectum 3D: only local IPv4, localhost or explicitly allowlisted LAN hosts are allowed.');
+    throw new Error('EDWall-3D: only local IPv4, localhost or explicitly allowlisted LAN hosts are allowed.');
   }
   return url;
 }
@@ -41,7 +41,7 @@ function serializeBody(body) {
   if (Buffer.isBuffer(body)) return body;
   if (ArrayBuffer.isView(body)) return Buffer.from(body.buffer, body.byteOffset, body.byteLength);
   if (body instanceof ArrayBuffer) return Buffer.from(body);
-  throw new Error('Tectum 3D: local fetch supports string, URLSearchParams or binary request bodies only.');
+  throw new Error('EDWall-3D: local fetch supports string, URLSearchParams or binary request bodies only.');
 }
 
 function sendRequest(url, target, { method, headers, payload, signal }) {
@@ -109,12 +109,12 @@ export function createLocalFetch({
       const location = response.headers.location;
       if (!location) return responseFrom(response, method);
       response.resume();
-      if (redirectMode === 'error') throw new Error('Tectum 3D: redirects are disabled for this request.');
-      if (redirects >= maxRedirects) throw new Error('Tectum 3D: too many redirects.');
+      if (redirectMode === 'error') throw new Error('EDWall-3D: redirects are disabled for this request.');
+      if (redirects >= maxRedirects) throw new Error('EDWall-3D: too many redirects.');
       let next;
-      try { next = new URL(location, url); } catch { throw new Error('Tectum 3D: invalid redirect location.'); }
+      try { next = new URL(location, url); } catch { throw new Error('EDWall-3D: invalid redirect location.'); }
       try { next = allowedUrl(next, allowedHosts); }
-      catch { throw new Error('Tectum 3D: blocked redirect to a non-local or non-allowlisted URL.'); }
+      catch { throw new Error('EDWall-3D: blocked redirect to a non-local or non-allowlisted URL.'); }
       if (status === 303 || ((status === 301 || status === 302) && method === 'POST')) {
         method = method === 'HEAD' ? 'HEAD' : 'GET';
         payload = undefined;

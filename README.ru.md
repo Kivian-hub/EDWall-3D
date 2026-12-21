@@ -1,17 +1,17 @@
 [English](README.md) · **Русский**
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="src/brand/tectum-dark.svg">
-  <img src="src/brand/tectum-light.svg" alt="Tectum 3D" width="275">
+  <source media="(prefers-color-scheme: dark)" srcset="src/brand/edwall-dark.svg">
+  <img src="src/brand/edwall-light.svg" alt="EDWall-3D" width="285">
 </picture>
 
 # От тега оборудования до модели и исходной записи
 
-Tectum 3D связывает модели IFC, Navisworks и AVEVA с реестрами Excel и CSV, документами и дашбордами. Выберите тег, чтобы увидеть объект в 3D, сравнить значения в исходных ячейках и открыть нужную страницу паспорта. Для автономной работы достаточно одного HTML-файла или приложения для Windows.
+EDWall-3D связывает модели IFC, Navisworks и AVEVA с реестрами Excel и CSV, документами и дашбордами. Выберите тег, чтобы увидеть объект в 3D, сравнить значения в исходных ячейках и открыть нужную страницу паспорта. Для автономной работы достаточно одного HTML-файла или приложения для Windows.
 
-**[Открыть демо](https://kivian-hub.github.io/tectum-3d/)** · **[Скачать выпуск](https://github.com/Kivian-hub/tectum-3d/releases)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
+**[Открыть демо](https://kivian-hub.github.io/EDWall-3D/)** · **[Скачать выпуск](https://github.com/Kivian-hub/EDWall-3D/releases)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
 
-[![CI on main](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml)
+[![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-236872)](LICENSE)
 [![1.3.0-rc.5](https://img.shields.io/badge/1.3.0--rc.5-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
@@ -29,14 +29,14 @@ Tectum 3D связывает модели IFC, Navisworks и AVEVA с реест
 
 ## Выбор редакции
 
-**Начните с Portable.** Найдите нужную версию в [выпусках](https://github.com/Kivian-hub/tectum-3d/releases) и сверьте файлы с `SHA256SUMS.txt` того же выпуска. В таблице указаны имена файлов для текущей версии исходников. На GitHub и в веб-демо может быть более ранняя версия.
+**Начните с Portable.** Найдите нужную версию в [выпусках](https://github.com/Kivian-hub/EDWall-3D/releases) и сверьте файлы с `SHA256SUMS.txt` того же выпуска. В таблице указаны имена файлов для текущей версии исходников. На GitHub и в веб-демо может быть более ранняя версия.
 
 | Задача | Файл для 1.3 RC5 | Первый шаг |
 | --- | --- | --- |
-| Работать автономно без установки | `Tectum-3D-1.3.0-rc.5-Portable.zip` | Распакуйте и откройте `Tectum3D.html` в Edge или Chrome. |
-| Установить Desktop на Windows x64 | `Tectum-3D-1.3.0-rc.5-Setup.exe` | По умолчанию для текущего пользователя. Подписи нет. [Резервирование перед обновлением](docs/UPGRADING.md). |
-| Запустить Desktop из папки | `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` | Распакуйте в новую папку с правом записи и запустите `Tectum3D.exe`. |
-| Посмотреть снимок или подключить дашборд | `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` | Откройте `Demo.html` без сети. Для своего дашборда [настройте сервер](docs/VIEWER-QUICKSTART.md). |
+| Работать автономно без установки | `EDWall-3D-1.3.0-rc.5-Portable.zip` | Распакуйте и откройте `EDWall-3D.html` в Edge или Chrome. |
+| Установить Desktop на Windows x64 | `EDWall-3D-1.3.0-rc.5-Setup.exe` | По умолчанию для текущего пользователя. Подписи нет. [Резервирование перед обновлением](docs/UPGRADING.md). |
+| Запустить Desktop из папки | `EDWall-3D-1.3.0-rc.5-Windows-x64.zip` | Распакуйте в новую папку с правом записи и запустите `EDWall-3D.exe`. |
+| Посмотреть снимок или подключить дашборд | `EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip` | Откройте `Demo.html` без сети. Для своего дашборда [настройте сервер](docs/VIEWER-QUICKSTART.md). |
 
 | Возможность | Portable | Desktop | Dashboard 3D Viewer |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Tectum 3D связывает модели IFC, Navisworks и AVEVA с реест
 
 - **Модели.** IFC2x3/IFC4, Navisworks NWD/NWC DbCache и AVEVA RVM с атрибутами ATT. Изучайте свойства, изолируйте и скрывайте объекты, измеряйте расстояния, делайте сечения и сохраняйте виды. Для NWF с внешними ссылками сначала экспортируйте самостоятельную модель. [Ограничения форматов и примеры](examples/README.md)
 - **Данные.** При точном сопоставлении важны регистр, разделители, пробелы и ведущие нули. Проверяйте спорные связи, сохраняйте строки без модели и переходите к исходным ячейкам. Ищите теги в PDF, DOCX и XLSX. Загружайте CSV как таблицу. [Принципы работы](docs/CONCEPT.ru.md)
-- **Tectum Standard.** Поддерживается импорт неизменённых комплектов CSV и книг XLSX формата Synapse 1.0.0. Версия 2.0.0 не поддерживается. [Обмен и история редакций](docs/SOMA.ru.md)
+- **EDWall-Standard.** Поддерживается импорт неизменённых комплектов CSV и книг XLSX формата Synapse 1.0.0. Версия 2.0.0 не поддерживается. [Обмен и история редакций](docs/SOMA.ru.md)
 - **Дашборды.** Встраивание в Metabase и локальный однопользовательский Superset. Ссылки на сцену из Grafana и Power BI Desktop. Публикация ревизий через Airflow. [Матрица интеграций и условия доступа](docs/INTEGRATIONS.md)
 - **Автономная работа.** Загруженное приложение запускается в режиме **Только локально**. Для загрузки веб-демо нужен доступ к сайту. У [сетевых режимов](docs/NETWORK-MODES.ru.md) и [локального ИИ-поиска](docs/LOCAL_AI.ru.md) свои требования.
 
@@ -58,7 +58,7 @@ Tectum 3D связывает модели IFC, Navisworks и AVEVA с реест
 
 ## Разработчикам
 
-Самостоятельные ESM-библиотеки [@tectum-3d/nwd-parser](packages/nwd-parser/README.md) и [@tectum-3d/rvm-parser](packages/rvm-parser/README.md) содержат объявления типов TypeScript и работают без внешних зависимостей. [Сборка и установка из исходников](docs/DEVELOPMENT.md#standalone-parsers) доступны без публикации пакетов в npm.
+Самостоятельные ESM-библиотеки [@edwall-3d/nwd-parser](packages/nwd-parser/README.md) и [@edwall-3d/rvm-parser](packages/rvm-parser/README.md) содержат объявления типов TypeScript и работают без внешних зависимостей. [Сборка и установка из исходников](docs/DEVELOPMENT.md#standalone-parsers) доступны без публикации пакетов в npm.
 
 Для сборки из чистой копии Git нужны Node.js 24+ и npm.
 
@@ -73,8 +73,8 @@ npm run build:all
 
 ## Помощь и участие
 
-Начните с [решения частых проблем](docs/README.ru.md#частые-проблемы) или [создайте обращение](https://github.com/Kivian-hub/tectum-3d/issues/new/choose) с синтетическим примером. Для конфиденциальных сообщений используйте [правила безопасности](SECURITY.md). Участники Tectum 3D развивают проект под [лицензией MIT](LICENSE). У сторонних компонентов [собственные лицензии](docs/COMPONENTS.ru.md).
+Начните с [решения частых проблем](docs/README.ru.md#частые-проблемы) или [создайте обращение](https://github.com/Kivian-hub/EDWall-3D/issues/new/choose) с синтетическим примером. Для конфиденциальных сообщений используйте [правила безопасности](SECURITY.md). Участники EDWall-3D развивают проект под [лицензией MIT](LICENSE). У сторонних компонентов [собственные лицензии](docs/COMPONENTS.ru.md).
 
 [Участие в разработке](CONTRIBUTING.md) · [Правила общения](CODE_OF_CONDUCT.md) · [Известные ограничения](docs/LIMITS.md)
 
-Tectum 3D — независимый проект без аффилированности с Autodesk, AVEVA, Microsoft или поставщиками BI-систем.
+EDWall-3D — независимый проект без аффилированности с Autodesk, AVEVA, Microsoft или поставщиками BI-систем.

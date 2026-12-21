@@ -121,7 +121,7 @@ const server = createServer(async (req, res) => {
     }
     if (pathname === '/model-selections') return await selections(req, res, searchParams.get('model'));
     if (req.method !== 'GET') { res.writeHead(405).end(); return; }
-    if (pathname === '/health') { res.end('Tectum 3D'); return; }
+    if (pathname === '/health') { res.end('EDWall-3D'); return; }
     if (pathname === '/nwd/registry') {
       if (!source) { res.writeHead(404).end(); return; }
       const tags = await readRegistry();

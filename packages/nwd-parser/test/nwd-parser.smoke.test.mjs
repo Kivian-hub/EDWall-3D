@@ -9,7 +9,7 @@ import {
   parseNwd
 } from '../index.mjs';
 
-test('@tectum-3d/nwd-parser parses DbCache NWC fixture and duck-types ModelSource', () => {
+test('@edwall-3d/nwd-parser parses DbCache NWC fixture and duck-types ModelSource', () => {
   const bytes = readFileSync(new URL('../../../test/fixtures/native-sample.nwc', import.meta.url));
   assert.equal(isNavisworksBytes(bytes), true);
   assert.equal(navisworksFormatFromName('PLANT-01.nwd'), 'nwd');

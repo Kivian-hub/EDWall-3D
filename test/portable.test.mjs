@@ -17,7 +17,7 @@ import { openNodeDatabase } from '../core/db/node-db.mjs';
 import { DatabaseSync } from 'node:sqlite';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const portableHtml = process.env.IFC_PORTABLE_HTML || join(root, 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+const portableHtml = process.env.IFC_PORTABLE_HTML || join(root, 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
 const demoIfc = join(root, 'data', 'plant-room.ifc');
 const demoXlsx = join(root, 'test', 'fixtures', 'registry.xlsx');
 
@@ -26,7 +26,7 @@ const demoXlsx = join(root, 'test', 'fixtures', 'registry.xlsx');
 async function servePortableHtml(t) {
   const html = readFileSync(portableHtml);
   const server = createServer((req, res) => {
-    if (req.url === '/Tectum3D.html' || req.url === '/') {
+    if (req.url === '/EDWall-3D.html' || req.url === '/') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
       res.end(html);
     } else { res.writeHead(404); res.end(); }
@@ -36,7 +36,7 @@ async function servePortableHtml(t) {
     server.close(resolve);
     server.closeAllConnections?.();
   }));
-  return 'http://127.0.0.1:' + server.address().port + '/Tectum3D.html';
+  return 'http://127.0.0.1:' + server.address().port + '/EDWall-3D.html';
 }
 
 // Selecting OPFS precedes loading the SQLite catalog and its external blobs.
@@ -420,7 +420,7 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
     await page.getByRole('dialog', { name: 'Импорт элементов IFC' }).getByRole('button', { name: 'Позже' }).click({ timeout: 3000 });
 
     // Only the exact name can be linked without review.
-    await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
     await page.click('#excel-open');
     const excelDialog = page.getByRole('dialog', { name: 'Импорт реестра из Excel', exact: true });
     await excelDialog.waitFor({ state: 'visible' });
@@ -446,7 +446,7 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
       { timeout: 10000 }
     );
 
-    await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
     // Click V3_NE_HI in tree -> verify card shows Excel attribute AND 3D highlights 1 of 1!
     await page.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
     await page.getByRole('heading', { name: 'V3_NE_HI', exact: true }).waitFor();
@@ -464,7 +464,7 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
     assert.ok(tagCountAfterImport > 0, 'Excel import should populate tags in sql.js');
 
     // 4. Open Tag-to-IFC Linking Wizard and verify IFC elements metadata were extracted
-    await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Файлы моделей', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Файлы моделей', exact: true }).click();
     await page.click('#link-wizard-open');
     await page.waitForSelector('#link-wizard-dialog[open]', { timeout: 10000 });
     const lwText = await page.$eval('#link-wizard-dialog', (el) => el.textContent);
@@ -810,7 +810,7 @@ test('portable режим отклоняет неполный NWD с больш�
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
     await page.setInputFiles('#ifc-upload-input', { name: 'huge.nwd', mimeType: 'application/octet-stream', buffer: file });
     await page.waitForFunction(
-      () => /слишком крупная для Tectum 3D/.test(document.getElementById('portal-toast')?.textContent || ''),
+      () => /слишком крупная для EDWall-3D/.test(document.getElementById('portal-toast')?.textContent || ''),
       null,
       { timeout: 30000 }
     );
@@ -1039,9 +1039,9 @@ test('единая выборка сохраняет ветку NWD и пока�
     await page.getByRole('button', { name: 'Выключить ветку TestPlant', exact: true }).click();
     await page.getByText('В кадре 0 объектов', { exact: true }).waitFor();
     await verifyBranchHint(0);
-    await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Наборы', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Наборы', exact: true }).click();
     await page.getByRole('button', { name: 'Показать набор Ветка NWD', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
     await page.getByText('В кадре 0 объектов', { exact: true }).waitFor();
     assert.equal(await branch.evaluate(input => input.indeterminate), true);
     assert.equal(await child.isChecked(), false);
@@ -1100,7 +1100,7 @@ test('выборка без тегов окрашивает скрытые об�
 
     await page.locator('#object-actions > summary').click();
     await page.locator('#clear-scene-selection').click();
-    await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
     await page.click('#excel-open');
     const importer = page.getByRole('dialog', { name: 'Импорт реестра из Excel' });
     await importer.getByLabel('Файл Excel').setInputFiles({
@@ -1113,7 +1113,7 @@ test('выборка без тегов окрашивает скрытые об�
     await importNwd.click();
     await importer.waitFor({ state: 'hidden' });
     await page.locator('#excel-tables-close').click();
-    await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
     assert.equal(await tree.getByRole('checkbox', { name: 'Добавить в выборку TestPlant', exact: true }).isChecked(), false);
     assert.deepEqual(await page.evaluate(() => window.__TECTUM_RUNTIME__.getCatalog().tagSets.list()), []);
     assert.equal(await eye.getAttribute('aria-pressed'), 'false');
@@ -1140,7 +1140,7 @@ test('импорт подсказывает столбец с тегами и с
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('excel-open').disabled);
-    await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
     await page.click('#excel-open');
     const dialog = page.getByRole('dialog', { name: 'Импорт реестра из Excel' });
     await dialog.getByLabel('Файл Excel').setInputFiles({
@@ -1185,7 +1185,7 @@ test('Legacy XLS is stored in Data and resolves only identical NWD codes in a hi
       rawRows: true,
       rows: [['Тег', 'Статус'], ['V_101', 'Готов'], ['V-102', 'В работе'], ['ZONE', 'Участок']]
     }]));
-    await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
     await page.click('#excel-open');
     const dialog = page.getByRole('dialog', { name: 'Импорт реестра из Excel' });
     await dialog.getByLabel('Файл Excel').setInputFiles({ name: 'legacy.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('legacy') });
@@ -1268,7 +1268,7 @@ test('точный поиск сохраняет родительскую вет
     await page.getByRole('button', { name: 'Изолировать найденные', exact: true }).click();
     await page.getByText('В кадре 1 объект', { exact: true }).waitFor();
     await search.fill('');
-    await page.getByRole('navigation', { name: 'Панели Tectum 3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
     await group.waitFor();
     assert.equal(await result.isVisible(), false, 'Очистка поиска восстанавливает исходное состояние ветки.');
     await page.getByRole('button', { name: 'Поиск', exact: true }).click();
@@ -2395,7 +2395,7 @@ test('oversized NWD refusal opens the P5 fallback with project export and Deskto
     assert.equal(await page.locator('#model-limit-title').innerText(), 'Model exceeds browser limits');
     assert.equal(await page.locator('#model-limit-desktop-steps').isVisible(), false);
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#model-limit-export').click()]);
-    assert.match(download.suggestedFilename(), /\.tectum\.zip$/);
+    assert.match(download.suggestedFilename(), /\.edwall\.zip$/);
     await page.locator('#model-limit-desktop').click();
     await page.locator('#model-limit-desktop-steps').waitFor({ state: 'visible' });
     assert.match(await page.locator('#model-limit-desktop-steps').innerText(), /browser cannot launch Desktop/i);

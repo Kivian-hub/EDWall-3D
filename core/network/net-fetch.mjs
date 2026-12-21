@@ -25,7 +25,7 @@ function loadState(storage, key) {
 }
 
 function makeError(code, message, details) {
-  return new NetworkPolicyError(code, message || 'Tectum 3D network policy blocked the request.', details);
+  return new NetworkPolicyError(code, message || 'EDWall-3D network policy blocked the request.', details);
 }
 
 export function createNetworkRuntime(options = {}) {
@@ -117,9 +117,9 @@ export function createNetworkRuntime(options = {}) {
 
   function toUrl(input) {
     const raw = typeof input === 'string' || input instanceof URL ? input : input?.url;
-    if (!raw) throw makeError('NETWORK_INVALID_URL', 'Tectum 3D: invalid network URL.');
+    if (!raw) throw makeError('NETWORK_INVALID_URL', 'EDWall-3D: invalid network URL.');
     try { return new URL(raw, baseUrl); }
-    catch { throw makeError('NETWORK_INVALID_URL', 'Tectum 3D: invalid network URL.'); }
+    catch { throw makeError('NETWORK_INVALID_URL', 'EDWall-3D: invalid network URL.'); }
   }
 
   function fetchDirect(input, init) {
@@ -136,7 +136,7 @@ export function createNetworkRuntime(options = {}) {
     const purposeText = typeof purpose === 'string' ? purpose.trim() : '';
     const consumer = typeof connectorId === 'string' ? connectorId.trim() : '';
     if (!purposeText) {
-      const error = makeError('NETWORK_PURPOSE_REQUIRED', 'Tectum 3D: network requests need a purpose.');
+      const error = makeError('NETWORK_PURPOSE_REQUIRED', 'EDWall-3D: network requests need a purpose.');
       addEgress({ at: clock().toISOString(), origin: url.origin, consumer, purpose: '', method, responseBytes: null, result: 'blocked', code: error.code });
       throw error;
     }
@@ -144,7 +144,7 @@ export function createNetworkRuntime(options = {}) {
     const decision = evaluateNetworkRequest({ mode: state.mode, allowlist: state.allowlist }, request);
     if (!decision.allowed) {
       addEgress({ at: clock().toISOString(), origin: decision.origin || url.origin, consumer, purpose: purposeText, method, responseBytes: null, result: 'blocked', code: decision.code });
-      throw makeError(decision.code, 'Tectum 3D: the network policy denied this request.', { origin: decision.origin });
+      throw makeError(decision.code, 'EDWall-3D: the network policy denied this request.', { origin: decision.origin });
     }
 
     const controller = new AbortController();

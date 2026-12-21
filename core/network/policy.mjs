@@ -14,14 +14,14 @@ export function normalizeNetworkPolicyState(input) {
 function parseHttpUrl(value) {
   let url;
   try { url = value instanceof URL ? value : new URL(String(value)); }
-  catch { throw new NetworkPolicyError('NETWORK_INVALID_URL', 'Tectum 3D: invalid network URL.'); }
+  catch { throw new NetworkPolicyError('NETWORK_INVALID_URL', 'EDWall-3D: invalid network URL.'); }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new NetworkPolicyError('NETWORK_UNSUPPORTED_SCHEME', 'Tectum 3D: only HTTP(S) network URLs are allowed.');
+    throw new NetworkPolicyError('NETWORK_UNSUPPORTED_SCHEME', 'EDWall-3D: only HTTP(S) network URLs are allowed.');
   }
   if (url.username || url.password) {
-    throw new NetworkPolicyError('NETWORK_CREDENTIALS_NOT_ALLOWED', 'Tectum 3D: credentials in network URLs are not allowed.');
+    throw new NetworkPolicyError('NETWORK_CREDENTIALS_NOT_ALLOWED', 'EDWall-3D: credentials in network URLs are not allowed.');
   }
-  if (!url.hostname) throw new NetworkPolicyError('NETWORK_INVALID_HOST', 'Tectum 3D: invalid network host.');
+  if (!url.hostname) throw new NetworkPolicyError('NETWORK_INVALID_HOST', 'EDWall-3D: invalid network host.');
   return url;
 }
 

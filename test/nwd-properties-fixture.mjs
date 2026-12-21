@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import { parseDbCacheDirectory, readNwdContainer } from '@tectum-3d/nwd-parser';
+import { parseDbCacheDirectory, readNwdContainer } from '@edwall-3d/nwd-parser';
 
 function serialize(write) {
   const chunks = [];

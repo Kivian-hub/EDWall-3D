@@ -19,16 +19,16 @@ function isIPv4Literal(host) {
 export function normalizeOrigin(value) {
   let url;
   try { url = new URL(String(value).trim()); }
-  catch { throw new NetworkPolicyError('NETWORK_INVALID_URL', 'Tectum 3D: invalid network URL.', { value: String(value) }); }
+  catch { throw new NetworkPolicyError('NETWORK_INVALID_URL', 'EDWall-3D: invalid network URL.', { value: String(value) }); }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new NetworkPolicyError('NETWORK_UNSUPPORTED_SCHEME', 'Tectum 3D: only HTTP(S) network URLs are allowed.');
+    throw new NetworkPolicyError('NETWORK_UNSUPPORTED_SCHEME', 'EDWall-3D: only HTTP(S) network URLs are allowed.');
   }
   if (url.username || url.password) {
-    throw new NetworkPolicyError('NETWORK_CREDENTIALS_NOT_ALLOWED', 'Tectum 3D: credentials in network URLs are not allowed.');
+    throw new NetworkPolicyError('NETWORK_CREDENTIALS_NOT_ALLOWED', 'EDWall-3D: credentials in network URLs are not allowed.');
   }
   const host = url.hostname.toLowerCase();
   if (!host || host.includes('*') || host.includes('..') || /[\s\\]/.test(host)) {
-    throw new NetworkPolicyError('NETWORK_INVALID_HOST', 'Tectum 3D: invalid network host.');
+    throw new NetworkPolicyError('NETWORK_INVALID_HOST', 'EDWall-3D: invalid network host.');
   }
   const scheme = url.protocol.slice(0, -1);
   const port = url.port ? Number(url.port) : (scheme === 'https' ? 443 : 80);
@@ -46,17 +46,17 @@ export function createAllowlistEntry(input) {
   const { origin, scheme, host, port } = normalizeOrigin(raw.url ?? raw.origin);
   const scope = raw.scope;
   if (!SCOPES.has(scope)) {
-    throw new NetworkPolicyError('NETWORK_SCOPE_INVALID', 'Tectum 3D: allowlist scope must be lan or internet.');
+    throw new NetworkPolicyError('NETWORK_SCOPE_INVALID', 'EDWall-3D: allowlist scope must be lan or internet.');
   }
-  const consumer = requiredText(raw.consumer, 'NETWORK_CONSUMER_REQUIRED', 'Tectum 3D: an allowlist entry needs a consumer.');
+  const consumer = requiredText(raw.consumer, 'NETWORK_CONSUMER_REQUIRED', 'EDWall-3D: an allowlist entry needs a consumer.');
   if (scope === 'internet' && scheme !== 'https') {
-    throw new NetworkPolicyError('NETWORK_HTTPS_REQUIRED', 'Tectum 3D: approved internet origins must use HTTPS.');
+    throw new NetworkPolicyError('NETWORK_HTTPS_REQUIRED', 'EDWall-3D: approved internet origins must use HTTPS.');
   }
   if (scope === 'lan' && isIPv4Literal(host) && !isPrivateIPv4Literal(host)) {
-    throw new NetworkPolicyError('NETWORK_PRIVATE_ORIGIN_REQUIRED', 'Tectum 3D: Local network origins must be private IPv4 or explicitly approved hostnames.');
+    throw new NetworkPolicyError('NETWORK_PRIVATE_ORIGIN_REQUIRED', 'EDWall-3D: Local network origins must be private IPv4 or explicitly approved hostnames.');
   }
   if (scope === 'internet' && (host === 'localhost' || isPrivateIPv4Literal(host))) {
-    throw new NetworkPolicyError('NETWORK_PRIVATE_ORIGIN_REQUIRED', 'Tectum 3D: private origins use the Local network scope, not the internet scope.');
+    throw new NetworkPolicyError('NETWORK_PRIVATE_ORIGIN_REQUIRED', 'EDWall-3D: private origins use the Local network scope, not the internet scope.');
   }
   const label = typeof raw.label === 'string' && raw.label.trim() ? raw.label.trim() : origin;
   const reason = typeof raw.reason === 'string' ? raw.reason.trim() : '';
@@ -84,7 +84,7 @@ export function normalizeAllowlist(raw) {
 
 export function addAllowlistEntry(policy, rawEntry) {
   const entry = rawEntry && rawEntry.origin ? normalizeAllowlistEntry(rawEntry) : createAllowlistEntry(rawEntry);
-  if (!entry) throw new NetworkPolicyError('NETWORK_ALLOWLIST_ENTRY_INVALID', 'Tectum 3D: invalid allowlist entry.');
+  if (!entry) throw new NetworkPolicyError('NETWORK_ALLOWLIST_ENTRY_INVALID', 'EDWall-3D: invalid allowlist entry.');
   const allowlist = Array.isArray(policy?.allowlist) ? policy.allowlist.filter((item) => allowlistKey(item) !== allowlistKey(entry)) : [];
   allowlist.push(entry);
   return { ...policy, mode: policy?.mode ?? 'local', allowlist };

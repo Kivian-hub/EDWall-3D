@@ -11,7 +11,7 @@ import {
   LcObjectReader, skipDoubles, readMaterialJson, quaternionMatrix,
   rowMajorDeterminant, zupMatrixToYup, syntheticIfcGuid, guidToIfcGlobalId, SharedNodeTable, appendNwdText, buildNwdRenderGeometry,
   readNwdMaterial, readNwdAppearance, readNwdAffinePose, affinePoseToRowMajor
-} from '@tectum-3d/nwd-parser';
+} from '@edwall-3d/nwd-parser';
 
 import { exactTagKey } from '../catalog/tag-identity.mjs';
 import { mergeNwdTagMatches, nwdIdentityProperty, nwdPropertyCodeKey, nwdTagMatcher } from './nwd-tag-matcher.mjs';

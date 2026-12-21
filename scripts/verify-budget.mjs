@@ -37,7 +37,7 @@ function percent(bytes, baseline) {
 export function inspectBudgets({ root = repo } = {}) {
   const main = resolve(root, 'dist', 'index.html');
   const demo = resolve(root, 'dist-demo', 'index.html');
-  const portable = resolve(root, 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+  const portable = resolve(root, 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   for (const [name, path, hint] of [['dist', main, 'npm run build:all'], ['dist-demo', demo, 'npm run build:demo'], ['Portable', portable, 'npm run build:all']]) {
     if (!existsSync(path)) throw new Error('Missing ' + name + ' artifact. Run ' + hint + '.');
   }

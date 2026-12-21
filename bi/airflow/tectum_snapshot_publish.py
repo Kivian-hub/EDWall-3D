@@ -15,7 +15,7 @@ import tectum_pipeline as pipeline
     catchup=False,
     max_active_runs=1,
     params={"inbox": Param(type="string", pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")},
-    tags=["tectum", "offline"],
+    tags=["edwall", "offline"],
 )
 def tectum_snapshot_publish():
     @task(retries=0)

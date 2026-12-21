@@ -11,9 +11,9 @@ import { resolveDataDirectory, legacyDataDirectoryCandidates, inspectDataDirecto
 
 test('TECTUM_DATA_DIR overrides the data directory and installed builds use LocalAppData', () => {
   const localAppData = join(tmpdir(), 'Tectum-Data-Test', 'LocalAppData');
-  assert.equal(resolveDataDirectory({ portalRoot: join(tmpdir(), 'Apps', 'Tectum 3D'), env: { TECTUM_DATA_DIR: join(tmpdir(), 'Data', 'Tectum') }, platform: 'win32' }), join(tmpdir(), 'Data', 'Tectum'));
-  assert.equal(resolveDataDirectory({ portalRoot: join(localAppData, 'Programs', 'Tectum 3D'), env: {}, platform: 'win32', localAppData, programFiles: join(tmpdir(), 'Program Files') }), join(localAppData, 'Tectum3D', 'data'));
-  assert.equal(resolveDataDirectory({ portalRoot: join(tmpdir(), 'Tectum-3D', 'Portal'), env: {}, platform: 'win32', localAppData }), join(tmpdir(), 'Tectum-3D', 'Portal', 'data'));
+  assert.equal(resolveDataDirectory({ portalRoot: join(tmpdir(), 'Apps', 'EDWall-3D'), env: { TECTUM_DATA_DIR: join(tmpdir(), 'Data', 'Tectum') }, platform: 'win32' }), join(tmpdir(), 'Data', 'Tectum'));
+  assert.equal(resolveDataDirectory({ portalRoot: join(localAppData, 'Programs', 'EDWall-3D'), env: {}, platform: 'win32', localAppData, programFiles: join(tmpdir(), 'Program Files') }), join(localAppData, 'Tectum3D', 'data'));
+  assert.equal(resolveDataDirectory({ portalRoot: join(tmpdir(), 'EDWall-3D', 'Portal'), env: {}, platform: 'win32', localAppData }), join(tmpdir(), 'EDWall-3D', 'Portal', 'data'));
 });
 
 test('legacy data is discovered, copied with a backup, and never overwritten', async (t) => {
@@ -60,7 +60,7 @@ test('startPortal uses TECTUM_DATA_DIR for its default database and creates the 
 test('installed upgrade preserves committed WAL records in nested projects, keeps rollback bytes and never overwrites RC4', async t => {
   const localAppData = await mkdtemp(join(tmpdir(), 'installed-upgrade-'));
   t.after(() => rm(localAppData, { recursive: true, force: true }));
-  const portalRoot = join(localAppData, 'Programs', 'Tectum 3D');
+  const portalRoot = join(localAppData, 'Programs', 'EDWall-3D');
   const old = join(localAppData, 'Kladis3D', 'data');
   const target = join(localAppData, 'Tectum3D', 'data');
   const options = { portalRoot, localAppData, platform: 'win32', env: {} };
@@ -104,7 +104,7 @@ test('installed upgrade preserves committed WAL records in nested projects, keep
 test('invalid or competing legacy sources fail before exposing a partial target', async t => {
   const localAppData = await mkdtemp(join(tmpdir(), 'upgrade-negative-'));
   t.after(() => rm(localAppData, { recursive: true, force: true }));
-  const portalRoot = join(localAppData, 'Programs', 'Tectum 3D');
+  const portalRoot = join(localAppData, 'Programs', 'EDWall-3D');
   const old = join(localAppData, 'Kladis3D', 'data');
   const alt = join(localAppData, 'Programs', 'Kladis 3D', 'data');
   const options = { portalRoot, localAppData, platform: 'win32', env: {} };
@@ -128,7 +128,7 @@ test('invalid or competing legacy sources fail before exposing a partial target'
 test('RC4 backup precedes startup and is not replaced by edited data on a repeated launch', async t => {
   const localAppData = await mkdtemp(join(tmpdir(), 'rc4-upgrade-'));
   t.after(() => rm(localAppData, { recursive: true, force: true }));
-  const portalRoot = join(localAppData, 'Programs', 'Tectum 3D');
+  const portalRoot = join(localAppData, 'Programs', 'EDWall-3D');
   const options = { portalRoot, localAppData, platform: 'win32', env: {}, version: 'test' };
   const target = join(localAppData, 'Tectum3D', 'data');
   const old = join(localAppData, 'Kladis3D', 'data');
@@ -169,7 +169,7 @@ test('custom installation marker and registered Kladis path are distinct from ZI
 test('bundled upgrade command imports once on Windows and stays inert on other platforms', async t => {
   const local = await mkdtemp(join(tmpdir(), 'upgrade-cli-'));
   t.after(() => rm(local, { recursive: true, force: true }));
-  const app = join(local, 'Programs', 'Tectum 3D');
+  const app = join(local, 'Programs', 'EDWall-3D');
   const old = join(local, 'Kladis3D', 'data');
   const target = join(local, 'Tectum3D', 'data');
   const command = 'scripts/migrate-data-dir.mjs';

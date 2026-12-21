@@ -1,8 +1,12 @@
 # Changelog
 
-All notable user-facing changes to Tectum 3D are documented in this file.
+All notable user-facing changes to EDWall-3D are documented in this file.
 
 ## 1.3.0-rc.5
+
+- Introduce EDWall-3D, its document wall icon, and the EDWall-Standard entry in the Advanced menu. Existing Portable project archives can be opened directly. New exports use .edwall.zip.
+- Compress the built-in example, isolate browser caches and fetch live register data on each request.
+- Use the current document filter when adding tags to a saved set, including immediately after clearing a search.
 
 - Open `Demo.html` from the Dashboard Viewer ZIP for an offline example. Portable and Windows include practice models for NWD and RVM/ATT. See the [guide](docs/README.md) and [integration matrix](docs/INTEGRATIONS.md).
 - Preserve previously imported Synapse 1.0.0 revisions on identical re-import. Keep literal tag spelling, including spaces, throughout linking, editing and dashboard selection. Report import errors in the selected language.

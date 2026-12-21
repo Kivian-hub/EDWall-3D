@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('Tectum Server Docker packaging has Node 24 build, healthcheck and persistent data', () => {
+test('EDWall-3D Server Docker packaging has Node 24 build, healthcheck and persistent data', () => {
   const dockerfile = readFileSync('Dockerfile', 'utf8');
   const compose = readFileSync('docker-compose.example.yml', 'utf8');
   const docs = readFileSync('docs/SERVER.md', 'utf8');
@@ -13,7 +13,7 @@ test('Tectum Server Docker packaging has Node 24 build, healthcheck and persiste
   assert.match(dockerfile, /TECTUM_DATA_DIR=\/data/);
   assert.match(dockerfile, /VOLUME \["\/data"\]/);
   assert.match(dockerfile, /HEALTHCHECK[\s\S]*\/api\/health/);
-  assert.match(compose, /image: tectum-server:0\.2-beta/);
+  assert.match(compose, /image: edwall-server:0\.2-beta/);
   assert.match(compose, /network_mode: host/);
   assert.match(compose, /- \.\/data:\/data/);
   assert.match(compose, /TECTUM_VIEWER_PARENT_ORIGINS/);

@@ -60,7 +60,7 @@ export function createDatasetMart(SQL, snapshot, portalUrl) {
   const link = (field, value) => {
     const url = new URL(portalUrl);
     if (!isLocalHttpUrl(portalUrl) && !(url.protocol === 'file:' && !url.host)) {
-      throw new TagSetError(400, 'Ссылка на Tectum 3D должна быть локальной.');
+      throw new TagSetError(400, 'Ссылка на EDWall-3D должна быть локальной.');
     }
     url.search = '';
     url.hash = '';

@@ -1,4 +1,4 @@
-import { NAVISWORKS_MESH_CACHE_VERSION } from '@tectum-3d/nwd-parser';
+import { NAVISWORKS_MESH_CACHE_VERSION } from '@edwall-3d/nwd-parser';
 
 // Geometry profile shared by the viewer and the Portable local API. The cache
 // key must change whenever mesh generation settings change, or a cached P3DM

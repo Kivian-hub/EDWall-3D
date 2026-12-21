@@ -1,6 +1,6 @@
 {
-  "name": "Tectum 3D — 3D Models & Equipment Registers",
-  "short_name": "Tectum 3D",
+  "name": "EDWall-3D — 3D Models & Equipment Registers",
+  "short_name": "EDWall-3D",
   "description": "Offline-first 3D BIM/CAD models linked with equipment registers, spreadsheets, and documents",
   "start_url": "/",
   "scope": "/",

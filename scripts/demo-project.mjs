@@ -35,7 +35,7 @@ const passportPages = [
 async function buildPumpPassport() {
   const doc = new PDFDocument({
     size: 'A4', margin: 56, autoFirstPage: false,
-    info: { Title: 'Pump station valve passport', Author: 'Tectum 3D demo', CreationDate: new Date('2026-01-01T00:00:00Z') }
+    info: { Title: 'Pump station valve passport', Author: 'EDWall-3D demo', CreationDate: new Date('2026-01-01T00:00:00Z') }
   });
   const bytes = new Promise((resolve, reject) => {
     const chunks = [];

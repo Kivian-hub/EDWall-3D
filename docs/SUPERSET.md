@@ -35,7 +35,7 @@ Dashboard permissions alone do not restrict a direct Viewer URL. With local owne
 
 ## Local origins, embedding and access guard
 
-- Start Tectum Server with `TECTUM_VIEWER_PARENT_ORIGINS` set to the exact local Superset origin (comma-separated, no wildcard), so `frame-ancestors` and `window.__TECTUM_VIEWER_PARENT_ORIGINS__` allow only that origin.
+- Start EDWall-3D Server with `TECTUM_VIEWER_PARENT_ORIGINS` set to the exact local Superset origin (comma-separated, no wildcard), so `frame-ancestors` and `window.__TECTUM_VIEWER_PARENT_ORIGINS__` allow only that origin.
 - Protect every `/r/<snapshotId>/<revision>/` resource with `TECTUM_SNAPSHOT_ACCESS_FILE` (see [SNAPSHOT-CONTRACT.md](SNAPSHOT-CONTRACT.md)). The policy grants each principal a project, snapshot id, exact revisions and `expiresAt`; missing/malformed policy fails closed. A second user, a foreign revision, an expired grant and a revoked grant get `403`; anonymous loopback gets `401` when local owner access is disabled.
 - The current guard verifies the `metabase.SESSION` cookie through the local Metabase API or an explicit `local-owner` principal (`"localOwner": "allow"`). Before Superset is used with multiple users, add a Superset session identity adapter following the same pattern (verify the local Superset session/current-user endpoint and map the user email to policy principal) or run the single-user local stand with `localOwner` bounded by project/revision/expiry. A Superset identity adapter is not included.
 - Keep all endpoints on loopback/LAN (`127.0.0.1` or private IPv4) and capture the browser network log; no external CDN, cloud account or public internet is allowed.

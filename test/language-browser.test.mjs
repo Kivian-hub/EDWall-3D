@@ -18,7 +18,7 @@ for (const portable of [false, true]) {
     });
     t.after(async () => { await browser.close(); await portal?.close(); await rm(dir, { recursive: true, force: true }); });
 
-    const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+    const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
     const url = portable ? pathToFileURL(file).href : portal.url;
 
     // 1. Default language is ALWAYS English — even on a Russian (ru-RU) browser locale!

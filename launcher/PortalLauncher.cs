@@ -16,9 +16,9 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Tectum 3D")]
-[assembly: AssemblyDescription("Tectum 3D Desktop")]
-[assembly: AssemblyProduct("Tectum 3D")]
+[assembly: AssemblyTitle("EDWall-3D")]
+[assembly: AssemblyDescription("EDWall-3D Desktop")]
+[assembly: AssemblyProduct("EDWall-3D")]
 
 namespace PortalLauncher
 {
@@ -317,8 +317,8 @@ namespace PortalLauncher
                 if (portalDir == null)
                 {
                     MessageBox.Show(
-                        Ui.Label("Не найден файл server\\server.mjs.\n\nПоместите Tectum3D.exe рядом с папкой Tectum 3D или внутрь каталога приложения.","server\\server.mjs was not found.\nKeep Tectum3D.exe beside the Tectum 3D directory or inside the app folder."),
-                        "Tectum 3D",
+                        Ui.Label("Не найден файл server\\server.mjs.\n\nПоместите EDWall-3D.exe рядом с папкой EDWall-3D или внутрь каталога приложения.","server\\server.mjs was not found.\nKeep EDWall-3D.exe beside the EDWall-3D directory or inside the app folder."),
+                        "EDWall-3D",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return 1;
@@ -328,8 +328,8 @@ namespace PortalLauncher
                 if (nodePath == null)
                 {
                     MessageBox.Show(
-                        Ui.Label("Не найден Node.js (node.exe).\n\nУстановите Node.js 24 (https://nodejs.org/) или положите портативный node.exe в папку runtime\\ рядом с Tectum3D.exe.","Node.js was not found. Put Node.js 24 in runtime next to Tectum3D.exe."),
-                        "Tectum 3D",
+                        Ui.Label("Не найден Node.js (node.exe).\n\nУстановите Node.js 24 (https://nodejs.org/) или положите портативный node.exe в папку runtime\\ рядом с EDWall-3D.exe.","Node.js was not found. Put Node.js 24 in runtime next to EDWall-3D.exe."),
+                        "EDWall-3D",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return 1;
@@ -341,7 +341,7 @@ namespace PortalLauncher
                     if (!noBrowser) MessageBox.Show(Ui.Label(
                         "Обновление остановлено до запуска сервера. См. UPGRADING.md.\n",
                         "Upgrade stopped before starting the server. See UPGRADING.md.\n") + ex.Message,
-                        "Tectum 3D", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        "EDWall-3D", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return 1;
                 }
 
@@ -380,7 +380,7 @@ namespace PortalLauncher
         public const string HealthUrl = "http://127.0.0.1:8775/api/health";
         public const string BackupUrl = "http://127.0.0.1:8775/api/backup.zip";
         private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        private const string RunValueName = "Tectum 3D";
+        private const string RunValueName = "EDWall-3D";
         private const string LegacyRunValueName = "3DPortal";
 
         public static string PreviousInstallDirectory()
@@ -403,6 +403,8 @@ namespace PortalLauncher
             return !string.IsNullOrEmpty(local) && (
                 dir.Equals(Path.Combine(local, "Programs", "Tectum 3D"), StringComparison.OrdinalIgnoreCase) ||
                 dir.Equals(Path.Combine(programs, "Tectum 3D"), StringComparison.OrdinalIgnoreCase) ||
+                dir.Equals(Path.Combine(local, "Programs", "EDWall-3D"), StringComparison.OrdinalIgnoreCase) ||
+                dir.Equals(Path.Combine(programs, "EDWall-3D"), StringComparison.OrdinalIgnoreCase) ||
                 File.Exists(Path.Combine(dir, "tectum-installed.ini")));
         }
 
@@ -459,7 +461,7 @@ namespace PortalLauncher
             string exeDir = AppDomain.CurrentDomain.BaseDirectory;
             string[] candidates = new string[]
             {
-                Path.Combine(exeDir, "Tectum 3D"),
+                Path.Combine(exeDir, "EDWall-3D"),
                 exeDir,
                 Path.GetFullPath(Path.Combine(exeDir, ".."))
             };
@@ -574,7 +576,7 @@ namespace PortalLauncher
                 ProcessStartInfo psi = new ProcessStartInfo
                 {
                     FileName = "netsh.exe",
-                    Arguments = "advfirewall firewall add rule name=\"Tectum 3D TCP 8775\" dir=in action=allow protocol=TCP localport=8775 profile=private,domain remoteip=LocalSubnet",
+                    Arguments = "advfirewall firewall add rule name=\"EDWall-3D TCP 8775\" dir=in action=allow protocol=TCP localport=8775 profile=private,domain remoteip=LocalSubnet",
                     Verb = "runas",
                     UseShellExecute = true,
                     WindowStyle = ProcessWindowStyle.Hidden
@@ -586,16 +588,16 @@ namespace PortalLauncher
                 }
                 if (exitCode == 0)
                 {
-                    MessageBox.Show(Ui.Label("Правило Брандмауэра Windows для порта 8775 добавлено.","Windows Firewall rule added for port 8775."), "Tectum 3D", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(Ui.Label("Правило Брандмауэра Windows для порта 8775 добавлено.","Windows Firewall rule added for port 8775."), "EDWall-3D", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 else
                 {
-                    MessageBox.Show(Ui.Label("Не удалось добавить правило Брандмауэра (код " + exitCode + ").","Could not add the firewall rule (exit code " + exitCode + ")."), "Tectum 3D", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(Ui.Label("Не удалось добавить правило Брандмауэра (код " + exitCode + ").","Could not add the firewall rule (exit code " + exitCode + ")."), "EDWall-3D", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(Ui.Label("Не удалось добавить правило Брандмауэра:\n","Could not add the firewall rule.\n") + ex.Message, "Tectum 3D", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Ui.Label("Не удалось добавить правило Брандмауэра:\n","Could not add the firewall rule.\n") + ex.Message, "EDWall-3D", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -752,7 +754,7 @@ namespace PortalLauncher
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             Controls.Add(new PictureBox { Image = Icon.ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(25, 17), Size = new Size(32, 32) });
-            Label title = new Label { Text = "Tectum 3D", Font = new Font("Segoe UI", 16f, FontStyle.Bold), ForeColor = Color.White, Location = new Point(63, 17), AutoSize = true };
+            Label title = new Label { Text = "EDWall-3D", Font = new Font("Segoe UI", 16f, FontStyle.Bold), ForeColor = Color.White, Location = new Point(63, 17), AutoSize = true };
             Label sub = new Label { Text = Ui.Label("3D-модели, теги и ведомости","3D models, tags and registers"), Font = new Font("Segoe UI", 9.3f), ForeColor = Color.FromArgb(169, 204, 217), Location = new Point(25, 54), AutoSize = true };
             _lblStatus = new Label { Text = Ui.Label("Инициализация…","Starting…"), Font = new Font("Segoe UI", 9.3f), ForeColor = Color.FromArgb(148, 240, 224), Location = new Point(25, 88), Size = new Size(360, 22) };
             _progressBarTrack = new Panel { Location = new Point(25, 124), Size = new Size(360, 6), BackColor = Color.FromArgb(29, 64, 84) };
@@ -804,7 +806,7 @@ namespace PortalLauncher
         public ControlForm(PortalAppContext ctx)
         {
             _ctx = ctx;
-            Text = Ui.Label("Tectum 3D — Управление сервером, Wi-Fi","Tectum 3D — Server and Wi-Fi");
+            Text = Ui.Label("EDWall-3D — Управление сервером, Wi-Fi","EDWall-3D — Server and Wi-Fi");
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(640, 560);
             MinimumSize = new Size(600, 520);
@@ -817,7 +819,7 @@ namespace PortalLauncher
             header.Controls.Add(new PictureBox { Image = Icon.ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(16, 11), Size = new Size(32, 32) });
             header.Controls.Add(new Label
             {
-                Text = Ui.Label("Tectum 3D — Сервер, Wi-Fi (QR)","Tectum 3D — Server and Wi-Fi (QR)"),
+                Text = Ui.Label("EDWall-3D — Сервер, Wi-Fi (QR)","EDWall-3D — Server and Wi-Fi (QR)"),
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 12f, FontStyle.Bold),
                 AutoSize = true,
@@ -869,7 +871,7 @@ namespace PortalLauncher
                     string err = _ctx.SetLanEnabled(target);
                     if (!string.IsNullOrEmpty(err))
                     {
-                        try { BeginInvoke(new Action(delegate { MessageBox.Show(err, "Tectum 3D", MessageBoxButtons.OK, MessageBoxIcon.Warning); })); } catch { }
+                        try { BeginInvoke(new Action(delegate { MessageBox.Show(err, "EDWall-3D", MessageBoxButtons.OK, MessageBoxIcon.Warning); })); } catch { }
                     }
                     RefreshInfo();
                 });
@@ -1226,21 +1228,21 @@ namespace PortalLauncher
                 SyncNetworkConfigFile();
 
                 UpdateSplash(Ui.Label("Проверка локального сервера…","Checking local server…"));
-                AppendLog(Ui.Label("Проверка сервера Tectum 3D (порт 8775)…","Checking Tectum 3D server (port 8775)…"));
+                AppendLog(Ui.Label("Проверка сервера EDWall-3D (порт 8775)…","Checking EDWall-3D server (port 8775)…"));
 
                 if (!EnsureServerRunning())
                 {
                     RunOnUiThread(delegate
                     {
                         CloseSplash();
-                        MessageBox.Show(Ui.Label("Сервер Tectum 3D не ответил вовремя.\nПодробности:\n","Tectum 3D server timed out.\nSee log at\n") + _logPath, "Tectum 3D", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(Ui.Label("Сервер EDWall-3D не ответил вовремя.\nПодробности:\n","EDWall-3D server timed out.\nSee log at\n") + _logPath, "EDWall-3D", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         ShutdownAndExit();
                     });
                     return;
                 }
                 if (_shuttingDown) return;
 
-                UpdateSplash(Ui.Label("Готово! Открытие окна приложения…","Ready. Opening Tectum 3D…"));
+                UpdateSplash(Ui.Label("Готово! Открытие окна приложения…","Ready. Opening EDWall-3D…"));
                 Thread.Sleep(150);
                 RunOnUiThread(new Action(OnReadyOnUi));
             }
@@ -1250,7 +1252,7 @@ namespace PortalLauncher
                 RunOnUiThread(delegate
                 {
                     CloseSplash();
-                    MessageBox.Show(Ui.Label("Ошибка запуска Tectum 3D:\n","Tectum 3D startup failed.\n") + ex.Message, "Tectum 3D", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(Ui.Label("Ошибка запуска EDWall-3D:\n","EDWall-3D startup failed.\n") + ex.Message, "EDWall-3D", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     ShutdownAndExit();
                 });
             }
@@ -1260,7 +1262,7 @@ namespace PortalLauncher
         {
             if (PortalController.ProbeHealth())
             {
-                AppendLog(Ui.Label("Обнаружен уже работающий сервер Tectum 3D.","Tectum 3D server already running."));
+                AppendLog(Ui.Label("Обнаружен уже работающий сервер EDWall-3D.","EDWall-3D server already running."));
                 return true;
             }
             string nodeVer;
@@ -1324,7 +1326,7 @@ namespace PortalLauncher
                 PortalController.OpenAppWindow(PortalController.LocalUrl);
                 string lan = ReadConfigUrl("lanHost");
                 string tip = Ui.Label("ПК: 127.0.0.1:8775","PC 127.0.0.1:8775") + (lan != null ? " · Wi-Fi: " + lan : "");
-                _trayIcon.ShowBalloonTip(3000, Ui.Label("Tectum 3D запущен","Tectum 3D is running"), tip, ToolTipIcon.Info);
+                _trayIcon.ShowBalloonTip(3000, Ui.Label("EDWall-3D запущен","EDWall-3D is running"), tip, ToolTipIcon.Info);
             }
         }
 
@@ -1333,7 +1335,7 @@ namespace PortalLauncher
             if (_trayIcon != null) return;
             ContextMenuStrip menu = new ContextMenuStrip();
 
-            ToolStripMenuItem openApp = new ToolStripMenuItem(Ui.Label("Открыть Tectum 3D","Open Tectum 3D"));
+            ToolStripMenuItem openApp = new ToolStripMenuItem(Ui.Label("Открыть EDWall-3D","Open EDWall-3D"));
             openApp.Font = new Font(openApp.Font, FontStyle.Bold);
             openApp.Click += delegate { PortalController.OpenAppWindow(PortalController.LocalUrl); };
 
@@ -1391,7 +1393,7 @@ namespace PortalLauncher
 
             _trayIcon = new NotifyIcon
             {
-                Text = Ui.Label("Tectum 3D — Локальный сервер + Wi-Fi","Tectum 3D — Local server and Wi-Fi"),
+                Text = Ui.Label("EDWall-3D — Локальный сервер + Wi-Fi","EDWall-3D — Local server and Wi-Fi"),
                 Icon = _appIcon,
                 ContextMenuStrip = menu,
                 Visible = true
@@ -1416,7 +1418,7 @@ namespace PortalLauncher
                 {
                     string backupsDir = Path.Combine(_dataDir, "backups");
                     Directory.CreateDirectory(backupsDir);
-                    string target = Path.Combine(backupsDir, "tectum-backup-" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm") + ".zip");
+                    string target = Path.Combine(backupsDir, "edwall-backup-" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm") + ".zip");
                     HttpWebRequest request = (HttpWebRequest)WebRequest.Create(PortalController.BackupUrl);
                     request.Proxy = null;
                     request.AllowAutoRedirect = false;
@@ -1436,7 +1438,7 @@ namespace PortalLauncher
                 catch (Exception ex)
                 {
                     AppendLog(Ui.Label("[ERR] Ошибка бэкапа: ","[ERR] Backup failed. ") + ex.Message);
-                    RunOnUiThread(delegate { MessageBox.Show(Ui.Label("Не удалось создать бэкап:\n","Could not create backup.\n") + ex.Message, "Tectum 3D", MessageBoxButtons.OK, MessageBoxIcon.Error); });
+                    RunOnUiThread(delegate { MessageBox.Show(Ui.Label("Не удалось создать бэкап:\n","Could not create backup.\n") + ex.Message, "EDWall-3D", MessageBoxButtons.OK, MessageBoxIcon.Error); });
                 }
             });
         }
@@ -1451,7 +1453,7 @@ namespace PortalLauncher
         {
             ThreadPool.QueueUserWorkItem(delegate
             {
-                AppendLog(Ui.Label("Перезапуск сервера Tectum 3D…","Restarting Tectum 3D…"));
+                AppendLog(Ui.Label("Перезапуск сервера EDWall-3D…","Restarting EDWall-3D…"));
                 if (_controlForm != null) _controlForm.SetStateText(Ui.Label("Статус: перезапуск…","Restarting…"));
                 StopServerProcess();
                 Thread.Sleep(350);
@@ -1463,7 +1465,7 @@ namespace PortalLauncher
                 }
                 if (ok && _trayIcon != null)
                 {
-                    RunOnUiThread(delegate { _trayIcon.ShowBalloonTip(2000, "Tectum 3D", Ui.Label("Сервер перезапущен.","Server restarted."), ToolTipIcon.Info); });
+                    RunOnUiThread(delegate { _trayIcon.ShowBalloonTip(2000, "EDWall-3D", Ui.Label("Сервер перезапущен.","Server restarted."), ToolTipIcon.Info); });
                 }
             });
         }

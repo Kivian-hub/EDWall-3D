@@ -1,6 +1,6 @@
 // Explicit NWD geometry budget. The safe default matches the portable worker
 // cap (5M triangles); the owner can opt in to the 10M cap after a warning.
-import { NWD_MAX_RECORDS, NWD_MAX_TRIANGLES } from '@tectum-3d/nwd-parser';
+import { NWD_MAX_RECORDS, NWD_MAX_TRIANGLES } from '@edwall-3d/nwd-parser';
 
 export const NWD_COMPLEXITY_REFUSAL_CODE = 'NWD_MODEL_TOO_LARGE';
 

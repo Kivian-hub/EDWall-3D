@@ -1,6 +1,6 @@
 apiVersion: 1
 datasources:
-  - name: Tectum Offline TestData
+  - name: EDWall-3D Offline TestData
     type: grafana-testdata-datasource
     uid: tectum-offline
     access: proxy

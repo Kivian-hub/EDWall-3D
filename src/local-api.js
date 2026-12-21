@@ -19,8 +19,8 @@ import { projectArchiveFilename } from './project-archive.js';
 import { createSqliteExportMirror } from './sqlite-export-mirror.js';
 import { defaultP3dmOptionsForModel } from './p3dm-cache-profile.js';
 import { createPortableDatasetPublisher } from './portable-dataset-publisher.js';
-import { isAttBytes, isRvmBytes } from '@tectum-3d/rvm-parser';
-import { isNavisworksBytes, navisworksFormatFromName } from '@tectum-3d/nwd-parser';
+import { isAttBytes, isRvmBytes } from '@edwall-3d/rvm-parser';
+import { isNavisworksBytes, navisworksFormatFromName } from '@edwall-3d/nwd-parser';
 
 let sqlPromise = null;
 
@@ -587,7 +587,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
       const { dbBytes } = await store.openInMemory({ name, dbBytes: null });
       return openCatalogFromBytes(dbBytes, name);
     },
-    async openDemo({ name = 'Tectum 3D Live Demo', dbBytes, models = [], registry = [] } = {}) {
+    async openDemo({ name = 'EDWall-3D Live Demo', dbBytes, models = [], registry = [] } = {}) {
       if (!dbBytes?.length) throw new Error(t('localApi.demoDbNotLoaded'));
       await store.openInMemory({ name, dbBytes });
       for (const entry of models) {

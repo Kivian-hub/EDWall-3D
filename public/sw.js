@@ -1,4 +1,4 @@
-const CACHE_NAME = '3d-portal-shell-tectum-v6';
+const CACHE_NAME = '3d-portal-shell-edwall-v7';
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -12,7 +12,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('3d-portal-shell-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -26,7 +26,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (req.method !== 'GET') return;
   // Every pinned report read must reach the current snapshot access policy.
-  if (url.pathname.startsWith('/r/')) return;
+  if (url.pathname.startsWith('/r/') || url.pathname.startsWith('/api/')) return;
+  if (!SHELL_URLS.includes(url.pathname) && !url.pathname.startsWith('/assets/')) return;
 
   // Never cache huge streaming IFC/mesh files inside SW CacheStorage (IndexedDB handles meshes with LRU budget)
   if (url.pathname.endsWith('/file') || url.pathname.endsWith('/mesh') || url.pathname.endsWith('.ifc')) {
@@ -36,7 +37,7 @@ self.addEventListener('fetch', (event) => {
   // Immutable hashed Vite assets: cache-first
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req, { redirect: 'error' }).then((resp) => {
+      caches.open(CACHE_NAME).then(cache => cache.match(req)).then((cached) => cached || fetch(req, { redirect: 'error' }).then((resp) => {
         if (resp.ok) {
           const copy = resp.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy));
@@ -47,16 +48,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML & APIs, fallback to cached shell
+  // Network-first for the application shell, fallback to cached shell
   event.respondWith(
     fetch(req, { redirect: 'error' })
       .then((resp) => {
-        if (resp.ok && (url.pathname === '/' || url.pathname === '/api/tags')) {
+        if (resp.ok && SHELL_URLS.includes(url.pathname)) {
           const copy = resp.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy));
         }
         return resp;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.open(CACHE_NAME).then(cache => cache.match(req)))
   );
 });

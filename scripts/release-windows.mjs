@@ -59,7 +59,7 @@ for(const file of allowed){
 }
 const examples = Object.fromEntries(practiceFiles.map(name => [name, portable[name]]));
 await save(portable,'Portable');
-const desktopReadme = `TECTUM 3D — WINDOWS DESKTOP EDITION (LOCAL & OFFLINE)
+const desktopReadme = `EDWall-3D — WINDOWS DESKTOP EDITION (LOCAL & OFFLINE)
 ===================================================
 
 English
@@ -68,7 +68,7 @@ English
    It installs for the current user by default (no administrator rights are required),
    adds a Start-menu shortcut and offers an optional desktop shortcut. At the end
    you can tick "Launch ${DISPLAY_NAME}". For the ZIP edition, verify SHA256SUMS.txt
-   and extract the entire ZIP into a writable folder, then double-click Tectum3D.exe.
+   and extract the entire ZIP into a writable folder, then double-click EDWall-3D.exe.
    This installer has no Authenticode signature.
 2. ${DISPLAY_NAME} starts a local server on http://127.0.0.1:8775/ using the bundled Node.js runtime.
    English is the default language; switch to Russian (RU/EN) in the header or tray anytime — your choice is saved.
@@ -78,8 +78,8 @@ English
 5. The installed edition keeps projects, settings and backups in %LOCALAPPDATA%\\Tectum3D\\data.
    Back up the entire folder before upgrading. Uninstall keeps data
    unless you explicitly confirm its deletion. Set TECTUM_DATA_DIR to use another folder.
-   The ZIP edition keeps its data in the data folder next to Tectum3D.exe.
-6. Multi-user servers (Windows RDS / Citrix / shared VDI): use Portable HTML (Tectum3D.html) only.
+   The ZIP edition keeps its data in the data folder next to EDWall-3D.exe.
+6. Multi-user servers (Windows RDS / Citrix / shared VDI): use Portable HTML (EDWall-3D.html) only.
 
 Русский
 -------
@@ -87,7 +87,7 @@ English
    По умолчанию она устанавливается для текущего пользователя (права администратора не нужны),
    добавляет ярлык в меню «Пуск» и предлагает необязательный ярлык на рабочем столе.
    В конце можно отметить «Запустить ${DISPLAY_NAME}». Для ZIP-версии сверьте SHA256SUMS.txt,
-   распакуйте архив целиком в доступную для записи папку и откройте Tectum3D.exe.
+   распакуйте архив целиком в доступную для записи папку и откройте EDWall-3D.exe.
    Установщик без подписи Authenticode.
 2. ${DISPLAY_NAME} запускает локальный сервер на http://127.0.0.1:8775/ со встроенным Node.js.
    Основной язык — английский; переключить на русский (RU/EN) можно в шапке или трее — выбор сохраняется.
@@ -97,7 +97,7 @@ English
 5. Установленная версия хранит проекты, настройки и резервные копии в %LOCALAPPDATA%\\Tectum3D\\data.
    Сохраните всю папку до обновления. При удалении программы данные сохраняются,
    пока вы явно не подтвердите удаление. Каталог можно изменить переменной TECTUM_DATA_DIR.
-   ZIP-версия хранит данные в папке data рядом с Tectum3D.exe.
+   ZIP-версия хранит данные в папке data рядом с EDWall-3D.exe.
 6. На общих терминальных серверах (Windows RDS / Citrix / общий VDI) используйте только Portable HTML.
 `;
 const exePath=join('release',DESKTOP_EXE);
@@ -117,13 +117,13 @@ for(const f of tracked.filter(f=>/^(?:server|core)\/.*\.(?:mjs|sql|json)$/.test(
           'launcher/portal.ico','public/manifest.webmanifest','public/sw.js','public/icon-192.png','public/icon-512.png',
           'data/tags.csv','data/scan-properties.json','data/plant-room.ifc'])){
   if(!lstatSync(join(root,f)).isFile())throw Error(f);
-  kit['Tectum 3D/'+f]=read(f);
+  kit['EDWall-3D/'+f]=read(f);
 }
-if(!kit['Tectum 3D/server/server.mjs'])throw Error('Package from a clean Git checkout');
-tree(kit,join(root,'dist'),'Tectum 3D/dist');
-for(const path of dependencies(desktop))tree(kit,join(root,path),'Tectum 3D/'+path,true);
+if(!kit['EDWall-3D/server/server.mjs'])throw Error('Package from a clean Git checkout');
+tree(kit,join(root,'dist'),'EDWall-3D/dist');
+for(const path of dependencies(desktop))tree(kit,join(root,path),'EDWall-3D/'+path,true);
 for(const pkgName of ['nwd-parser','rvm-parser']){
-  tree(kit,join(root,'packages',pkgName),'Tectum 3D/node_modules/@tectum-3d/'+pkgName,true,true);
+  tree(kit,join(root,'packages',pkgName),'EDWall-3D/node_modules/@edwall-3d/'+pkgName,true,true);
 }
 await save({...kit,...examples},'Windows-x64');
 const viewer={
@@ -138,14 +138,14 @@ const viewer={
 tree(viewer,join(root,'dist-report','assets'),'assets');
 tree(viewer,join(root,'dist-report','full'),'full');
 await save(viewer,'Dashboard-Viewer');
-// Stage exactly the same payload for Inno Setup, with Tectum3D.exe at the app root.
+// Stage exactly the same payload for Inno Setup, with EDWall-3D.exe at the app root.
 // The installed launcher resolves server/ below itself and keeps user data in
 // %LOCALAPPDATA%\\Tectum3D\\data, outside this tree.
 const installerStage=join(root,'.local','installer-stage');
 rmSync(installerStage,{recursive:true,force:true});
 mkdirSync(installerStage,{recursive:true});
 for(const [path,data] of Object.entries({...kit,...examples}).sort()){
-  const relativePath=path.startsWith('Tectum 3D/')?path.slice('Tectum 3D/'.length):path;
+  const relativePath=path.startsWith('EDWall-3D/')?path.slice('EDWall-3D/'.length):path;
   if(!relativePath||relativePath.includes('..')||relativePath.startsWith('/')||relativePath.includes('\\')||relativePath.includes(':'))throw Error('Invalid installer path: '+path);
   const out=join(installerStage,...relativePath.split('/'));
   mkdirSync(dirname(out),{recursive:true});

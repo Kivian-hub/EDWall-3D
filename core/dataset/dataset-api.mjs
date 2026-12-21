@@ -52,7 +52,7 @@ export function createDatasetApi({evaluateSoma,catalog,nwdSearch,getDatasetSql,p
         if (method === 'GET') return ok({ enabled: true, ...await publisher.status(id) });
         if (method !== 'POST') return null;
         if (!requested) throw new TagSetError(400, 'Выберите снимок для публикации.');
-        if (!portalUrl) throw new TagSetError(409, 'Укажите адрес Tectum 3D для ссылок в Metabase.');
+        if (!portalUrl) throw new TagSetError(409, 'Укажите адрес EDWall-3D для ссылок в Metabase.');
         data = store.get(id, Number(requested));
         await checkSnapshot(data,evaluateSoma);
         const bytes = createDatasetMart(await getDatasetSql(), data, portalUrl);

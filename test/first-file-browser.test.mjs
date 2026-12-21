@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 import { startPortal } from '../server/server.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const portable = process.env.IFC_PORTABLE_HTML || join(root, 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+const portable = process.env.IFC_PORTABLE_HTML || join(root, 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
 
 for (const mode of ['Desktop', 'Portable']) {
   test(mode + ' opens a worksheet first and returns from an unlinked tag', { timeout: 30000 }, async t => {

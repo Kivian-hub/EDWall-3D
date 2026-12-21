@@ -26,7 +26,7 @@ test('Documentation cannot hide a guide behind a cycle, example or second langua
 });
 
 test('Parser instructions must be usable without an assumed public registry entry', () => {
-  assert.throws(() => checkInstallExamples('npm install @tectum-3d/nwd-parser'), /tarball/);
-  assert.throws(() => checkInstallExamples('npm i --save @tectum-3d/rvm-parser'), /tarball/);
+  assert.throws(() => checkInstallExamples('npm install @edwall-3d/nwd-parser'), /tarball/);
+  assert.throws(() => checkInstallExamples('npm i --save @edwall-3d/rvm-parser'), /tarball/);
   assert.doesNotThrow(() => checkInstallExamples('npm install --offline ./example.tgz'));
 });

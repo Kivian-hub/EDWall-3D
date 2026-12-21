@@ -14,7 +14,7 @@ import {
   parseRvm,
   parseRvmToModelData,
   stableRvmGuid
-} from '@tectum-3d/rvm-parser';
+} from '@edwall-3d/rvm-parser';
 import { autoLinkTagsToElements, computeTagLinks, scanIfcCandidateKeys } from '../core/catalog/tag-linker.mjs';
 import { compareRevisionLinks } from '../src/ifc-revision-links.js';
 import { startPortal } from '../server/server.mjs';

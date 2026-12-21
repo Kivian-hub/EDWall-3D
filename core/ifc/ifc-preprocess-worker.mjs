@@ -5,11 +5,11 @@ import { closeSync, createWriteStream, createReadStream, existsSync, writeSync, 
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createGzip } from 'node:zlib';
 import { IfcAPI } from 'web-ifc';
-import { isRvmBytes, parseRvmToModelData } from '@tectum-3d/rvm-parser';
+import { isRvmBytes, parseRvmToModelData } from '@edwall-3d/rvm-parser';
 import {
   isNavisworksBytes, NAVISWORKS_EXT_RE,
   parseNwdToModelData, estimateNwdComplexity, nwdComplexityError
-} from '@tectum-3d/nwd-parser';
+} from '@edwall-3d/nwd-parser';
 import { NAVISWORKS_CONVERSION_HINT } from '../../src/navisworks-conversion-hint.js';
 import { convertNavisworksToIfc, resolveNwcioConverter } from '../../server/nwcio-convert.mjs';
 

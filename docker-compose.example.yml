@@ -1,14 +1,14 @@
-# Tectum Server 0.2-beta — official server platform is Linux x86-64.
+# EDWall-3D Server 0.2-beta — official server platform is Linux x86-64.
 # Copy this file to docker-compose.yml, then: docker compose up -d --build
 # Data persists in ./data (not in the container); remove the container freely.
-name: tectum-server
+name: edwall-server
 services:
-  tectum-server:
-    image: tectum-server:0.2-beta
+  edwall-server:
+    image: edwall-server:0.2-beta
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: tectum-server
+    container_name: edwall-server
     # The server deliberately enforces direct Host/socket matching and binds loopback.
     # Host networking keeps that invariant for the Linux deployment while exposing 8775 locally.
     network_mode: host

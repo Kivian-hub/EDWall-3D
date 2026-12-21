@@ -57,7 +57,7 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
   const openSoma=async()=>{
     if(!portable){await page.locator('#soma-open').click();return;}
     await page.locator('#workflow-nav .workflow-advanced > summary').click();
-    await page.locator('#workflow-nav .workflow-advanced-menu').getByRole('button',{name:'Стандарт Soma',exact:true}).click();
+    await page.locator('#workflow-nav .workflow-advanced-menu').getByRole('button',{name:'EDWall-Standard',exact:true}).click();
   };
   const apply=async(edition,format='xlsx')=>{
     await openSoma();
@@ -84,7 +84,7 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
     const toast = page.locator('#portal-toast');
     const standard = page.locator('#soma-open');
     const revision = await standard.textContent();
-    assert.match(revision, /^Стандарт Soma · .+/);
+    assert.match(revision, /^EDWall-Standard · .+/);
     const help = page.locator('#shortcuts-open');
     const xray = page.locator('#xray-toggle');
     const theme = page.locator('#theme-open');
@@ -94,7 +94,7 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
     assert.equal(await help.getAttribute('aria-label'), 'Help and keyboard shortcuts');
     assert.equal(await xray.getAttribute('title'), 'X-ray');
     assert.match(await theme.getAttribute('title'), /^Themes · /);
-    assert.equal(await standard.textContent(), revision.replace('Стандарт Soma', 'Soma standard'));
+    assert.equal(await standard.textContent(), revision.replace('EDWall-Standard', 'EDWall-Standard'));
     assert.equal(await toast.innerText(), original.replace('Стандарт применён', 'Standard applied'));
     await language.click();
     assert.equal(await toast.innerText(), original);

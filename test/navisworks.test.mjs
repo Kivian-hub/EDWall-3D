@@ -4,7 +4,7 @@ import {
   isNavisworksBytes,
   navisworksFormatFromName,
   NAVISWORKS_EXT_RE
-} from '@tectum-3d/nwd-parser';
+} from '@edwall-3d/nwd-parser';
 
 const LC_HEADER = '#LcUStream-V1.1 binary double release C lichunk-008\n';
 

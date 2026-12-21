@@ -11,7 +11,7 @@ import {
   INDEX_VERSION, FOLDER_INDEX_FORMAT, FOLDER_CACHE_ENTRIES
 } from '../src/nwd-session-cache.js';
 import { nwdTagMatcher } from '../core/nwd/nwd-tag-matcher.mjs';
-import { locateModelSegments, parseDbCacheDirectory, parseNwdToModelData, readNwdContainer } from '@tectum-3d/nwd-parser';
+import { locateModelSegments, parseDbCacheDirectory, parseNwdToModelData, readNwdContainer } from '@edwall-3d/nwd-parser';
 import { nwdOverviewBounds } from '../src/nwd-view-bounds.js';
 import { fitsReportCube } from '../core/dataset/report-cube.mjs';
 import { nwdWithProperties } from './nwd-properties-fixture.mjs';

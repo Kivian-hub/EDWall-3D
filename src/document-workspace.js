@@ -418,16 +418,21 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
           }
           more.hidden = list.children.length >= filtered.length;
         };
-        input.oninput = () => {
+        function updateFilter() {
           const q = input.value.trim().toLocaleLowerCase('ru');
           filtered = tags.filter(t => t.code.toLocaleLowerCase('ru').includes(q));
           count.textContent = t('documents.tagCount', { filtered: filtered.length, total: tags.length });
           list.replaceChildren();
           more.onclick();
           save.disabled = !filtered.length;
+        }
+        input.oninput = input.onsearch = input.onchange = updateFilter;
+        save.onclick = () => {
+          // A native search reset can change the value before its search event.
+          updateFilter();
+          if (filtered.length) onSaveSet({ codes:filtered.map(tag => tag.code), name:item.name + ' · ' + t('documents.version', {revision:item.revision}) });
         };
-        save.onclick = () => onSaveSet({ codes:filtered.map(t => t.code), name:item.name + ' · ' + t('documents.version', {revision:item.revision}) });
-        input.oninput();
+        updateFilter();
       } catch (error) { count.textContent = error.message; }
     };
     details.open = expanded;

@@ -1,4 +1,4 @@
-"""Verify and atomically stage Tectum 3D hosted reports using the standard library."""
+"""Verify and atomically stage EDWall-3D hosted reports using the standard library."""
 from datetime import datetime
 from pathlib import Path
 import hashlib

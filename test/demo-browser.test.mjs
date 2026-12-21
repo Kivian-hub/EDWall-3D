@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const root = fileURLToPath(new URL('../dist-demo', import.meta.url));
-const DEMO_PATH = '/tectum-3d';
+const DEMO_PATH = '/EDWall-3D';
 const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.wasm':'application/wasm', '.sqlite':'application/octet-stream', '.ifc':'application/octet-stream', '.xlsx':'application/octet-stream', '.csv':'text/csv', '.png':'image/png' };
 const megabyte = 1024 * 1024;
 
@@ -46,12 +46,12 @@ function readInitialPayload() {
   const text = html.toString('utf8');
   const script = /<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/i.exec(text);
   assert.ok(script, 'demo index.html must reference a module entry');
-  assert.match(script[1], /^\.\//, 'demo asset URLs must stay relative for /tectum-3d/ deployment');
+  assert.match(script[1], /^\.\//, 'demo asset URLs must stay relative for /EDWall-3D/ deployment');
   const entryFile = resolve(root, script[1].split(/[?#]/)[0].slice(2));
   assert.ok(entryFile.startsWith(root + sep), 'entry module must stay inside dist-demo');
   const styles = [...text.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/gi)].map(match => match[1]);
   const styleBytes = styles.reduce((sum, href) => {
-    assert.match(href, /^\.\//, 'demo stylesheets must stay relative for /tectum-3d/ deployment');
+    assert.match(href, /^\.\//, 'demo stylesheets must stay relative for /EDWall-3D/ deployment');
     const file = resolve(root, href.split(/[?#]/)[0].slice(2));
     assert.ok(file.startsWith(root + sep), 'stylesheet must stay inside dist-demo');
     return sum + statSync(file).size;

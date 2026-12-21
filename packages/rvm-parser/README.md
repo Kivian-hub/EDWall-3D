@@ -1,4 +1,4 @@
-# @tectum-3d/rvm-parser
+# @edwall-3d/rvm-parser
 
 A zero-dependency, pure-JavaScript parser and primitive tessellator for **AVEVA PDMS / E3D `.rvm` (binary and ASCII) 3D models and `.att` attribute files**. It runs in Node.js, browsers and Web Workers without proprietary CAD converters.
 
@@ -12,7 +12,7 @@ Pack the workspace from the RC5 source root. Install the resulting local file in
 npm pack ./packages/rvm-parser --offline --ignore-scripts
 
 # Copy the generated .tgz files to your application and run there
-npm install --offline --ignore-scripts --no-audit --no-fund ./tectum-3d-rvm-parser-1.3.0-rc.5.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-rvm-parser-1.3.0-rc.5.tgz
 ```
 
 ## Quick start (`.rvm` + `.att`)
@@ -20,7 +20,7 @@ npm install --offline --ignore-scripts --no-audit --no-fund ./tectum-3d-rvm-pars
 ```js
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { parseRvmToModelData } from '@tectum-3d/rvm-parser';
+import { parseRvmToModelData } from '@edwall-3d/rvm-parser';
 
 const model = parseRvmToModelData(readFileSync('plant.rvm'), {
   attInput: readFileSync('plant.att')
@@ -45,11 +45,11 @@ for (const part of model.parts) {
 
 ## Streaming input for large files
 
-`ModelSource` supplies the same sliding-window interface for `.rvm` and `.att` input; it is shared with `@tectum-3d/nwd-parser` (`isModelSource` duck-types it).
+`ModelSource` supplies the same sliding-window interface for `.rvm` and `.att` input; it is shared with `@edwall-3d/nwd-parser` (`isModelSource` duck-types it).
 
 ```js
 import { readFileSync } from 'node:fs';
-import { ModelSource, parseRvmToModelData } from '@tectum-3d/rvm-parser';
+import { ModelSource, parseRvmToModelData } from '@edwall-3d/rvm-parser';
 
 const bytes = readFileSync('plant.rvm');
 const source = new ModelSource(bytes.length, (offset, length) => bytes.subarray(offset, offset + length), 1 << 20);
@@ -60,7 +60,7 @@ The `read` callback must return exactly `length` bytes at `offset`. In a Web Wor
 
 ## API Reference
 
-All names below are exported from the package root. The typed `@tectum-3d/rvm-parser/model-source` subpath exports the `ModelSource` helpers.
+All names below are exported from the package root. The typed `@edwall-3d/rvm-parser/model-source` subpath exports the `ModelSource` helpers.
 
 ### `parseRvmToModelData(rvmInput, options?)`
 
@@ -177,4 +177,4 @@ With `deferFacets = true`, binary facet-group parameters are returned as a thunk
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). Includes the ISC-licensed Earcut implementation in `earcut.mjs` (see [`NOTICE`](NOTICE)). Extracted from [Tectum 3D](https://github.com/Kivian-hub/tectum-3d).
+MIT — see [`LICENSE`](LICENSE). Includes the ISC-licensed Earcut implementation in `earcut.mjs` (see [`NOTICE`](NOTICE)). Extracted from [EDWall-3D](https://github.com/Kivian-hub/EDWall-3D).

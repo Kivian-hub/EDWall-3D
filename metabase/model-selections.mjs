@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 
-const markerEn = 'Tectum 3D · selection v1\n';
-const markerRu = 'Tectum 3D · выборка v1\n';
+const markerEn = 'EDWall-3D · selection v1\n';
+const markerRu = 'EDWall-3D · выборка v1\n';
 const legacyMarkers = ['Synapse · selection v1\n', 'Synapse · выборка v1\n', '3D Portal · выборка v1\n'];
 const issue = (status, message) => Object.assign(new Error(message), { status });
 const string = (s, max) => typeof s === 'string' && s.trim().length && s.length <= max && !/[\x00-\x1f]/.test(s);
@@ -114,7 +114,7 @@ export function selectionRoutes({ revision, metabase, viewerOrigin, request }) {
         ? process.env.TECTUM_MB_IFC_DB_ID
         : process.env.TECTUM_MB_NWD_DB_ID;
       const db = databases.find(d => configured ? d.id === Number(configured) :
-        (model === 'ifc' ? ['Tectum 3D', 'Реестр Tectum 3D', 'Реестр Synapse', 'Synapse', 'Реестр 3D Portal'].includes(d.name) : ['Tectum 3D · NWD', 'Synapse · NWD'].includes(d.name)));
+        (model === 'ifc' ? ['EDWall-3D', 'Реестр EDWall-3D', 'Реестр Synapse', 'Synapse', 'Реестр 3D Portal'].includes(d.name) : ['EDWall-3D · NWD', 'Synapse · NWD'].includes(d.name)));
       if (!db || !['sqlite', 'postgres'].includes(db.engine)) throw issue(400, 'Для выборок укажите доступную базу SQLite или PostgreSQL.');
       const marker = lang === 'en' ? markerEn : markerRu;
       const card = await api('/card', { name: input.name.trim(), collection_id: collection, display: 'table',

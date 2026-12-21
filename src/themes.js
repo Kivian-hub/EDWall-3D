@@ -11,11 +11,11 @@ const groups = [
     ['macos', 'macOS', 'light'], ['ipados', 'iPadOS', 'light']
   ] },
   { key: 'themes.group.light', choices: [
-    ['light', 'Tectum 3D', 'light'], ['sky', t('themes.option.sky'), 'light'],
+    ['light', 'EDWall-3D', 'light'], ['sky', t('themes.option.sky'), 'light'],
     ['sand', t('themes.option.sand'), 'light'], ['mint', t('themes.option.mint'), 'light']
   ] },
   { key: 'themes.group.dark', choices: [
-    ['dark', 'Tectum 3D', 'dark'], ['ocean', t('themes.option.ocean'), 'dark'],
+    ['dark', 'EDWall-3D', 'dark'], ['ocean', t('themes.option.ocean'), 'dark'],
     ['ember', t('themes.option.ember'), 'dark'], ['forest', t('themes.option.forest'), 'dark']
   ] }
 ];

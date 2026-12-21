@@ -1,17 +1,17 @@
 **English** · [Русский](README.ru.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="src/brand/tectum-dark.svg">
-  <img src="src/brand/tectum-light.svg" alt="Tectum 3D" width="275">
+  <source media="(prefers-color-scheme: dark)" srcset="src/brand/edwall-dark.svg">
+  <img src="src/brand/edwall-light.svg" alt="EDWall-3D" width="285">
 </picture>
 
 # Find the equipment. Check the evidence.
 
-Tectum 3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, engineering documents and dashboards. Select a tag to see the object in 3D, compare source cells and open the relevant PDF page. Work offline with a single HTML file or use the Windows desktop app.
+EDWall-3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, engineering documents and dashboards. Select a tag to see the object in 3D, compare source cells and open the relevant PDF page. Work offline with a single HTML file or use the Windows desktop app.
 
-**[Try the live demo](https://kivian-hub.github.io/tectum-3d/)** · **[Download a release](https://github.com/Kivian-hub/tectum-3d/releases)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
+**[Try the live demo](https://kivian-hub.github.io/EDWall-3D/)** · **[Download a release](https://github.com/Kivian-hub/EDWall-3D/releases)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
 
-[![CI on main](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml)
+[![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-236872)](LICENSE)
 [![1.3.0-rc.5](https://img.shields.io/badge/1.3.0--rc.5-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
@@ -29,14 +29,14 @@ The register says **Ready**. The site team reports **In progress**. Which entry 
 
 ## Choose your edition
 
-**Start with Portable.** Find the matching version in [Releases](https://github.com/Kivian-hub/tectum-3d/releases) and check its `SHA256SUMS.txt`. The table names the files for this source revision. A published release or the hosted demo may be older.
+**Start with Portable.** Find the matching version in [Releases](https://github.com/Kivian-hub/EDWall-3D/releases) and check its `SHA256SUMS.txt`. The table names the files for this source revision. A published release or the hosted demo may be older.
 
 | I want to… | File for 1.3 RC5 | First step |
 | --- | --- | --- |
-| Work offline without installing software | `Tectum-3D-1.3.0-rc.5-Portable.zip` | Extract and open `Tectum3D.html` in Edge or Chrome. |
-| Install Desktop on Windows x64 | `Tectum-3D-1.3.0-rc.5-Setup.exe` | Per-user installation by default. Unsigned. [Back up before upgrading](docs/UPGRADING.md). |
-| Run Desktop from a folder | `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` | Extract to a new writable folder and run `Tectum3D.exe`. |
-| Review a snapshot or integrate a dashboard | `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` | Open `Demo.html` offline. [Connect a server](docs/VIEWER-QUICKSTART.md) for your own dashboard. |
+| Work offline without installing software | `EDWall-3D-1.3.0-rc.5-Portable.zip` | Extract and open `EDWall-3D.html` in Edge or Chrome. |
+| Install Desktop on Windows x64 | `EDWall-3D-1.3.0-rc.5-Setup.exe` | Per-user installation by default. Unsigned. [Back up before upgrading](docs/UPGRADING.md). |
+| Run Desktop from a folder | `EDWall-3D-1.3.0-rc.5-Windows-x64.zip` | Extract to a new writable folder and run `EDWall-3D.exe`. |
+| Review a snapshot or integrate a dashboard | `EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip` | Open `Demo.html` offline. [Connect a server](docs/VIEWER-QUICKSTART.md) for your own dashboard. |
 
 | Capability | Portable | Desktop | Dashboard 3D Viewer |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ The register says **Ready**. The site team reports **In progress**. Which entry 
 
 - **Models.** IFC2x3/IFC4, Navisworks NWD/NWC DbCache and AVEVA RVM with optional ATT. Inspect properties, isolate or hide equipment, measure, cut sections and save views. Export NWF references to a self-contained model first. [Format limits and sample files](examples/README.md)
 - **Records.** Compare exact tag codes including case, separators, spaces and leading zeros. Review ambiguous matches, keep unlinked rows and trace values to sources. Find tag mentions in PDF, DOCX and XLSX. Import CSV as a table. [Data and storage](docs/CONCEPT.md)
-- **Tectum Standard.** Import unchanged Synapse 1.0.0 CSV sets or XLSX workbooks. Version 2.0.0 is unsupported. [Exchange and revision history](docs/SOMA.md)
+- **EDWall-Standard.** Import unchanged Synapse 1.0.0 CSV sets or XLSX workbooks. Version 2.0.0 is unsupported. [Exchange and revision history](docs/SOMA.md)
 - **Dashboards.** Embed a revision in Metabase or a trusted single-user Superset setup. Open scene links from Grafana or Power BI Desktop. Airflow publishes revisions. [Integration matrix and access boundaries](docs/INTEGRATIONS.md)
 - **Local operation.** The downloaded app defaults to **Local only**. The web demo needs its website to load. Optional [network access](docs/NETWORK-MODES.md) and [local AI search](docs/LOCAL_AI.md) have separate requirements.
 
@@ -58,7 +58,7 @@ The register says **Ready**. The site team reports **In progress**. Which entry 
 
 ## For developers
 
-The standalone ESM readers [@tectum-3d/nwd-parser](packages/nwd-parser/README.md) and [@tectum-3d/rvm-parser](packages/rvm-parser/README.md) include TypeScript definitions and have no runtime dependencies. [Pack and use them locally](docs/DEVELOPMENT.md#standalone-parsers) without a public npm package.
+The standalone ESM readers [@edwall-3d/nwd-parser](packages/nwd-parser/README.md) and [@edwall-3d/rvm-parser](packages/rvm-parser/README.md) include TypeScript definitions and have no runtime dependencies. [Pack and use them locally](docs/DEVELOPMENT.md#standalone-parsers) without a public npm package.
 
 From a clean Git checkout with Node.js 24+ and npm, use the locked dependencies.
 
@@ -73,8 +73,8 @@ npm run build:all
 
 ## Help and contributions
 
-Start with [troubleshooting](docs/README.md#troubleshooting) or [open an issue](https://github.com/Kivian-hub/tectum-3d/issues/new/choose) with synthetic data. For sensitive reports, follow the [security policy](SECURITY.md). Tectum 3D contributors maintain the project under the [MIT license](LICENSE). Dependencies retain their [own licenses](docs/COMPONENTS.md).
+Start with [troubleshooting](docs/README.md#troubleshooting) or [open an issue](https://github.com/Kivian-hub/EDWall-3D/issues/new/choose) with synthetic data. For sensitive reports, follow the [security policy](SECURITY.md). EDWall-3D contributors maintain the project under the [MIT license](LICENSE). Dependencies retain their [own licenses](docs/COMPONENTS.md).
 
 [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Known limits](docs/LIMITS.md)
 
-Tectum 3D is independent of Autodesk, AVEVA, Microsoft and the dashboard vendors.
+EDWall-3D is independent of Autodesk, AVEVA, Microsoft and the dashboard vendors.

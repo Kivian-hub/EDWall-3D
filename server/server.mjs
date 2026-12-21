@@ -33,8 +33,8 @@ import { createServerNwdSearch } from '../core/nwd/nwd-search-server.mjs';
 import { createServerRevisionService } from '../core/nwd/nwd-revision-server.mjs';
 import { isReportModelPath } from '../core/snapshot/report-policy.mjs';
 import { createSnapshotAccessGuard } from './snapshot-access.mjs';
-import { isAttBytes, isRvmBytes } from '@tectum-3d/rvm-parser';
-import { isNavisworksBytes, navisworksFormatFromName, NAVISWORKS_EXT_RE, NAVISWORKS_MESH_CACHE_VERSION } from '@tectum-3d/nwd-parser';
+import { isAttBytes, isRvmBytes } from '@edwall-3d/rvm-parser';
+import { isNavisworksBytes, navisworksFormatFromName, NAVISWORKS_EXT_RE, NAVISWORKS_MESH_CACHE_VERSION } from '@edwall-3d/nwd-parser';
 
 const webRootEnv = process.env.TECTUM_WEB_ROOT;
 const assets = webRootEnv
@@ -149,13 +149,13 @@ function tokenMatches(actual, expected) {
 function requireLocalOrigin(request) {
   const fetchSite = request.headers['sec-fetch-site'];
   if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
-    throw new TagSetError(403, 'Write access is restricted to local Tectum 3D.');
+    throw new TagSetError(403, 'Write access is restricted to local EDWall-3D.');
   }
   const host = request.headers.host || '';
   const origin = request.headers.origin;
   if (!origin) return;
   if (origin === 'http://' + host || origin === 'https://' + host) return;
-  throw new TagSetError(403, 'Write access is restricted to local Tectum 3D.');
+  throw new TagSetError(403, 'Write access is restricted to local EDWall-3D.');
 }
 
 async function serveTagSets(pathname, request, response, tagSets) {
@@ -550,7 +550,7 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
         files.unshift({path:'tags.sqlite',read:()=>snapshot});
         const bytes = Buffer.from(await buildArchive(files,{portable:false,projectName:project.name,models,attachmentsCount:attachments.length}));
         const stamp = new Date().toISOString().slice(0, 10);
-        return sendBinary(response, bytes, 'application/zip', `tectum-backup-${stamp}.zip`);
+        return sendBinary(response, bytes, 'application/zip', `edwall-backup-${stamp}.zip`);
       }
 
       // Attachments API
@@ -1156,7 +1156,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
           if (pathname.startsWith('/api/')) {
             return apiError(response, 401, 'Session key required. Scan the QR code under Network & backups on the owner PC.');
           }
-          const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tectum 3D — Access Restricted / Доступ ограничен</title></head><body style="font-family:Segoe UI,system-ui,sans-serif;max-width:540px;margin:48px auto;padding:0 20px;line-height:1.55"><h1>Owner-only access</h1><p>This Tectum 3D Desktop server is for single-user local work. To open the project on your personal phone, scan the session QR code under <strong>Network &amp; backups</strong> on the host PC.</p><hr style="border:0;border-top:1px solid #d0dde3;margin:24px 0"><h2>Доступ только для владельца</h2><p>Этот сервер Tectum 3D работает для локальной работы одного человека. Чтобы открыть проект на личном телефоне, отсканируйте QR-код с ключом сессии в разделе <strong>«Сеть и копии»</strong> на ПК владельца.</p></body></html>';
+          const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EDWall-3D — Access Restricted / Доступ ограничен</title></head><body style="font-family:Segoe UI,system-ui,sans-serif;max-width:540px;margin:48px auto;padding:0 20px;line-height:1.55"><h1>Owner-only access</h1><p>This EDWall-3D Desktop server is for single-user local work. To open the project on your personal phone, scan the session QR code under <strong>Network &amp; backups</strong> on the host PC.</p><hr style="border:0;border-top:1px solid #d0dde3;margin:24px 0"><h2>Доступ только для владельца</h2><p>Этот сервер EDWall-3D работает для локальной работы одного человека. Чтобы открыть проект на личном телефоне, отсканируйте QR-код с ключом сессии в разделе <strong>«Сеть и копии»</strong> на ПК владельца.</p></body></html>';
           response.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
           return response.end(html);
         }
@@ -1298,7 +1298,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!existsSync(defaultDb)) {
     const legacy = legacyDataDirectoryCandidates({ portalRoot, dataDirectory });
     if (legacy.length) {
-      console.warn('[Tectum 3D] Legacy data was found. To copy it safely with a backup, run:');
+      console.warn('[EDWall-3D] Legacy data was found. To copy it safely with a backup, run:');
       console.warn('  node scripts/migrate-data-dir.mjs --from \"' + legacy[0] + '\"');
     }
   }

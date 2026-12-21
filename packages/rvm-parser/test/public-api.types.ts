@@ -6,8 +6,8 @@ import {
   type RvmPrimitive, type RvmPrimitiveParams, type RvmGroup, type RvmParsedFile,
   type RvmModelGeometry, type RvmModelPart, type RvmElementMeta, type RvmModelStats,
   type RvmModelData, type RvmModelDataOptions, type RvmRevisionElement
-} from '@tectum-3d/rvm-parser';
-import { ModelSource as SubpathModelSource } from '@tectum-3d/rvm-parser/model-source';
+} from '@edwall-3d/rvm-parser';
+import { ModelSource as SubpathModelSource } from '@edwall-3d/rvm-parser/model-source';
 
 const input = new Uint8Array(0);
 const source = new ModelSource(0, () => new Uint8Array(0), 1024);

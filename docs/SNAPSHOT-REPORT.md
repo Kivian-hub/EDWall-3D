@@ -4,9 +4,9 @@
 
 | Output | Use |
 | --- | --- |
-| `tectum-snapshot-<id>-r<revision>.zip` | Keep this full backup private. It includes the database, source registers, attachments, models and document blobs. Keep the snapshot directory inside the authoring project private too. |
-| `tectum-report-<id>-r<revision>.html` | Open from disk for offline viewing without a server. The limit is 24 MiB measured in UTF-8 bytes. Larger reports require the hosted bundle. |
-| `tectum-report-bundle-<id>-r<revision>.zip` | Install this bundle on an approved access-controlled server for pinned dashboard links. |
+| `edwall-snapshot-<id>-r<revision>.zip` | Keep this full backup private. It includes the database, source registers, attachments, models and document blobs. Keep the snapshot directory inside the authoring project private too. |
+| `edwall-report-<id>-r<revision>.html` | Open from disk for offline viewing without a server. The limit is 24 MiB measured in UTF-8 bytes. Larger reports require the hosted bundle. |
+| `edwall-report-bundle-<id>-r<revision>.zip` | Install this bundle on an approved access-controlled server for pinned dashboard links. |
 
 ## Information visible to readers
 

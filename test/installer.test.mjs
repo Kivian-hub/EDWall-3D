@@ -10,20 +10,20 @@ const root = resolve(import.meta.dirname, '..');
 const read = (name) => readFileSync(join(root, name), 'utf8');
 
 test('installer uses a per-user default, AppMutex, shortcuts and consent-based uninstall', () => {
-  const iss = read('installer/tectum-3d.iss');
+  const iss = read('installer/edwall-3d.iss');
   const setup = iss.slice(iss.indexOf('[Setup]'), iss.indexOf('[Languages]'));
-  assert.match(iss, /#define MyAppName "Tectum 3D"/);
+  assert.match(iss, /#define MyAppName "EDWall-3D"/);
   assert.match(iss, /#define MyAppId "Tectum3D"/);
   assert.match(iss, /#define LauncherMutex "Local\\Tectum3DTrayLauncherMutex_8775"/);
   assert.match(setup, /^AppId=\{?#MyAppId\}?$/m);
   assert.match(setup, /^AppName=\{?#MyAppName\}?$/m);
   assert.match(setup, /^PrivilegesRequired=lowest$/m);
   assert.match(setup, /^PrivilegesRequiredOverridesAllowed=dialog$/m);
-  assert.match(setup, /^DefaultDirName=\{autopf\}\\Tectum 3D$/m);
+  assert.match(setup, /^DefaultDirName=\{autopf\}\\EDWall-3D$/m);
   assert.match(setup, /^AppMutex=\{#LauncherMutex\},\{#LegacyMutex\}$/m);
   assert.match(setup, /^CloseApplications=yes$/m);
   assert.match(setup, /^UsePreviousGroup=no$/m);
-  assert.match(setup, /^OutputBaseFilename=Tectum-3D-\{#AppVersion\}-Setup$/m);
+  assert.match(setup, /^OutputBaseFilename=EDWall-3D-\{#AppVersion\}-Setup$/m);
   assert.match(iss, /Source: "\{#StageDir\}\\\*"; DestDir: "\{app\}"/);
   const icons = iss.slice(iss.indexOf('[Icons]'), iss.indexOf('[Run]'));
   assert.match(icons, /\{group\}\\\{#MyAppName\}/);
@@ -35,7 +35,7 @@ test('installer uses a per-user default, AppMutex, shortcuts and consent-based u
   assert.match(iss, /GetSHA256OfFile\(FileName\)/);
   assert.equal((iss.match(/RemoveObsoleteAsset\('[\w.-]+', '[0-9a-f]{64}'\);/g) ?? []).length, 7);
   assert.match(iss, /^[^\n]*desktopicon[^\n]*Flags: unchecked$/m);
-  assert.match(iss, /^\[Run\]\nFilename: "\{app\}\\Tectum3D\.exe"[^\n]*Flags: nowait postinstall skipifsilent$/m);
+  assert.match(iss, /^\[Run\]\nFilename: "\{app\}\\EDWall-3D\.exe"[^\n]*Flags: nowait postinstall skipifsilent$/m);
   assert.match(iss, /ExpandConstant\('\{localappdata\}\\Tectum3D'\)/);
   assert.match(iss, /MB_YESNO or MB_DEFBUTTON2, IDNO/);
   assert.match(iss, /DelTree\(DataRoot, True, True, True\)/);
@@ -65,7 +65,7 @@ test('installer builder validates the stage, derives names and rejects user data
   const temp = mkdtempSync(join(tmpdir(), 'tectum-installer-test-'));
   try {
     for (const relative of [
-      'Tectum3D.exe', 'runtime/node.exe', 'runtime/LICENSE.txt', 'LICENSE', 'THIRD-PARTY-NOTICES.txt',
+      'EDWall-3D.exe', 'runtime/node.exe', 'runtime/LICENSE.txt', 'LICENSE', 'THIRD-PARTY-NOTICES.txt',
       'server/server.mjs', 'server/api-routes.mjs', 'core/catalog/schema-version.mjs', 'dist/index.html',
       'server/data-directory.mjs', 'scripts/migrate-data-dir.mjs', 'scripts/release-identity.mjs', 'package.json',
       'core/ifc/ifc-preprocess-worker.mjs', 'src/navisworks-conversion-hint.js',
@@ -86,12 +86,12 @@ test('installer builder validates the stage, derives names and rejects user data
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
-  const args = buildIsccArgs({ iss: 'installer/tectum-3d.iss', stage: 'stage', output: 'out' });
+  const args = buildIsccArgs({ iss: 'installer/edwall-3d.iss', stage: 'stage', output: 'out' });
   assert.ok(args.includes('/DAppVersion=' + PUBLIC_VERSION));
   assert.ok(args.includes('/DAppVersionNumeric=1.3.0.0'));
   assert.ok(args.includes('/DStageDir=' + resolve('stage')));
   assert.ok(args.includes('/DOutputDir=' + resolve('out')));
-  assert.equal(args.at(-1), resolve('installer/tectum-3d.iss'));
+  assert.equal(args.at(-1), resolve('installer/edwall-3d.iss'));
   const release = read('scripts/release-windows.mjs');
   assert.match(release, /build-installer\.mjs/);
   assert.match(release, /installer-stage/);

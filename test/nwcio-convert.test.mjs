@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { resolveNwcioConverter, convertNavisworksToIfc } from '../server/nwcio-convert.mjs';
 import { NAVISWORKS_CONVERSION_HINT } from '../src/navisworks-conversion-hint.js';
-import * as nwdParser from '@tectum-3d/nwd-parser';
+import * as nwdParser from '@edwall-3d/nwd-parser';
 
 const FAKE_CONVERTER = `
 import { appendFileSync, writeFileSync } from 'node:fs';
