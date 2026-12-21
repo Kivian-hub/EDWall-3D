@@ -302,6 +302,9 @@ export function bindDialogFocusReturn(dialog){
     returnFocusTo=null;
     if(target?.isConnected&&typeof target.focus==='function'){
       requestAnimationFrame(()=>{
+        // The user may already have moved to a new field between close and paint.
+        const active=document.activeElement;
+        if(dialog.open || (active && active!==document.body && !dialog.contains(active))) return;
         const openDialogs=[...document.querySelectorAll('dialog[open]')];
         const topDialog=openDialogs.at(-1);
         if(target.isConnected&&(!topDialog||topDialog.contains(target))) target.focus({preventScroll:true});

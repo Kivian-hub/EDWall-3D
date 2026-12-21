@@ -144,6 +144,20 @@ test('Portable workflow menu exposes Model/Table/Links/Documents/Reports and Adv
   assert.equal(await page.locator('#theme-open').isVisible(), false);
   assert.equal(await page.locator('#soma-open').isVisible(), false);
 
+  // A delayed dialog-close handler must not take focus back from a new target.
+  const retained = await nav.evaluate(async node => {
+    const from = node.querySelector('[data-workflow="tree"]');
+    const to = node.querySelector('[data-workflow="data"]');
+    const dialog = document.getElementById('excel-dialog');
+    from.focus();
+    dialog.showModal();
+    const closed = new Promise(done => dialog.addEventListener('close', () => requestAnimationFrame(done), { once: true }));
+    dialog.close();
+    to.focus();
+    await closed;
+    return document.activeElement === to;
+  });
+  assert.equal(retained, true);
   await nav.getByRole('button', { name: 'Table', exact: true }).click();
   await page.locator('#catalog-pane-data').waitFor({ state: 'visible' });
   await nav.getByRole('button', { name: 'Model', exact: true }).click();

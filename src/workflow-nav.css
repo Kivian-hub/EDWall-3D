@@ -34,6 +34,8 @@
   .workflow-advanced { margin-inline-start:auto; }
 }
 @media (max-width: 430px) {
+  /* The phone sheet fills the workspace. Its close control restores the tabs. */
+  body:has(.excel-dock:not([hidden])) .workflow-nav { display:none; }
   .workflow-nav { display:grid; grid-template-columns:1fr 1fr 1.2fr; }
   .workflow-advanced { margin:0; }
   .workflow-tab {
