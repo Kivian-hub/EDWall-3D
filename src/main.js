@@ -1049,7 +1049,9 @@ function syncTree() {
       const guids = [...(tag.geometryIds ?? []), ...registryNwdGuids(code)];
       const loadedGuids = guids.filter((g) => viewer?.hasGeometry?.(g));
       const isHidden = hiddenCodes.has(code) || (loadedGuids.length > 0 && loadedGuids.every((g) => hiddenGeometry.has(g) || [...nwdTreeViews.values()].some((v) => v.hidden.has(g))));
-      const isUnloaded = (nwdTagLocations.has(code) || Boolean(tag.nwdBranch)) && loadedGuids.length === 0;
+      const location = nwdTagLocations.get(code);
+      const branch = location?.view.rows.get(location.nodeId)?.node;
+      const isUnloaded = Boolean(location || tag.nwdBranch) && !loadedGuids.length && !branch?.loadedCount;
       const isReview = importedNwdMatches.has(code) && importedNwdMatches.get(code).selected == null;
       const isNoLink = !isReview && !isUnloaded && searchGeometryKind(tag) === 'data';
       wrapper.dataset.selected = String(isSelected);

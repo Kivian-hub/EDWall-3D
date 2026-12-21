@@ -29,6 +29,11 @@ test('installer uses a per-user default, AppMutex, shortcuts and consent-based u
   assert.match(icons, /\{group\}\\\{#MyAppName\}/);
   assert.match(icons, /\{autodesktop\}\\\{#MyAppName\}/);
   assert.match(icons, /Tasks: desktopicon/);
+  assert.match(icons, /Tasks: not desktopicon; Check: PreserveSilentLegacyIcon/);
+  assert.match(iss, /if not WizardSilent then Exit;/);
+  assert.match(iss, /Pos\('\/TASKS=', Arg\)/);
+  assert.match(iss, /GetSHA256OfFile\(FileName\)/);
+  assert.equal((iss.match(/RemoveObsoleteAsset\('[\w.-]+', '[0-9a-f]{64}'\);/g) ?? []).length, 7);
   assert.match(iss, /^[^\n]*desktopicon[^\n]*Flags: unchecked$/m);
   assert.match(iss, /^\[Run\]\nFilename: "\{app\}\\Tectum3D\.exe"[^\n]*Flags: nowait postinstall skipifsilent$/m);
   assert.match(iss, /ExpandConstant\('\{localappdata\}\\Tectum3D'\)/);

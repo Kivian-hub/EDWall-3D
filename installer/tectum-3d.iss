@@ -75,6 +75,7 @@ Source: "tectum-installed.ini"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{group}\{#MyAppName}"; Filename: "{app}\Tectum3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Tectum3D.exe"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Tectum3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Tectum3D.exe"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Tectum3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Tectum3D.exe"; Tasks: not desktopicon; Check: PreserveSilentLegacyIcon
 
 [Run]
 Filename: "{app}\Tectum3D.exe"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
@@ -172,6 +173,22 @@ begin
   end;
 end;
 
+function PreserveSilentLegacyIcon(): Boolean;
+var
+  I: Integer;
+  Arg: String;
+begin
+  Result := False;
+  if not WizardSilent then Exit;
+  for I := 1 to ParamCount do
+  begin
+    Arg := Uppercase(ParamStr(I));
+    if (Pos('/TASKS=', Arg) = 1) or
+       ((Pos('/MERGETASKS=', Arg) = 1) and (Pos('!DESKTOPICON', Arg) > 0)) then Exit;
+  end;
+  Result := IsLegacyShortcut(ExpandConstant('{autodesktop}\Kladis 3D.lnk'), LegacyInstallDir() + 'Kladis3D.exe');
+end;
+
 procedure InitializeWizard();
 begin
   if IsLegacyShortcut(ExpandConstant('{autodesktop}\Kladis 3D.lnk'), LegacyInstallDir() + 'Kladis3D.exe') then
@@ -184,17 +201,59 @@ begin
     DeleteFile(LinkPath);
 end;
 
+procedure RemoveObsoleteAsset(const Name, Digest: String);
+var
+  FileName: String;
+begin
+  FileName := ExpandConstant('{app}\dist\assets\') + Name;
+  if not FileExists(FileName) then Exit;
+  try
+    if CompareText(GetSHA256OfFile(FileName), Digest) = 0 then
+      if not DeleteFile(FileName) then Log('Could not remove obsolete asset ' + Name);
+  except
+    Log('Keeping unverified asset ' + Name);
+  end;
+end;
+
+procedure CleanRc4Assets();
+begin
+#if !FileExists(StageDir + "\dist\assets\document-pdf-worker-BnwxnFCE.js")
+  RemoveObsoleteAsset('document-pdf-worker-BnwxnFCE.js', '7213ba7232cb294d5b60a2eed084a9642f0cf93d45a1387305e75d2cbf5befc4');
+#endif
+#if !FileExists(StageDir + "\dist\assets\excel-worker-C-pUZzuX.js")
+  RemoveObsoleteAsset('excel-worker-C-pUZzuX.js', '8d480edfcbfdca05b557a77c0ad5cc6bd4a4de634bde6d30425f8e14f06f05cb');
+#endif
+#if !FileExists(StageDir + "\dist\assets\ifc-worker-IDWqfYxY.js")
+  RemoveObsoleteAsset('ifc-worker-IDWqfYxY.js', 'f05033ba2e73e9e877271d6ff0f56c3e676ae998f3f7fd90999dfeaa97ef005f');
+#endif
+#if !FileExists(StageDir + "\dist\assets\index-Ctpd6AFp.css")
+  RemoveObsoleteAsset('index-Ctpd6AFp.css', '89efe38901662df115c3dadabbd7d7476ed07c590bff885966d27adb77a70761');
+#endif
+#if !FileExists(StageDir + "\dist\assets\index-I-Vy8ZCR.js")
+  RemoveObsoleteAsset('index-I-Vy8ZCR.js', '1d663c9b22faaec8edf32cc7727a413fef365473f61d73335f0288ece383b8ad');
+#endif
+#if !FileExists(StageDir + "\dist\assets\nwd-search-runtime-DPu5oifE.js")
+  RemoveObsoleteAsset('nwd-search-runtime-DPu5oifE.js', '756da1af48823da431069a45669b3f793b9dc3dcb76a9bc4862be7765720d244');
+#endif
+#if !FileExists(StageDir + "\dist\assets\soma-worker-B7WO86oP.js")
+  RemoveObsoleteAsset('soma-worker-B7WO86oP.js', '2b9630029af138c22d3bf3e0248b6f38d86fffd840825ad75178660685291241');
+#endif
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Previous, GroupDir, RunCommand: String;
 begin
   if CurStep <> ssPostInstall then
     Exit;
+  CleanRc4Assets();
   Previous := LegacyInstallDir();
   GroupDir := ExpandConstant('{autoprograms}\Kladis 3D\');
   RemoveLegacyShortcut(GroupDir + 'Kladis 3D.lnk', Previous + 'Kladis3D.exe');
   RemoveLegacyShortcut(GroupDir + 'Uninstall Kladis 3D.lnk', Previous + 'unins000.exe');
-  RemoveLegacyShortcut(ExpandConstant('{autodesktop}\Kladis 3D.lnk'), Previous + 'Kladis3D.exe');
+  if FileExists(ExpandConstant('{autodesktop}\Tectum 3D.lnk')) or
+     (not PreserveSilentLegacyIcon()) then
+    RemoveLegacyShortcut(ExpandConstant('{autodesktop}\Kladis 3D.lnk'), Previous + 'Kladis3D.exe');
   RemoveDir(GroupDir);
   if IsAdminInstallMode then
     Exit;

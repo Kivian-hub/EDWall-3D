@@ -2,6 +2,8 @@
 
 # 3D Viewer for Metabase Dashboards
 
+The offline example disables Metabase analytics, update checks and new-device login emails. The last setting also avoids location lookups for login notifications. Restrict outbound traffic independently at the network boundary. If you need login alerts, review the mail and location settings before enabling them.
+
 
 The [metabase/](../metabase/) directory contains a compact HTTP service (`model-server.mjs`), selection routes (`model-selections.mjs`), and a sample environment file (`viewer.env.example`) for Node.js 24+. After running `npm run build:report`, the service serves the embedded viewer page (`dist-report/report-model.html`) and the expandable full Tectum 3D workspace (`dist-report/full/index.html`). The Metabase dashboard passes the selected equipment tag code via the URL hash fragment.
 

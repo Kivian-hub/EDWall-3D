@@ -11,7 +11,15 @@ export function createNwdWorkspaceController(ctx) {
   let nwdBindingRevision = 0;
 
   function registryNwdGuids(code) {
-    return (ctx.nwdRegistryMatches.get(code) ?? []).flatMap(({ guids }) => guids);
+    const linked = (ctx.nwdRegistryMatches.get(code) ?? []).flatMap(({ guids }) => guids);
+    const location = ctx.nwdTagLocations.get(code);
+    if (!location || !isCurrentNwdView(location.view)) return linked;
+    const { view, nodeId } = location;
+    const active = ctx.activeNwd;
+    const native = active?.view === view && active.node.id === nodeId
+      ? active.guids
+      : ctx.viewer.loadedNwdGuids(view.session, nodeId);
+    return linked.length ? [...new Set([...linked, ...native])] : native;
   }
 
   async function loadRegistryNwdGeometry(codes, current) {

@@ -213,6 +213,28 @@ export function createViewer(container, onPick, {
   const loader = createLayerLoader({ coordinateToOrigin, loadViaIfc, loadViaPreprocessed });
   const { loadModel } = loader;
   const nwdSessions = new Map();
+  // Build a reverse lookup only for a queried session. Appends grow entries,
+  // unloading replaces the array, and unloading a model drops the session.
+  const nwdOccurrenceIndex = new WeakMap();
+  function loadedNwdGuids(session, nodeId) {
+    if (!session || nwdSessions.get(session.modelKey) !== session) return [];
+    const entries = loadedModels.get(session.modelKey)?.entries;
+    if (!entries?.length) return [];
+    let index = nwdOccurrenceIndex.get(session);
+    if (index?.entries !== entries || index.length !== entries.length) {
+      const byId = new Map();
+      for (const { guid, meta } of entries) {
+        const id = meta?.nwdOccurrence;
+        if (id == null) continue;
+        const guids = byId.get(id);
+        if (guids) guids.push(guid);
+        else byId.set(id, [guid]);
+      }
+      index = { entries, length: entries.length, byId };
+      nwdOccurrenceIndex.set(session, index);
+    }
+    return index.byId.get(nodeId) ?? [];
+  }
   const openingNwdWorkers = new Set();
   function setNwdGeometryBudget(value) {
     nwdGeometryBudget = normalizeNwdGeometryBudget(value);
@@ -1762,6 +1784,7 @@ export function createViewer(container, onPick, {
     getNwdLod: () => nwdDetailLevel,
     getMaximumNwdGeometry: () => maximumNwdGeometry,
     hasNwdSession: (modelKey) => nwdSessions.has(modelKey),
+    loadedNwdGuids,
     getNwdLocation: (guid) => {
       const entry = elements.get(guid)?.find(({ modelKey, meta }) => nwdSessions.has(modelKey) && meta?.nwdOccurrence != null);
       return entry ? { session: nwdSessions.get(entry.modelKey), nodeId: entry.meta.nwdOccurrence } : null;

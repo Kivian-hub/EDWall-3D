@@ -571,6 +571,7 @@
   "somaCard.notApplicable": "Not applicable",
   "somaCard.undetermined": "Undetermined",
   "somaCard.ambiguousMapping": "No unambiguous mapping",
+  "somaCard.notSet": "Not set",
   "somaCard.wrongUnit": "Incompatible unit — {unit}",
   "somaCard.wrongType": "Incompatible type — {type}",
   "somaCard.rangeIssue": "Outside the allowed range",

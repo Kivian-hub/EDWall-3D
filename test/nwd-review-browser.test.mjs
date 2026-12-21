@@ -47,6 +47,10 @@ test('a worksheet tag loads the geometry of its confirmed NWD object on demand',
   releaseModel.resolve();
   await page.getByText('Модель загружена', { exact:true }).waitFor();
   await page.getByText('Подсвечено 1 из 1', { exact:true }).waitFor();
+  const activeRow = page.locator('.tag-row').filter({ has: page.getByRole('button', { name: 'V-101', exact: true }) });
+  await page.waitForFunction(() => window.__TECTUM_SCENE_DIAGNOSTICS__?.picked === 1);
+  assert.equal(await activeRow.getAttribute('data-unloaded'), 'false');
+  assert.equal(await activeRow.getAttribute('data-selected'), 'true');
   await page.getByRole('button', { name: 'Вернуться к поиску', exact:true }).click();
   await page.getByText('В кадре 0 объектов', { exact:true }).waitFor();
   await page.locator('#catalog-toggle-data').click();

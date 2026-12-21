@@ -84,7 +84,7 @@ export async function renderSomaCard({container,obj,fields,read,model,state,sele
   }
   function draw(){
     const {groups,others,documents}=model.classify(obj,cells,selection.stage,selection.discipline,currentLanguage());
-    const stateLabel=value=>['required','optional','notApplicable','undetermined'].includes(value)
+    const stateLabel=value=>value==null?t('somaCard.notSet'):['required','optional','notApplicable','undetermined'].includes(value)
       ? t('somaCard.'+value) : value;
     content.replaceChildren();
     const cellLine=field=>{

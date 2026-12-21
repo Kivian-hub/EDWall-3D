@@ -571,6 +571,7 @@
   "somaCard.notApplicable": "Не применяется",
   "somaCard.undetermined": "Не определено",
   "somaCard.ambiguousMapping": "Нет однозначного сопоставления",
+  "somaCard.notSet": "Не задано",
   "somaCard.wrongUnit": "Несовместимая единица — {unit}",
   "somaCard.wrongType": "Несовместимый тип — {type}",
   "somaCard.rangeIssue": "Вне допустимого диапазона",

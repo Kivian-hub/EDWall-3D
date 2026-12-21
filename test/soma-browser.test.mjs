@@ -110,6 +110,7 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
     await byText(card,'Обязательно');
     await card.getByText('Требования и основание',{exact:true}).first().click();
     await byText(card,'Расход нужен');
+    assert.doesNotMatch(await card.textContent(), /\b(?:null|undefined)\b/);
     assert.equal(await card.locator('.soma-other').evaluate(el=>el.open),false);
     await shot('rd');
     await card.locator('.soma-other summary').first().click();
