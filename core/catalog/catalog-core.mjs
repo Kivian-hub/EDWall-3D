@@ -1,3 +1,4 @@
+import { exactTagKey } from './tag-identity.mjs';
 import { somaSchema, somaStore } from '../soma/soma-store.mjs';
 import { schemaVersion } from './schema-version.mjs';
 import { isPortalPath } from '../../server/local-policy.mjs';
@@ -432,7 +433,7 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
         if (!patch || typeof patch !== 'object') {
           throw new TagSetError(400, 'Укажите поля для обновления.');
         }
-        const unique = [...new Set(codes.filter((c) => typeof c === 'string' && c.trim()).map((c) => c.trim()))];
+        const unique = [...new Set(codes.filter((c) => typeof c === 'string' && c.trim()).map(exactTagKey))];
         if (!unique.length) throw new TagSetError(400, 'Список тегов пуст.');
         const fields = ['category', 'module', 'pbs', 'discipline', 'storey', 'status'];
         const hasAny = fields.some((f) => patch[f] !== undefined);
@@ -499,7 +500,7 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
           if (replaceExisting) {
             const touched = new Set();
             for (const item of links) {
-              const code = typeof item?.code === 'string' ? item.code.trim() : '';
+              const code = typeof item?.code === 'string' ? exactTagKey(item.code) : '';
               if (code && !touched.has(code)) {
                 const row = one.get(code);
                 if (row) {
@@ -510,7 +511,7 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
             }
           }
           for (const item of links) {
-            const code = typeof item?.code === 'string' ? item.code.trim() : '';
+            const code = typeof item?.code === 'string' ? exactTagKey(item.code) : '';
             const row = one.get(code);
             if (!row) { skipped++; continue; }
             const ids = Array.isArray(item.globalIds) ? item.globalIds : (item.globalId ? [item.globalId] : []);
@@ -537,7 +538,7 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
         let updated = 0;
         try {
           for (const item of items) {
-            const code = typeof item?.code === 'string' ? item.code.trim() : '';
+            const code = typeof item?.code === 'string' ? exactTagKey(item.code) : '';
             const row = one.get(code);
             if (!row) continue;
             const before = Array.isArray(item.before) ? item.before : item.before ? [item.before] : [];
@@ -705,7 +706,7 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
         add(entityType, entityId, originalName, filename, mimeType, sizeBytes) {
           if (!['tag', 'decision'].includes(entityType)) throw new TagSetError(400, 'Некорректный тип сущности.');
           if (!String(entityId).trim()) throw new TagSetError(400, 'Не указан код сущности.');
-          return insertAttachmentStmt.get(entityType, String(entityId).trim(), originalName, filename, mimeType, sizeBytes);
+          return insertAttachmentStmt.get(entityType, entityType === 'tag' ? String(entityId) : String(entityId).trim(), originalName, filename, mimeType, sizeBytes);
         },
         remove(id) {
           const existing = findAttachmentStmt.get(id);
@@ -721,7 +722,7 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
         db.exec('BEGIN IMMEDIATE');
         try {
           for (const row of items) {
-            const code = typeof row?.code === 'string' ? row.code.trim() : '';
+            const code = typeof row?.code === 'string' ? exactTagKey(row.code) : '';
             const ids = [...new Set(Array.isArray(row?.globalIds) ? row.globalIds.filter(validGuid).map((id) => id.trim()) : [])];
             if (!code || !ids.length) continue;
             const existing = byCode.get(code);

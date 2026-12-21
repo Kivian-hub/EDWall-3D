@@ -1,48 +1,70 @@
-# Upgrading to Tectum 3D 1.3.0-rc.4
+# Upgrading to Tectum 3D 1.3.0-rc.5
 
-This page lists the compatibility paths for data and settings that may have been created by earlier local builds. The source repository is new history; the compatibility layer protects existing projects and local settings.
+Before opening a project in a new build, export your work and keep a copy of the previous installer. Stop Desktop from its tray icon and close any separate servers. Copy a complete data directory, including SQLite sidecars and attachments. Copying only a database file can lose recent edits.
+
+## Windows Desktop
+
+Run `Tectum-3D-1.3.0-rc.5-Setup.exe`. The default installation is per user under `%LOCALAPPDATA%\Programs\Tectum 3D`. The wizard also offers an all-users installation. Choose a separate directory from Kladis. The program and its data have independent locations.
+
+Setup asks before stopping the Tectum or Kladis tray launcher. It signals the launcher's own stop event and waits for it to exit. Silent setup requests the same stop automatically. If a launcher fails to exit, stop it from the notification area and try again. The new launcher only shuts down the server it started.
+
+Setup creates Start menu shortcuts and offers a Desktop shortcut. It removes recognized Kladis shortcuts in the selected installation scope and carries forward the standard per-user startup command. The old installation remains registered so you can roll back.
+
+### First launch
+
+Launch `Tectum3D.exe` under the Windows account that owns the projects. Silent setup does not launch Desktop. Allow enough free space for a backup and, for an import, a second copy of the data.
+
+| Starting point | What Desktop does before opening the server |
+| --- | --- |
+| Public Tectum RC4 | Makes a verified backup of the existing `%LOCALAPPDATA%\Tectum3D\data` directory and continues using that directory. Existing Tectum data takes priority if Kladis data also exists. |
+| Kladis RC3 | Checks `%LOCALAPPDATA%\Kladis3D\data`, the previous installation's `data` folder and the standard per-user program folder. Copies a single source into an empty Tectum location. The original stays intact. |
+| Older custom installation | Setup identifies the new installation even in a custom folder. A previous in-program `data` directory with a database is also eligible for import. |
+| Explicit data directory or extracted ZIP | Uses the specified directory or the ZIP's `Tectum 3D\data` directory. Automatic installed migration and its backup do not run. Make your own backup first. |
+
+Imports include `tags.sqlite`, its WAL and sidecars, nested `projects`, documents, custom models, settings and caches. Desktop compares the file contents, checks SQLite integrity on a staged copy and switches directories only after verification. Imports start in **Local only** mode with automatic LAN discovery disabled. Review LAN settings before re-enabling access. An existing Tectum installation keeps its settings.
+
+Look for `.tectum-installed-1.3.0-rc.5.json` in the active data directory. Its `backup` field points to a snapshot under `%LOCALAPPDATA%\Tectum3D\data-backups` or is `null` on a fresh installation. A repeated launch keeps the original backup. Open a known project, check recent changes and attachments, save a change and reopen it before retiring any previous installation.
+
+### Selecting another source
+
+If more than one older directory contains databases, a destination has conflicting files or a copy fails validation, Desktop stops before starting the server. Leave all source directories intact. For an explicit import, choose an **empty** destination, exit all launchers and run the bundled command in PowerShell. Adjust the program path for a custom installation.
+
+```powershell
+$app = Join-Path $env:LOCALAPPDATA 'Programs\Tectum 3D'
+$env:TECTUM_DATA_DIR = Join-Path $env:LOCALAPPDATA 'Tectum3D\recovered'
+& "$app\runtime\node.exe" "$app\scripts\migrate-data-dir.mjs" --list
+& "$app\runtime\node.exe" "$app\scripts\migrate-data-dir.mjs" --from '<old data directory>'
+if ($LASTEXITCODE -eq 0) { & "$app\Tectum3D.exe" }
+```
+
+Replace the placeholder with the selected directory. The command asks for confirmation unless you supply `--yes`. It creates a verified backup beside the destination in `data-backups` and records `.tectum-data-migration.json` in the imported directory. It never merges into a non-empty directory. The example sets an override for this PowerShell session only. To keep using this directory from shortcuts, set the same user environment variable in Windows.
+
+### Rollback and uninstall
+
+1. Exit Desktop and preserve any edits made in RC5 in a separate copy. A rollback snapshot only contains data from before the upgrade.
+2. For Kladis, start the original `Kladis3D.exe` from its installation folder. For RC4, keep the RC5 directory aside, restore a **copy** of the entire pre-upgrade snapshot to the original data path, then reinstall the previous program before opening the project. Leave the backup itself untouched.
+3. Uninstall keeps local data by default. Answer **No** to the data deletion prompt. Silent uninstall also keeps it. **Yes** deletes the Tectum user data root, including its backups. Preserve another copy outside this root before choosing that option. Uninstalling Tectum leaves the Kladis installation and its own data root in place.
 
 ## Environment variables
 
-Use the `TECTUM_*` names for all new configuration. Previous `CADLINK_*` environment variables are read only as fallbacks when the corresponding `TECTUM_*` variable is unset; the new name always takes precedence, and a warning is printed without any value. Known pairs are listed in [`server/env-compat.mjs`](../server/env-compat.mjs).
+Use `TECTUM_*` for new configuration. The current names take priority. Earlier `KLADIS_DATA_DIR`, `KLADIS_ARTIFACTS_DIR`, `KLADIS_BACKUPS_DIR` and `KLADIS_SCRATCH_DIR` remain path overrides. Selected older `CADLINK_*` names also work as fallbacks. See [the environment aliases](../server/env-compat.mjs). Warnings identify variable names without printing their values.
 
-## Local browser preferences
+## Browser storage and language
 
-The interface language is stored under `tectum.language`. On first read, the old `cadlink.language` and `synapse.language` keys are accepted in that order. English is the default; Russian is available in Settings and through the existing language switch. The language choice belongs to the user, not to project data, and does not change links, origins, sets or totals.
+The Desktop app window prefers `Tectum3DAppProfile`. If it is absent, an existing `Kladis3DAppProfile` is reused. Within the same browser profile and origin, Portable checks the current OPFS project first and then the earlier `kladis-3d-project` database. The earlier project opens in place. Export it before making changes. For a different origin or browser profile, export and import a project archive. Local HTML files opened via `file:` use folder or archive storage.
+
+The interface uses the first valid language preference in `tectum.language`, `kladis.language`, `cadlink.language` and `synapse.language`, in that order. English is the default. Russian is available in Settings. The choice belongs to the browser profile and leaves project data unchanged.
 
 ## LAN login and report bridge
 
-The primary LAN cookie is `tectum_lan` and the primary request header is `x-tectum-lan-token`. The previous `cadlink_lan` cookie and `x-portal-lan-token` header remain accepted for transition; only the new names are issued. The primary report bridge is `window.tectumReportBridge`, with `window.reportPortal` kept as an alias.
+The primary LAN cookie is `tectum_lan` and the primary request header is `x-tectum-lan-token`. The previous `cadlink_lan` cookie and `x-portal-lan-token` header remain accepted during the transition. New sessions issue the current names. The primary report bridge is `window.tectumReportBridge`, with `window.reportPortal` kept as an alias.
 
 Cache keys that include `x-tectum-model-revision` use the new name; the old `x-portal-model-revision` response header can still be read after an upgrade. The standalone geometry stream uses `application/x-tectum-page`.
 
 ## Soma packages
 
-The current Soma import profile is `Tectum`. Existing packages with the legacy `CadLink` or `Synapse` profile are still accepted by the import decoder; their accepted profile values are not advertised for new packages. Re-importing a package replaces its metadata with the new profile name. Nothing is sent over the network.
+Existing projects and unchanged 1.0.0 packages using the earlier `Synapse`, `Kladis` or `CadLink` profile remain supported. Repeating an identical import preserves its digest, original metadata and history. A changed payload with the same import identity is rejected. Keep the original package and review conflicting revisions before proceeding.
 
-## Windows installer, update and uninstall
+## Project metadata
 
-`Tectum-3D-1.3.0-rc.4-Setup.exe` is the recommended Desktop install. It installs for the current user by default under `%LOCALAPPDATA%\Programs\Tectum 3D` without administrator rights; an all-users install is an explicit option in the wizard. It creates a Start-menu shortcut and an optional desktop shortcut, and offers **Launch Tectum 3D** on the final page.
-
-Program files are separate from user data. Installed builds keep mutable data in `%LOCALAPPDATA%\Tectum3D\data` (`TECTUM_DATA_DIR` overrides it); the program directory contains no `tags.sqlite`. A newer `Setup.exe` replaces program files only. If Tectum 3D or an earlier release is running, Setup asks the launcher to stop through its `--stop` path before updating; if the running copy cannot be located, the setup AppMutex prompt asks you to close it. Uninstall preserves the data directory. The uninstaller shows an explicit Yes/No question before deleting it; silent uninstall takes the safe No answer.
-
-The installed tree carries its own runtime, so data from an older folder can be copied with the bundled Node.js:
-
-```powershell
-& "$env:LOCALAPPDATA\Programs\Tectum 3D\runtime\node.exe" "$env:LOCALAPPDATA\Programs\Tectum 3D\scripts\migrate-data-dir.mjs" --list
-& "$env:LOCALAPPDATA\Programs\Tectum 3D\runtime\node.exe" "$env:LOCALAPPDATA\Programs\Tectum 3D\scripts\migrate-data-dir.mjs" --from "<old data directory>"
-```
-
-The command asks for confirmation without `--yes`, writes a backup under `data-backups` next to the new data directory, copies atomically and never modifies the old directory. Set `TECTUM_DATA_DIR` if the destination was changed.
-
-## Data directory and existing project data
-
-Mutable data (`tags.sqlite`, `projects/`, `home-network.json`, `custom-models/`, `mesh-cache/`, `attachments/`, backups and logs) lives in one writable data directory. Set `TECTUM_DATA_DIR` to choose it. Installed builds default to `%LOCALAPPDATA%\Tectum3D\data`; development and ZIP builds use `Portal\data`.
-
-If the chosen directory is missing or empty and earlier data exists, the server prints a migration hint. Run [`node scripts/migrate-data-dir.mjs --from "<old data directory>"`](../scripts/migrate-data-dir.mjs) from `Portal` (use `--list` to find candidates; without `--yes` it asks for confirmation). The command writes a backup under `data-backups` beside the new data directory, copies atomically, records a migration manifest and never writes to the old directory. It refuses a non-empty destination instead of overwriting it. After copying, verify the data and start Tectum 3D against the new directory. Do not delete the old directory.
-
-Existing project files remain the source of migration; migration repeats without duplicates and leaves the previous directory untouched. Project metadata written after migration uses `Parent.*` instead of the legacy `Родитель.*` keys; old RVM and IFC data are accepted during read and normalized. Keep a backup before opening an older project with a pre-release build.
-
-## Windows launcher
-
-The launcher uses `Tectum3D.exe` and the `Tectum3DAppProfile` profile. The previous autorun value may still be recognised during migration; the new launcher creates only the Tectum 3D values.
+Newly written project metadata uses `Parent.*` keys. Existing RVM and IFC data with `Родитель.*` keys remain readable.

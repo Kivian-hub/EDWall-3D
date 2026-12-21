@@ -1,3 +1,4 @@
+import { exactTagKey } from '../core/catalog/tag-identity.mjs';
 import { extractIfcFieldValue, scanIfcCandidateKeys } from '../core/catalog/tag-linker.mjs';
 import { setI18nText, t } from './i18n.js';
 
@@ -155,16 +156,15 @@ export function setupIfcImport({ write, onImported, toaster }) {
     try {
       const grouped = new Map();
       for (const el of elements) {
-        const code = String(extractIfcFieldValue(el, source.value)).trim();
+        const code = exactTagKey(String(extractIfcFieldValue(el, source.value)));
         if (!code) continue;
-        const key = code.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
-        if (!grouped.has(key)) {
-          grouped.set(key, {
+        if (!grouped.has(code)) {
+          grouped.set(code, {
             code, ifcName: el.name, ifcClass: el.ifcClass, storey: el.storey,
             globalIds: [], attributes: Object.create(null)
           });
         }
-        const row = grouped.get(key);
+        const row = grouped.get(code);
         row.globalIds.push(el.guid);
         for (const attr of checked) {
           const value = extractIfcFieldValue(el, attr);

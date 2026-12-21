@@ -1,5 +1,5 @@
-import {activeRows,states} from '../core/soma/soma-model.mjs';
-import { t } from './i18n.js';
+import {activeRows} from '../core/soma/soma-model.mjs';
+import { currentLanguage, t } from './i18n.js';
 
 function entries(source,values,scope=source){
   return Object.entries(values||{}).flatMap(([name,v])=>{
@@ -83,7 +83,9 @@ export async function renderSomaCard({container,obj,fields,read,model,state,sele
     pick('discipline',t('somaCard.discipline'),d.Disciplines);
   }
   function draw(){
-    const {groups,others,documents}=model.classify(obj,cells,selection.stage,selection.discipline);
+    const {groups,others,documents}=model.classify(obj,cells,selection.stage,selection.discipline,currentLanguage());
+    const stateLabel=value=>['required','optional','notApplicable','undetermined'].includes(value)
+      ? t('somaCard.'+value) : value;
     content.replaceChildren();
     const cellLine=field=>{
       const line=node('div',null,'soma-value');
@@ -102,7 +104,7 @@ export async function renderSomaCard({container,obj,fields,read,model,state,sele
     if(!groups.length)content.append(node('p',t('somaCard.noStandardAttrs'),'form-note'));
     for(const {attr,row,unit,fields,source,overrides,effective,values} of groups){
       const group=node('section',null,'soma-attribute');
-      group.append(node('strong',attr.name+(unit?' · '+unit.symbol:'')),node('small',attr.id+' · '+(row?states[row.state]:t('somaCard.noRequirementRow'))));
+      group.append(node('strong',attr.name+(unit?' · '+unit.symbol:'')),node('small',attr.id+' · '+(row?stateLabel(row.state):t('somaCard.noRequirementRow'))));
       if(!fields.length)group.append(node('p',t('somaCard.noValue'),row?.state==='required'?'soma-warning':'form-note'));
       if(new Set(fields.map(f=>JSON.stringify(f.value))).size>1)group.append(node('p',t('somaCard.sourcesDiverge'),'soma-warning'));
       for(const field of fields)group.append(cellLine(field));
@@ -116,7 +118,7 @@ export async function renderSomaCard({container,obj,fields,read,model,state,sele
         if(effective[key]!=null)why.append(node('p',title+' — '+effective[key]));
       for(const v of values)why.append(node('p',v.code+' · '+v.name));
       for(const change of overrides)why.append(node('p',[change.base_layer_id+' → '+change.layer_id,
-        (states[change.old_value]||change.old_value)+' → '+(states[change.new_value]||change.new_value),change.author,change.reason].join(' · ')));
+        stateLabel(change.old_value)+' → '+stateLabel(change.new_value),change.author,change.reason].join(' · ')));
       group.append(why);content.append(group);
     }
     if(others.length){
@@ -130,7 +132,7 @@ export async function renderSomaCard({container,obj,fields,read,model,state,sele
       };
       search.oninput=filter;filter();more.append(search,items);content.append(more);
     }
-    for(const r of documents)content.append(node('p',r.document.name+' · '+r.document_id+' · '+states[r.state]+' · '+r.layer_id));
+    for(const r of documents)content.append(node('p',r.document.name+' · '+r.document_id+' · '+stateLabel(r.state)+' · '+r.layer_id));
   }
   draw();
 }

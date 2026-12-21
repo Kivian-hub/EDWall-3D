@@ -78,7 +78,7 @@ export function serializeViewerHash(state) {
 }
 
 export function applyViewerSelect(current, data) {
-  if (!data || data.type !== 'tectum:select') return null;
+  if (!data || (data.type !== 'tectum:select' && data.type !== 'kladis:select')) return null;
   if (!current || typeof current !== 'object') invalid('Viewer state must be an object.');
   const candidate = { ...current };
   for (const key of ['tag', 'side', 'mode', 'view', 'opacity']) {

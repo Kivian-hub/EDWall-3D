@@ -17,7 +17,8 @@ services:
       TECTUM_PORT: ${TECTUM_PORT:-8775}
       # Optional exact dashboard origins, comma-separated (no wildcards).
       TECTUM_VIEWER_PARENT_ORIGINS: ${TECTUM_VIEWER_PARENT_ORIGINS:-}
-      # Optional hosted-snapshot guard; see docs/SNAPSHOT-CONTRACT.md.
+      # Hosting snapshots requires /data/snapshot-access.json or the override below.
+      # See docs/SNAPSHOT-CONTRACT.md for grants and policy format.
       TECTUM_SNAPSHOT_ACCESS_FILE: ${TECTUM_SNAPSHOT_ACCESS_FILE:-}
       TECTUM_MB_URL: ${TECTUM_MB_URL:-}
     volumes:

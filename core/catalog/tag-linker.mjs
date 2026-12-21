@@ -1,3 +1,4 @@
+import { exactTagKey } from './tag-identity.mjs';
 import { normalizeHomoglyphs } from '../dataset/query-rules.mjs';
 
 export function extractIfcFieldValue(el, ifcKey) {
@@ -269,7 +270,7 @@ export function autoLinkTagsToElements({ tags, elements, savedRules = [] }) {
   // options (including saved fuzzy rules) never widen automatic admission.
   const fields = savedRules.length ? savedRules.filter(r=>!r.registryKey || r.registryKey === 'code').map(r=>r.ifcKey)
     : ['Name','Tag','ObjectType','Description'];
-  const literal = value => String(value ?? '').trim().normalize('NFC');
+  const literal = value => exactTagKey(String(value ?? ''));
   const targets = new Map(unlinked.map(t=>[literal(t.code),{code:t.code,ids:new Set()}]));
   const claimed = new Map();
   for (const el of elements) {

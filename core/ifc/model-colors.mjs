@@ -77,7 +77,7 @@ export function readViewStyle(style) {
       style.colors.length > maxColors || style.colors.some((entry) => !validCode(entry?.code) || !validColor(entry.color))) {
     throw new TagSetError(400, 'Некорректные настройки окраски.');
   }
-  const colors = new Map(style.colors.map(({ code, color }) => [code.trim(), color.toLowerCase()]));
+  const colors = new Map(style.colors.map(({ code, color }) => [code, color.toLowerCase()]));
   const nwdColors = readNwdRanges(style.nwdColors ?? [], true);
   return { statusMode: style.statusMode, colors: [...colors].map(([code, color]) => ({ code, color })),
     ...(style.nwdColors && { nwdColors }) };
@@ -119,7 +119,7 @@ export function modelColorQueries(db, sheetCodes) {
         const paint = color?.toLowerCase() ?? null;
         const seen = new Set();
         for (const input of targets) {
-          const record = find.get(input.trim());
+          const record = find.get(input);
           if (!record) throw new TagSetError(400, 'Тег отсутствует в реестре: ' + input);
           const { code } = record;
           if (seen.has(code)) continue;

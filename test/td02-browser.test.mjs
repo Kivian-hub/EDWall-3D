@@ -1,3 +1,4 @@
+import { grantLocalSnapshot } from './snapshot-policy-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -466,6 +467,7 @@ test('D3 & D4: Both Viewers (R1/R2, 20/40m, docs, errors), EN/RU at 1420/390, ke
 
   // Extract R1, R2, and unavailable R99 (viewer.html without viewer-data.json) into portal's snapshots folder
   const sid = lastR1.snapshotId;
+  await grantLocalSnapshot(dir, sid, [1, 2, 95, 96, 99]);
   for (const [rev, zip] of [[1, r1Zip], [2, r2Zip]]) {
     const prefix = `r/${sid}/${rev}/`;
     for (const [name, entry] of Object.entries(zip.files)) {
@@ -541,7 +543,8 @@ test('D3 & D4: Both Viewers (R1/R2, 20/40m, docs, errors), EN/RU at 1420/390, ke
   assert.match(await snapDocBtn.innerText(), /Open pump-passport\.pdf, page 2/);
   await snapDocBtn.click();
   await snapPage.locator('.snapshot-doc-preview').waitFor({ state: 'visible' });
-  assert.match(await snapPage.locator('.snapshot-doc-excerpt').innerText(), /V3_NE_HI/);
+  assert.equal(await snapPage.locator('.snapshot-doc-tag').innerText(), 'V3_NE_HI');
+  assert.equal(await snapPage.locator('.snapshot-doc-excerpt').count(), 0);
   await snapPage.locator('#snapshot-doc-preview-back').click();
 
   // Back to report sends tectum:back

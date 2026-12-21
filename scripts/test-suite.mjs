@@ -31,4 +31,4 @@ const build=resolve(temp,'web');
 run(['node_modules/vite/bin/vite.js','build','--outDir',build]);
 process.env.TECTUM_WEB_ROOT=build;
 const skip=base?['--test-skip-pattern=SQLite returns exact tag codes and the local generator']:[];
-run(['--test',...skip,...read('test-files.json')]);
+run(['--test','--test-concurrency=2',...skip,...read('test-files.json')]);

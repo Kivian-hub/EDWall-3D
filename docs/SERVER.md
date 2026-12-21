@@ -16,7 +16,8 @@ The image is built from `Dockerfile`: a Node 24 build stage runs `npm ci` and `n
 - Healthcheck: `GET /api/health` from inside the container (`fetch('http://127.0.0.1:8775/api/health')`), plus the matching Compose healthcheck. The route is also reachable without LAN auth, as before.
 - Backups: the existing `GET /api/backup.zip` downloads a verified project archive; `./data` is the persistent store (SQLite database, snapshots, custom models, attachments).
 - Restore: stop the stack, restore an archive into a fresh folder with `node scripts/restore-project.mjs <backup.zip> <target-folder>` from the image or host, inspect the verified output, then put its contents in `./data` and start the stack again. Never restore over a running data volume.
-- The server has no own accounts/roles; access is controlled by the local host/reverse proxy, matching the 0.2 single-owner boundary.
+- The live workspace follows the single-owner boundary. Restrict any reverse proxy to the routes that its audience needs.
+- For hosted reports install only the verified [report bundle](SNAPSHOT-REPORT.md) in `./data/snapshots/<id>/<revision>/`. Every request under `/r/` requires a valid policy at `./data/snapshot-access.json` or `TECTUM_SNAPSHOT_ACCESS_FILE` and an exact [grant](SNAPSHOT-CONTRACT.md). A missing policy returns 503, including on first startup. A proxy must pass the authenticated session and respect `Cache-Control: private, no-store`. Keep backup files and the policy outside the web root.
 - Optional iframe allowlist: set `TECTUM_VIEWER_PARENT_ORIGINS` to exact dashboard origins (comma-separated). `/r/<snapshot>/<revision>/viewer.html` then gets CSP `frame-ancestors 'self' <list>` and the same list injected for `tectum:select`; wildcards are rejected.
 
 ## Limits

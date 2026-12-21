@@ -15,9 +15,9 @@ export function ifcGeometrySettings(header, circleSegments, coordinateToOrigin) 
 }
 
 function propValue(raw) {
-  if (raw == null) return '';
-  if (typeof raw === 'object' && 'value' in raw) return raw.value == null ? '' : String(raw.value).trim();
-  return String(raw).trim();
+  const value = raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw;
+  const text = String(value ?? '');
+  return text.trim() ? text : '';
 }
 
 // A repeated GlobalId must never bind an existing link to an arbitrary

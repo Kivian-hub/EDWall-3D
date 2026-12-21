@@ -1,3 +1,4 @@
+import { exactTagKey } from '../core/catalog/tag-identity.mjs';
 import { columnLetter, excelFields, excelLimits, prepareRegistry, suggestHeaderRow, suggestTagColumn, tagKey } from '../core/excel/excel-registry.mjs';
 import { t } from './i18n.js';
 import { nwdSheetKind, nwdWorkbookSheets } from '../core/excel/excel-nwd-workbook.mjs';
@@ -182,7 +183,7 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
     const token=++previewId;
     disableImport(true);
     linkPreview.textContent=t('excelDialog.checkingModelLinks');
-    const codeOf = row => draft.tagColumn == null ? '' : String(row[draft.tagColumn]??'').trim().normalize('NFC');
+    const codeOf = row => draft.tagColumn == null ? '' : exactTagKey(String(row[draft.tagColumn]??''));
     try {
       const codes=[...new Set(draft.rows.map(codeOf).filter(Boolean))];
       const plan=await previewTagLinks(codes,branchInput.value.trim(),draft.kind==='table-source');
@@ -257,9 +258,9 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
       };
       const prepared = prepareRegistry({ ...draft, tagIdentity: 'exact' });
       const existingAll = currentTags();
-      const existingSet = new Set(existingAll.map((tag) => tag.code.trim().normalize("NFC")));
+      const existingSet = new Set(existingAll.map((tag) => exactTagKey(tag.code)));
       const total = prepared.records.length;
-      const updatedCount = prepared.records.filter((entry) => existingSet.has(entry.code.trim().normalize("NFC"))).length;
+      const updatedCount = prepared.records.filter((entry) => existingSet.has(exactTagKey(entry.code))).length;
       const addedCount = total - updatedCount;
       const notices = [
         t('excelDialog.tagsTotal', { count: total }),

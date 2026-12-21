@@ -5,7 +5,7 @@
 //   node scripts/verify-release-assets.mjs <artifact-directory> --published-json <gh-release-view.json>
 //
 // The release metadata is the JSON produced by:
-//   gh release view "$TAG" --json isDraft,tagName,assets
+//   gh release view "$TAG" --json isDraft,isPrerelease,tagName,assets
 
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -50,6 +50,7 @@ export function verifyReleaseAssets(directory) {
 export function verifyReleaseMetadata(metadata, local, { expectDraft = true } = {}) {
   assert.ok(metadata && typeof metadata === 'object', 'Release metadata JSON is required');
   assert.equal(metadata.isDraft, expectDraft, 'GitHub release draft state is not ' + expectDraft);
+  assert.equal(metadata.isPrerelease, true, 'A release candidate must be a GitHub prerelease');
   assert.equal(metadata.tagName, TAG, 'GitHub release tag does not match the release identity');
   const assets = Array.isArray(metadata.assets) ? metadata.assets : [];
   const expectedNames = [...Object.values(ARTIFACTS), 'SHA256SUMS.txt'].sort();
@@ -59,7 +60,7 @@ export function verifyReleaseMetadata(metadata, local, { expectDraft = true } = 
     const path = join(local.directory, asset.name);
     assert.equal(asset.size, statSync(path).size, 'GitHub asset size mismatch for ' + asset.name);
     if (asset.state !== undefined) assert.equal(asset.state, 'uploaded', 'GitHub asset is not uploaded: ' + asset.name);
-    if (asset.digest) assert.equal(asset.digest, 'sha256:' + sha256File(path), 'GitHub asset digest mismatch for ' + asset.name);
+    assert.equal(asset.digest, 'sha256:' + sha256File(path), 'GitHub asset digest mismatch for ' + asset.name);
   }
   return true;
 }

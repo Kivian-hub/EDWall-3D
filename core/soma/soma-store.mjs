@@ -1,5 +1,5 @@
 import { sha256Hex } from '../sha256.mjs';
-import { check, validateSoma, keyOf, tables } from './soma-contract.mjs';
+import { check, packageText, validateSoma, keyOf, tables } from './soma-contract.mjs';
 
 export const somaSchema = `
   CREATE TABLE IF NOT EXISTS soma_packages(
@@ -35,22 +35,30 @@ export function somaStore(db){
       data:saved ? JSON.parse(saved.content) : null, version:digest([log[0],selected])};
   }
   function prepare(input,current){
+    const t=packageText(input.language);
     let data, format;
     const restore=input.restore!=null;
     if(restore){
       const saved=packageById.get(input.restore);
-      check(saved,'Выбранная редакция отсутствует.',404);
+      check(saved,t('notFound'),404);
       data=JSON.parse(saved.content);
       format=saved.format;
     }else{
-      check(['CSV','XLSX'].includes(input.format),'Выберите CSV или XLSX.');
+      check(['CSV','XLSX'].includes(input.format),t('format'));
       format=input.format;
-      data=validateSoma(input.raw);
+      data=validateSoma(input.raw,input.language);
     }
     const {package_id:id,project_id:project,revision}=data.Manifest[0];
     const existing=packageById.get(id);
-    const hash=digest(data);
-    check(!existing||hash===existing.digest,'Конфликт пакета '+id+'. Содержимое изменилось. Получите новый идентификатор.',409);
+    let hash=digest(data);
+    // Older catalogs stored the same validated profile dictionary under its former name.
+    // Keep the original bytes and digest. Every other decoded field must still match.
+    if(!restore&&existing&&hash!==existing.digest&&data.Manifest[0].profile!=='Tectum'){
+      const profile=data.Schema.find(r=>r.table_name==='Manifest'&&r.column_name==='profile');
+      profile.constraints='{"enum":["SQL","Kladis"]}';
+      hash=digest(data);
+    }
+    check(!existing||hash===existing.digest,t('conflict',{id}),409);
     const details=[];
     const changes=tables.map(name=>{
       const old=new Map((current.data?.[name]||[]).map(r=>[keyOf(name,r),r]));
@@ -99,9 +107,10 @@ export function somaStore(db){
     return state();
   }
   function apply(input){
+    const t=packageText(input.language);
     return transact(()=>{
       const {data,carry,preview:p}=prepare(input,state());
-      check(p.token===input.token,'Стандарт, исходные данные или проект изменились. Повторите проверку.',409);
+      check(p.token===input.token,t('stale'),409);
       if(p.skip) return;
       if(!input.restore) db.prepare('INSERT INTO soma_packages VALUES(?,?,?,?,?,?,?)')
         .run(p.id,p.project,p.revision,p.hash,p.format,JSON.stringify(data),now());
@@ -111,15 +120,16 @@ export function somaStore(db){
     });
   }
   function choose(input){
+    const t=packageText(input.language);
     return transact(()=>{
       const current=state();
       const {code=null,element=null,target,field}=input;
-      check(current.active&&current.version===input.version,'Редакция изменилась. Обновите карточку.',409);
+      check(current.active&&current.version===input.version,t('revision'),409);
       check((code==null)!==(element==null)&& (code==null ? typeof element==='string'&&element.length>0 :
-        typeof code==='string'&&db.prepare('SELECT 1 FROM tags WHERE code=?').get(code)),'Нет объекта для назначения.');
-      check(typeof field==='string'&&field.length<=8192&&typeof target==='string','Проверьте поле и назначение.');
+        typeof code==='string'&&db.prepare('SELECT 1 FROM tags WHERE code=?').get(code)),t('object'));
+      check(typeof field==='string'&&field.length<=8192&&typeof target==='string',t('field'));
       const allowed=field?current.data.Attributes:current.data.Classes;
-      check(!target||allowed.some(t=>t.id===target&&t.status==='active'&&t.role!=='document'),'Назначение недоступно.');
+      check(!target||allowed.some(t=>t.id===target&&t.status==='active'&&t.role!=='document'),t('unavailable'));
       db.prepare('DELETE FROM soma_choices WHERE package_id=? AND code IS ? AND element IS ? AND field=?')
         .run(current.active,code,element,field);
       if(target) db.prepare('INSERT INTO soma_choices(package_id,code,element,field,target) VALUES(?,?,?,?,?)')

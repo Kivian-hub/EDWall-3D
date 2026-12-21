@@ -2,6 +2,15 @@
 
 All notable user-facing changes to Tectum 3D are documented in this file.
 
+## 1.3.0-rc.5
+
+- Preserve previously imported Synapse 1.0.0 revisions on identical re-import. Keep literal tag spelling, including spaces, throughout linking, editing and dashboard selection. Report import errors in the selected language.
+- Hosted Viewer exports now include checksums for both viewer files and only the required model files. Re-export old reports before sharing. Existing full snapshot archives remain private backups.
+- Require an explicit access policy even on loopback. Prevent persistent caching of protected reports, retain earlier dashboard selection messages and support revocation on reload.
+- Bundle the offline Airflow publisher with the DAG. Prepare the BI sample directly from two exported Hosted reports.
+- Restore compatibility with earlier Windows data and browser preferences. See [Upgrading](docs/UPGRADING.md) for backup, migration and rollback steps.
+- Correct parser tarball names and isolated installation. Check candidate prerelease state and uploaded file digests in the release workflow.
+
 ## 1.3.0-rc.4
 
 ### Highlights

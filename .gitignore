@@ -57,3 +57,5 @@ launcher-language.txt
 .idea/
 !examples/review.ifc
 !examples/register-en.xlsx
+__pycache__/
+*.pyc

@@ -283,6 +283,16 @@ export function createProjectStore() {
       throw new Error(t('projectStore.opfsUnavailable'));
     }
     const root = await navigator.storage.getDirectory();
+    // Resume in place. A newer empty folder must not shadow the only database.
+    for (const name of [OPFS_DIR, 'kladis-3d-project']) {
+      try {
+        const directory = await root.getDirectoryHandle(name, { create: false });
+        await directory.getFileHandle('project.sqlite');
+        return directory;
+      } catch (error) {
+        if (error.name !== 'NotFoundError') throw error;
+      }
+    }
     return root.getDirectoryHandle(OPFS_DIR, { create });
   }
 
@@ -978,7 +988,7 @@ export function createProjectStore() {
     return state;
   }
 
-  // Folder and OPFS projects keep an immutable hosted-ready revision beside the
+  // Folder and OPFS projects keep an immutable private revision beside the
   // live project. An existing revision is never overwritten.
   async function writeSnapshotRevision(manifest, files, viewerDocument = null) {
     if (!dirHandle) return null;
@@ -999,7 +1009,6 @@ export function createProjectStore() {
       const existing = await readFileIfExists(revisionDir, 'snapshot.json');
       const expected = new TextEncoder().encode(serializeSnapshotManifest(normalized));
       if (existing && existing.byteLength === expected.byteLength && existing.every((value, index) => value === expected[index])) {
-        if (viewerBytes) await writeFileAtomic(revisionDir, 'viewer.html', viewerBytes);
         return snapshotFilePath(normalized.snapshotId, normalized.revision);
       }
       throw new Error('Snapshot revision already exists with different content. Publish a new revision.');

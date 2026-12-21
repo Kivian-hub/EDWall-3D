@@ -1,3 +1,4 @@
+import { grantLocalSnapshot } from './snapshot-policy-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
@@ -13,6 +14,23 @@ import { createCatalog } from '../core/catalog/catalog-core.mjs';
 import { openNodeDatabase } from '../core/db/node-db.mjs';
 import { nwdWithProperties } from './nwd-properties-fixture.mjs';
 
+function launchSnapshotBrowser() {
+  return chromium.launch({
+    channel: process.env.IFC_BROWSER || 'msedge',
+    args: [
+      '--disable-background-networking', '--disable-component-update', '--disable-quic', '--disable-sync',
+      '--proxy-server=http://127.0.0.1:1', '--proxy-bypass-list=127.0.0.1',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'
+    ]
+  });
+}
+
+async function assertNoReportCache(page) {
+  const databases = await page.evaluate(async () => (await indexedDB.databases()).map(db => db.name));
+  const geometry = ['3d-portal-mesh-cache-v1', 'portal-nwd-session-index', 'tectum-nwd-branch-cache', 'tectum-geometry-stream-v1'];
+  assert.deepEqual(databases.filter(name => geometry.includes(name)), [], 'reports keep decoded geometry and indexes in memory');
+}
+
 async function revealSnapshotOpener(page) {
   const nav = page.locator('#workflow-nav');
   await nav.waitFor({ state: 'visible', timeout: 15000 });
@@ -23,8 +41,7 @@ async function revealSnapshotOpener(page) {
 }
 
 test('Portable publishes a verified pinned snapshot zip and advances only to a new revision', { timeout: 90000 }, async t => {
-  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge',
-    args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1'] });
+  const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   const errors = [];
@@ -113,8 +130,7 @@ test('Portable publishes a verified pinned snapshot zip and advances only to a n
   await importedPage.close();
 });
 test('Portable workflow menu exposes Model/Table/Links/Documents/Reports and Advanced at desktop and 390px', { timeout: 90000 }, async t => {
-  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge',
-    args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1'] });
+  const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 850 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
@@ -158,8 +174,7 @@ test('Portable workflow menu exposes Model/Table/Links/Documents/Reports and Adv
   assert.deepEqual(errors, []);
 });
 test('Portable Demo button opens the embedded demo from file:// without a folder picker or network', { timeout: 90000 }, async t => {
-  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge',
-    args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1'] });
+  const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 850 } });
   const errors = [], requests = [];
@@ -188,7 +203,7 @@ test('OPFS project keeps a snapshot revision under snapshots/<id>/<revision> wit
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections?.(); }));
   const url = 'http://127.0.0.1:' + server.address().port + '/Tectum3D.html';
-  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
+  const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
@@ -210,18 +225,22 @@ test('OPFS project keeps a snapshot revision under snapshots/<id>/<revision> wit
     const manifest = JSON.parse(await (await (await rev.getFileHandle('snapshot.json')).getFile()).text());
     const db = await (await rev.getFileHandle('project.sqlite')).getFile();
     const viewer = await (await rev.getFileHandle('viewer.html')).getFile();
-    return { state, manifest, dbBytes: db.size, viewerBytes: viewer.size };
+    const files = [{ path: 'project.sqlite', bytes: new Uint8Array(await db.arrayBuffer()) }];
+    await window.__TECTUM_RUNTIME__.store.writeSnapshotRevision(manifest, files, 'replacement');
+    const unchanged = await (await rev.getFileHandle('viewer.html')).getFile();
+    return { state, manifest, dbBytes: db.size, viewerBytes: viewer.size, unchanged: unchanged.size === viewer.size };
   });
   assert.equal(stored.state.storedPath, 'snapshots/' + stored.state.snapshotId + '/1/snapshot.json');
   assert.equal(stored.manifest.snapshotId, stored.state.snapshotId);
   assert.equal(stored.manifest.revision, 1);
   assert.ok(stored.dbBytes > 0);
   assert.ok(stored.viewerBytes > 1_000_000);
+  assert.equal(stored.unchanged, true);
   assert.match(await page.locator('#snapshot-dialog').innerText(), /Saved in project: snapshots\//);
   assert.deepEqual(errors, []);
 });
 test('Published snapshot downloads a standalone read-only 3D report that restores hash state from file://', { timeout: 120000 }, async t => {
-  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
+  const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
@@ -314,13 +333,17 @@ test('Published snapshot downloads a standalone read-only 3D report that restore
   const prefix = 'r/' + last.snapshotId + '/1/';
   assert.ok(bundle.file(prefix + 'viewer.html'));
   assert.ok(bundle.file(prefix + 'snapshot.json'));
-  assert.ok(bundle.file(prefix + 'project.sqlite'));
+  assert.equal(bundle.file(prefix + 'project.sqlite'), null);
   assert.ok(bundle.file(prefix + 'models/plant-room.ifc'));
   assert.ok((await page.locator('#snapshot-dialog').innerText()).includes('/r/' + last.snapshotId + '/1/viewer.html'));
   await page.close();
   assert.ok(bundle.file(prefix + 'viewer-data.json'));
   const bundleEntries = new Map();
   for (const [name, entry] of Object.entries(bundle.files)) if (!entry.dir) bundleEntries.set(name, await entry.async('nodebuffer'));
+  const reportManifest = JSON.parse(bundleEntries.get(prefix + 'snapshot.json').toString('utf8'));
+  assert.deepEqual(reportManifest.files.map(entry => entry.path).sort(),
+    ['models/plant-room.ifc', 'models/review.ifc', 'viewer-data.json', 'viewer.html']);
+  assert.equal(bundleEntries.size, reportManifest.files.length + 1);
   const bundleHtml = bundleEntries.get(prefix + 'viewer.html');
   const hostedData = JSON.parse(bundleEntries.get(prefix + 'viewer-data.json').toString('utf8'));
   assert.equal(hostedData.model.base64, undefined);
@@ -344,9 +367,11 @@ test('Published snapshot downloads a standalone read-only 3D report that restore
   await hosted.waitForFunction(() => window.__TECTUM_SNAPSHOT_REPORT_READY__ === true, null, { timeout: 30000 });
   assert.equal(await hosted.locator('h1').innerText(), '3D snapshot report');
   assert.match(await hosted.locator('#snapshot-report-status').innerText(), /V3_NE_HI/);
+  await assertNoReportCache(hosted);
   await hosted.close();
   try {
   const routeDir = await mkdtemp(join(tmpdir(), 'tectum-snapshot-route-'));
+  await grantLocalSnapshot(routeDir, last.snapshotId);
   for (const [name, bytes] of bundleEntries) {
     if (!name.startsWith(prefix)) continue;
     const destination = join(routeDir, 'snapshots', last.snapshotId, '1', name.slice(prefix.length));
@@ -377,7 +402,17 @@ test('Published snapshot downloads a standalone read-only 3D report that restore
     await served.waitForFunction(() => document.querySelector('#snapshot-report-side')?.value === '40' && (document.querySelector('#snapshot-report-status')?.textContent || '').includes('V3_NE_HI'), null, { timeout: 30000 });
     await served.evaluate(() => { window.postMessage({ type: 'tectum:select', tag: 'V3_NE_HI', side: 10, mode: 'isolate', view: 'top', opacity: 50 }, location.origin); });
     await served.waitForFunction(() => document.querySelector('#snapshot-report-side')?.value === '10' && document.querySelector('#snapshot-report-mode')?.value === 'isolate' && document.querySelector('#snapshot-report-view')?.value === 'top' && document.querySelector('#snapshot-report-opacity')?.value === '50', null, { timeout: 30000 });
+    await served.evaluate(() => { window.postMessage({ type: 'kladis:select', tag: 'V3_NE_HI', side: 20 }, location.origin); });
+    await served.waitForFunction(() => document.querySelector('#snapshot-report-side')?.value === '20');
+    // This exact spelling is absent. A trim would accidentally select the real tag.
+    await served.evaluate(() => { window.postMessage({ type: 'tectum:select', tag: ' V3_NE_HI ', mode: 'context' }, location.origin); });
+    await served.waitForFunction(() => new URLSearchParams(location.hash.slice(1)).get('tag') === ' V3_NE_HI ' &&
+      document.querySelector('#snapshot-report-status')?.textContent.includes('is absent'));
     assert.deepEqual(servedErrors, []);
+    await assertNoReportCache(served);
+    await rm(join(routeDir, 'snapshot-access.json'));
+    const unavailable = await served.reload();
+    assert.equal(unavailable.status(), 503, 'previously served assets require a current policy');
   } catch (error) {
     console.log('SERVED ERROR', error.name, error.message);
     try {
@@ -398,7 +433,7 @@ test('Published snapshot downloads a standalone read-only 3D report that restore
 });
 
 test('Snapshot report loads both IFC and NWD models from the frozen snapshot', { timeout: 150000 }, async t => {
-  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
+  const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
@@ -433,6 +468,7 @@ test('Snapshot report loads both IFC and NWD models from the frozen snapshot', {
   await report.waitForFunction(() => window.__TECTUM_SNAPSHOT_REPORT_READY__ === true, null, { timeout: 50000 });
   const formats = await report.evaluate(() => window.__TECTUM_SNAPSHOT_REPORT__.models.map(model => model.format).sort());
   assert.deepEqual(formats, ['ifc', 'nwd']);
+  await assertNoReportCache(report);
   await report.waitForFunction(() => document.querySelector('#snapshot-report-status')?.textContent.includes('V3_NE_HI'), null, { timeout: 30000 });
   assert.match(await report.locator('#snapshot-report-status').innerText(), /V3_NE_HI/);
   assert.deepEqual(errors, []);
@@ -455,7 +491,7 @@ test('NWD snapshot report resolves a branch tag and loads its geometry on demand
       VALUES (?, '', '', ?, '', '', '', '', ?)`).run('NWD-REG-ALIAS', 'Точное',
       JSON.stringify({ 'Ветка NWD': 'TestPlant', 'Имя объекта в NWD': 'V-101', 'Объектов в ветке': 1 }));
   } finally { catalog.close(); }
-  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
+  const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
@@ -487,6 +523,7 @@ test('NWD snapshot report resolves a branch tag and loads its geometry on demand
   assert.match(await report.locator('#snapshot-report-status').innerText(), /NWD-REG-ALIAS/);
   assert.match(await report.locator('#snapshot-report-status').innerText(), /cube 20 m/);
   assert.equal(await report.locator('#snapshot-report-all-cube').isEnabled(), false);
+  await assertNoReportCache(report);
   assert.deepEqual(errors, []);
   assert.deepEqual(reportErrors, []);
 });
@@ -509,7 +546,7 @@ test('RVM snapshot report loads paired ATT and resolves a seeded RVM tag', { tim
     'NEW /SITE-02', '  TYPE := SITE', '  NEW /V-205', '    TYPE := VALV', '    TAG := |V-205|',
     '    DESC := |Bypass valve|', '    :SPEC := |/A150|', '  END', 'END'
   ].join('\n'), 'utf8');
-  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
+  const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU', acceptDownloads: true, viewport: { width: 1280, height: 850 } });
   await page.addInitScript(() => { try { localStorage.setItem('tectum.language', 'ru'); } catch {} });

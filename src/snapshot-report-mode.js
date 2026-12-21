@@ -103,7 +103,7 @@ function renderSnapshotDocuments() {
       : (activeDocPreview.location || '');
     card.append(backBtn, title);
     if (metaText) card.append(el('p', 'snapshot-doc-meta', metaText));
-    if (activeDocPreview.excerpt) card.append(el('p', 'snapshot-doc-excerpt', activeDocPreview.excerpt));
+    card.append(el('p', 'snapshot-doc-tag', state.tag));
     dom.docsBody.append(card);
     return;
   }
@@ -436,7 +436,7 @@ export async function startSnapshotReportViewer() {
   data = window.__TECTUM_SNAPSHOT_REPORT__;
   if (!data && window.__TECTUM_SNAPSHOT_REPORT_URL__) {
     try {
-      const response = await apiFetch(new URL(window.__TECTUM_SNAPSHOT_REPORT_URL__, location.href).href);
+      const response = await apiFetch(new URL(window.__TECTUM_SNAPSHOT_REPORT_URL__, location.href).href, { cache: 'no-store' });
       if (!response.ok) {
         const match = location.pathname.match(/\/r\/[^/]+\/([^/]+)\//);
         if (response.status === 404) {
@@ -500,7 +500,8 @@ export async function startSnapshotReportViewer() {
     return;
   }
   try {
-    viewer = createViewer(dom.scene, () => {});
+    // HTTP no-store does not cover IndexedDB meshes, branch pages or NWD indexes.
+    viewer = createViewer(dom.scene, () => {}, { persistentCache: false });
     dom.fit.onclick = () => { if (ids.length) viewer.fit(ids, { includeRegion: false }); };
     dom.cube.onclick = () => { if (ids.length) viewer.fit(ids, { includeRegion: true }); };
     dom.allCube.onclick = () => { void loadAllInCube(); };
@@ -527,6 +528,7 @@ export async function startSnapshotReportViewer() {
             : new Response(null, { status: 404 });
         };
       } else if (model.url) {
+        loadOptions.fetchModel = (url, options) => apiFetch(url, { ...options, cache: 'no-store' });
         modelUrl = new URL(model.url, location.href).href;
         if (model.attUrl) attUrl = new URL(model.attUrl, location.href).href;
       }

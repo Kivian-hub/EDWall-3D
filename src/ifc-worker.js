@@ -250,7 +250,8 @@ self.onmessage = async (event) => {
       nwAdoptToken = 0;
       const progress = (message, percent) => self.postMessage({ id, progress: { message, percent } });
       const bytes = workerSource(payload.source);
-      const projectFolder = payload.projectFolder && typeof payload.projectFolder.getDirectoryHandle === 'function'
+      const persistentCache = payload.persistentCache !== false;
+      const projectFolder = persistentCache && payload.projectFolder && typeof payload.projectFolder.getDirectoryHandle === 'function'
         ? payload.projectFolder : null;
       const estimate = estimateNwdComplexity(bytes);
       const selectedBudget = normalizeNwdGeometryBudget(payload.maxTriangles);
@@ -260,7 +261,7 @@ self.onmessage = async (event) => {
       const largeMetadataBudget = Boolean(refusal);
       nwContentHash = await contentSha256(payload.source, fraction =>
         progress(t('ifcWorker.checkingNwdContent'), 3 * fraction));
-      progress(t('ifcWorker.checkingNwdIndex'), 3);
+      if (persistentCache) progress(t('ifcWorker.checkingNwdIndex'), 3);
       const options = { onProgress: progress, spatialIndex: payload.spatialIndex };
       let session;
       let indexCache = 'rebuilt';
@@ -279,7 +280,7 @@ self.onmessage = async (event) => {
           }
         }
       }
-      if (!session) {
+      if (persistentCache && !session) {
         const cachedIndex = await readNwdSessionIndex(nwContentHash, bytes.byteLength).catch(() => null);
         if (cachedIndex) {
           try {
@@ -293,7 +294,8 @@ self.onmessage = async (event) => {
       let index;
       if (!session) {
         try {
-          session = openNwdSession(bytes, { ...options, onIndex: (value) => { index = value; }, largeMetadataBudget });
+          const onIndex = persistentCache ? value => { index = value; } : undefined;
+          session = openNwdSession(bytes, { ...options, onIndex, largeMetadataBudget });
         } catch (error) {
           if (refusal) {
             const failure = new Error('Navisworks model is too large for the current Tectum 3D geometry budget.');
@@ -312,7 +314,7 @@ self.onmessage = async (event) => {
         overBudget: largeMetadataBudget, estimatedTriangles: estimate?.estTriangles || 0,
         indexCache
       } });
-      if (index) void cacheNwdSessionIndex(nwContentHash, bytes.byteLength, index, { folder: projectFolder })
+      if (persistentCache && index) void cacheNwdSessionIndex(nwContentHash, bytes.byteLength, index, { folder: projectFolder })
         .then((saved) => {
           if (saved && !saved.indexeddb && !saved.folder) {
             console.debug('NWD index cache: no persistent destination accepted the index');

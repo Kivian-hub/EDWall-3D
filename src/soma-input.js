@@ -30,9 +30,14 @@ export function somaCsv(text,name){
 const elements=(node,name)=>[...node.getElementsByTagNameNS('*',name)];
 const excelString=n=>elements(n,'t').map(t=>t.textContent).join('').replace(/_x([a-f\d]{4})_/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));
 const limit=32*1024*1024;
-const decode=bytes=>new TextDecoder('utf-8',{fatal:true}).decode(bytes);
-async function workbook(bytes){
-  const zip=await JSZip.loadAsync(bytes);
+function decode(bytes,file) {
+  try { return new TextDecoder('utf-8',{fatal:true}).decode(bytes); }
+  catch { check(false,t('somaInput.readFailed',{file})); }
+}
+async function workbook(bytes,filename){
+  let zip;
+  try { zip=await JSZip.loadAsync(bytes); }
+  catch { check(false,t('somaInput.readFailed',{file:filename})); }
   let total=0;
   async function xml(file){
     const entry=zip.file(file);
@@ -44,9 +49,9 @@ async function workbook(bytes){
         total+=chunk.length;
         if(total>limit){stream.pause();reject(new Error(t('somaInput.unzippedTooLarge')));return;}
         chunks.push(chunk);
-      }).on('error',reject).on('end',resolve).resume();
+      }).on('error',()=>reject(new Error(t('somaInput.readFailed',{file})))).on('end',resolve).resume();
     });
-    const text=decode(await new Blob(chunks).arrayBuffer());
+    const text=decode(await new Blob(chunks).arrayBuffer(),file);
     check(!/<!DOCTYPE/i.test(text),t('somaInput.badXml'));
     const doc=new DOMParser().parseFromString(text,'application/xml');
     check(!elements(doc,'parsererror').length,t('somaInput.readFailed', { file }));
@@ -83,13 +88,13 @@ async function workbook(bytes){
 export async function readSomaFiles(files){
   check(files.reduce((n,f)=>n+f.size,0)<=limit,t('somaInput.packageTooLarge'));
   if(files.length===1&&/\.xlsx$/i.test(files[0].name)){
-    return {format:'XLSX',raw:await workbook(await files[0].arrayBuffer())};
+    return {format:'XLSX',raw:await workbook(await files[0].arrayBuffer(),files[0].name)};
   }
   const raw=Object.create(null);
   for(const f of files){
     const name=f.name.replace(/\.csv$/,'');
     check(f.name===name+'.csv'&&tables.includes(name)&&!raw[name],t('somaInput.extraFile', { name: f.name }));
-    raw[name]=somaCsv(decode(await f.arrayBuffer()),name);
+    raw[name]=somaCsv(decode(await f.arrayBuffer(),f.name),name);
   }
   return {format:'CSV',raw};
 }

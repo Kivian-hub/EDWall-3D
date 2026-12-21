@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseViewerHash, serializeViewerHash, applyViewerSelect, VIEWER_STATE_DEFAULT } from '../core/snapshot/viewer-state.mjs';
+import { viewerRegistry, parseViewerHash, serializeViewerHash, applyViewerSelect, VIEWER_STATE_DEFAULT } from '../core/snapshot/viewer-state.mjs';
 
 test('viewer hash parses canonical state with side/mode/view/opacity and legacy tag alias', () => {
   assert.deepEqual(parseViewerHash('#tag=V3_NE_HI&side=40&mode=context&view=front&opacity=35'),
@@ -30,4 +30,21 @@ test('viewer select message changes only allowed view fields and no-tag context 
   assert.deepEqual(applyViewerSelect(current, { type:'tectum:select', tag:'V3_NE_HI', mode:'context' }),
     { tag:'V3_NE_HI', side:20, mode:'context', view:'iso', opacity:26 });
   assert.deepEqual(applyViewerSelect(current, { type:'tectum:select', tag:'' }), current);
+});
+
+test('canonical hashes, legacy fragments and BI selections preserve exact codes including edge spaces', () => {
+  const tag = ' П+1 & V-01 ';
+  const registry = viewerRegistry([{ code: tag }, { code: tag.trim() }]);
+  const expected = registry.get(tag);
+  assert.notEqual(expected, registry.get(tag.trim()));
+  for (const hash of [serializeViewerHash({ tag }), '#' + encodeURIComponent(tag)]) {
+    assert.equal(registry.get(parseViewerHash(hash).tag), expected);
+  }
+  for (const type of ['tectum:select', 'kladis:select']) {
+    const state = applyViewerSelect(VIEWER_STATE_DEFAULT, { type, tag, mode: 'context', side: 40, revision: 3 });
+    assert.equal(registry.get(state.tag), expected);
+    assert.equal(state.side, 40);
+    assert.equal(state.revision, undefined);
+    assert.throws(() => applyViewerSelect(state, { type, side: 30 }), { code: 'SNAPSHOT_VIEWER_INVALID_STATE' });
+  }
 });

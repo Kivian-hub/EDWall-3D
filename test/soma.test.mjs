@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import JSZip from 'jszip';
@@ -38,6 +39,12 @@ test('Soma source contract, exact codes and all 68 mask outcomes',()=>{
     }
   }
   assert.throws(()=>somaCsv('bad,"unclosed','x'));
+});
+test('unreadable package files identify the affected input',async()=>{
+  for(const name of ['Manifest.csv','package.xlsx']){
+    const file=new File([Uint8Array.of(255,255,255)],name);
+    await assert.rejects(readSomaFiles([file]),e=>e.status===400&&e.message.includes(name));
+  }
 });
 test('Soma accepts only the known 1.0.0 profile dictionaries and preserves saved package identity',()=>{
   const legacy=structuredClone(r1.raw);
@@ -90,7 +97,8 @@ test('Soma field resolution leaves conflicts, source data and exceptions accessi
   assert.equal(a.groups[0].row.state,'required');
   assert.equal(a.groups[0].overrides.length,1);
   assert.deepEqual(a.groups[0].fields.map(f=>f.value),[125,0,'',null]);
-  assert.match(a.groups[0].fields[0].issue,/диапазона/);
+  assert.match(a.groups[0].fields[0].issue,/range/);
+  assert.match(m.classify(obj,fields,'RD','TECH','ru').groups[0].fields[0].issue,/диапазона/);
   assert.equal(a.others.length,2);
   assert.equal(m.classify(obj,fields,'FEED','TECH').groups[0].row.state,'optional');
   assert.equal(m.classify(obj,fields,'SUPPLY','TECH').documents[0].document.id,'D-PASS');
@@ -105,14 +113,63 @@ test('Soma field resolution leaves conflicts, source data and exceptions accessi
   }
 });
 for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portable',()=>openSqlJsDatabase(SQL)]]){
+  test(name+' replays Synapse 1.0.0 and Kladis packages against historical and current dictionaries',t=>{
+    const db=open(),catalog=createCatalog(db),s=catalog.soma;
+    t.after(()=>catalog.close());
+    function original(source,profile){
+      const input=structuredClone(source);
+      const {Manifest,Schema}=input.raw;
+      for(const row of Manifest.slice(1))row[Manifest[0].indexOf('profile')]=profile;
+      const entry=Schema.find(r=>r[1]==='Manifest'&&r[2]==='profile');
+      entry[Schema[0].indexOf('constraints')]=JSON.stringify({enum:['SQL',profile]});
+      return input;
+    }
+    const standard=original(r1,'Synapse'),legacy=original(r2,'Kladis');
+    const first=confirmed(s,standard);
+    const second=confirmed(s,legacy);
+    const rawBefore=structuredClone(standard);
+    for(const input of [standard,legacy]){
+      assert.deepEqual(confirmed(s,{...input,format:'XLSX'}),second);
+    }
+    for(const input of [standard,legacy]){
+      const snapshot=validateSoma(input.raw);
+      snapshot.Schema.find(r=>r.table_name==='Manifest'&&r.column_name==='profile').constraints='{"enum":["SQL","Kladis"]}';
+      const content=JSON.stringify(snapshot);
+      const digest=createHash('sha256').update(content).digest('hex');
+      const id=snapshot.Manifest[0].package_id;
+      db.prepare('UPDATE soma_packages SET content=?,digest=? WHERE id=?').run(content,digest,id);
+    }
+    const saved=s.state();
+    for(const input of [standard,legacy]){
+      const preview=s.preview(input);
+      assert.equal(preview.hash,saved.editions.find(r=>r.id===preview.id).digest);
+      assert.equal(preview.skip,true);
+      assert.deepEqual(confirmed(s,{...input,format:'XLSX'}),saved);
+      const changed=structuredClone(input);
+      changed.raw.Translations[1][5]+='!';
+      assert.throws(()=>s.preview(changed),{status:409,message:/Package conflict/});
+      assert.throws(()=>s.apply({...changed,token:preview.token,language:'ru'}),{status:409,message:/Конфликт пакета/});
+      assert.deepEqual(s.state(),saved);
+    }
+    assert.deepEqual(standard,rawBefore);
+    assert.equal(confirmed(s,{restore:first.active}).active,first.active);
+    assert.equal(confirmed(s,{restore:second.active}).active,second.active);
+    assert.deepEqual(s.state().editions,saved.editions);
+    const missing=structuredClone(standard);
+    delete missing.raw.ClassRules;
+    assert.throws(()=>s.preview(missing),{status:400,message:/Table ClassRules is missing/});
+    assert.throws(()=>s.preview({...missing,language:'ru'}),{status:400,message:/Не найдена таблица ClassRules/});
+  });
   test(name+' Soma upgrades only the opened catalog and checks original spellings',async t=>{
     const first=open(),second=open(),a=createCatalog(first),b=createCatalog(second);
     t.after(()=>{a.close();b.close();});
     const source={name:'Данные',source:'Реестр.csv',sheet:'CSV',tagColumn:0,headerRow:1,
       headers:['Тег','Класс','Tectum-FLOW'],mapping:{1:'category',2:'extra'},
-      rows:[[' '+code,'Tectum-T-PUMP',125]]};
+      rows:[[code,'Tectum-T-PUMP',125]]};
     const id=a.importExcel(source).tableId;
     b.importExcel(source);
+    // Reproduce v23 links that stored a trimmed tag next to the original source cell.
+    first.prepare("UPDATE excel_table_rows SET cells_json=json_set(cells_json, '$[0]', ?) WHERE table_id=?").run(' '+code,id);
     const oldTags=a.tags(),before=b.soma.state();
     assert.ok(oldTags.some(tag=>tag.code===code));
     first.exec('DROP VIEW soma_tables; DROP TABLE soma_choices; DROP TABLE soma_history; DROP TABLE soma_packages; PRAGMA user_version=23;');
@@ -126,14 +183,14 @@ for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portabl
     const snap=migrated.datasets.snapshot(record.id);
     await checkSnapshot(snap,evaluateSoma);
     assert.equal(snap.result.soma.tags[0].matches,false);
-    const stale={version:one.version,code,field:'',target:'T-PUMP'};
+    const stale={version:one.version,code,field:'',target:'T-PUMP',language:'ru'};
     migrated.soma.choose(stale);
     confirmed(migrated.soma,r2);
     assert.throws(()=>migrated.soma.choose(stale),/изменилась/);
     assert.deepEqual(b.soma.state(),before);
     assert.deepEqual(b.tags(),oldTags);
     assert.deepEqual(b.soma.spellings(),[]);
-    await assert.rejects(readSomaFiles([{size:32*1024*1024+1}]),/32 МиБ/);
+    await assert.rejects(readSomaFiles([{size:32*1024*1024+1}]),/32 (?:MiB|МиБ)/);
   });
   test(name+' Soma totals preserve two works with and without three linked objects',async t=>{
     const c=createCatalog(open());
@@ -181,7 +238,7 @@ for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portabl
     }
     const token=s.preview(r2).token;
     const changed=structuredClone(r2);changed.raw.Translations[1][5]='Changed';
-    assert.throws(()=>s.apply({...changed,token}),/изменились/);
+    assert.throws(()=>s.apply({...changed,token,language:'ru'}),/изменились/);
     db.exec("CREATE TRIGGER fail_soma BEFORE INSERT ON soma_history BEGIN SELECT RAISE(ABORT,'no space'); END;");
     assert.throws(()=>s.apply({...r2,token}),/no space/);
     assert.deepEqual(s.state(),before);
@@ -190,7 +247,7 @@ for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portabl
     assert.equal(after.history.length,2);
     assert.equal(db.prepare('SELECT count(*) AS n FROM soma_tables').get().n,44);
     assert.equal(confirmed(s,{...r1,format:'XLSX'}).active,after.active);
-    assert.throws(()=>s.preview(changed),/Конфликт/);
+    assert.throws(()=>s.preview({...changed,language:'ru'}),/Конфликт/);
     assert.equal(confirmed(s,{restore:before.active}).active,before.active);
   });
   test(name+' Soma preserves tags, disconnected fields and frozen marts',async t=>{

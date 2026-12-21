@@ -19,8 +19,12 @@ const MANIFEST_NAME = 'npm-packages.json';
 const REQUIRED_FILES = ['LICENSE', 'NOTICE', 'README.md', 'index.d.ts', 'index.mjs'];
 
 export function npmCliPath() {
-  const path = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
-  assert.ok(existsSync(path), 'npm CLI not found next to Node: ' + path);
+  const path = [
+    process.env.npm_execpath,
+    join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+    resolve(dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js')
+  ].find(candidate => candidate && existsSync(candidate));
+  assert.ok(path, 'npm CLI not found for this Node installation');
   return path;
 }
 
@@ -75,7 +79,7 @@ export function packNpmRelease(outputDirectory = process.env.TECTUM_NPM_RELEASE_
     const entry = packed[0];
     assert.equal(entry.name, definition.name);
     assert.equal(entry.version, SEMVER);
-    assert.ok(entry.filename === 'tectum-' + definition.dir + '-' + SEMVER + '.tgz', 'Unexpected tarball name: ' + entry.filename);
+    assert.ok(entry.filename === 'tectum-3d-' + definition.dir + '-' + SEMVER + '.tgz', 'Unexpected tarball name: ' + entry.filename);
     const path = join(output, entry.filename);
     assert.ok(existsSync(path), 'npm pack did not create ' + path);
     const bytes = readFileSync(path);
@@ -112,7 +116,7 @@ export function verifyNpmRelease(outputDirectory) {
   assert.equal(manifest.version, SEMVER);
   assert.equal(manifest.tag, TAG);
   assert.equal(manifest.publicVersion, PUBLIC_VERSION);
-  if (manifest.commit && process.env.GITHUB_SHA) {
+  if (process.env.GITHUB_SHA) {
     assert.equal(manifest.commit, process.env.GITHUB_SHA, 'npm manifest commit does not match this workflow commit');
   }
   assert.equal(manifest.packages.length, PACKAGE_DEFINITIONS.length);
@@ -140,7 +144,7 @@ export function publishNpmRelease(outputDirectory) {
   const npm = npmCliPath();
   for (const entry of manifest.packages) {
     console.log('Publishing ' + entry.name + '@' + entry.version + ' with provenance...');
-    execFileSync(process.execPath, [npm, 'publish', join(resolve(outputDirectory), entry.filename), '--provenance', '--access', 'public', '--ignore-scripts'], {
+    execFileSync(process.execPath, [npm, 'publish', join(resolve(outputDirectory), entry.filename), '--provenance', '--tag', 'next', '--access', 'public', '--ignore-scripts'], {
       cwd: root, stdio: 'inherit'
     });
   }

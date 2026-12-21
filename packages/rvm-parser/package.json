@@ -1,6 +1,6 @@
 {
   "name": "@tectum-3d/rvm-parser",
-  "version": "1.3.0-rc.4",
+  "version": "1.3.0-rc.5",
   "description": "Pure-JS parser and primitive tessellator for AVEVA PDMS / E3D .rvm (binary & ASCII) 3D models and .att attribute files.",
   "license": "MIT",
   "type": "module",

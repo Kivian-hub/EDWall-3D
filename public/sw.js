@@ -25,6 +25,8 @@ self.addEventListener('fetch', (event) => {
   // with Response.error(). Let the browser network stack handle them.
   if (url.origin !== self.location.origin) return;
   if (req.method !== 'GET') return;
+  // Every pinned report read must reach the current snapshot access policy.
+  if (url.pathname.startsWith('/r/')) return;
 
   // Never cache huge streaming IFC/mesh files inside SW CacheStorage (IndexedDB handles meshes with LRU budget)
   if (url.pathname.endsWith('/file') || url.pathname.endsWith('/mesh') || url.pathname.endsWith('.ifc')) {

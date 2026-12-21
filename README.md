@@ -15,7 +15,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-339933)](#build-from-source)
 [![Offline first](https://img.shields.io/badge/network-local%20only-10232c)](docs/LOCAL_NETWORK.md)
-[![Version: 1.3.0-rc.4](https://img.shields.io/badge/release-1.3.0--rc.4-1f883d)](CHANGELOG.md)
+[![Version: 1.3.0-rc.5](https://img.shields.io/badge/release-1.3.0--rc.5-1f883d)](CHANGELOG.md)
 
 ![Tectum 3D — pump station model linked to equipment register and passport PDF](docs/images/overview-en.png)
 
@@ -28,10 +28,10 @@ Tectum 3D combines two tools in one MIT-licensed codebase:
 
 | Edition | File | Notes |
 | --- | --- | --- |
-| **Portable HTML** | `Tectum-3D-1.3.0-rc.4-Portable.zip` | Zero install. Extract and open `Tectum3D.html` in Edge or Chrome. Includes the demo pump station, Excel/CSV registers, and valve passport PDF. |
-| **Windows Installer** | `Tectum-3D-1.3.0-rc.4-Setup.exe` | Per-user Windows x64 install (no admin rights). Bundles Node.js 24 and preserves projects on upgrade. Unsigned pre-release. |
-| **Windows Portable ZIP** | `Tectum-3D-1.3.0-rc.4-Windows-x64.zip` | Same desktop app without an installer. Extract to a writable folder and launch `Tectum3D.exe`. |
-| **Dashboard Viewer** | `Tectum-3D-1.3.0-rc.4-Dashboard-Viewer.zip` | Read-only 3D context viewer for published revisions in Metabase, Superset, Airflow, Grafana, and Power BI. See [Viewer Quick Start](docs/VIEWER-QUICKSTART.md). |
+| **Portable HTML** | `Tectum-3D-1.3.0-rc.5-Portable.zip` | Zero install. Extract and open `Tectum3D.html` in Edge or Chrome. Includes the demo pump station, Excel/CSV registers, and valve passport PDF. |
+| **Windows Installer** | `Tectum-3D-1.3.0-rc.5-Setup.exe` | Per-user Windows x64 install (no admin rights). Bundles Node.js 24 and preserves projects on upgrade. Unsigned pre-release. |
+| **Windows Portable ZIP** | `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` | Same desktop app without an installer. Extract to a writable folder and launch `Tectum3D.exe`. |
+| **Dashboard Viewer** | `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` | Read-only 3D context viewer for published revisions in Metabase, Superset, Airflow, Grafana, and Power BI. See [Viewer Quick Start](docs/VIEWER-QUICKSTART.md). |
 
 Verify checksums against `SHA256SUMS.txt` from the same release before launching.
 
@@ -56,9 +56,14 @@ See [Quick Start](docs/QUICKSTART.md) for importing your own IFC, NWD, or RVM mo
 
 ## Standalone JavaScript parsers
 
+Pack the workspace from the RC5 source root. Install the resulting local files in your application. This does not require a public npm registry entry.
+
 ```sh
-npm install @tectum-3d/nwd-parser
-npm install @tectum-3d/rvm-parser
+npm pack ./packages/nwd-parser --offline --ignore-scripts
+npm pack ./packages/rvm-parser --offline --ignore-scripts
+
+# Copy the generated .tgz files to your application and run there
+npm install --offline --ignore-scripts --no-audit --no-fund ./tectum-3d-nwd-parser-1.3.0-rc.5.tgz ./tectum-3d-rvm-parser-1.3.0-rc.5.tgz
 ```
 
 ```js

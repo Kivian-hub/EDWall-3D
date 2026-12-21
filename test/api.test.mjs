@@ -1,3 +1,4 @@
+import { grantLocalSnapshot } from './snapshot-policy-fixture.mjs';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -669,7 +670,8 @@ test('an Excel registry updates cards, creates one set and keeps unmatched tags'
     headers: ['Статус', 'Позиция', 'Зона', 'Вес', 'Отметка', 'Наименование', 'Служебное'],
     mapping: { 2: 'module', 5: 'displayName', 6: 'skip' },
     rows: [
-      ['Готов', ' V3_NE_HI ', 'Участок А', 0, false, 'Клапан отсечной', 'не импортировать'],
+      ['Отдельный', ' V3_NE_HI ', 'Участок В', 1, true, 'Другая запись', 'не импортировать'],
+      ['Готов', 'V3_NE_HI', 'Участок А', 0, false, 'Клапан отсечной'],
       ['Готов', 'V3_NE_HI', 'Участок А', null, null, 'Клапан отсечной'],
       ['В работе', 'NEW-007', 'Участок Б', 10.25, true, 'Запасной насос'],
       ['Строка без тега', null]
@@ -684,15 +686,15 @@ test('an Excel registry updates cards, creates one set and keeps unmatched tags'
   assert.equal(response.status, 201);
   const result = await response.json();
   assert.equal(result.set.name, 'Реестр поездки');
-  assert.deepEqual(result.set.codes, ['V3_NE_HI', 'NEW-007']);
-  assert.deepEqual(result.stats, { total: 2, withGeometry: 1, withoutGeometry: 1, duplicates: 1, noTag: 1 });
+  assert.deepEqual(result.set.codes, [' V3_NE_HI ', 'V3_NE_HI', 'NEW-007']);
+  assert.deepEqual(result.stats, { total: 3, withGeometry: 1, withoutGeometry: 2, duplicates: 1, noTag: 1 });
 
   const tableList = await get('/api/excel-tables');
   assert.equal(tableList.status, 200);
   const { tables: [sheet] } = await tableList.json();
   assert.equal(sheet.source, 'registry.xlsx');
   assert.equal(sheet.sheet, 'Реестр');
-  assert.equal(sheet.rowCount, 4);
+  assert.equal(sheet.rowCount, 5);
   assert.equal(sheet.name, 'Реестр поездки');
   const tablePath = '/api/excel-tables/' + sheet.id;
   const page = await (await get(tablePath)).json();
@@ -701,14 +703,17 @@ test('an Excel registry updates cards, creates one set and keeps unmatched tags'
     ['Отметка', false], ['Наименование', false]
   ]);
   assert.deepEqual(page.rows.map(({ rowNumber, code, withGeometry }) => [rowNumber, code, withGeometry]), [
-    [3, 'V3_NE_HI', true], [4, 'V3_NE_HI', true], [5, 'NEW-007', false], [6, null, false]
+    [3, ' V3_NE_HI ', false], [4, 'V3_NE_HI', true], [5, 'V3_NE_HI', true], [6, 'NEW-007', false], [7, null, false]
   ]);
-  assert.deepEqual(page.rows[0].values, ['Готов', ' V3_NE_HI ', 'Участок А', 0, false, 'Клапан отсечной']);
-  assert.deepEqual(page.rows[3].values, ['Строка без тега', null, null, null, null, null]);
+  assert.deepEqual(page.rows[0].values, ['Отдельный', ' V3_NE_HI ', 'Участок В', 1, true, 'Другая запись']);
+  assert.deepEqual(page.rows[4].values, ['Строка без тега', null, null, null, null, null]);
   const filtered = await (await get(tablePath + '?q=new-007')).json();
   assert.equal(filtered.total, 1);
-  assert.equal(filtered.rows[0].rowNumber, 5);
+  assert.equal(filtered.rows[0].rowNumber, 6);
 
+  const separate = await (await get('/api/tags/%20V3_NE_HI%20')).json();
+  assert.equal(separate.displayName, 'Другая запись');
+  assert.deepEqual(separate.geometryIds, []);
   const matched = await (await get('/api/tags/V3_NE_HI')).json();
   assert.equal(matched.ifcClass, 'IfcValve');
   assert.equal(matched.ifcName, 'V3_NE_HI valve');
@@ -740,7 +745,7 @@ test('an Excel registry updates cards, creates one set and keeps unmatched tags'
   portal = await startPortal({ port: 0, dbPath });
   assert.deepEqual((await (await get(tablePath)).json()).rows, page.rows);
   assert.equal((await (await get('/api/tags/NEW-007')).json()).module, 'Участок Б');
-  assert.deepEqual((await (await get('/api/tag-sets')).json()).sets[0].codes, ['V3_NE_HI', 'NEW-007']);
+  assert.deepEqual((await (await get('/api/tag-sets')).json()).sets[0].codes, [' V3_NE_HI ', 'V3_NE_HI', 'NEW-007']);
 
   const automatic = await upload({
     name: 'Автоматические поля', source: 'registry.xlsx', sheet: 'Реестр',
@@ -889,6 +894,7 @@ test('pinned /r snapshot viewer route serves only report assets with Portable CS
   await writeFile(join(snapshotDir, 'models', 'plant room.ifc'), 'IFC');
   await writeFile(join(snapshotDir, 'snapshot.json'), '{"schema":1}');
   await writeFile(join(snapshotDir, 'project.sqlite'), 'not publicly routed');
+  await grantLocalSnapshot(directory, 'demo-snapshot');
   const portal = await startPortal({ port: 0, dbPath, snapshotParentOrigins: allowedOrigin });
   t.after(async () => { await portal.close(); await rm(directory, { recursive: true, force: true }); });
   const response = await fetch(portal.url + '/r/demo-snapshot/1/viewer.html');

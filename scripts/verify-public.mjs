@@ -3,6 +3,7 @@ import {readFileSync,lstatSync,existsSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
 import {schemaVersion} from '../core/catalog/schema-version.mjs';
 import {notices,root} from './notices.mjs';
+import {renderLocales} from './pack-locales.mjs';
 import JSZip from 'jszip';
 import {dirname,resolve} from 'node:path';
 process.chdir(root);
@@ -55,7 +56,13 @@ assert.ok(files.length>100);
 for(const name of files){
   assert.ok(approved.has(name)||(!forbidden.test(name)&&!sensitive.test(name)),name);
   assert.ok(lstatSync(name).isFile(),name);
-  await scan(name,readFileSync(name));
+  if(name==='src/locales/packed.js'){
+    // Compressed bytes are not text. Prove the entire file is generated from
+    // the three source dictionaries scanned here, including the JS wrapper.
+    const {code,locales,legacyWords}=renderLocales();
+    assert.equal(readFileSync(name,'utf8').replaceAll('\r\n','\n')===code,true,'Regenerate '+name);
+    await scan(name,Buffer.from(code.replace(locales,'').replace(legacyWords,'')));
+  }else await scan(name,readFileSync(name));
 }
 for(const name of approved)assert.ok(files.includes(name),'Missing '+name);
 for(const name of ['README.md','README.ru.md','SECURITY.md','CONTRIBUTING.md','CODE_OF_CONDUCT.md','LICENSE','docs/CONCEPT.md','docs/CONCEPT.ru.md','docs/QUICKSTART.md','docs/BENCHMARK.md','docs/COMPONENTS.md','docs/COMPONENTS.ru.md','docs/METABASE.md','docs/METABASE.ru.md','docs/LOCAL_NETWORK.md','docs/LOCAL_NETWORK.ru.md','docs/SOMA.md','docs/SOMA.ru.md','docs/images/overview-en.png','docs/images/demo-walkthrough.gif','docs/images/social-preview.png','.github/workflows/check.yml','.github/dependabot.yml']){

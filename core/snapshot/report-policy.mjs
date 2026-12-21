@@ -6,3 +6,7 @@ export function singleFileReportFits(html) {
   if (typeof html !== 'string') throw new TypeError('Snapshot report HTML must be a string.');
   return new TextEncoder().encode(html).byteLength <= SNAPSHOT_SINGLE_FILE_REPORT_LIMIT;
 }
+
+export function isReportModelPath(path) {
+  return /^models\/[^/\\:]+\.(?:ifc|nwd|nwc|rvm|att)$/i.test(path) && !/[\u0000-\u001f]/.test(path);
+}

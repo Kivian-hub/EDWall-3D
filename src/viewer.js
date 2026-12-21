@@ -102,6 +102,7 @@ function sceneBackdrop(texture) {
 
 export function createViewer(container, onPick, {
   coordinateToOrigin = true,
+  persistentCache = true,
   useMaximumNwdGeometry = false,
   nwdLod = 1,
   onHover,
@@ -613,7 +614,7 @@ export function createViewer(container, onPick, {
     const allowance = Math.min(availableBudget - bytes, (isMobile ? 2 : 12) * 1024 * 1024);
     const batchBytes = bytes + (decoded.stats?.triangles >= 100000
       ? await buildMotionDetail(batches, allowance, yieldForPaint) : 0);
-    if (bytes >= 8*mib) {
+    if (persistentCache && bytes >= 8*mib) {
       const folder = projectFolderHandle();
       let pageCache = null;
       if (folder) {
@@ -697,7 +698,7 @@ export function createViewer(container, onPick, {
   async function loadViaNwdSession(modelKey, bytes, classByGuid, opts) {
     const { onProgress, onPercent, assertCurrent } = opts;
     const size = bytes.size ?? bytes.byteLength;
-    const projectFolder = projectFolderHandle();
+    const projectFolder = persistentCache ? projectFolderHandle() : null;
     const worker = createNwdSessionWorker();
     openingNwdWorkers.add(worker);
     const cancel = () => worker.close();
@@ -707,7 +708,7 @@ export function createViewer(container, onPick, {
     }));
     try {
       const payload = {
-        source: bytes, spatialIndex: opts.spatialIndex,
+        source: bytes, spatialIndex: opts.spatialIndex, persistentCache,
         maxTriangles: nwdGeometryBudget,
         ...(projectFolder ? { projectFolder } : {})
       };
@@ -782,6 +783,7 @@ export function createViewer(container, onPick, {
   }
 
   function openNwdBranchCache() {
+    if (!persistentCache) return null;
     try {
       return createNwdBranchCache({ folder: projectFolderHandle(), ...(nwdBranchCacheOptions || {}) });
     } catch {
@@ -1065,26 +1067,29 @@ export function createViewer(container, onPick, {
       fileSize, navisworks: Boolean(nwFormat), mobile: isMobile, coordinateToOrigin, excludeClasses
     });
     const circleSegments = profile.circleSegments;
-    onProgress?.(t('viewer.checkingContent'));
-    const fingerprint = await fingerprintBuffer(source, opts.signal);
-    const attFp = attSource ? '-' + await fingerprintBuffer(attSource, opts.signal) : '';
-    const fp = `${profile.signature}-${fingerprint}${attFp}`;
-    const cacheKey = 'ifc-p3dm:' + fp;
     const projectStore = window.__TECTUM_RUNTIME__?.store;
-    const folderCache = projectStore?.getState().hasFolder;
-    onProgress?.(t('viewer.checkingCache'));
-    onPercent?.(19);
-    try {
-      const gz = folderCache ? await projectStore.readProjectCache(fp) : null;
-      const cached = gz ? gz.stream().pipeThrough(new DecompressionStream('gzip')) : await getCachedMesh(cacheKey);
-      if (cached) {
-        onProgress?.(t('viewer.openingCache'));
-        onPercent?.(83);
-        await yieldBeforeDecoding();
-        return await mountDecodedP3DM(modelKey, await decodeMeshStream(cached, opts), classByGuid, opts);
+    const folderCache = persistentCache && projectStore?.getState().hasFolder;
+    let fp, cacheKey;
+    if (persistentCache) {
+      onProgress?.(t('viewer.checkingContent'));
+      const fingerprint = await fingerprintBuffer(source, opts.signal);
+      const attFp = attSource ? '-' + await fingerprintBuffer(attSource, opts.signal) : '';
+      fp = `${profile.signature}-${fingerprint}${attFp}`;
+      cacheKey = 'ifc-p3dm:' + fp;
+      onProgress?.(t('viewer.checkingCache'));
+      onPercent?.(19);
+      try {
+        const gz = folderCache ? await projectStore.readProjectCache(fp) : null;
+        const cached = gz ? gz.stream().pipeThrough(new DecompressionStream('gzip')) : await getCachedMesh(cacheKey);
+        if (cached) {
+          onProgress?.(t('viewer.openingCache'));
+          onPercent?.(83);
+          await yieldBeforeDecoding();
+          return await mountDecodedP3DM(modelKey, await decodeMeshStream(cached, opts), classByGuid, opts);
+        }
+      } catch {
+        // A corrupt or inaccessible cache is rebuilt from the source model.
       }
-    } catch {
-      // A corrupt or inaccessible cache is rebuilt from the source model.
     }
 
     assertCurrent();
@@ -1104,7 +1109,7 @@ export function createViewer(container, onPick, {
       }).then((saved) => {
         if (!saved) void putCachedMesh(cacheKey, p3dm);
       });
-    } else {
+    } else if (persistentCache) {
       void putCachedMesh(cacheKey, p3dm);
     }
     return stats;

@@ -1,3 +1,4 @@
+import { exactTagKey } from '../catalog/tag-identity.mjs';
 import { sha256Hex } from '../sha256.mjs';
 import { TagSetError } from '../catalog/tag-sets.mjs';
 import { documentLimits } from './document-limits.mjs';
@@ -198,7 +199,7 @@ export function documentQueries(db, { blobStore = null } = {}) {
       if (!Number.isSafeInteger(documentId) || documentId < 1) throw new TagSetError(400, 'Document id must be a positive integer.');
       const document = documentMeta.get(documentId);
       if (!document) throw new TagSetError(404, 'Document not found.');
-      const normalized = typeof code === 'string' ? code.trim() : '';
+      const normalized = typeof code === 'string' ? exactTagKey(code) : '';
       if (!normalized || normalized.length > 220) throw new TagSetError(400, 'Tag code is required.');
       if (!tagExists.get(normalized)) throw new TagSetError(400, 'Unknown tag code.');
       if (blockId != null) {

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import initSqlJs from 'sql.js';
+import { createCatalog } from '../core/catalog/catalog-core.mjs';
+import { openNodeDatabase } from '../core/db/node-db.mjs';
+import { openSqlJsDatabase } from '../core/db/sqljs-db.mjs';
 import { autoLinkTagsToElements, computeTagLinks, normalizeKey, scanIfcCandidateKeys } from '../core/catalog/tag-linker.mjs';
 
 test('normalizeKey handles homoglyphs, separators, prefixes and regex extraction', () => {
@@ -101,3 +105,50 @@ test('autoLinkTagsToElements links only unlinked tags across Name/Tag/ObjectType
   assert.ok(auto.links.some((l) => l.code === 'EQ-205' && l.globalIds[0] === '2222222222222222222222'));
   assert.equal(auto.links.some((l) => l.code === 'ALREADY'), false, 'already linked tag must stay untouched');
 });
+
+test('literal IFC linking keeps padded names separate even without an exact alternative', () => {
+  const tags = [{ code: 'PV-1' }];
+  const elements = [{ guid:'1'.repeat(22), name:' PV-1' }, { guid:'2'.repeat(22), name:'PV-1 ' }];
+  assert.deepEqual(autoLinkTagsToElements({ tags, elements }).links, []);
+  tags.push({ code:' PV-1' }, { code:'PV-1 ' });
+  assert.deepEqual(autoLinkTagsToElements({ tags, elements }).links, [
+    { code:' PV-1', globalIds:['1'.repeat(22)] }, { code:'PV-1 ', globalIds:['2'.repeat(22)] }
+  ]);
+});
+
+for (const backend of ['Desktop','Portable']) {
+  test(backend+' preserves registry tag spaces through import, review, geometry and view restoration',async t=>{
+    const db = backend === 'Desktop' ? openNodeDatabase(':memory:') : openSqlJsDatabase(await initSqlJs());
+    const catalog = createCatalog(db);
+    t.after(()=>catalog.close());
+    const codes = ['PV-1',' PV-1','PV-1 ','pv-1','PV-1\t'];
+    const source = { name:'Valves',source:'Valves.csv',sheet:'CSV',tagColumn:0,headerRow:1,
+      headers:['Tag','Name'],rows:[...codes.map((code,i)=>[code,'Valve '+i]),['   ','Skip me']],createSet:true };
+    const first = catalog.importExcel(source);
+    assert.equal(first.stats.noTag,1);
+    assert.deepEqual(first.tags.map(tag=>tag.code),codes);
+    assert.deepEqual(new Set(first.set.codes),new Set(codes));
+    assert.equal(catalog.importExcel(source).tableId,first.tableId);
+    assert.deepEqual(db.prepare('SELECT tag_code FROM excel_table_rows ORDER BY row_number').all().map(r=>r.tag_code),[...codes,null]);
+    const links = codes.map((code,i)=>({code,globalIds:[String(i).repeat(22)]}));
+    catalog.applyGeometryLinks(links);
+    for (const {code,globalIds} of links) assert.equal(catalog.geometry(globalIds[0]).code,code);
+    catalog.batchUpdateTags([codes[1]],{category:'Changed'});
+    assert.equal(catalog.tag(codes[1]).category,'Changed');
+    assert.notEqual(catalog.tag(codes[0]).category,'Changed');
+    catalog.importIfc([{code:' PV-1 ',globalIds:['8'.repeat(22)]}]);
+    assert.equal(catalog.geometry('8'.repeat(22)).code,' PV-1 ');
+    const doc = catalog.documents.add({name:'memo.docx', content:Buffer.from('PK test').toString('base64'),
+      locations:[{label:'p1',text:'Memo'}]});
+    catalog.documents.addLink({documentId:doc.id,code:codes[1]});
+    assert.equal(catalog.documents.links(codes[1]).length,1);
+    assert.equal(catalog.documents.links(codes[0]).length,0);
+    catalog.modelColors.paint({codes:[codes[2]],color:'#123456'});
+    const colors = catalog.modelColors.list().map(({code,color})=>({code,color}));
+    assert.deepEqual(colors,[{code:codes[2],color:'#123456'}]);
+    const state = {codes,hiddenCodes:[codes[1]],isolate:true,showShell:false,
+      camera:{position:[1,1,1],target:[0,0,0],near:0.1},style:{statusMode:false,colors}};
+    catalog.savedViews.save({name:'Padded codes',state});
+    assert.deepEqual(catalog.savedViews.list()[0].state,state);
+  });
+}

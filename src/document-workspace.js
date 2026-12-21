@@ -367,9 +367,9 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
     const code = window.prompt(t('documents.linkPrompt'), currentCode || '');
     if (!code || !code.trim()) return;
     try {
-      await write('/api/documents/links', 'POST', { documentId: previewItem.id, blockId: previewItem.blockId, code: code.trim(), note: '', author: '' });
+      await write('/api/documents/links', 'POST', { documentId: previewItem.id, blockId: previewItem.blockId, code, note: '', author: '' });
       if (currentCode) await refresh(currentCode);
-      status.textContent = t('documents.linkSaved', { code: code.trim() });
+      status.textContent = t('documents.linkSaved', { code });
     } catch (error) { status.textContent = error.message; }
   };
   previewLink.onclick = async () => {
@@ -377,9 +377,9 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
     const code = window.prompt(t('documents.linkPrompt'), currentCode || '');
     if (!code || !code.trim()) return;
     try {
-      await write('/api/documents/links', 'POST', { documentId: previewItem.id, code: code.trim(), note: '', author: '' });
+      await write('/api/documents/links', 'POST', { documentId: previewItem.id, code, note: '', author: '' });
       if (currentCode) await refresh(currentCode);
-      status.textContent = t('documents.linkSaved', { code: code.trim() });
+      status.textContent = t('documents.linkSaved', { code });
     } catch (error) { status.textContent = error.message; }
   };
   function tagList(item, expanded) {

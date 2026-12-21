@@ -53,12 +53,12 @@ function booleanValue(value) {
   return null;
 }
 
-function convert(value, type, sheet) {
+function convert(value, type, sheet, exact = false) {
   if (!present(value)) return null;
   if (type === 'number') return numberValue(value);
   if (type === 'date') return datasetDate(value, sheet);
   if (type === 'boolean') return booleanValue(value);
-  return String(value).trim();
+  return exact ? String(value) : String(value).trim();
 }
 
 function inferType(sheet, index) {
@@ -201,7 +201,7 @@ function makeFilters(specs, fields) {
       return values => values[field.ref] !== null && searchToken(values[field.ref]).includes(needle);
     }
     if (!comparisonOps.has(op)) invalid('Операция фильтра не подходит для выбранного поля.');
-    const value = convert(spec.value, field.type);
+    const value = convert(spec.value, field.type, undefined, field.isTag);
     if (value === null) invalid('Введите значение фильтра выбранного типа.');
     return values => compareValues(values[field.ref], op, value) === true;
   });
@@ -212,10 +212,11 @@ function makeJoin(recipe, left, right, fields, notices) {
   const leftKey = fieldIn(fields, recipe.join?.left, 'L');
   const rightKey = fieldIn(fields, recipe.join?.right, 'R');
   if (leftKey.type !== rightKey.type) invalid('Ключи соединения должны иметь одинаковый тип.');
+  const exact = recipe.join.mode === 'exact-tag' || ((leftKey.isTag || rightKey.isTag) && recipe.join.mode !== 'text');
   const keyFor = (row, field, sheet) => {
-    const value = convert(row.values[field.index], field.type, sheet);
+    const value = convert(row.values[field.index], field.type, sheet, exact);
     if (typeof value !== 'string') return value;
-    return recipe.join.mode === 'exact-tag' || ((leftKey.isTag || rightKey.isTag) && recipe.join.mode !== 'text') ? exactTagKey(value) : searchToken(value);
+    return exact ? exactTagKey(value) : searchToken(value);
   };
   const rightIndex = new Map();
   for (const row of right.rows) {
@@ -356,7 +357,7 @@ export function evaluateDataset(recipe, sheets) {
     const values = {};
     for (const field of sourceColumns) {
       const original = row?.values[field.index];
-      const value = convert(original, field.type, sheet);
+      const value = convert(original, field.type, sheet, field.isTag);
       if (value === null && present(original))
         notices.add('invalidValue', { ...origin(sheet, row, field.role), letter: field.letter, ref: field.ref });
       values[field.ref] = value;
@@ -430,7 +431,7 @@ export function evaluateDataset(recipe, sheets) {
   const sourceFacts = [];
   for (const row of measured.rows) {
     if (rejected.has(row) && !accepted.has(row)) continue;
-    const key = keyColumn ? convert(row.values[keyColumn.index],'text',measured) : measured.tableId+':'+row.rowNumber;
+    const key = keyColumn ? convert(row.values[keyColumn.index],'text',measured,true) : measured.tableId+':'+row.rowNumber;
     const value = metric.field ? numberValue(row.values[metric.field.index]) : 1;
     sourceFacts.push([key, value, measured.tableId, row.rowNumber]);
   }

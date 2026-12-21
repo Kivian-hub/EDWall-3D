@@ -29,9 +29,13 @@ namespace PortalLauncher
         {
             try
             {
-                if (File.Exists(FilePath))
+                string languagePath = FilePath;
+                string legacy = PortalController.PreviousInstallDirectory();
+                if (!File.Exists(FilePath) && legacy != null && PortalController.IsInstalled(AppDomain.CurrentDomain.BaseDirectory))
+                    languagePath = Path.Combine(legacy, "launcher-language.txt");
+                if (File.Exists(languagePath))
                 {
-                    string saved = File.ReadAllText(FilePath).Trim();
+                    string saved = File.ReadAllText(languagePath).Trim();
                     if (saved == "ru") return false;
                     if (saved == "en") return true;
                 }
@@ -287,23 +291,21 @@ namespace PortalLauncher
                         stopEvt.Set();
                     }
                 }
-                catch { }
-                Thread.Sleep(400);
-                PortalController.StopRunningInstances();
+                catch (WaitHandleCannotBeOpenedException) { return 0; }
+                catch { return 1; }
                 return 0;
             }
 
             bool createdNew = false;
             Mutex instanceMutex = null;
             try { instanceMutex = new Mutex(true, MutexName, out createdNew); }
-            catch { createdNew = true; }
+            catch { return 1; }
 
             if (!createdNew)
             {
                 if (!noBrowser)
                 {
-                    PortalController.WaitForHealth(8000);
-                    PortalController.OpenAppWindow(PortalController.LocalUrl);
+                    if (PortalController.WaitForHealth(8000)) PortalController.OpenAppWindow(PortalController.LocalUrl);
                 }
                 if (instanceMutex != null) instanceMutex.Dispose();
                 return 0;
@@ -330,6 +332,16 @@ namespace PortalLauncher
                         "Tectum 3D",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
+                    return 1;
+                }
+
+                try { PortalController.PrepareUpgrade(portalDir, nodePath); }
+                catch (Exception ex)
+                {
+                    if (!noBrowser) MessageBox.Show(Ui.Label(
+                        "Обновление остановлено до запуска сервера. См. UPGRADING.md.\n",
+                        "Upgrade stopped before starting the server. See UPGRADING.md.\n") + ex.Message,
+                        "Tectum 3D", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return 1;
                 }
 
@@ -371,26 +383,75 @@ namespace PortalLauncher
         private const string RunValueName = "Tectum 3D";
         private const string LegacyRunValueName = "3DPortal";
 
-        public static string ResolveDataDirectory(string portalDir)
+        public static string PreviousInstallDirectory()
+        {
+            const string uninstall = @"\Software\Microsoft\Windows\CurrentVersion\Uninstall\Kladis3D_is1";
+            foreach (string hive in new string[] { "HKEY_CURRENT_USER", "HKEY_LOCAL_MACHINE" })
+            {
+                string location = Registry.GetValue(hive + uninstall, "InstallLocation", null) as string;
+                if (!string.IsNullOrEmpty(location) && Regex.IsMatch(location, @"^[A-Za-z]:\\") &&
+                    File.Exists(Path.Combine(location, "Kladis3D.exe"))) return location;
+            }
+            return null;
+        }
+
+        public static bool IsInstalled(string portalDir)
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string dir = Path.GetFullPath(portalDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return !string.IsNullOrEmpty(local) && (
+                dir.Equals(Path.Combine(local, "Programs", "Tectum 3D"), StringComparison.OrdinalIgnoreCase) ||
+                dir.Equals(Path.Combine(programs, "Tectum 3D"), StringComparison.OrdinalIgnoreCase) ||
+                File.Exists(Path.Combine(dir, "tectum-installed.ini")));
+        }
+
+        private static string ExplicitDataDirectory()
         {
             string configured = Environment.GetEnvironmentVariable("TECTUM_DATA_DIR");
-            if (!string.IsNullOrWhiteSpace(configured)) return Path.GetFullPath(configured.Trim());
-            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if (!string.IsNullOrEmpty(localAppData))
+            if (string.IsNullOrWhiteSpace(configured)) configured = Environment.GetEnvironmentVariable("KLADIS_DATA_DIR");
+            return string.IsNullOrWhiteSpace(configured) ? null : Path.GetFullPath(configured.Trim());
+        }
+
+        public static string ResolveDataDirectory(string portalDir)
+        {
+            string configured = ExplicitDataDirectory();
+            if (configured != null) return configured;
+            if (IsInstalled(portalDir)) return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tectum3D", "data");
+            return Path.Combine(Path.GetFullPath(portalDir), "data");
+        }
+
+        public static void PrepareUpgrade(string portalDir, string nodePath)
+        {
+            if (!IsInstalled(portalDir)) return;
+            // Keep the old launcher from starting while its files are being copied.
+            bool created;
+            using (Mutex legacy = new Mutex(false, @"Local\Kladis3DTrayLauncherMutex_8775", out created))
             {
-                string[] installed = new string[] {
-                    Path.Combine(localAppData, "Programs", "Tectum 3D"),
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tectum 3D")
-                };
-                string normalizedPortal = Path.GetFullPath(portalDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                for (int i = 0; i < installed.Length; i++)
+                if (!created) throw new InvalidOperationException(Ui.Label(
+                    "Закройте Kladis 3D через значок в области уведомлений и повторите запуск.",
+                    "Exit Kladis 3D from the notification area and try again."));
+                if (ExplicitDataDirectory() != null) return;
+                ProcessStartInfo psi = new ProcessStartInfo
                 {
-                    string root = Path.GetFullPath(installed[i]).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                    if (normalizedPortal.Equals(root, StringComparison.OrdinalIgnoreCase))
-                        return Path.Combine(localAppData, "Tectum3D", "data");
+                    FileName = nodePath,
+                    Arguments = @"scripts\migrate-data-dir.mjs --installed-upgrade",
+                    WorkingDirectory = portalDir,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardError = true,
+                    StandardErrorEncoding = Encoding.UTF8
+                };
+                string previous = PreviousInstallDirectory();
+                psi.EnvironmentVariables["TECTUM_PREVIOUS_INSTALL"] = previous ?? "";
+                psi.EnvironmentVariables["LOCALAPPDATA"] = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                using (Process copy = Process.Start(psi))
+                {
+                    string error = copy.StandardError.ReadToEnd();
+                    copy.WaitForExit();
+                    if (copy.ExitCode != 0) throw new InvalidOperationException(error);
                 }
             }
-            return Path.Combine(Path.GetFullPath(portalDir), "data");
         }
 
         public static string ResolvePortalDirectory()
@@ -578,6 +639,8 @@ namespace PortalLauncher
             string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
             string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
             string profileDir = Path.Combine(localAppData, "Tectum3DAppProfile");
+            string previous = Path.Combine(localAppData, "Kladis3DAppProfile");
+            if (!Directory.Exists(profileDir) && Directory.Exists(previous)) profileDir = previous;
             string[] candidates = new string[]
             {
                 Path.Combine(pf86, @"Microsoft\Edge\Application\msedge.exe"),
@@ -632,78 +695,6 @@ namespace PortalLauncher
                 using (Process p = Process.Start(psi))
                 {
                     if (p != null) p.WaitForExit(5000);
-                }
-            }
-            catch { }
-        }
-
-        public static bool KillPortalListenersOnPort(int port)
-        {
-            bool killedAny = false;
-            try
-            {
-                ProcessStartInfo psi = new ProcessStartInfo
-                {
-                    FileName = "netstat.exe",
-                    Arguments = "-ano -p tcp",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true
-                };
-                string output;
-                using (Process p = Process.Start(psi))
-                {
-                    if (p == null) return false;
-                    output = p.StandardOutput.ReadToEnd();
-                    p.WaitForExit(3000);
-                }
-
-                string pattern = string.Format(@":\s*{0}\s+\S+\s+LISTENING\s+(\d+)", port);
-                MatchCollection matches = Regex.Matches(output, pattern, RegexOptions.IgnoreCase);
-                HashSet<int> pids = new HashSet<int>();
-                int selfPid = Process.GetCurrentProcess().Id;
-                foreach (Match m in matches)
-                {
-                    int pid;
-                    if (int.TryParse(m.Groups[1].Value, out pid) && pid > 0 && pid != selfPid) pids.Add(pid);
-                }
-                foreach (int pid in pids)
-                {
-                    try
-                    {
-                        using (Process target = Process.GetProcessById(pid))
-                        {
-                            if (string.Equals(target.ProcessName, "node", StringComparison.OrdinalIgnoreCase))
-                            {
-                                KillProcessTree(pid);
-                                killedAny = true;
-                            }
-                        }
-                    }
-                    catch { }
-                }
-            }
-            catch { }
-            return killedAny;
-        }
-
-        public static void StopRunningInstances()
-        {
-            if (ProbeHealth()) KillPortalListenersOnPort(Port);
-            int selfPid = Process.GetCurrentProcess().Id;
-            try
-            {
-                string[] names = new string[] { "Tectum3D", "Tectum 3D" };
-                for (int n = 0; n < names.Length; n++)
-                {
-                    Process[] procs = Process.GetProcessesByName(names[n]);
-                    for (int i = 0; i < procs.Length; i++)
-                    {
-                        Process pr = procs[i];
-                        try { if (pr.Id != selfPid) KillProcessTree(pr.Id); }
-                        catch { }
-                        finally { pr.Dispose(); }
-                    }
                 }
             }
             catch { }
@@ -1040,7 +1031,6 @@ namespace PortalLauncher
         private NotifyIcon _trayIcon;
         private Icon _appIcon;
         private Process _serverProc;
-        private bool _startedServer;
         private volatile bool _shuttingDown;
 
         public PortalAppContext(string portalDir, string nodePath, bool noBrowser, bool minimized, bool showControlOnStart, EventWaitHandle stopEvent)
@@ -1305,7 +1295,6 @@ namespace PortalLauncher
             proc.BeginOutputReadLine();
             proc.BeginErrorReadLine();
             _serverProc = proc;
-            _startedServer = true;
 
             if (_shuttingDown) { PortalController.KillProcessTree(proc.Id); return false; }
 
@@ -1488,10 +1477,6 @@ namespace PortalLauncher
                 try { if (!proc.HasExited) { AppendLog(Ui.Label("Остановка сервера (PID ","Stopping server (PID ") + proc.Id + ")…"); PortalController.KillProcessTree(proc.Id); } }
                 catch { }
                 finally { try { proc.Dispose(); } catch { } }
-            }
-            else if (!_startedServer && PortalController.ProbeHealth())
-            {
-                PortalController.KillPortalListenersOnPort(PortalController.Port);
             }
         }
 

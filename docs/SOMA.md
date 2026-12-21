@@ -13,6 +13,10 @@ Tectum 3D supports Soma exchange schema **1.0.0** and profile **1** (`Tectum`; l
 
 If validation fails, fix the package at its source and re-run the check. Modifying a package with an already used `package_id` requires a new identifier. Compatible manual attribute mappings carry over to newer revisions of the same project; review mappings whose units, types, or lookup lists changed.
 
+Existing **Synapse 1.0.0** and **Kladis 1.0.0** packages can be imported unchanged. An identical package is skipped even when an older project used a different spelling of the profile in its schema dictionary. The stored digest, original package ID, history and active revision are preserved. To switch to an earlier revision, activate it from history. Schema 2.0.0 is outside this import contract.
+
+Register imports and automatic geometry links preserve tag case and leading or trailing spaces. For example, ⟦A-1⟧ and ⟦ A-1⟧ identify different tags, where the brackets show the cell boundaries. A cell containing only whitespace is empty. Existing links in previously saved projects are retained.
+
 ## Object card behavior
 
 - Mapping matches exact field names from `Mappings` dynamically against current model properties and imported rows, so import order does not require re-importing registers. Stored source values remain the basis for search, reports, and totals.

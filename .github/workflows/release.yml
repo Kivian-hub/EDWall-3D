@@ -215,7 +215,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release view "${{ needs.validate.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,assets > "$RUNNER_TEMP/draft-release.json"
+          gh release view "${{ needs.validate.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,tagName,assets > "$RUNNER_TEMP/draft-release.json"
           node scripts/verify-release-assets.mjs release-assets --draft-json "$RUNNER_TEMP/draft-release.json"
   publish-npm:
     name: Publish parser packages with OIDC provenance
@@ -256,10 +256,10 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${{ needs.validate.outputs.tag }}"
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
-          state="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"
-          if [ "$state" != "false" ]; then
-            echo "::error::Release $TAG is still a draft after publication."
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
+          state="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft == false and .isPrerelease == true')"
+          if [ "$state" != "true" ]; then
+            echo "::error::Release $TAG was not published as a prerelease."
             exit 1
           fi
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url

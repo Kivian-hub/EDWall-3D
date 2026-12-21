@@ -20,7 +20,7 @@ test('installer uses a per-user default, AppMutex, shortcuts and consent-based u
   assert.match(setup, /^PrivilegesRequired=lowest$/m);
   assert.match(setup, /^PrivilegesRequiredOverridesAllowed=dialog$/m);
   assert.match(setup, /^DefaultDirName=\{autopf\}\\Tectum 3D$/m);
-  assert.match(setup, /^AppMutex=\{?#LauncherMutex\}?$/m);
+  assert.match(setup, /^AppMutex=\{#LauncherMutex\},\{#LegacyMutex\}$/m);
   assert.match(setup, /^CloseApplications=yes$/m);
   assert.match(setup, /^UsePreviousGroup=no$/m);
   assert.match(setup, /^OutputBaseFilename=Tectum-3D-\{#AppVersion\}-Setup$/m);
@@ -41,7 +41,19 @@ test('installer uses a per-user default, AppMutex, shortcuts and consent-based u
   assert.doesNotMatch(code, /ExpandConstant\('\{app\}'\)/, 'InitializeSetup must not expand {app} before the wizard exists');
   assert.match(code, /CheckForMutexes/);
   assert.match(code, /--stop/);
-  assert.match(code, /HKCU.*Tectum3D_is1/);
+  assert.match(code, /Kladis3DTrayLauncherStop_8775/);
+  assert.match(code, /Tectum3DTrayLauncherStop_8775/);
+  assert.match(code, /SetEvent/);
+  assert.match(code, /Link.TargetPath/);
+  assert.match(code, /Kladis 3D\.lnk/);
+  assert.doesNotMatch(code, /Exec\(AppExe/);
+  const launcher = read('launcher/PortalLauncher.cs');
+  assert.match(launcher, /--installed-upgrade/);
+  assert.match(iss, /Source: "tectum-installed.ini"/);
+  assert.match(read('installer/tectum-installed.ini'), /AppId=Tectum3D/);
+  assert.ok(launcher.indexOf('PortalController.PrepareUpgrade(') < launcher.indexOf('new PortalAppContext('));
+  assert.match(launcher, /Kladis3DAppProfile/);
+  assert.doesNotMatch(launcher, /KillPortalListenersOnPort|GetProcessesByName/);
 });
 
 test('installer builder validates the stage, derives names and rejects user data', () => {
@@ -50,6 +62,7 @@ test('installer builder validates the stage, derives names and rejects user data
     for (const relative of [
       'Tectum3D.exe', 'runtime/node.exe', 'runtime/LICENSE.txt', 'LICENSE', 'THIRD-PARTY-NOTICES.txt',
       'server/server.mjs', 'server/api-routes.mjs', 'core/catalog/schema-version.mjs', 'dist/index.html',
+      'server/data-directory.mjs', 'scripts/migrate-data-dir.mjs', 'scripts/release-identity.mjs', 'package.json',
       'core/ifc/ifc-preprocess-worker.mjs', 'src/navisworks-conversion-hint.js',
       'src/text-i18n.js', 'src/locale-core.js', 'src/locales/packed.js', 'node_modules/fflate/package.json',
       'Demo-Project/project.sqlite', 'Examples/review.ifc'
@@ -59,6 +72,9 @@ test('installer builder validates the stage, derives names and rejects user data
       writeFileSync(full, 'x');
     }
     assert.equal(validateInstallerStage(temp), resolve(temp));
+    rmSync(join(temp, 'scripts/migrate-data-dir.mjs'));
+    assert.throws(() => validateInstallerStage(temp), /migrate-data-dir/);
+    writeFileSync(join(temp, 'scripts/migrate-data-dir.mjs'), 'x');
     mkdirSync(join(temp, 'data'), { recursive: true });
     writeFileSync(join(temp, 'data', 'tags.sqlite'), 'user data');
     assert.throws(() => validateInstallerStage(temp), /user data/);

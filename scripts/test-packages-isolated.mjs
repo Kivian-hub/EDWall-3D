@@ -2,11 +2,11 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { verifyNpmRelease } from './npm-release.mjs';
 import { SEMVER } from './release-identity.mjs';
 
 const root = resolve(import.meta.dirname, '..');
-const repoRoot = resolve(root, '..');
-const scratch = join(repoRoot, 'scratch', 'packages-isolated');
+const scratch = join(process.env.TECTUM_SCRATCH_DIR || join(root, '.local', 'scratch'), 'packages-isolated');
 mkdirSync(scratch, { recursive: true });
 const temp = mkdtempSync(join(scratch, 'run-'));
 const npmCandidates = [
@@ -19,7 +19,12 @@ if (!npmCli) throw new Error('npm CLI not found; checked: ' + npmCandidates.join
 const run = (args, cwd) => execFileSync(process.execPath, [npmCli, ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 try {
   const packages = ['nwd-parser', 'rvm-parser'];
-  for (const name of packages) {
+  const input = process.argv[2];
+  if (input) {
+    for (const { filename } of verifyNpmRelease(input).packages) {
+      cpSync(join(input, filename), join(temp, filename));
+    }
+  } else for (const name of packages) {
     const out = run(['pack', '--ignore-scripts', '--json', '--pack-destination', temp], join(root, 'packages', name));
     const packed = JSON.parse(out);
     assert.equal(packed.length, 1);
@@ -33,7 +38,8 @@ try {
   writeFileSync(join(consumer, 'package.json'), JSON.stringify({ name: 'tectum-parser-consumer', private: true, type: 'module', scripts: { 'tsc-check': 'tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM types.ts' } }));
   run(['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', ...tarballs.map((name) => join(temp, name))], consumer);
   for (const name of packages) {
-    const installed = JSON.parse(readFileSync(join(consumer, 'node_modules', '@tectum', name, 'package.json'), 'utf8'));
+    const installed = JSON.parse(readFileSync(join(consumer, 'node_modules', '@tectum-3d', name, 'package.json'), 'utf8'));
+    assert.equal(installed.name, '@tectum-3d/' + name);
     assert.equal(installed.version, SEMVER);
     assert.deepEqual(installed.dependencies ?? {}, {});
   }

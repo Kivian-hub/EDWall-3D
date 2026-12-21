@@ -67,6 +67,10 @@ export function validateInstallerStage(stage) {
     'THIRD-PARTY-NOTICES.txt',
     'server/server.mjs',
     'server/api-routes.mjs',
+    'server/data-directory.mjs',
+    'scripts/migrate-data-dir.mjs',
+    'scripts/release-identity.mjs',
+    'package.json',
     'core/catalog/schema-version.mjs',
     'core/ifc/ifc-preprocess-worker.mjs',
     'src/navisworks-conversion-hint.js',
@@ -85,7 +89,8 @@ export function validateInstallerStage(stage) {
     throw new Error('Installer staging tree is missing node_modules/. Run npm run release:windows to prepare it again.');
   }
   const userDataPaths = [
-    'data/tags.sqlite', 'data/tags.sqlite-wal', 'data/tags.sqlite-shm', 'data/home-network.json',
+    'data/tags.sqlite', 'data/tags.sqlite-wal', 'data/tags.sqlite-shm', 'data/tags.sqlite-journal',
+    'data/home-network.json', 'data/network-policy.json', 'data/.tectum-data-migration.json', 'data-backups',
     'data/projects', 'data/logs', 'data/backups', 'data/custom-models', 'data/mesh-cache', 'data/attachments'
   ];
   for (const relativePath of userDataPaths) {

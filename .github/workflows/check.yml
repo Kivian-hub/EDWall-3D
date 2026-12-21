@@ -107,3 +107,9 @@ jobs:
         run: node scripts/test-packages-isolated.mjs
       - name: Type-check parser declarations (tsc --noEmit)
         run: npm run typecheck:packages
+      - name: Verify release tarballs without publishing
+        run: |
+          node scripts/pack-npm-release.mjs "$RUNNER_TEMP/npm-release"
+          node scripts/publish-npm-release.mjs "$RUNNER_TEMP/npm-release" --verify-only
+      - name: Check offline snapshot publisher
+        run: python3 -B -m unittest discover -s bi/airflow -p 'test_*.py'

@@ -23,9 +23,15 @@ const displayField = value => typeof value === 'boolean' ? (value ? 'Да' : 'Н
 const present = value => value != null && (typeof value !== 'string' || Boolean(value.trim()));
 
 export function registrySignature(input) {
+  // A replay of a previously trimmed source would return the wrong tag links.
+  const padded = Number.isInteger(input.tagColumn) && input.rows.some(row => {
+    const cell = row[input.tagColumn];
+    return typeof cell === 'string' && cell.trim() !== cell && cell.trim() !== '';
+  });
   return sha256Hex(JSON.stringify([input.source, input.sheet, input.workbookId ?? null, input.headerRow, input.tagColumn,
     input.headers, input.headers.map((_, i) => input.mapping?.[i] ?? 'extra'), Boolean(input.allowPartial),
-    input.rows, input.otherSheets ?? [], ...(input.tagIdentity === 'exact' ? ['exact'] : [])]));
+    input.rows, input.otherSheets ?? [], ...(input.tagIdentity === 'exact' ? ['exact'] : []),
+    ...(padded ? ['preserve-tag-spaces'] : [])]));
 }
 
 export function valueOriginQueries(db) {

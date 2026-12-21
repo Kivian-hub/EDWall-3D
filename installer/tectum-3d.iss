@@ -19,6 +19,7 @@
 
 #define MyAppName "Tectum 3D"
 #define MyAppId "Tectum3D"
+#define LegacyMutex "Local\Kladis3DTrayLauncherMutex_8775"
 #define LauncherMutex "Local\Tectum3DTrayLauncherMutex_8775"
 
 [Setup]
@@ -51,7 +52,7 @@ OutputBaseFilename=Tectum-3D-{#AppVersion}-Setup
 SetupIconFile=..\launcher\portal.ico
 UninstallDisplayIcon={app}\Tectum3D.exe
 UninstallDisplayName={#MyAppName} {#AppVersion}
-AppMutex={#LauncherMutex}
+AppMutex={#LauncherMutex},{#LegacyMutex}
 CloseApplications=yes
 RestartApplications=no
 Compression=lzma2
@@ -68,6 +69,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "tectum-installed.ini"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\Tectum3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Tectum3D.exe"
@@ -79,93 +81,144 @@ Filename: "{app}\Tectum3D.exe"; Description: "Launch {#MyAppName}"; Flags: nowai
 
 [Code]
 const
-  LauncherMutexName = 'Local\Tectum3DTrayLauncherMutex_8775';
+  LegacyKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Kladis3D_is1';
+  RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+  EventModifyState = 2;
 
-{ Locate a registered Tectum 3D install. The application-directory constant is not
-  expanded before the wizard exists in InitializeSetup, so read the uninstall entry and
-  also try the documented per-user default directory. }
-function LauncherAt(const Location: String): String;
-var
-  Dir: String;
-begin
-  Result := '';
-  if Location = '' then
-    Exit;
-  Dir := Location;
-  if Dir[Length(Dir)] <> '\' then
-    Dir := Dir + '\';
-  if FileExists(Dir + 'Tectum3D.exe') then
-    Result := Dir + 'Tectum3D.exe';
-end;
+function OpenEvent(Access: LongWord; Inherit: Boolean; Name: String): THandle;
+  external 'OpenEventW@kernel32 stdcall';
+function SetEvent(EventHandle: THandle): Boolean;
+  external 'SetEvent@kernel32 stdcall';
+function CloseHandle(Handle: THandle): Boolean;
+  external 'CloseHandle@kernel32 stdcall';
 
-function InstalledLauncher(): String;
+{ Send the same signal as --stop without executing an old user-writable program
+  from Setup. Never terminate a listener by port, process name or guessed PID. }
+function StopRunningLauncher(const MutexName, EventName, Product: String): Boolean;
 var
-  Location: String;
-begin
-  Result := '';
-  if Result = '' then
-    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Tectum3D_is1', 'InstallLocation', Location) then
-      Result := LauncherAt(Location);
-  if Result = '' then
-    if RegQueryStringValue(HKCU32, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Tectum3D_is1', 'InstallLocation', Location) then
-      Result := LauncherAt(Location);
-  if Result = '' then
-    if RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Tectum3D_is1', 'InstallLocation', Location) then
-      Result := LauncherAt(Location);
-  if Result = '' then
-    if RegQueryStringValue(HKLM32, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Tectum3D_is1', 'InstallLocation', Location) then
-      Result := LauncherAt(Location);
-  if Result = '' then
-    Result := LauncherAt(GetEnv('LOCALAPPDATA') + '\Programs\Tectum 3D');
-end;
-
-{ Ask Tectum 3D to stop through its own --stop path before Inno Setup's
-  AppMutex check. The launcher's stop event shuts the server down and removes
-  the mutex. If it does not disappear, the normal AppMutex prompt still runs. }
-function StopRunningLauncher(const PromptText: String): Boolean;
-var
-  AppExe: String;
-  ResultCode: Integer;
+  StopHandle: THandle;
   Waited: Integer;
 begin
   Result := True;
-  if not CheckForMutexes(LauncherMutexName) then
+  if not CheckForMutexes(MutexName) then
     Exit;
-  AppExe := InstalledLauncher();
-  if not FileExists(AppExe) then
+  Result := False;
+  if SuppressibleMsgBox(Product + ' is running. Save your work first. Close it and continue?',
+    mbConfirmation, MB_YESNO or MB_DEFBUTTON1, IDYES) <> IDYES then
     Exit;
-  if SuppressibleMsgBox(PromptText, mbConfirmation, MB_YESNO or MB_DEFBUTTON1, IDYES) <> IDYES then
+  StopHandle := OpenEvent(EventModifyState, False, EventName);
+  if StopHandle <> 0 then
   begin
-    Result := False;
-    Exit;
+    SetEvent(StopHandle);
+    CloseHandle(StopHandle);
   end;
-  Exec(AppExe, '--stop', ExtractFileDir(AppExe), SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Waited := 0;
-  while CheckForMutexes(LauncherMutexName) and (Waited < 60) do
+  while CheckForMutexes(MutexName) and (Waited < 60) do
   begin
     Sleep(250);
     Waited := Waited + 1;
   end;
+  Result := not CheckForMutexes(MutexName);
+  if not Result then
+    SuppressibleMsgBox('Exit ' + Product + ' from the notification area and try again.', mbError, MB_OK, IDOK);
+end;
+
+function StopCurrent(): Boolean;
+begin
+  Result := StopRunningLauncher('{#LauncherMutex}', 'Local\Tectum3DTrayLauncherStop_8775', 'Tectum 3D');
 end;
 
 function InitializeSetup(): Boolean;
 begin
-  Result := StopRunningLauncher('Tectum 3D is running. Save your work, then close Tectum 3D and continue the setup?');
+  Result := StopCurrent();
+  if Result then
+    Result := StopRunningLauncher('{#LegacyMutex}', 'Local\Kladis3DTrayLauncherStop_8775', 'Kladis 3D');
 end;
 
 function InitializeUninstall(): Boolean;
 begin
-  Result := StopRunningLauncher('Tectum 3D is running. Close Tectum 3D and continue uninstalling?');
+  Result := StopCurrent();
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if FileExists(AddBackslash(WizardDirValue) + 'Kladis3D.exe') then
+    Result := 'Choose a separate folder for Tectum 3D. Keep the Kladis 3D installation for rollback.';
+end;
+
+function LegacyInstallDir(): String;
+var
+  Location: String;
+begin
+  if not RegQueryStringValue(HKA, LegacyKey, 'InstallLocation', Location) then
+    Location := ExpandConstant('{autopf}\Kladis 3D');
+  Result := AddBackslash(Location);
+end;
+
+function IsLegacyShortcut(const LinkPath, Expected: String): Boolean;
+var
+  Shell, Link: Variant;
+begin
+  Result := False;
+  if not FileExists(LinkPath) then
+    Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Link := Shell.CreateShortcut(LinkPath);
+    Result := CompareText(Link.TargetPath, Expected) = 0;
+  except
+    Log('Keeping unrecognized shortcut ' + LinkPath);
+  end;
+end;
+
+procedure InitializeWizard();
+begin
+  if IsLegacyShortcut(ExpandConstant('{autodesktop}\Kladis 3D.lnk'), LegacyInstallDir() + 'Kladis3D.exe') then
+    WizardSelectTasks('desktopicon');
+end;
+
+procedure RemoveLegacyShortcut(const LinkPath, Expected: String);
+begin
+  if IsLegacyShortcut(LinkPath, Expected) then
+    DeleteFile(LinkPath);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Previous, GroupDir, RunCommand: String;
+begin
+  if CurStep <> ssPostInstall then
+    Exit;
+  Previous := LegacyInstallDir();
+  GroupDir := ExpandConstant('{autoprograms}\Kladis 3D\');
+  RemoveLegacyShortcut(GroupDir + 'Kladis 3D.lnk', Previous + 'Kladis3D.exe');
+  RemoveLegacyShortcut(GroupDir + 'Uninstall Kladis 3D.lnk', Previous + 'unins000.exe');
+  RemoveLegacyShortcut(ExpandConstant('{autodesktop}\Kladis 3D.lnk'), Previous + 'Kladis3D.exe');
+  RemoveDir(GroupDir);
+  if IsAdminInstallMode then
+    Exit;
+  if RegQueryStringValue(HKCU, RunKey, 'Kladis 3D', RunCommand) then
+    if CompareText(RunCommand, '"' + Previous + 'Kladis3D.exe" --minimized') = 0 then
+    begin
+      if not RegValueExists(HKCU, RunKey, 'Tectum 3D') then
+        RegWriteStringValue(HKCU, RunKey, 'Tectum 3D', '"' + ExpandConstant('{app}\Tectum3D.exe') + '" --minimized');
+      if RegValueExists(HKCU, RunKey, 'Tectum 3D') then
+        RegDeleteValue(HKCU, RunKey, 'Kladis 3D');
+    end;
 end;
 
 { Uninstall keeps user data by default. Deleting it requires the explicit Yes
   answer below; silent uninstall takes the safe default (No). }
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  DataRoot: String;
+  DataRoot, RunCommand: String;
 begin
   if CurUninstallStep = usPostUninstall then
   begin
+    if RegQueryStringValue(HKCU, RunKey, 'Tectum 3D', RunCommand) then
+      if CompareText(RunCommand, '"' + ExpandConstant('{app}\Tectum3D.exe') + '" --minimized') = 0 then
+        RegDeleteValue(HKCU, RunKey, 'Tectum 3D');
     DataRoot := ExpandConstant('{localappdata}\Tectum3D');
     if DirExists(DataRoot) then
     begin

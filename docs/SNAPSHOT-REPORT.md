@@ -1,32 +1,39 @@
 # Portable snapshot report
 
-A published snapshot in Portable now has a one-file read-only 3D report. After **Publish snapshot**, the dialog's **Download 3D report (.html)** action saves `tectum-report-<snapshotId>-r<revision>.html`.
+**Publish snapshot** freezes the current project as a new revision, downloads a verified private ZIP and prepares read-only reports locally. No upload takes place.
 
-## What is in the report
+| Output | Use |
+| --- | --- |
+| `tectum-snapshot-<id>-r<revision>.zip` | Keep this full backup private. It includes the database, source registers, attachments, models and document blobs. Keep the snapshot directory inside the authoring project private too. |
+| `tectum-report-<id>-r<revision>.html` | Open from disk for offline viewing without a server. The limit is 24 MiB measured in UTF-8 bytes. Larger reports require the hosted bundle. |
+| `tectum-report-bundle-<id>-r<revision>.zip` | Install this bundle on an approved access-controlled server for pinned dashboard links. |
 
-- It is a copy of the same single-file Portable shell with the snapshot's manifest, tag geometry index and embedded models (IFC/NWD/RVM). It has no dependency on a server or network request.
-- On load `window.__TECTUM_SNAPSHOT_REPORT__` switches the shell to report-only mode: the authoring UI and service-worker registration are not started. The report has a tag selector, cube side 10/20/40 m, mode (context, isolate, overview), view preset and neighbour opacity. The default camera frames the selected tag without the whole cube; **Show entire cube** frames the region as an explicit action. The status includes the cube size in metres.
-- The URL fragment uses the shared viewer-state contract: `#tag=V3_NE_HI&side=40&mode=context&view=front&opacity=35`. The legacy `#TAG` alias also works. Both are validated by `core/snapshot/viewer-state.mjs`.
-- It accepts `tectum:select` from an allowed parent (the same-origin parent or exact origins supplied through `window.__TECTUM_VIEWER_PARENT_ORIGINS__`) and sends `tectum:ready`, `tectum:context`, `tectum:error` back. Invalid field values are rejected, not coerced.
+## Information visible to readers
 
-## Hosted report bundle
+Both reports share the full model files, including embedded properties and paired ATT data. They also expose a project-derived snapshot ID, revision, date, source counts, exact tag codes, display names, geometry IDs, branch matching information and linked document anchors (ID, name, revision and page when available). A report includes the whole model even when a dashboard link highlights one tag. Review these fields and the original model contents before granting access.
 
-- The same publish dialog also offers **Download hosted report bundle (.zip)**. The ZIP is rooted at `r/<snapshotId>/<revision>/` and contains `viewer.html`, `viewer-data.json`, `snapshot.json`, `project.sqlite`, models and every snapshot file. Its viewer reads data and the model through relative paths; no data is duplicated inside the HTML.
-- Unzip it into the document root of any static HTTP host; the pinned URL is then `/r/<snapshotId>/<revision>/viewer.html#tag=...`. The dialog shows this fixed path (never `latest`).
-- `test/snapshot-browser.test.mjs` verifies the bundle entry paths and serves `viewer.html` through a loopback HTTP URL of that shape, restoring the tag context without network except that same-origin document.
-- Tectum Server now serves the same pinned path. For a data directory it reads `snapshots/<snapshotId>/<revision>/viewer.html`, `viewer-data.json`, `snapshot.json` and `models/<file>` directly; SQLite and all other snapshot files are not publicly routed. The route accepts GET/HEAD, returns 405 otherwise, and uses the Portable CSP so the inline report is allowed. The URL is immutable-cached and has no `latest` alias.
+The reports omit the project database, register files, attachments, document bodies, free-text excerpts, locations and link notes. The embedded model index excludes the backup file list. The standalone HTML works without a network connection. Its recipients can keep a copy.
 
-## Limits of this slice
+## Install a hosted report bundle
 
-- For NWD context the report calls `viewer.reportNeighborhood` for the cube, loads only `plan.fresh` geometry (default 500k-triangle/2500-object neighborhood budget), and clears temporary neighbor ids on the next selection. When budget permits fewer than the total candidates, the status says how many were loaded of the total. In that state **Include all in cube** asks for confirmation, preflights every layer's branch-cap before loading anything, then loads all batches; an over-limit layer is refused with an explanatory message.
-- Every `models/*.ifc` and `models/*.nwd` file in the snapshot manifest is embedded (or loaded by relative URL in hosted reports) and loaded into the shared viewer under its own model key. NWD branch tags use snapshot metadata (`nwdBranch`, `nwdName`, `nwdExpected`, category) through `viewer.registryNwdNodes`; matching geometry is loaded on demand with `viewer.loadNwdGeometry`. RVM models load together with a paired `.att` file (`attBase64` embedded / `attUrl` hosted); their 22-character stable RVM GUIDs use the same `geometryIds` lookup. A snapshot with no IFC/NWD/RVM opens with an explanatory message.
-- E2E covers IFC+NWD loading (`Demo` + `native-sample.nwd`) and seeded NWD branch tag resolution (`NWD-REG-ALIAS` in branch TestPlant with on-demand geometry).
-- The single-file report is limited to 24 MiB (UTF-8 bytes). Above that threshold the dialog shows a warning instead of a download button and directs the user to the hosted bundle; it never trims data silently. `core/snapshot/report-policy.mjs` owns the limit and boundary test.
-- The report HTML is the same size as the Portable shell plus the embedded model, so it is not an optimisation; it is the offline read-only path.
+1. Select **Download hosted report bundle (.zip)** and inspect the archive in a private staging directory. Its only directory tree is `r/<snapshotId>/<revision>/`. Expect `snapshot.json`, `viewer.html`, `viewer-data.json` and any required `models/` assets. Reject unexpected files and verify the byte sizes and SHA-256 values against the [manifest](SNAPSHOT-CONTRACT.md). Confirm the source of the bundle independently.
+2. Configure the server's `snapshot-access.json` next to the primary database or set `TECTUM_SNAPSHOT_ACCESS_FILE`. Grant the intended identity only the approved project, snapshot ID, revisions and expiry. See the [access policy example](SNAPSHOT-CONTRACT.md#hosted-access-guard-schema-1-policy). A missing policy returns 503, including on loopback. For a local owner, set `localOwner` to `allow` and include an explicit `local-owner` grant.
+3. Copy the **contents** of the verified revision directory into a fresh `snapshots/<snapshotId>/<revision>/` next to the server database. Keep this directory outside static web roots. Never overwrite an earlier revision or copy the private project directory.
+4. Use `/r/<snapshotId>/<revision>/viewer.html#tag=V3_NE_HI&side=20&mode=context`. Check an authorized request and a denied request to each resource, including the model files. Set `TECTUM_VIEWER_PARENT_ORIGINS` to exact dashboard origins if cross-origin framing is required. Keep access tokens out of links.
+5. Preserve `Cache-Control: private, no-store` through any approved proxy. The service worker bypasses this route. The snapshot viewer keeps decoded geometry, branch data and model indexes in memory, which can increase memory use for large models. Authoring projects retain their existing cache settings.
+
+### Upgrading older deployments
+
+Older hosted bundles can contain private project files and earlier responses may have been cached. Restrict access to old directories, review readers and cached copies, and remove any direct static exposure. Stage new report bundles under new revision numbers, verify the grants, then update dashboard links. Retain any required historical revisions in controlled storage. Revoking access blocks future server reads. It cannot erase bytes already downloaded or displayed.
+
+## Viewer controls and integration
+
+The viewer supports tag selection, cube sides of 10, 20 or 40 metres, context, isolation, overview, camera presets and neighbour opacity. **Show entire cube** fits the full region. The default frames the selected object. For canonical and legacy links, exact tag spelling and the `tectum:select` and `kladis:select` messages, see the [viewer contract](SNAPSHOT-CONTRACT.md).
+
+IFC, NWD, NWC and RVM models have separate keys. RVM loads the matching ATT file when present. NWD branch geometry is resolved on demand. Neighbourhood loading defaults to 500,000 triangles and 2,500 objects. **Include all in cube** asks for confirmation and checks each layer's branch limit before loading further batches. If a layer exceeds its limit the viewer explains why the request was refused.
 
 ## Verification
 
-- `test/snapshot-browser.test.mjs` covers Demo → publish snapshot → download report → open from `file://` with `#tag=V3_NE_HI&side=40&mode=context&view=front&opacity=35` → controls restored, status includes the tag, no authoring DOM, no page errors.
-- `npm test`, `npm run test:browser`, `npm run test:portable`, `npm run test:local`, `npm run verify:budget`.
-- The hosted viewer loads `viewer-data.json` and the model with same-origin `apiFetch`; the single-file viewer uses embedded data. Both use the same `snapshot-report-mode` UI and URL contract.
-- `test/snapshot-browser.test.mjs` also covers two IFC models (`review.ifc`), the NWD branch tag lookup through registryNwdNodes, and an RVM+ATT snapshot resolving tag `V-205`.
+- `test/snapshot-report-policy.test.mjs` compares private and hosted ZIP contents and independently checks every hosted payload hash. It also exercises paired ATT data, discarded private metadata and the single-file size limit.
+- `test/snapshot-access-server.test.mjs` covers authenticated GET and HEAD requests, missing or revoked policy, restart, expiry, cache headers and service worker behaviour.
+- `test/snapshot-browser.test.mjs` and `test/td02-browser.test.mjs` cover the offline HTML, the loopback server, model loading, hash and parent selections, document anchors, language switches and revision handling.

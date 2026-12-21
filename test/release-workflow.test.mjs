@@ -126,7 +126,9 @@ test('release publication is gated by environment and downstream of smoke and np
   assert.match(draft, /actions\/attest-build-provenance@/);
   assert.match(draft, /gh release create .*--draft.*--verify-tag/);
   assert.match(draft, /verify-release-assets\.mjs release-assets --draft-json/);
-  assert.match(final, /--draft=false/);
+  assert.match(final, /--draft=false --prerelease/);
+  assert.match(draft, /--json isDraft,isPrerelease,tagName,assets/);
+  assert.match(final, /\.isPrerelease == true/);
   assert.doesNotMatch(text, /NPM_TOKEN/);
   assert.match(npm, /publish-npm-release\.mjs npm-release --verify-only/);
 });

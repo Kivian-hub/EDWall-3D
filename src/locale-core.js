@@ -14,12 +14,14 @@ export const LEGACY_LANGUAGE_STORAGE_KEY = 'cadlink.language';
 export const OLDER_LANGUAGE_STORAGE_KEY = 'synapse.language';
 export const LOCALES = { en: decodedLocales.en, ru: decodedLocales.ru };
 
-export function readStoredLanguage() {
+export function readStoredLanguage(fallback = 'en') {
   try {
-    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY) || localStorage.getItem(LEGACY_LANGUAGE_STORAGE_KEY) || localStorage.getItem(OLDER_LANGUAGE_STORAGE_KEY);
-    if (saved === 'en' || saved === 'ru') return saved;
+    for (const key of [LANGUAGE_STORAGE_KEY, 'kladis.language', LEGACY_LANGUAGE_STORAGE_KEY, OLDER_LANGUAGE_STORAGE_KEY]) {
+      const saved = globalThis.localStorage?.getItem?.(key);
+      if (saved === 'en' || saved === 'ru') return saved;
+    }
   } catch {}
-  return 'en';
+  return fallback;
 }
 
 export function formatTranslation(key, lang = 'en', vars = {}) {

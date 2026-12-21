@@ -63,6 +63,7 @@ test('Excel matching accepts formatting differences but preserves letters and di
 test('only literal codes and the known NWD path prefix qualify for an automatic name match', () => {
   for (const [name, safe] of [
     ['PV-001', true], ['/-PV-001', true], ['/PV-001', true],
+    [' PV-001', false], ['PV-001 ', false], ['/PV-001 ', false],
     ['PV.001', false], ['PV001', false], ['pv-001', false], ['PV_001', false]
   ]) {
     const matcher = nwdTagMatcher(['PV-001']);
@@ -82,6 +83,7 @@ test('NWD property fallback finds whole values on their owning objects, includin
   ]);
   assert.deepEqual(byCode.get('ZONE').candidates.map(({ path }) => path), ['TestPlant', 'Linked group 1 › TestPlant']);
   assert.equal(byCode.get('0').count, 2);
+  assert.deepEqual(session.matchImportedTags([' Сталь','Сталь ']), []);
   const scoped = session.matchImportedTags(['Сталь'], 'Linked group 1');
   assert.deepEqual(scoped.map(({ count }) => count), [1]);
   assert.equal(session.loadedTriangles, 0);

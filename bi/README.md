@@ -9,27 +9,29 @@ to the Viewer. Its server-side access policy controls each snapshot resource.
 
 Use an isolated, empty workspace and a writable artifact directory. Point the
 generator at the unpacked snapshot series directory containing revisions 1 and 2
-and at its `snapshots-metadata.json`.
+from two Hosted report ZIPs (r/<snapshotId>/1 and r/<snapshotId>/2). Use trusted exports only. Checksums detect corruption but do not authenticate their author.
 
 ```text
-node bi/prepare-viewer-demo.mjs <series-dir> <snapshots-metadata.json> <workspace> <artifacts>
+node bi/prepare-viewer-demo.mjs <series-dir> <workspace> <artifacts> [tag1 tag2]
 ```
 
-The generator verifies the archive manifest and the logged checksums of
+The generator verifies the archive manifest and the embedded checksums of
 viewer.html and viewer-data.json. It includes those two generated files in the
 publication inventory. It creates inboxes r1, r2 and corrupt-r1. The last has
 a same-length alteration of viewer-data.json. The exported CSV and Grafana JSON
-use r1/EL201 and r2/EL202 and embed no credentials.
+default to r1/EL201 and r2/EL202 and embed no credentials.
 
 ## Airflow
 
-The DAG targets Apache Airflow 2.10 on Linux. Supply a pinned local image or a
-complete offline wheelhouse for the selected LTS Python and record the version
-and image digest or wheel hashes. Only the wired Python task functions have
-been exercised to date.
+The offline reference environment uses Apache Airflow 2.10.5 on Linux,
+Grafana OSS 12.4.0, Power BI Desktop 2.161.851.0, Metabase OSS 0.66.1.2
+and Apache Superset 6.0.0. Supply an offline image or installation separately.
 
-Place the files from `bi/airflow` in the isolated Airflow DAG folder, excluding
-`check-local-pipeline.py`. Add the repository root to `PYTHONPATH`. Set
+Copy bi/airflow/tectum_pipeline.py, the DAG and the complete tectum_publish
+package to the isolated DAG folder. Add that folder to PYTHONPATH.
+For a standard-library smoke test, set TECTUM_BI_ARTIFACTS to the generated
+artifact directory and run python -B bi/airflow/check-local-pipeline.py in a
+separate fresh workspace. For Airflow, set
 TECTUM_SNAPSHOT_WORKSPACE to the workspace visible to both scheduler and worker.
 Use an isolated AIRFLOW_HOME, local SQLite metadata, SequentialExecutor and
 example DAGs disabled (AIRFLOW__CORE__LOAD_EXAMPLES=False).

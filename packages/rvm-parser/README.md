@@ -6,10 +6,13 @@ Requires Node.js 24 or newer when run on Node.js (the package is ESM only).
 
 ## Installation
 
+Pack the workspace from the RC5 source root. Install the resulting local file in your application. This does not require a public npm registry entry.
+
 ```sh
-npm install @tectum-3d/rvm-parser
-# three is only needed for the viewer example below
-npm install three
+npm pack ./packages/rvm-parser --offline --ignore-scripts
+
+# Copy the generated .tgz files to your application and run there
+npm install --offline --ignore-scripts --no-audit --no-fund ./tectum-3d-rvm-parser-1.3.0-rc.5.tgz
 ```
 
 ## Quick start (`.rvm` + `.att`)

@@ -1,5 +1,4 @@
 /* Vendored mapbox/earcut v3.0.2 via Three.js src/extras/lib/earcut.js (ISC). See NOTICE. */
-/* eslint-disable */
 // copy of mapbox/earcut version 3.0.2
 // https://github.com/mapbox/earcut/tree/v3.0.2
 

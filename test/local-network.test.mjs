@@ -603,7 +603,7 @@ test('model-server rejects forwarded headers by default and validates chains onl
 
   const trusted = await startViewerProcess(t, {
     TECTUM_TRUSTED_PROXY_CIDRS: '127.0.0.1/32',
-    TECTUM_VIEWER_HOST: '0.0.0.0'
+    TECTUM_VIEWER_HOST: '127.0.0.1'
   });
   const trustedStatus = async headers => {
     const response = await fetch(trusted.base + '/health', { headers });

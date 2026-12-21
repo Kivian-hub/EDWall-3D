@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { startPortal } from '../server/server.mjs';
 
 const snapshotId = 'pump-a1b2c3';
@@ -17,6 +18,7 @@ async function writeSnapshot(root, id, revision) {
   await writeFile(join(dir, 'viewer-data.json'), JSON.stringify({ revision }));
   await writeFile(join(dir, 'models', 'plant.ifc'), 'ISO-10303-21; r' + revision);
   await writeFile(join(dir, 'project.sqlite'), 'not routed');
+  await writeFile(join(dir, 'models', 'notes.txt'), 'not routed');
 }
 
 function policy(ownerGrants, extra = {}) {
@@ -107,6 +109,10 @@ test('hosted snapshot guard enforces Metabase user, project, revision, expiry, r
   ]) {
     const response = await fetch(base + path, { headers: asOwner });
     assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store', path);
+    const head = await fetch(base + path, { method: 'HEAD', headers: asOwner });
+    assert.equal(head.status, 200, path);
+    assert.equal(head.headers.get('cache-control'), 'private, no-store', path);
     assert.match(await response.text(), new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), path);
   }
   const framed = await fetch(base + '/1/viewer.html', { headers: asOwner });
@@ -197,4 +203,42 @@ test('local owner grants are still bounded by project, revision and expiry', asy
   // A Metabase session cookie is verified instead of being ignored as local owner.
   assert.equal((await fetch(base + '/1/viewer.html', { headers: { Cookie: 'metabase.SESSION=guest-session' } })).status, 403);
   assert.equal((await fetch(base + '/1/viewer.html', { headers: { Cookie: 'metabase.SESSION=owner-session' } })).status, 200);
+});
+
+test('default snapshot policy is required from the first request and rechecked for every asset', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'snapshot-access-cold-'));
+  const policyPath = join(dir, 'snapshot-access.json');
+  await writeSnapshot(dir, snapshotId, 1);
+  const portal = await startPortal({ port: 0, dbPath: join(dir, 'tags.sqlite') });
+  t.after(async () => { await portal.close(); await rm(dir, { recursive: true, force: true }); });
+  const base = portal.url + '/r/' + snapshotId + '/1/';
+  const resources = ['viewer.html', 'snapshot.json', 'viewer-data.json', 'models/plant.ifc'];
+  for (const path of resources) {
+    const response = await fetch(base + path);
+    assert.equal(response.status, 503, path);
+    assert.equal((await response.json()).code, 'SNAPSHOT_ACCESS_UNAVAILABLE');
+  }
+  await writeFile(policyPath, JSON.stringify(policy([], { localOwner: 'allow' })));
+  for (const path of resources) {
+    const response = await fetch(base + path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store', path);
+  }
+  assert.equal((await fetch(base + 'models/notes.txt')).status, 404);
+  await rm(policyPath);
+  for (const path of resources) assert.equal((await fetch(base + path, { method: 'HEAD' })).status, 503);
+});
+
+test('the service worker leaves pinned snapshot requests to the authorization server', async () => {
+  const handlers = new Map();
+  const origin = 'http://127.0.0.1:8775';
+  const self = { location: { origin }, addEventListener: (name, handler) => handlers.set(name, handler) };
+  const script = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
+  runInNewContext(script, { self, URL });
+  for (const path of ['viewer.html', 'viewer-data.json', 'snapshot.json', 'models/plant.nwd']) {
+    handlers.get('fetch')({
+      request: { url: origin + '/r/' + snapshotId + '/1/' + path, method: 'GET' },
+      respondWith() { assert.fail('Unexpected service worker interception: ' + path); }
+    });
+  }
 });

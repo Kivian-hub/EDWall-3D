@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { verifyReleaseMetadata } from '../scripts/verify-release-assets.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -25,7 +26,7 @@ test('release identity is derived from package.json and maps the public tag', ()
   });
 });
 
-test('workspace packages share the single version and @tectum scope', () => {
+test('workspace packages share the single version and @tectum-3d scope', () => {
   for (const [dir, expected] of [['nwd-parser', '@tectum-3d/nwd-parser'], ['rvm-parser', '@tectum-3d/rvm-parser']]) {
     const pkg = JSON.parse(read(`packages/${dir}/package.json`));
     assert.equal(pkg.name, expected);
@@ -39,4 +40,12 @@ test('runtime and release entry points consume the identity module', () => {
   assert.match(read('scripts/release-windows.mjs'), /release-identity\.mjs/);
   assert.ok(!read('launcher/PortalLauncher.cs').includes('AssemblyVersion('));
   assert.match(read('launcher/build-exe.ps1'), /VersionInfo\.g\.cs/);
+});
+
+test('draft and published candidates require the prerelease flag and matching tag', () => {
+  for (const expectDraft of [true, false]) {
+    const meta = { isDraft: expectDraft, tagName: TAG, isPrerelease: false };
+    assert.throws(() => verifyReleaseMetadata(meta, {}, { expectDraft }), /prerelease/);
+    assert.throws(() => verifyReleaseMetadata({ ...meta, isPrerelease: true, tagName: 'old' }, {}, { expectDraft }), /tag does not match/);
+  }
 });

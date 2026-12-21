@@ -182,7 +182,7 @@ export function tagSetQueries(db, resolveRules) {
       }
       const matchRules = dynamic ? resolveRules(value.rules) : null;
       for (const input of new Set(dynamic ? [] : inputs)) {
-        const match = tag.get(input.trim());
+        const match = tag.get(input);
         if (!match) throw new TagSetError(400, 'Тег отсутствует в реестре: ' + input);
         codes.add(match.code);
       }

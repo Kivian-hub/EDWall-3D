@@ -1,7 +1,7 @@
 import { bindDialogFocusReturn, currentLanguage, onLanguageChange, t } from './i18n.js';
 import { readSnapshotCounts } from '../core/snapshot/counts.mjs';
-import JSZip from 'jszip';
-import { buildSnapshotManifest, createSnapshotId, serializeSnapshotManifest, snapshotManifestDigest, snapshotViewerUrl, validateSnapshotId } from '../core/snapshot/manifest.mjs';
+import { buildSnapshotReportBundle, snapshotReportPayload } from '../core/snapshot/report-bundle.mjs';
+import { buildSnapshotManifest, createSnapshotId, snapshotManifestDigest, snapshotViewerUrl, validateSnapshotId } from '../core/snapshot/manifest.mjs';
 import { buildSnapshotArchive, readSnapshotArchive } from '../core/snapshot/archive.mjs';
 import { openSqlJsDatabase } from '../core/db/sqljs-db.mjs';
 import { singleFileReportFits } from '../core/snapshot/report-policy.mjs';
@@ -28,40 +28,11 @@ function logicalModelPath(filename, root) {
   return path;
 }
 
-function bytesToBase64(bytes) {
-  let binary = '';
-  const chunk = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += chunk) binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk));
-  return btoa(binary);
-}
-
-function snapshotReportPayload({ manifest, files, tags, documentsByTag = {}, projectName = '', language = currentLanguage() }, external = false) {
-  const bytesByPath = new Map(files.map(file => [file.path, file.bytes]));
-  const modelFiles = manifest.files.filter(file => /^models\/[^/]+\.(ifc|nwd|rvm)$/i.test(file.path));
-  const models = modelFiles.map(modelFile => {
-    const filename = modelFile.path.split('/').pop();
-    const format = /\.nwd$/i.test(filename) ? 'nwd' : /\.rvm$/i.test(filename) ? 'rvm' : 'ifc';
-    const stem = filename.slice(0, -4).toLowerCase();
-    const attFile = format === 'rvm' ? manifest.files.find(file => /^models\/[^/]+\.att$/i.test(file.path) &&
-      file.path.split('/').pop().slice(0, -4).toLowerCase() === stem) : null;
-    return external
-      ? { filename, format, url: './' + modelFile.path.split('/').map(encodeURIComponent).join('/'),
-          ...(attFile ? { attUrl: './' + attFile.path.split('/').map(encodeURIComponent).join('/') } : {}) }
-      : { filename, format, base64: bytesToBase64(bytesByPath.get(modelFile.path)),
-          ...(attFile ? { attBase64: bytesToBase64(bytesByPath.get(attFile.path)) } : {}) };
-  });
-  return { language, projectName, manifest,
-    tags: tags.map(row => ({ code: row.code, name: row.displayName || row.ifcName || '', geometryIds: row.geometryIds || [],
-      nwdBranch: row.nwdBranch || '', nwdName: row.nwdName || '', nwdExpected: row.nwdExpected ?? 0, category: row.category || '',
-      ...(Array.isArray(documentsByTag[row.code]) && documentsByTag[row.code].length ? { documents: documentsByTag[row.code] } : {}) })),
-    models, model: models[0] ?? null };
-}
-
 function snapshotReportTemplate(script) {
   const marker = /<script>\s*window\.__PORTABLE_MODE__\s*=\s*true\s*;\s*<\/script>/;
   if (!marker.test(INITIAL_DOCUMENT_HTML)) throw new Error('Portable report template marker is missing.');
   // The read-only snapshot has no PDF frame. Drop the author's blob exception.
-  return INITIAL_DOCUMENT_HTML.replace(/frame-src (?:'self' )?blob:(?="|;)/, "frame-src 'none'").replace(marker, script);
+  return INITIAL_DOCUMENT_HTML.replace(/frame-src (?:'self' )?blob:(?="|;)/, "frame-src 'none'").replace(marker, () => script);
 }
 
 export function buildSnapshotReportDocument(input) {
@@ -72,21 +43,6 @@ export function buildSnapshotReportDocument(input) {
 
 export function buildSnapshotHostedReportDocument() {
   return snapshotReportTemplate('<script>window.__PORTABLE_MODE__ = false; window.__TECTUM_SNAPSHOT_REPORT_URL__ = "./viewer-data.json";</script>');
-}
-
-export function buildSnapshotHostedReportData(input) {
-  return JSON.stringify(snapshotReportPayload(input, true)).replaceAll('<', '\\u003c');
-}
-
-export async function buildSnapshotReportBundle(manifest, files, reportDocument, reportData) {
-  const zip = new JSZip();
-  const prefix = 'r/' + manifest.snapshotId + '/' + manifest.revision + '/';
-  const bytesByPath = new Map(files.map(file => [file.path, file.bytes]));
-  for (const entry of manifest.files) zip.file(prefix + entry.path, bytesByPath.get(entry.path), { createFolders: false });
-  zip.file(prefix + 'snapshot.json', serializeSnapshotManifest(manifest), { createFolders: false });
-  zip.file(prefix + 'viewer.html', reportDocument, { createFolders: false });
-  zip.file(prefix + 'viewer-data.json', reportData, { createFolders: false });
-  return zip.generateAsync({ type: 'uint8array', compression: 'STORE' });
 }
 
 function readSeries(catalog) {
@@ -144,25 +100,21 @@ export async function publishSnapshot({ runtime, now = () => new Date(), seed } 
   const archive = await buildSnapshotArchive(manifest, files);
   await readSnapshotArchive(archive);
   const allTags = catalog.tags();
-  const documentsByTag = {};
+  const documentsByTag = Object.create(null);
   for (const row of allTags) {
     const seen = new Set();
     const items = [];
-    for (const m of catalog.documents?.mentions?.(row.code) ?? []) {
-      const k = `${m.id}:${m.page ?? ''}:${m.location ?? ''}`;
-      if (seen.has(k)) continue;
-      seen.add(k);
-      items.push({ id: m.id, name: m.name, revision: m.revision, page: m.page ?? null, location: m.location || '', excerpt: m.excerpt || '' });
-    }
-    for (const l of catalog.documents?.links?.(row.code) ?? []) {
-      const k = `${l.documentId}:${l.page ?? ''}:${l.label ?? ''}`;
-      if (seen.has(k)) continue;
-      seen.add(k);
-      items.push({ id: l.documentId, name: l.name, revision: l.revision, page: l.page ?? null, location: l.label || '', excerpt: l.note || '' });
-    }
+    const addAnchor = (id, { name, revision, page = null }) => {
+      const key = JSON.stringify([id, revision, page]);
+      if (seen.has(key)) return;
+      seen.add(key);
+      items.push({ id, name, revision, page });
+    };
+    for (const mention of catalog.documents?.mentions?.(row.code) ?? []) addAnchor(mention.id, mention);
+    for (const link of catalog.documents?.links?.(row.code) ?? []) addAnchor(link.documentId, link);
     if (items.length) documentsByTag[row.code] = items;
   }
-  const reportInput = { manifest, files, tags: allTags, documentsByTag, projectName: runtime.store.getState().projectName };
+  const reportInput = { manifest, files, tags: allTags, documentsByTag, language: currentLanguage() };
   let reportDocument = null;
   let reportTooLarge = false;
   try {
@@ -172,7 +124,7 @@ export async function publishSnapshot({ runtime, now = () => new Date(), seed } 
   }
   catch (error) { console.warn('Snapshot report document was not created:', error); }
   let reportBundle = null;
-  try { reportBundle = await buildSnapshotReportBundle(manifest, files, buildSnapshotHostedReportDocument(), buildSnapshotHostedReportData(reportInput)); }
+  try { reportBundle = await buildSnapshotReportBundle(reportInput, buildSnapshotHostedReportDocument()); }
   catch (error) { console.warn('Snapshot report bundle was not created:', error); }
   const manifestSha256 = snapshotManifestDigest(manifest);
   const storedPath = await runtime.store.writeSnapshotRevision?.(manifest, files, reportDocument) ?? null;

@@ -1,12 +1,14 @@
+import { setupTagEditor } from './features/tag-editor.js';
+import { enhanceFilePickers, setupNwdGeometryBudgetSettings } from './features/workspace-settings.js';
 import { createModelFederationController } from './features/model-federation.js';
 import { createNwdWorkspaceController } from './features/nwd-workspace.js';
-import { button, element, rows, percent, downloadBlob, fileStem, modelFormatLabel } from './features/dom-helpers.js';
+import { button, element, rows, percent, downloadBlob, fileStem, modelFormatLabel, nwdRefKey, nwdCheckState, countNwdRanges, groupNwdRanges } from './features/dom-helpers.js';
 import { createLayoutController } from './features/layout-controller.js';
 import { createSceneToolsController } from './features/scene-tools.js';
 import { createExcelExportActions } from './features/excel-export-actions.js';
 import {clampCompactCatalogW, readCatalogLayout, saveCatalogLayout} from './catalog-layout.js';
 import { bindDialogFocusReturn, currentLanguage, onLanguageChange, setI18nText, setI18nTitle, setupLanguage, setupSettings, t, translateText } from './i18n.js';
-import { NWD_DETAIL_LEVELS, NWD_GEOMETRY_BUDGETS, NWD_GEOMETRY_BUDGET_8GB, NWD_GEOMETRY_BUDGET_16GB, NWD_GEOMETRY_BUDGET_32GB, NWD_GEOMETRY_BUDGET_SAFE, deviceMemoryHintGb, maximumNwdGeometryEnabled, normalizeNwdGeometryBudget, readNwdDetailLevel, readNwdGeometryBudget, writeNwdDetailLevel, writeNwdGeometryBudget } from './nwd-geometry-budget.js';
+import { readNwdDetailLevel, maximumNwdGeometryEnabled } from './nwd-geometry-budget.js';
 import { setupSoma } from './soma-ui.js';
 import { tagFields, nwdFields } from './soma-card.js';
 import { createCatalogNavigation } from './catalog-navigation.js';
@@ -16,7 +18,6 @@ import './style.css';
 import './themes.css';
 import { initTheme } from './themes.js';
 import { createViewer } from './viewer.js';
-import { nwdCheckedRanges, nwdRangeAt } from './nwd-checked-ranges.js';
 import { createViewerHud } from './viewer-hud.js';
 import { setupExcelImport } from './excel-dialog.js';
 import { setupExcelTables } from './excel-tables.js';
@@ -30,7 +31,6 @@ import { setupSavedViews } from './saved-views.js';
 import { setupPresentations } from './presentations.js';
 import { setupModelColors } from './model-colors.js';
 import { setupDatasetWorkspace } from './dataset-workspace.js';
-import { nwdModelKey } from '../core/ifc/model-colors.mjs';
 import { mergeNwdTagMatches } from '../core/nwd/nwd-tag-matcher.mjs';
 import { setupDocumentWorkspace } from './document-workspace.js';
 import { setupPostgresWorkspace } from './postgres-workspace.js';
@@ -355,10 +355,6 @@ const modelLoadProgress = {
 };
 const branches = new Map();
 const tagButtons = new Map();
-
-
-
-
 
 async function read(path, options) {
   const response = await apiFetch(path, options);
@@ -1797,10 +1793,6 @@ get('scene-neighborhood').addEventListener('click', async () => {
   }
 });
 
-
-
-
-
 let excelSourceContext;
 function renderCard({ activate = false } = {}) {
   card.replaceChildren();
@@ -3218,36 +3210,6 @@ get('search-highlight-all').addEventListener('click', () => void applyProjectSea
 get('search-isolate-all').addEventListener('click', () => void applyProjectSearch(true));
 get('search-other-models').addEventListener('click', () => void includeOtherSearchModels());
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Session context persistence (ephemeral work state across reloads)
 function saveSessionContext() {
   try {
@@ -3302,68 +3264,7 @@ function restoreSessionContext() {
 
 // 3D Scene tools tabs & active indicator badge
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 // 3D Scene tools wiring (2-sided Section Box with min <= max guard)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Header utilities: Help (?), Network QR & Backup, Theme, Command Palette (Ctrl+K)
 const utilMount = get('header-utilities');
@@ -3379,198 +3280,26 @@ const {
 } = layout;
 if (!report && isPortableMode()) setupWorkflowNavigation({ openSection: openCatalogSection });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Compact / mobile overlay drawers & model-first layout
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // Mobile bottom bar quick navigation (kept wired for fallback)
 
-
-
-
-
-
-
-
-
-
-
-
 // Layout persistence (widths & collapsed state)
-
-
 
 // AI Search quick chips
 
-
 // Collapsible & resizable sidebars
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Tag Edit Dialog
-const tagEditDialog = get('tag-edit-dialog');
-const editLinksList = get('edit-links-list');
-let editingTagCode;
-
-function addLinkRow(item = { label: '', url: '' }) {
-  const row = element('div', undefined, 'edit-link-row');
-  const labelInput = document.createElement('input');
-  labelInput.type = 'text';
-  labelInput.placeholder = t('main.linkNamePlaceholder');
-  labelInput.setAttribute('aria-label', t('main.linkNameAria'));
-  labelInput.maxLength = 120;
-  labelInput.value = item.label || '';
-  const urlInput = document.createElement('input');
-  urlInput.type = 'text';
-  urlInput.placeholder = '/api/attachments/1/file';
-  urlInput.setAttribute('aria-label', t('main.linkUrlAria'));
-  urlInput.maxLength = 500;
-  urlInput.value = item.url || '';
-  const del = button('×', 'secondary-action', () => row.remove());
-  del.setAttribute('aria-label', t('main.deleteLink'));
-  row.append(labelInput, urlInput, del);
-  editLinksList.append(row);
-}
-
-function openTagEdit(tag) {
-  editingTagCode = tag.code;
-  get('tag-edit-code').textContent = t('main.tagCodeLabel', { code: tag.code });
-  get('edit-display-name').value = tag.displayName || '';
-  get('edit-category').value = tag.category || '';
-  get('edit-module').value = tag.module || '';
-  get('edit-pbs').value = tag.pbs || '';
-  get('edit-discipline').value = tag.discipline || '';
-  get('edit-storey').value = tag.storey || '';
-  get('edit-status').value = tag.status || '';
-  editLinksList.replaceChildren();
-  for (const link of tag.links ?? []) addLinkRow(link);
-  get('tag-edit-error').hidden = true;
-  tagEditDialog.showModal();
-  get('edit-display-name').focus();
-}
-
-get('edit-link-add')?.addEventListener('click', () => addLinkRow());
-get('tag-edit-cancel')?.addEventListener('click', () => tagEditDialog.close());
-get('tag-edit-form')?.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!editingTagCode) return;
-  const errEl = get('tag-edit-error');
-  const submitBtn = get('tag-edit-submit');
-  submitBtn.disabled = true;
-  errEl.hidden = true;
-  try {
-    const links = [...editLinksList.children].map((row) => {
-      const [l, u] = row.querySelectorAll('input');
-      return { label: l.value.trim(), url: u.value.trim() };
-    }).filter((item) => item.label || item.url);
-    const updated = await write('/api/tags/' + encodeURIComponent(editingTagCode), 'PATCH', {
-      displayName: get('edit-display-name').value,
-      category: get('edit-category').value,
-      module: get('edit-module').value,
-      pbs: get('edit-pbs').value,
-      discipline: get('edit-discipline').value,
-      storey: get('edit-storey').value,
-      status: get('edit-status').value,
-      links
-    });
+const openTagEdit = setupTagEditor({
+  get, write, toaster,
+  async onSaved(updated) {
     const { tags: latest } = await read('/api/tags');
     setRegistry(latest);
     activeTag = updated;
     renderTree();
     renderCard();
     showModel();
-    tagEditDialog.close();
-    toaster.show(t('main.tagUpdated', { code: updated.code }));
-  } catch (error) {
-    errEl.textContent = error.message;
-    errEl.hidden = false;
-  } finally {
-    submitBtn.disabled = false;
   }
 });
 
@@ -3850,116 +3579,6 @@ let unverifiedNwdCodes = new Set();
 let importedNwdMatches = new Map();
 let nwdBindingRevision = 0;
 
-
-
-
-
-function nwdRefKey({ model, size, id }) {
-  return JSON.stringify([model, size, id]);
-}
-
-
-
-
-
-
-
-function groupNwdRanges(refs = []) {
-  const groups = new Map();
-  for (const ref of refs) {
-    const key = nwdModelKey(ref);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(ref);
-  }
-  return new Map([...groups].map(([key, group]) => [key, nwdCheckedRanges(group)]));
-}
-
-function countNwdRanges(groups) {
-  let count = 0;
-  for (const ranges of groups.values()) {
-    for (const { start, end } of ranges) count += end - start + 1;
-  }
-  return count;
-}
-
-
-
-function nwdCheckState(ranges, id, end = id) {
-  const range = nwdRangeAt(ranges, id);
-  if (!range || range.start > end) return false;
-  return range.start <= id && range.end >= end ? true : 'mixed';
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-function nwdNodeIcon(kind) {
-  const icon = element('span', undefined, 'nwd-kind nwd-kind-' + kind);
-  icon.setAttribute('aria-hidden', 'true');
-  return icon;
-}
-
-
-
-
-
-
-
-
-
 let localRuntime = null;
 let portableStart = null;
 if (isPortableMode()) {
@@ -4069,7 +3688,6 @@ async function startDemo() {
   }
 }
 
-
 if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) {
   void startSnapshotReportViewer();
 } else {
@@ -4085,7 +3703,7 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
 
   setupLanguage('#header-utilities');
   setupSettings('#header-utilities');
-  setupNwdGeometryBudgetSettings();
+  setupNwdGeometryBudgetSettings({ getViewer: () => viewer, loadModelList });
   setupNetworkModeSettings('#header-utilities');
   enhanceFilePickers();
   for (const dialogId of ['documents-dialog', 'shortcuts-dialog', 'project-create-dialog', 'excel-dialog', 'link-wizard-dialog', 'audit-dialog', 'quality-dialog', 'dataset-dialog', 'set-dialog', 'tag-edit-dialog']) {
@@ -4144,118 +3762,4 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
       selectionPanel.querySelectorAll('.selection-actions button')[focusedAction]?.focus({ preventScroll: true });
     }
   });
-}
-
-function enhanceFilePickers() {
-  for (const input of document.querySelectorAll('.file-picker-input')) {
-    const id = input.id;
-    const trigger = document.querySelector(`[data-file-trigger="${id}"]`);
-    const nameEl = document.querySelector(`[data-file-name="${id}"]`);
-    if (!trigger || !nameEl) continue;
-    const sync = () => {
-      const files = input.files;
-      if (files?.length) {
-        nameEl.removeAttribute('data-i18n');
-        nameEl.removeAttribute('data-i18n-vars');
-        nameEl.textContent = files.length === 1 ? files[0].name : `${files[0].name} (+${files.length - 1})`;
-        nameEl.title = nameEl.textContent;
-      } else {
-        setI18nText(nameEl, 'common.noFileChosen');
-        nameEl.title = '';
-      }
-    };
-    trigger.addEventListener('click', () => input.click());
-    input.addEventListener('change', sync);
-    input.addEventListener('file-picker-sync', sync);
-    input.form?.addEventListener('reset', () => setTimeout(sync, 0));
-    sync();
-  }
-}
-
-function setupNwdGeometryBudgetSettings() {
-  const dialog = document.getElementById('settings-dialog');
-  if (!dialog || document.getElementById('settings-nwd-budget')) return;
-  const section = document.createElement('section');
-  section.id = 'settings-performance';
-  section.className = 'settings-section';
-  const heading = document.createElement('h3');
-  heading.className = 'settings-section-title';
-  setI18nText(heading, 'settings.performance');
-  const label = document.createElement('label');
-  label.className = 'settings-field';
-  label.htmlFor = 'settings-nwd-budget';
-  setI18nText(label, 'settings.nwdBudget');
-  const select = document.createElement('select');
-  select.id = 'settings-nwd-budget';
-  const hint = document.createElement('p');
-  hint.className = 'settings-hint';
-  hint.id = 'settings-nwd-budget-hint';
-  setI18nText(hint, 'settings.nwdBudgetHint');
-  const device = document.createElement('p');
-  device.className = 'settings-hint';
-  device.id = 'settings-nwd-budget-device';
-  const fillOptions = () => {
-    const current = select.value || String(readNwdGeometryBudget());
-    select.replaceChildren(
-      new Option(t('settings.nwdBudget5'), String(NWD_GEOMETRY_BUDGET_SAFE)),
-      new Option(t('settings.nwdBudget8'), String(NWD_GEOMETRY_BUDGET_8GB)),
-      new Option(t('settings.nwdBudget16'), String(NWD_GEOMETRY_BUDGET_16GB)),
-      new Option(t('settings.nwdBudget32'), String(NWD_GEOMETRY_BUDGET_32GB))
-    );
-    const numeric = Number(current);
-    select.value = String(NWD_GEOMETRY_BUDGETS.includes(numeric) ? numeric : readNwdGeometryBudget());
-  };
-  const renderDevice = () => {
-    const gb = deviceMemoryHintGb();
-    device.textContent = gb === null ? t('settings.nwdBudgetDeviceUnknown') : t('settings.nwdBudgetDevice', { gb });
-  };
-  fillOptions();
-  renderDevice();
-  select.addEventListener('change', () => {
-    const requested = Number(select.value);
-    if (requested > NWD_GEOMETRY_BUDGET_SAFE && readNwdGeometryBudget() !== requested) {
-      if (!window.confirm(t('settings.nwdBudgetWarn'))) {
-        select.value = String(readNwdGeometryBudget());
-        return;
-      }
-    }
-    const chosen = writeNwdGeometryBudget(requested);
-    select.value = String(chosen);
-    viewer?.setNwdGeometryBudget?.(chosen);
-    void loadModelList();
-  });
-  onLanguageChange(() => { fillOptions(); renderDevice(); });
-  window.addEventListener('tectum:nwd-budget-fallback', () => {
-    writeNwdGeometryBudget(NWD_GEOMETRY_BUDGET_SAFE);
-    select.value = String(NWD_GEOMETRY_BUDGET_SAFE);
-    void loadModelList();
-  });
-  const detailLabel = document.createElement('label');
-  detailLabel.className = 'settings-field';
-  detailLabel.htmlFor = 'settings-nwd-detail';
-  setI18nText(detailLabel, 'settings.nwdDetail');
-  const detail = document.createElement('select');
-  detail.id = 'settings-nwd-detail';
-  const detailHint = document.createElement('p');
-  detailHint.className = 'settings-hint';
-  detailHint.id = 'settings-nwd-detail-hint';
-  setI18nText(detailHint, 'settings.nwdDetailHint');
-  const fillDetail = () => {
-    const current = Number(detail.value) || readNwdDetailLevel();
-    detail.replaceChildren(
-      new Option(t('settings.nwdDetailFull'), '1'),
-      new Option(t('settings.nwdDetailHalf'), '0.5'),
-      new Option(t('settings.nwdDetailQuarter'), '0.25')
-    );
-    detail.value = NWD_DETAIL_LEVELS.includes(current) ? String(current) : '1';
-  };
-  fillDetail();
-  detail.addEventListener('change', () => {
-    const chosen = writeNwdDetailLevel(Number(detail.value));
-    detail.value = String(chosen);
-    viewer?.setNwdLod?.(chosen);
-  });
-  onLanguageChange(() => { fillDetail(); });
-  section.append(heading, label, select, hint, device, detailLabel, detail, detailHint);
-  dialog.append(section);
 }

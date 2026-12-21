@@ -24,6 +24,15 @@ test('strict tag joins do not fold dash variants or letter case', () => {
   assert.equal(report.rows[1].joinStatus, 'matched');
 });
 
+test('exact tag joins preserve leading and trailing spaces in keys and projected codes', () => {
+  const codes=['A-1',' A-1','A-1 ','a-1'];
+  const left=sheet(1,codes.map(code=>[code]),['Tag']);
+  const right=sheet(2,[[' A-1',42],['A-1 ',21]],['Tag','Value']);
+  const report=evaluateDataset({leftTableId:1,rightTableId:2,join:{left:'L:A',right:'R:A',mode:'exact-tag'}},[left,right]);
+  assert.deepEqual(report.rows.map(row=>row.values['L:A']),codes);
+  assert.deepEqual(report.rows.map(row=>row.values['R:B']),[null,42,21,null]);
+});
+
 test('deadline and open overdue calculations describe different metrics', () => {
   const report = evaluateDataset(recipe, [primary, secondary]);
   assert.equal(report.columns.find(c => c.ref === 'calc:overdue').label, 'Открытая просрочка на дату');

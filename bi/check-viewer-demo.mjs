@@ -48,12 +48,14 @@ try {
   page.on('console', message => {
     if (['warning', 'error'].includes(message.type())) evidence.console.push({ type: message.type(), text: message.text() });
   });
+  let protectedFiles;
   for (const { tag, revision, url, sha256 } of rows) {
     const manifestUrl = new URL('snapshot.json', url);
     const manifestResponse = await fetch(manifestUrl);
     assert.equal(manifestResponse.status, 200);
     const manifest = await manifestResponse.json();
     assert.equal(manifest.revision, revision);
+    if (revision === 1) protectedFiles = ['snapshot.json', ...manifest.files.map(file => file.path)];
     assert.equal(snapshotManifestDigest(manifest), sha256);
     const publicationUrl = url.split('#')[0];
     const receiptFile = new URL(publicationUrl).pathname.slice(1).replaceAll('/', '_') + '.json';
@@ -70,7 +72,7 @@ try {
     await page.screenshot({ path: join(artifacts, 'viewer-r' + revision + '.png') });
   }
   await grant([2]);
-  for (const asset of ['viewer.html', 'snapshot.json', 'viewer-data.json', 'models/plant-room.ifc']) {
+  for (const asset of protectedFiles) {
     assert.equal((await fetch(new URL(asset, rows[0].url))).status, 403);
     evidence.steps.push('Revoked r1 ' + asset + ': 403');
   }

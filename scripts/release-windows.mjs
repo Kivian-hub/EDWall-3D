@@ -114,7 +114,7 @@ const kit={[DESKTOP_EXE]:read(exePath),'runtime/node.exe':readFileSync(process.e
 const tracked=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0');
 for(const f of tracked.filter(f=>/^(?:server|core)\/.*\.(?:mjs|sql|json)$/.test(f))
  .concat(['package.json','src/navisworks-conversion-hint.js','src/text-i18n.js','src/locale-core.js','src/locales/packed.js',
-          'src/nwd-content-hash.js','src/nwd-checked-ranges.js','scripts/copy-project.mjs','scripts/restore-project.mjs','scripts/migrate-data-dir.mjs','scripts/release-identity.mjs',
+          'src/nwd-content-hash.js','src/nwd-checked-ranges.js','scripts/copy-project.mjs','scripts/restore-project.mjs','scripts/migrate-data-dir.mjs','docs/UPGRADING.md','scripts/release-identity.mjs',
           'launcher/portal.ico','public/manifest.webmanifest','public/sw.js','public/icon-192.png','public/icon-512.png',
           'data/tags.csv','data/scan-properties.json','data/plant-room.ifc'])){
   if(!lstatSync(join(root,f)).isFile())throw Error(f);

@@ -15,7 +15,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-339933)](#сборка-из-исходников)
 [![Offline first](https://img.shields.io/badge/network-local%20only-10232c)](docs/LOCAL_NETWORK.ru.md)
-[![Version: 1.3.0-rc.4](https://img.shields.io/badge/release-1.3.0--rc.4-1f883d)](CHANGELOG.md)
+[![Version: 1.3.0-rc.5](https://img.shields.io/badge/release-1.3.0--rc.5-1f883d)](CHANGELOG.md)
 
 ![Tectum 3D — модель насосной станции со связанным реестром и паспортом PDF](docs/images/overview-ru.png)
 
@@ -28,10 +28,10 @@ Tectum 3D объединяет два инструмента в одном MIT-�
 
 | Редакция | Файл | Описание |
 | --- | --- | --- |
-| **Portable HTML** | `Tectum-3D-1.3.0-rc.4-Portable.zip` | Без установки. Распакуйте и откройте `Tectum3D.html` в Edge или Chrome. Внутри демо насосной станции, реестры Excel/CSV и паспорт клапана PDF. |
-| **Установщик Windows** | `Tectum-3D-1.3.0-rc.4-Setup.exe` | Установка для текущего пользователя Windows x64 (без прав администратора). Включает Node.js 24 и сохраняет проекты при обновлении. Без цифровой подписи. |
-| **Portable ZIP для Windows** | `Tectum-3D-1.3.0-rc.4-Windows-x64.zip` | Та же сборка Desktop без установщика. Распакуйте в папку с правом записи и запустите `Tectum3D.exe`. |
-| **Dashboard Viewer** | `Tectum-3D-1.3.0-rc.4-Dashboard-Viewer.zip` | Read-only 3D-контекст опубликованных ревизий для Metabase, Superset, Airflow, Grafana и Power BI. См. [запуск Viewer](docs/VIEWER-QUICKSTART.md). |
+| **Portable HTML** | `Tectum-3D-1.3.0-rc.5-Portable.zip` | Без установки. Распакуйте и откройте `Tectum3D.html` в Edge или Chrome. Внутри демо насосной станции, реестры Excel/CSV и паспорт клапана PDF. |
+| **Установщик Windows** | `Tectum-3D-1.3.0-rc.5-Setup.exe` | Установка для текущего пользователя Windows x64 (без прав администратора). Включает Node.js 24 и сохраняет проекты при обновлении. Без цифровой подписи. |
+| **Portable ZIP для Windows** | `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` | Та же сборка Desktop без установщика. Распакуйте в папку с правом записи и запустите `Tectum3D.exe`. |
+| **Dashboard Viewer** | `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` | Read-only 3D-контекст опубликованных ревизий для Metabase, Superset, Airflow, Grafana и Power BI. См. [запуск Viewer](docs/VIEWER-QUICKSTART.md). |
 
 Перед запуском сверьте контрольные суммы по `SHA256SUMS.txt` из того же релиза.
 
@@ -56,9 +56,14 @@ Tectum 3D объединяет два инструмента в одном MIT-�
 
 ## Самостоятельные JavaScript-парсеры
 
+В корне исходников RC5 соберите локальные пакеты. Установите полученные файлы в каталог своего приложения. Доступ к реестру npm не требуется.
+
 ```sh
-npm install @tectum-3d/nwd-parser
-npm install @tectum-3d/rvm-parser
+npm pack ./packages/nwd-parser --offline --ignore-scripts
+npm pack ./packages/rvm-parser --offline --ignore-scripts
+
+# Скопируйте созданные .tgz в проект и выполните там
+npm install --offline --ignore-scripts --no-audit --no-fund ./tectum-3d-nwd-parser-1.3.0-rc.5.tgz ./tectum-3d-rvm-parser-1.3.0-rc.5.tgz
 ```
 
 ```js

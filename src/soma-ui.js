@@ -2,7 +2,7 @@ import {evaluate} from './soma-mask.js';
 import {readSomaFiles} from './soma-input.js';
 import {somaModel} from '../core/soma/soma-model.mjs';
 import {renderSomaCard} from './soma-card.js';
-import { t } from './i18n.js';
+import { currentLanguage, t } from './i18n.js';
 import './soma.css';
 
 function node(tag,text,css){
@@ -102,7 +102,7 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
   }
   async function change(action,body){
     const ticket=version;
-    const next=await write('/api/soma/'+action,'POST',body);
+    const next=await write('/api/soma/'+action,'POST',{...body,language:currentLanguage()});
     if(ticket!==version)return;
     update(next);
     await checkTags(tags);
@@ -137,7 +137,7 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
       try{
         const input=await load();
         if(!active())return;
-        const p=await write('/api/soma/preview','POST',input);
+        const p=await write('/api/soma/preview','POST',{...input,language:currentLanguage()});
         if(!active())return;
         const count=p.changes.reduce((s,c)=>s+c.actual,0);
         preview.append(node('h3',[p.project,p.revision,p.format].join(' · ')),

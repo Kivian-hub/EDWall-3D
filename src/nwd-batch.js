@@ -1,3 +1,4 @@
+import { exactTagKey } from '../core/catalog/tag-identity.mjs';
 import { action, el } from './nwd-evidence.js';
 import { t } from './i18n.js';
 
@@ -20,7 +21,7 @@ export function showBatch({list, rows, commit, close}) {
   const select = action(t('nwd.batchSelectUnambiguous'),()=>{
     for (const row of visible()) {
       const ref = row.candidates[0];
-      const exact = !ref.property && ref.name.trim() === row.code.trim();
+      const exact = !ref.property && exactTagKey(ref.name) === exactTagKey(row.code);
       if (row.count === 1 && usable(row,ref) && !row.history?.length &&
           (ref.assembly === 'equipment' || (!ref.parts && !ref.assembly && exact)) && selected.size < 500)
         selected.set(row.code,ref);

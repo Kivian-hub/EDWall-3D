@@ -1,3 +1,4 @@
 export function exactTagKey(value) {
-  return value.trim().normalize('NFC');
+  // Reject blank cells without changing the spelling of a nonblank identifier.
+  return value.trim() ? value.normalize('NFC') : '';
 }

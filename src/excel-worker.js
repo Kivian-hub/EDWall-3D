@@ -53,11 +53,11 @@ function parseCsv(text,preserveText) {
     } else if (ch === '"') {
       inQuotes = true;
     } else if (ch === delimiter) {
-      row.push(preserveText ? field : field.trim() === '' ? null : field.trim());
+      row.push(preserveText || field.trim() ? field : null);
       field = '';
     } else if (ch === '\r' || ch === '\n') {
       if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(preserveText ? field : field.trim() === '' ? null : field.trim());
+      row.push(preserveText || field.trim() ? field : null);
       if (row.some((cell) => cell !== null)) rows.push(row);
       row = [];
       field = '';
@@ -65,7 +65,7 @@ function parseCsv(text,preserveText) {
       field += ch;
     }
   }
-  row.push(preserveText ? field : field.trim() === '' ? null : field.trim());
+  row.push(preserveText || field.trim() ? field : null);
   if (row.some((cell) => cell !== null)) rows.push(row);
   return rows;
 }

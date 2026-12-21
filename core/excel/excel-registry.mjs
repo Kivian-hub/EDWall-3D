@@ -89,9 +89,9 @@ export function suggestHeaderRow(data, knownCodes) {
   return first + 1;
 }
 
-function cellValue(value, allowPartial) {
+function cellValue(value, allowPartial, isTag) {
   if (typeof value === 'string') {
-    const result = value.trim();
+    const result = isTag ? exactTagKey(value) : value.trim();
     const limit = allowPartial ? 32767 : 8192;
     if (result.length > limit) throw new Error('В одной из ячеек больше ' + limit + ' символов.');
     return result || null;
@@ -151,7 +151,7 @@ export function prepareRegistry(input, { captureSources = false } = {}) {
   for (const [index, row] of input.rows.entries()) {
     const line = headerRow + index + 1;
     if (!Array.isArray(row) || row.length > columns.length) throw new Error('Проверьте столбцы в строке ' + line + '.');
-    const values = row.map((cell) => cellValue(cell, allowPartial));
+    const values = row.map((cell, i) => cellValue(cell, allowPartial, i === tagColumn));
     if (values.every((value) => value === null)) continue;
     const cell = values[tagColumn];
     if (cell == null) {

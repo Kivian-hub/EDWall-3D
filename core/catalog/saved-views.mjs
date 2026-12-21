@@ -29,7 +29,7 @@ function parseState(raw) {
     throw new TagSetError(400, 'Некорректные параметры 3D-вида.');
   }
   const state = {
-    codes: [...new Set(codes.map((code) => code.trim()))],
+    codes: [...new Set(codes)],
     camera: { position, target, near },
     isolate,
     showShell
@@ -40,7 +40,7 @@ function parseState(raw) {
   const parsedSection = validSection(section);
   if (parsedSection) state.section = parsedSection;
   if (Array.isArray(hiddenCodes)) {
-    const cleanHidden = [...new Set(hiddenCodes.filter((c) => typeof c === 'string' && c.trim()).map((c) => c.trim()))];
+    const cleanHidden = [...new Set(hiddenCodes.filter((c) => typeof c === 'string' && c.trim()))];
     if (cleanHidden.length) state.hiddenCodes = cleanHidden;
   }
   if (projection === 'ortho' || projection === 'perspective') state.projection = projection;

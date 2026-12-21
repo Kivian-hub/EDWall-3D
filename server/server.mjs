@@ -31,6 +31,7 @@ import { createPostgresSources } from './postgres-source.mjs';
 import { createServerNwdCoverage } from '../core/nwd/nwd-coverage-server.mjs';
 import { createServerNwdSearch } from '../core/nwd/nwd-search-server.mjs';
 import { createServerRevisionService } from '../core/nwd/nwd-revision-server.mjs';
+import { isReportModelPath } from '../core/snapshot/report-policy.mjs';
 import { createSnapshotAccessGuard } from './snapshot-access.mjs';
 import { isAttBytes, isRvmBytes } from '@tectum-3d/rvm-parser';
 import { isNavisworksBytes, navisworksFormatFromName, NAVISWORKS_EXT_RE, NAVISWORKS_MESH_CACHE_VERSION } from '@tectum-3d/nwd-parser';
@@ -842,23 +843,23 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
         }
       }
       const headOnly = request.method === 'HEAD';
-      const snapshotFileRoute = /^\/r\/([a-z0-9][a-z0-9-]{0,62})\/([1-9]\d*)\/(.+)$/.exec(pathname);
+      // Snapshot grants address the primary /r/ namespace only.
+      const snapshotFileRoute = !prefix && /^\/r\/([a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)\/([1-9]\d*)\/(.+)$/.exec(pathname);
       if (snapshotFileRoute) {
         if (!['GET', 'HEAD'].includes(request.method)) return apiError(response, 405, 'Method not allowed.');
         const snapshotRevision = Number(snapshotFileRoute[2]);
         if (!Number.isSafeInteger(snapshotRevision)) return apiError(response, 400, 'Malformed snapshot path.');
-        if (snapshotAccess) {
-          const access = await snapshotAccess.authorize({
-            request,
-            snapshotId: snapshotFileRoute[1],
-            revision: snapshotRevision,
-            localOwnerEligible: Boolean(request.tectumLocalOwner)
-          });
-          if (!access.allowed) return apiError(response, access.status, access.error, access.code, request);
-        }
+        const access = await snapshotAccess.authorize({
+          request,
+          snapshotId: snapshotFileRoute[1],
+          revision: snapshotRevision,
+          localOwnerEligible: Boolean(request.tectumLocalOwner)
+        });
+        if (!access.allowed) return apiError(response, access.status, access.error, access.code, request);
         let snapshotAsset;
         try { snapshotAsset = decodeURIComponent(snapshotFileRoute[3]); } catch { return apiError(response, 400, 'Malformed snapshot path.'); }
-        if (!/^(?:viewer\.html|snapshot\.json|viewer-data\.json|models\/[^/\\]+)$/.test(snapshotAsset)) return apiError(response, 404, 'Not found.');
+        if (!['viewer.html', 'snapshot.json', 'viewer-data.json'].includes(snapshotAsset) && !isReportModelPath(snapshotAsset)) return apiError(response, 404, 'Not found.');
+        const snapshotCache = 'private, no-store';
         const snapshotFrameAncestors = ["'self'", ...snapshotParentOrigins].join(' ');
         const snapshotFile = join(baseDataDir, 'snapshots', snapshotFileRoute[1], snapshotFileRoute[2], snapshotAsset);
         response.setHeader('Content-Security-Policy', portalCsp({ portable: true }) + '; frame-ancestors ' + snapshotFrameAncestors);
@@ -869,11 +870,11 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
           const injected = html.replace(marker, match => match + '<script>window.__TECTUM_VIEWER_PARENT_ORIGINS__ = ' + origins + ';</script>');
           if (injected === html) throw new Error('Snapshot viewer has no head element for the parent-origin allowlist.');
           html = injected;
-          response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(html), 'Cache-Control': 'no-store' });
+          response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(html), 'Cache-Control': snapshotCache });
           if (headOnly) return response.end();
           return response.end(html);
         }
-        return await sendFile(request, response, snapshotFile, headOnly, 'public, max-age=31536000, immutable');
+        return await sendFile(request, response, snapshotFile, headOnly, snapshotCache);
       }
       const resolveStatic = (primary, fallback) => existsSync(primary) ? primary : fallback;
       if (pathname === '/favicon.ico') return await sendFile(request, response, resolveStatic(favicon, new URL('icon-192.png', assetRoot)), headOnly, 'public, max-age=86400');
@@ -926,13 +927,13 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
   const configuredAccessFile = snapshotAccessFile ?? process.env.TECTUM_SNAPSHOT_ACCESS_FILE;
   const defaultAccessFile = join(dirname(resolve(dbPath)), 'snapshot-access.json');
   const snapshotAccessPath = configuredAccessFile ? resolve(localFilePath(configuredAccessFile))
-    : existsSync(defaultAccessFile) ? defaultAccessFile : undefined;
+    : defaultAccessFile;
   const snapshotAuthCacheSec = Number(snapshotAuthCacheOption ?? process.env.TECTUM_SNAPSHOT_AUTH_CACHE_SEC ?? 0);
-  const snapshotAccess = snapshotAccessPath ? createSnapshotAccessGuard({
+  const snapshotAccess = createSnapshotAccessGuard({
     accessFile: snapshotAccessPath,
     metabaseUrl: snapshotMetabaseUrl ?? process.env.TECTUM_MB_URL,
     cacheTtlMs: Number.isFinite(snapshotAuthCacheSec) && snapshotAuthCacheSec >= 0 ? snapshotAuthCacheSec * 1000 : 0
-  }) : undefined;
+  });
   localFilePath(dbPath);
   if (biDirectory) localFilePath(biDirectory);
   if (lanConfigPath) localFilePath(lanConfigPath);
@@ -1237,8 +1238,8 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       if (opened.status === 'fulfilled') await opened.value.close();
     }
   };
-  server.listen({ port, host: '127.0.0.1' });
   try {
+    server.listen({ port, host: '127.0.0.1' });
     await once(server, 'listening');
   } catch (error) {
     await closeData();
@@ -1247,11 +1248,11 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
   boundPort = server.address().port;
 
   async function bindExtraHost(ipHost, label) {
-    const candidate = activeLanTls
-      ? createHttpsServer({ cert: lanTls.cert, key: lanTls.key }, handleRequest)
-      : createServer(handleRequest);
-    candidate.listen({ port: boundPort, host: ipHost });
     try {
+      const candidate = activeLanTls
+        ? createHttpsServer({ cert: lanTls.cert, key: lanTls.key }, handleRequest)
+        : createServer(handleRequest);
+      candidate.listen({ port: boundPort, host: ipHost });
       await once(candidate, 'listening');
       return candidate;
     } catch (error) {

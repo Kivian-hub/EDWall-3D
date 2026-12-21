@@ -1,4 +1,5 @@
-export const states={required:'Обязательно',optional:'Необязательно',notApplicable:'Не применяется',undetermined:'Не определено'};
+import { formatTranslation } from '../../src/locale-core.js';
+
 const one=rows=>rows.length===1?rows[0]:null;
 export const activeRows=rows=>rows.filter(r=>r.status==='active');
 const norm=n=>String(n??'');
@@ -40,7 +41,8 @@ export function somaModel({data:d,choices}){
     return {row,effective,unit,values,source:byId.Sources.get(origin?.source_id),
       overrides:d.Overrides.filter(o=>o.target_table==='Requirements'&&o.target_id===row?.id)};
   }
-  function classify(obj,cells,stage,discipline){
+  function classify(obj,cells,stage,discipline,language='en'){
+    const t=(key,vars)=>formatTranslation('somaCard.'+key,language,vars);
     const cls=resolveClass(obj), groups=new Map(),others=[];
     function group(attr){
       if(!groups.has(attr.id))groups.set(attr.id,{attr,...requirement(cls,attr,stage,discipline),fields:[]});
@@ -50,29 +52,29 @@ export function somaModel({data:d,choices}){
       group(byId.Attributes.get(row.attribute_id));
     for(const cell of cells){
       const other=reason=>others.push({...cell,reason});
-      if(!cls){other('Класс не определён');continue;}
+      if(!cls){other(t('classUndefined'));continue;}
       const exact=mapping('Attributes',cell.name);
       const property=cell.origin?.startsWith('3D · ') ? cell.name.split('.').at(-1) : null;
       const id=target(obj,cell.key)||exact||(property&&mapping('Attributes',property));
       const attr=byId.Attributes.get(id);
-      if(!attr||attr.status!=='active'){other('Нет однозначного сопоставления');continue;}
+      if(!attr||attr.status!=='active'){other(t('ambiguousMapping'));continue;}
       const {unit,effective,values,fields}=group(attr);
       if(cell.unit&&(!unit||cell.unit!==unit.symbol&&mapping('Units',cell.unit)!==unit.id)){
-        other('Несовместимая единица — '+cell.unit);continue;
+        other(t('wrongUnit',{unit:cell.unit}));continue;
       }
       const v=norm(cell.value);
       let issue='';
       if(v!==''){
         if(['decimal','integer'].includes(attr.data_type)){
           if(!/^-?\d+(?:\.\d+)?$/.test(v)||v.length>256||attr.data_type==='integer'&&v.includes('.')){
-            other('Несовместимый тип — '+attr.data_type);continue;
+            other(t('wrongType',{type:attr.data_type}));continue;
           }
           if((effective.minimum!=null&&decimalCompare(v,effective.minimum)<0)||
-            (effective.maximum!=null&&decimalCompare(v,effective.maximum)>0))issue='Вне допустимого диапазона';
+            (effective.maximum!=null&&decimalCompare(v,effective.maximum)>0))issue=t('rangeIssue');
         }
-        if(effective.list_id&&!values.some(item=>item.code===v||item.id===mapping('ListValues',v)))issue='Значения нет в справочнике';
-        if(effective.fixed_value!=null&&v!==effective.fixed_value)issue='Отличается от заданного значения';
-        if(effective.length&&[...v].length!==effective.length)issue='Требуемая длина — '+effective.length;
+        if(effective.list_id&&!values.some(item=>item.code===v||item.id===mapping('ListValues',v)))issue=t('listIssue');
+        if(effective.fixed_value!=null&&v!==effective.fixed_value)issue=t('fixedIssue');
+        if(effective.length&&[...v].length!==effective.length)issue=t('lengthIssue',{length:effective.length});
       }
       fields.push({...cell,issue});
     }

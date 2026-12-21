@@ -1,36 +1,51 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { isReportModelPath } from '../core/snapshot/report-policy.mjs';
 import { snapshotManifestDigest, snapshotViewerLink, validateSnapshotManifest } from '../core/snapshot/manifest.mjs';
 
-const [source, provenance, workspace, output] = process.argv.slice(2);
-assert(source && provenance && workspace && output,
-  'Usage: node bi/prepare-viewer-demo.mjs <snapshot-series-dir> <td03-metadata> <workspace> <output>');
-const metadata = JSON.parse(await readFile(provenance, 'utf8'));
+const [source, workspace, output, first = 'EL201', second = 'EL202'] = process.argv.slice(2);
+assert(source && workspace && output,
+  'Usage: node bi/prepare-viewer-demo.mjs <snapshot-series-dir> <workspace> <output> [tag1 tag2]');
+for (const tag of [first, second]) assert(/^[\p{L}\p{N}][\p{L}\p{N}_. -]*$/u.test(tag), 'Invalid demo CSV tag');
+async function readRegularFile(path) {
+  assert((await lstat(path)).isFile(), 'Expected a regular file: ' + path);
+  return readFile(path);
+}
+let seriesId;
 const origin = 'http://127.0.0.1:18804';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const rows = [['Tag', 'Revision', 'Viewer URL']];
 const revisions = [];
-for (const [revision, tag] of [[1, 'EL201'], [2, 'EL202']]) {
+for (const [revision, tag] of [[1, first], [2, second]]) {
   const from = join(source, String(revision));
-  const receipt = metadata.snapshots['r' + revision];
-  const manifestBytes = await readFile(join(from, 'snapshot.json'));
-  assert.equal(digest(manifestBytes), receipt.extracted.find(file => file.path === 'snapshot.json').sha256);
-  const manifest = validateSnapshotManifest(JSON.parse(manifestBytes));
+  assert((await lstat(from)).isDirectory(), 'Revision must be a local directory');
+  const manifest = validateSnapshotManifest(JSON.parse(await readRegularFile(join(from, 'snapshot.json'))));
   assert.equal(manifest.revision, revision);
-  assert.equal(manifest.snapshotId, receipt.snapshotId);
-  const viewerFiles = ['viewer.html', 'viewer-data.json'].map(path => {
-    const entry = receipt.extracted.find(file => file.path === path);
-    assert(entry, 'Missing TD-03 provenance for ' + path);
-    return entry;
-  });
-  manifest.files.push(...viewerFiles);
+  seriesId ??= manifest.snapshotId;
+  assert.equal(manifest.snapshotId, seriesId);
+  const viewerFiles = ['viewer.html', 'viewer-data.json'];
+  for (const name of viewerFiles) assert(manifest.files.some(f => f.path === name), 'Missing checksum for ' + name);
+  if (manifest.files.some(f => isReportModelPath(f.path))) {
+    assert((await lstat(join(from, 'models'))).isDirectory(), 'Expected local models directory');
+  }
   const inbox = join(workspace, 'inboxes', 'r' + revision);
+  if (revision === 1) {
+    await mkdir(workspace, { recursive: true });
+    await mkdir(join(workspace, 'inboxes'));
+  }
   for (const file of manifest.files) {
-    const bytes = await readFile(join(from, file.path));
+    assert(viewerFiles.includes(file.path) || isReportModelPath(file.path), 'Unexpected report asset: ' + file.path);
+    const bytes = await readRegularFile(join(from, file.path));
     assert.equal(bytes.length, file.bytes, file.path);
     assert.equal(digest(bytes), file.sha256, file.path);
+    if (file.path === 'viewer-data.json') {
+      const data = JSON.parse(bytes);
+      assert.equal(data.manifest.snapshotId, seriesId);
+      assert.equal(data.manifest.revision, revision);
+      assert(data.tags.some(row => row.code === tag), 'Missing exact tag ' + tag);
+    }
     const target = join(inbox, 'files', file.path);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, bytes);

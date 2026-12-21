@@ -1,6 +1,11 @@
 // One-release compatibility aliases for environment names used before the Tectum 3D rename.
 // The new TECTUM_* name always wins. Values are never logged.
 export const LEGACY_ENV_PAIRS = Object.freeze([
+  // Keep explicit paths. Do not automatically reactivate a legacy LAN listener.
+  ['KLADIS_DATA_DIR', 'TECTUM_DATA_DIR'],
+  ['KLADIS_ARTIFACTS_DIR', 'TECTUM_ARTIFACTS_DIR'],
+  ['KLADIS_BACKUPS_DIR', 'TECTUM_BACKUPS_DIR'],
+  ['KLADIS_SCRATCH_DIR', 'TECTUM_SCRATCH_DIR'],
   ['CADLINK_ALLOWED_LAN_HOSTS', 'TECTUM_ALLOWED_LAN_HOSTS'],
   ['CADLINK_ARTIFACTS_DIR', 'TECTUM_ARTIFACTS_DIR'],
   ['CADLINK_BACKUPS_DIR', 'TECTUM_BACKUPS_DIR'],
@@ -37,7 +42,7 @@ export function installLegacyEnvAliases(env = process.env, warn = (message) => c
   for (const [legacy, current] of LEGACY_ENV_PAIRS) {
     if (env[legacy] === undefined) continue;
     if (env[current] === undefined) { env[current] = env[legacy]; adopted.push(current); }
-    else ignored.push(current);
+    else if (env[current] !== env[legacy]) ignored.push(current);
   }
   if (adopted.length) warn('[Tectum 3D] Legacy environment aliases accepted for one release: ' + adopted.join(', ') + '. Rename them to TECTUM_*.');
   if (ignored.length) warn('[Tectum 3D] TECTUM_* takes precedence over legacy names for: ' + ignored.join(', '));
