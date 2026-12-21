@@ -112,7 +112,7 @@ jobs:
             throw "The Node.js LICENSE at $license does not mention Node.js."
           }
           "NODE_DISTRIBUTION_LICENSE=$license" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Build Setup.exe, Portable ZIP, Windows-x64 ZIP and SHA256SUMS.txt
+      - name: Build the installer, all three archives and SHA256SUMS.txt
         id: release
         shell: pwsh
         run: |
@@ -162,7 +162,7 @@ jobs:
         with:
           name: tectum-3d-release-assets
           path: release-smoke-assets
-      - name: Smoke-test the actual Setup.exe and both ZIPs
+      - name: Smoke-test the installer and all three ZIPs
         run: node scripts/smoke-release-windows.mjs --artifacts "${{ github.workspace }}/release-smoke-assets"
   draft-release:
     name: Create attested draft release
@@ -209,7 +209,7 @@ jobs:
             echo "::error::A release for $TAG already exists. Publish a new prerelease version instead of overwriting it."
             exit 1
           fi
-          gh release create "$TAG" release-assets/Tectum-3D-* release-assets/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --draft --prerelease --verify-tag --title "Tectum 3D ${{ needs.validate.outputs.public_version }}" --generate-notes
+          gh release create "$TAG" release-assets/Tectum-3D-* release-assets/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --draft --prerelease --verify-tag --title "Tectum 3D ${{ needs.validate.outputs.public_version }}" --notes-file docs/RELEASE-NOTES.md
       - name: Verify the uploaded draft assets
         env:
           GH_TOKEN: ${{ github.token }}

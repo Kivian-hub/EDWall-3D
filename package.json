@@ -1,7 +1,7 @@
 {
   "name": "tectum-3d",
   "version": "1.3.0-rc.5",
-  "description": "Tectum 3D — offline-first single-file HTML & Desktop 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM) to BOM/Excel/SQL data linker and Metabase 3D viewer",
+  "description": "Offline 3D workspace for linking IFC, Navisworks and AVEVA models to equipment registers, PDF pages and dashboard snapshots",
   "author": "Tectum 3D contributors",
   "keywords": [
     "bim",
@@ -46,6 +46,7 @@
     "demo": "node scripts/generate-demo.mjs",
     "build:all": "npm run build && npm run build:report && npm run build:portable",
     "lint": "eslint .",
+    "verify:docs": "node scripts/verify-docs.mjs",
     "verify:public": "node scripts/verify-public.mjs",
     "verify:network": "node scripts/verify-network-gateway.mjs",
     "verify:budget": "node scripts/verify-budget.mjs",

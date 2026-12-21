@@ -1,6 +1,6 @@
 // Release smoke test for the actual Windows artifacts built by the release workflow.
 // Usage: node scripts/smoke-release-windows.mjs --artifacts <directory> [--keep] [--browser msedge]
-// It verifies SHA256SUMS.txt, both ZIP inventories, opens the Portable HTML in a
+// It verifies SHA256SUMS.txt, all three ZIP inventories, opens the Portable HTML in a
 // browser without network, starts the unpacked Desktop ZIP, then installs, updates
 // with the application running, and uninstalls the real Setup.exe while checking
 // that the user data directory survives.
@@ -12,6 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import JSZip from 'jszip';
 import { chromium } from 'playwright-core';
+import { checkViewerExample } from './viewer-example.mjs';
 import { ARTIFACTS, DISPLAY_NAME, PUBLIC_VERSION } from './release-identity.mjs';
 import { verifyReleaseAssets, sha256File } from './verify-release-assets.mjs';
 
@@ -153,7 +154,8 @@ async function checkPortable(artifacts) {
   const directory = join(work, 'portable');
   mkdirSync(directory);
   const { files } = await extractZip(join(artifacts, ARTIFACTS.portable), directory);
-  for (const name of ['Tectum3D.html', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.txt', 'START.md', 'Demo-Project/project.sqlite']) {
+  for (const name of ['Tectum3D.html', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.txt', 'START.md', 'Demo-Project/project.sqlite',
+    'Examples/valve.nwd', 'Examples/unit-02.rvm', 'Examples/unit-02.att']) {
     assert.ok(files[name], 'Portable ZIP is missing ' + name);
   }
   const browser = await chromium.launch({
@@ -275,6 +277,11 @@ try {
   console.log('Smoke: SHA256SUMS.txt verified for ' + Object.keys(local.files).join(', '));
   assert.equal(await getHealth(), null, 'Port 8775 is already serving /api/health before the smoke test');
   await checkPortable(artifacts);
+  const { files } = await extractZip(join(artifacts, ARTIFACTS.viewer), join(work, 'viewer'));
+  for (const file of ['Demo.html', 'report-model.html', 'START.md', 'SNAPSHOT-CONTRACT.md', 'SNAPSHOT-REPORT.md']) {
+    assert.ok(files[file], 'Viewer ZIP is missing ' + file);
+  }
+  console.log('Smoke: offline Dashboard Viewer', await checkViewerExample(files['Demo.html'], options.browser));
   await checkWindowsZip(artifacts);
   await checkInstaller(artifacts);
   console.log('Release smoke passed for ' + PUBLIC_VERSION + ': ' + artifacts);

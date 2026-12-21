@@ -2,111 +2,79 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="src/brand/tectum-dark.svg">
-  <img src="src/brand/tectum-light.svg" alt="Tectum 3D" width="300">
+  <img src="src/brand/tectum-light.svg" alt="Tectum 3D" width="275">
 </picture>
 
-# Tectum 3D
+# Find the equipment. Check the evidence.
 
-**Offline-first 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM+ATT) ↔ equipment register & PDF linker with cell-level provenance, plus zero-dependency JS parsers.**
+Tectum 3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, engineering documents and dashboards. Select a tag to see the object in 3D, compare source cells and open the relevant PDF page. Work offline with a single HTML file or use the Windows desktop app.
 
-[Live Demo](https://Kivian-hub.github.io/tectum-3d/) · [Releases](https://github.com/Kivian-hub/tectum-3d/releases) · [Quick Start](docs/QUICKSTART.md) · [Standalone Parsers](#standalone-javascript-parsers) · [Architecture](docs/CONCEPT.md)
+**[Try the live demo](https://kivian-hub.github.io/tectum-3d/)** · **[Download a release](https://github.com/Kivian-hub/tectum-3d/releases)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
 
-[![CI](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml/badge.svg)](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-339933)](#build-from-source)
-[![Offline first](https://img.shields.io/badge/network-local%20only-10232c)](docs/LOCAL_NETWORK.md)
-[![Version: 1.3.0-rc.5](https://img.shields.io/badge/release-1.3.0--rc.5-1f883d)](CHANGELOG.md)
+[![CI on main](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-236872)](LICENSE)
+[![1.3.0-rc.5](https://img.shields.io/badge/1.3.0--rc.5-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
-![Tectum 3D — pump station model linked to equipment register and passport PDF](docs/images/overview-en.png)
+![Valve V3_NE_HI and its conflicting status in Excel cell A3 and CSV cells B2 and B3](docs/images/valve-en.png)
 
-Tectum 3D combines two tools in one MIT-licensed codebase:
+## Is the valve ready?
 
-- **Standalone JavaScript parsers.** [`@tectum-3d/nwd-parser`](packages/nwd-parser/README.md) reads Navisworks `.nwd`/`.nwc` DbCache files and [`@tectum-3d/rvm-parser`](packages/rvm-parser/README.md) reads AVEVA PDMS/E3D `.rvm` + `.att`. Zero runtime dependencies, TypeScript declarations included, ready for Node.js 24+ and Web Workers without CAD software or cloud conversion.
-- **Auditable 3D ↔ spreadsheet & document linking.** Exact tag matching, **Linked / Needs review / No 3D** import previews, cell-level provenance, visible conflicts instead of silent overwrite, and direct jumps to PDF pages — running offline in a single HTML file, a Windows desktop app, or a read-only Dashboard Viewer.
+The register says **Ready**. The site team reports **In progress**. Which entry would you use?
 
-## Downloads
+1. In the demo, click **Show value conflict**. In Portable, open **Demo → Search** and select `V3_NE_HI`.
+2. Expand **Value sources** on the valve card. Follow the links to `register-en.xlsx` (Register, A3) and `site-update.csv` (B2 and B3). Both records remain available when you choose a value.
+3. Open the valve passport on page 2. Search for `NEW-007` to see how the register keeps equipment without geometry.
 
-| Edition | File | Notes |
+[Walkthrough GIF](docs/images/demo-walkthrough.gif) · [Pump station](docs/images/overview-en.png) · [Review ambiguous links](docs/images/linking-review-en.png) · [PDF passport](docs/images/passport-pdf-en.png) · [Section box](docs/images/tools-dark-en.png) · [3D context](docs/images/metabase-viewer-en.png)
+
+## Choose your edition
+
+**Start with Portable.** Find the matching version in [Releases](https://github.com/Kivian-hub/tectum-3d/releases) and check its `SHA256SUMS.txt`. The table names the files for this source revision. A published release or the hosted demo may be older.
+
+| I want to… | File for 1.3 RC5 | First step |
 | --- | --- | --- |
-| **Portable HTML** | `Tectum-3D-1.3.0-rc.5-Portable.zip` | Zero install. Extract and open `Tectum3D.html` in Edge or Chrome. Includes the demo pump station, Excel/CSV registers, and valve passport PDF. |
-| **Windows Installer** | `Tectum-3D-1.3.0-rc.5-Setup.exe` | Per-user Windows x64 install (no admin rights). Bundles Node.js 24 and preserves projects on upgrade. Unsigned pre-release. |
-| **Windows Portable ZIP** | `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` | Same desktop app without an installer. Extract to a writable folder and launch `Tectum3D.exe`. |
-| **Dashboard Viewer** | `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` | Read-only 3D context viewer for published revisions in Metabase, Superset, Airflow, Grafana, and Power BI. See [Viewer Quick Start](docs/VIEWER-QUICKSTART.md). |
+| Work offline without installing software | `Tectum-3D-1.3.0-rc.5-Portable.zip` | Extract and open `Tectum3D.html` in Edge or Chrome. |
+| Install Desktop on Windows x64 | `Tectum-3D-1.3.0-rc.5-Setup.exe` | Per-user installation by default. Unsigned. [Back up before upgrading](docs/UPGRADING.md). |
+| Run Desktop from a folder | `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` | Extract to a new writable folder and run `Tectum3D.exe`. |
+| Review a snapshot or integrate a dashboard | `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` | Open `Demo.html` offline. [Connect a server](docs/VIEWER-QUICKSTART.md) for your own dashboard. |
 
-Verify checksums against `SHA256SUMS.txt` from the same release before launching.
+| Capability | Portable | Desktop | Dashboard 3D Viewer |
+| --- | --- | --- | --- |
+| Import models, registers and documents | Yes | Yes | View prepared data |
+| Match tags, inspect conflicts, edit the project | Yes | Yes | Read-only snapshot |
+| Storage | Folder, browser storage or memory | Local SQLite | Standalone report or pinned server revision |
+| PostgreSQL and optional phone access over LAN | — | Yes | — |
+| Create a snapshot for distribution | Yes | Open the project in Portable | Open an existing revision |
 
-**Try it in under a minute:**
-1. Open `Tectum3D.html` and click **Demo**.
-2. Open **Search** and select `V3_NE_HI` to highlight the valve in 3D.
-3. Open **Value sources** to compare Excel and CSV entries, or jump to page 2 of the linked valve passport PDF.
+## What you can check
 
-See [Quick Start](docs/QUICKSTART.md) for importing your own IFC, NWD, or RVM model and exporting backups.
+- **Models.** IFC2x3/IFC4, Navisworks NWD/NWC DbCache and AVEVA RVM with optional ATT. Inspect properties, isolate or hide equipment, measure, cut sections and save views. Export NWF references to a self-contained model first. [Format limits and sample files](examples/README.md)
+- **Records.** Compare exact tag codes including case, separators, spaces and leading zeros. Review ambiguous matches, keep unlinked rows and trace values to sources. Find tag mentions in PDF, DOCX and XLSX. Import CSV as a table. [Data and storage](docs/CONCEPT.md)
+- **Tectum Standard.** Import unchanged Synapse 1.0.0 CSV sets or XLSX workbooks. Version 2.0.0 is unsupported. [Exchange and revision history](docs/SOMA.md)
+- **Dashboards.** Embed a revision in Metabase or a trusted single-user Superset setup. Open scene links from Grafana or Power BI Desktop. Airflow publishes revisions. [Integration matrix and access boundaries](docs/INTEGRATIONS.md)
+- **Local operation.** The downloaded app defaults to **Local only**. The web demo needs its website to load. Optional [network access](docs/NETWORK-MODES.md) and [local AI search](docs/LOCAL_AI.md) have separate requirements.
 
-## Visual tour
+> **Before sharing** A small view around one valve can still carry the entire model. Keep project backups private and review [report contents](docs/SNAPSHOT-REPORT.md). Use Portable on shared Windows hosts.
 
-![Tectum 3D walkthrough — overview, search, value conflicts, passport PDF, Excel preview, and section box](docs/images/demo-walkthrough.gif)
+## For developers
 
-| Import preview (Linked / Needs review / No 3D) | Multi-source value origins & conflicts |
-| :---: | :---: |
-| ![Excel and CSV import preview](docs/images/linking-review-en.png) | ![Object card with conflicting sources](docs/images/conflict-origins-en.png) |
-| **Linked equipment passport (PDF page 2)** | **Dark theme & Section Box** |
-| ![Linked valve passport PDF](docs/images/passport-pdf-en.png) | ![Dark theme with Section Box cutaway](docs/images/tools-dark-en.png) |
-| **Read-only Dashboard Viewer (20 m context cube)** | **Russian interface (live EN/RU switch)** |
-| ![Dashboard Viewer highlighting V3_NE_HI](docs/images/metabase-viewer-en.png) | ![Russian interface](docs/images/overview-ru.png) |
+The standalone ESM readers [@tectum-3d/nwd-parser](packages/nwd-parser/README.md) and [@tectum-3d/rvm-parser](packages/rvm-parser/README.md) include TypeScript definitions and have no runtime dependencies. [Pack and use them locally](docs/DEVELOPMENT.md#standalone-parsers) without a public npm package.
 
-## Standalone JavaScript parsers
-
-Pack the workspace from the RC5 source root. Install the resulting local files in your application. This does not require a public npm registry entry.
-
-```sh
-npm pack ./packages/nwd-parser --offline --ignore-scripts
-npm pack ./packages/rvm-parser --offline --ignore-scripts
-
-# Copy the generated .tgz files to your application and run there
-npm install --offline --ignore-scripts --no-audit --no-fund ./tectum-3d-nwd-parser-1.3.0-rc.5.tgz ./tectum-3d-rvm-parser-1.3.0-rc.5.tgz
-```
-
-```js
-import { readFileSync } from 'node:fs';
-import { parseNwd } from '@tectum-3d/nwd-parser';
-
-const model = parseNwd(readFileSync('plant.nwd'));
-console.log(model.stats); // { elements, geometries, parts, triangles, skippedNonTriangles }
-```
-
-- [`@tectum-3d/nwd-parser`](packages/nwd-parser/README.md) — strict Navisworks `.nwd`/`.nwc` DbCache reader (hierarchy, GUIDs, transforms, geometry, materials, streaming `ModelSource`).
-- [`@tectum-3d/rvm-parser`](packages/rvm-parser/README.md) — AVEVA PDMS/E3D `.rvm` (binary and ASCII) plus `.att` attributes across all 11 primitive kinds.
-
-## Features & documentation
-
-- **Formats:** IFC2x3/IFC4 (`web-ifc` WASM), Navisworks `.nwd`/`.nwc` DbCache, and AVEVA `.rvm` + `.att`. Strict validation rejects malformed inputs loudly instead of returning empty scenes.
-- **Data & provenance:** exact tag identity, review queue for ambiguous matches, immutable cell-level origins, SQLite `.tectum.zip` backups, PDF/DOCX/XLSX tag indexing, and **Local only** networking by default.
-- **3D & UX:** sets, Section Box, ruler, Isolate/Hide, saved views, `Ctrl+K` command palette, 16 themes, and instant EN/RU switching.
-- **Guides:** [Architecture](docs/CONCEPT.md) · [Design principles](docs/DESIGN_PRINCIPLES.md) · [Local network](docs/LOCAL_NETWORK.md) · [Dashboard integration](docs/METABASE.md) · [Superset](docs/SUPERSET.md) · [Benchmarks](docs/BENCHMARK.md) · [Upgrading](docs/UPGRADING.md) · [Components & licenses](docs/COMPONENTS.md).
-
-## Build from source
-
-Requires Node.js 24+, npm, and Edge or Chrome (plus Inno Setup 6 and the bundled Node.js `LICENSE` for Windows packaging).
+From a clean Git checkout with Node.js 24+ and npm, use the locked dependencies.
 
 ```sh
-npm ci --ignore-scripts
+npm ci --ignore-scripts --no-audit --no-fund
 npm run verify:public
 npm run test:base
 npm run build:all
-npm run build:demo
 ```
 
-To package Windows installers and archives:
+[Source map, builds and tests](docs/DEVELOPMENT.md) · [Benchmarks](docs/BENCHMARK.md) · [Release notes](docs/RELEASE-NOTES.md) · [Changelog](CHANGELOG.md)
 
-```sh
-npm run build:exe
-npm run release:windows
-```
+## Help and contributions
 
-## License
+Start with [troubleshooting](docs/README.md#troubleshooting) or [open an issue](https://github.com/Kivian-hub/tectum-3d/issues/new/choose) with synthetic data. For sensitive reports, follow the [security policy](SECURITY.md). Tectum 3D contributors maintain the project under the [MIT license](LICENSE). Dependencies retain their [own licenses](docs/COMPONENTS.md).
 
-Released under the [MIT License](LICENSE). Packaged builds include third-party components under their own licenses — notably `web-ifc` (**MPL-2.0**) and Node.js 24 in Windows packages. See `THIRD-PARTY-NOTICES.txt` and [docs/COMPONENTS.md](docs/COMPONENTS.md).
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Known limits](docs/LIMITS.md)
 
-Tectum 3D is independent open-source software and is not affiliated with Autodesk (Navisworks), AVEVA (PDMS/E3D), Microsoft (Excel, Windows), or Metabase.
-
-[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
+Tectum 3D is independent of Autodesk, AVEVA, Microsoft and the dashboard vendors.

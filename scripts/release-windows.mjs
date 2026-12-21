@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {dirname,join,resolve,relative} from 'node:path';
 import JSZip from 'jszip';
+import { buildViewerExample } from './viewer-example.mjs';
 import { DISPLAY_NAME, DESKTOP_EXE, PORTABLE_HTML, ARTIFACTS, ARTIFACT_BASENAME } from './release-identity.mjs';
 
 if (execFileSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8'}).trim())
@@ -46,7 +47,9 @@ const { stageDir: stage } = JSON.parse(log.trim());
 if(!stage||!relative(base,stage).startsWith('portable-'))throw Error('Invalid staging folder');
 const portable={};
 const manifest=JSON.parse(readFileSync(join(stage,'SHA256.json')));
-const allowed=['LICENSE','START.md','THIRD-PARTY-NOTICES.txt','README.txt',PORTABLE_HTML,
+const practiceFiles = ['valve.nwd', 'unit-02.rvm', 'unit-02.att', 'review.ifc', 'review.csv', 'site-update.csv']
+  .map(name => 'Examples/' + name);
+const allowed=[...practiceFiles,'LICENSE','START.md','THIRD-PARTY-NOTICES.txt','README.txt',PORTABLE_HTML,
   'Demo-Project/documents/pump-station-valve-passport.pdf',
   'Demo-Project/project.sqlite','Demo-Project/models/plant-room.ifc','Demo-Project/registry/registry.xlsx','Demo-Project/registry/register-en.xlsx','Demo-Project/registry/site-update.csv'];
 if(Object.keys(manifest).length!==allowed.length)throw Error('Unexpected staged files');
@@ -54,19 +57,15 @@ for(const file of allowed){
   portable[file]=readFileSync(join(stage,file));
   if(digest(portable[file])!==manifest[file])throw Error('Bad digest for '+file);
 }
-const examples={
-  'Examples/review.ifc':read('examples/review.ifc'),
-  'Examples/review.csv':read('examples/review.csv'),
-  'Examples/site-update.csv':read('examples/site-update.csv')
-};
-await save({...portable,...examples},'Portable');
+const examples = Object.fromEntries(practiceFiles.map(name => [name, portable[name]]));
+await save(portable,'Portable');
 const desktopReadme = `TECTUM 3D — WINDOWS DESKTOP EDITION (LOCAL & OFFLINE)
 ===================================================
 
 English
 -------
 1. Installed edition: run the ${ARTIFACTS.setup} from the release.
-   It installs for the current user only (no administrator rights are required),
+   It installs for the current user by default (no administrator rights are required),
    adds a Start-menu shortcut and offers an optional desktop shortcut. At the end
    you can tick "Launch ${DISPLAY_NAME}". For the ZIP edition, verify SHA256SUMS.txt
    and extract the entire ZIP into a writable folder, then double-click Tectum3D.exe.
@@ -77,7 +76,7 @@ English
    passport are under Demo-Project/. An exact-matching exercise is available under Examples/.
 4. To stop the server cleanly, right-click the ${DISPLAY_NAME} tray icon and choose Exit.
 5. The installed edition keeps projects, settings and backups in %LOCALAPPDATA%\\Tectum3D\\data.
-   A newer Setup.exe replaces program files there without touching your data; uninstall keeps the data
+   Back up the entire folder before upgrading. Uninstall keeps data
    unless you explicitly confirm its deletion. Set TECTUM_DATA_DIR to use another folder.
    The ZIP edition keeps its data in the data folder next to Tectum3D.exe.
 6. Multi-user servers (Windows RDS / Citrix / shared VDI): use Portable HTML (Tectum3D.html) only.
@@ -85,7 +84,7 @@ English
 Русский
 -------
 1. Установленная версия: запустите ${ARTIFACTS.setup} из релиза.
-   Она устанавливается только для текущего пользователя (права администратора не нужны),
+   По умолчанию она устанавливается для текущего пользователя (права администратора не нужны),
    добавляет ярлык в меню «Пуск» и предлагает необязательный ярлык на рабочем столе.
    В конце можно отметить «Запустить ${DISPLAY_NAME}». Для ZIP-версии сверьте SHA256SUMS.txt,
    распакуйте архив целиком в доступную для записи папку и откройте Tectum3D.exe.
@@ -96,7 +95,7 @@ English
    клапана находятся в Demo-Project/. В Examples/ есть пример для проверки точного совпадения.
 4. Для корректной остановки сервера нажмите правой кнопкой на значок ${DISPLAY_NAME} в трее -> Выход.
 5. Установленная версия хранит проекты, настройки и резервные копии в %LOCALAPPDATA%\\Tectum3D\\data.
-   Новый Setup.exe заменяет файлы программы, не затрагивая эти данные; удаление сохраняет их,
+   Сохраните всю папку до обновления. При удалении программы данные сохраняются,
    пока вы явно не подтвердите удаление. Каталог можно изменить переменной TECTUM_DATA_DIR.
    ZIP-версия хранит данные в папке data рядом с Tectum3D.exe.
 6. На общих терминальных серверах (Windows RDS / Citrix / общий VDI) используйте только Portable HTML.
@@ -128,9 +127,11 @@ for(const pkgName of ['nwd-parser','rvm-parser']){
 }
 await save({...kit,...examples},'Windows-x64');
 const viewer={
+  'Demo.html':await buildViewerExample(join(stage, PORTABLE_HTML)),
   'LICENSE':read('LICENSE'),
   'START.md':read('docs/VIEWER-QUICKSTART.md'),
   'SNAPSHOT-CONTRACT.md':read('docs/SNAPSHOT-CONTRACT.md'),
+  'SNAPSHOT-REPORT.md':read('docs/SNAPSHOT-REPORT.md'),
   'THIRD-PARTY-NOTICES.txt':notices(),
   'report-model.html':read('dist-report/report-model.html'),
 };

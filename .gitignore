@@ -56,6 +56,8 @@ launcher-language.txt
 .vscode/
 .idea/
 !examples/review.ifc
+!examples/unit-02.rvm
+!examples/unit-02.att
 !examples/register-en.xlsx
 __pycache__/
 *.pyc

@@ -1,0 +1,100 @@
+// Check the inline Markdown links, ATX headings and picture markup used by this project.
+// Exact Git names matter even on a case-insensitive Windows checkout.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ARTIFACTS, SEMVER } from './release-identity.mjs';
+
+function visibleLines(text) {
+  let fence;
+  return text.split(/\r?\n/).map(line => {
+    const marker = line.match(/^ {0,3}(`{3,}|~{3,})/i)?.[1];
+    if (fence) {
+      if (marker?.startsWith(fence)) fence = undefined;
+      return '';
+    }
+    if (marker) { fence = marker; return ''; }
+    return line;
+  });
+}
+
+function anchors(lines) {
+  const result = new Set();
+  for (const line of lines) {
+    const heading = line.match(/^ {0,3}#{1,6}\s+(.+)/)?.[1];
+    if (!heading) continue;
+    const base = heading.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .toLowerCase().trim().replace(/[^\p{L}\p{M}\p{N}_ -]/gu, '').replaceAll(' ', '-');
+    let id = base;
+    for (let i = 1; result.has(id); i++) id = base + '-' + i;
+    result.add(id);
+  }
+  return result;
+}
+
+export function checkLinks(files, roots) {
+  const pages = new Map();
+  const directories = new Set(['.']);
+  for (const [name, content] of files) {
+    for (let dir = posix.dirname(name); dir !== '.'; dir = posix.dirname(dir)) directories.add(dir);
+    if (!name.endsWith('.md')) continue;
+    const lines = visibleLines(content);
+    pages.set(name, { lines, ids: anchors(lines), links: new Set() });
+  }
+  let count = 0;
+  for (const [name, page] of pages) {
+    page.lines.forEach((line, i) => {
+      const refs = line.matchAll(/\]\(\s*<?([^\s)>]+)>?(?:\s+"[^"]*")?\s*\)|\b(?:src|srcset|href)="([^"]+)"/gi);
+      for (const match of refs) {
+        const url = match[1] ?? match[2];
+        if (/^(?:https?:|mailto:)/i.test(url)) continue;
+        const at = name + ':' + (i + 1) + ' → ' + url;
+        const [ref, hash] = url.split('#');
+        const path = decodeURIComponent(ref.split('?')[0]);
+        const target = path ? posix.join(posix.dirname(name), path).replace(/\/$/, '') : name;
+        assert.ok(!posix.isAbsolute(path) && (files.has(target) || directories.has(target)), at);
+        if (hash && pages.has(target)) assert.ok(pages.get(target).ids.has(decodeURIComponent(hash)), at);
+        if (pages.has(target)) page.links.add(target);
+        count++;
+      }
+    });
+  }
+  for (const root of roots) {
+    assert.ok(pages.has(root), 'Missing documentation entry ' + root);
+    const reached = new Set([root]);
+    for (const path of reached) for (const target of pages.get(path).links) reached.add(target);
+    const missing = [...pages.keys()].filter(name => !name.startsWith('.github/') && !reached.has(name));
+    assert.equal(missing.length, 0, 'Unreachable from ' + root + ' → ' + missing.join(', '));
+  }
+  return count;
+}
+
+export function checkInstallExamples(text) {
+  assert.doesNotMatch(text, /\bnpm\s+(?:install|i)\b[^\r\n]*@tectum-3d\/(?:nwd|rvm)-parser\b/i,
+    'Use a local parser tarball until registry publication has been verified');
+}
+
+export function verifyDocs(paths) {
+  const files = new Map(paths.map(name => [name, name.endsWith('.md') ? readFileSync(name, 'utf8') : '']));
+  const count = checkLinks(files, ['README.md', 'README.ru.md']);
+  for (const text of files.values()) checkInstallExamples(text);
+  for (const name of ['README.md', 'README.ru.md', 'docs/RELEASE-NOTES.md']) {
+    const text = files.get(name);
+    for (const artifact of Object.values(ARTIFACTS)) assert.ok(text?.includes(artifact), name + ' must document ' + artifact);
+    assert.ok(text.includes('Demo.html') && text.includes('SHA256SUMS.txt'), name + ' needs the demo and integrity instructions');
+  }
+  for (const parser of ['nwd', 'rvm']) {
+    const archive = 'tectum-3d-' + parser + '-parser-' + SEMVER + '.tgz';
+    for (const name of ['docs/DEVELOPMENT.md', 'packages/' + parser + '-parser/README.md']) {
+      assert.ok(files.get(name)?.includes(archive), name + ' needs ' + archive);
+    }
+  }
+  console.log('Documentation verified. ' + count + ' internal references. All guides reachable from both READMEs.');
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.chdir(resolve(import.meta.dirname, '..'));
+  verifyDocs(execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean));
+}

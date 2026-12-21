@@ -6,18 +6,18 @@ Tectum 3D is an offline-first 3D layer for engineering registers, dashboards, an
 
 ## Editions
 
-All three editions share the same core linking engine, data rules, and exact-tag identity so results match everywhere.
+Portable and Desktop prepare and link data. The Viewer reads the geometry and tag references captured in a revision.
 
 | Edition | Purpose | Storage & Runtime |
 | --- | --- | --- |
-| **Portable HTML** | Single self-contained HTML file (`Tectum3D.html`) for locked-down workstations with only a browser. | Project folder (Edge/Chrome), OPFS, or memory mode with `.tectum.zip` export. Zero backend, zero network. |
+| **Portable HTML** | Single self-contained HTML file (`Tectum3D.html`) for locked-down workstations with only a browser. | Project folder or memory with `.tectum.zip` export. OPFS is available on supported web origins. File launch works without a backend or network. |
 | **Desktop** | Windows x64 app (`Tectum3D.exe`, installer or ZIP) for larger models, local PostgreSQL sources, and LAN phone access. | Local Node.js 24 server bound to `127.0.0.1` by default; SQLite projects in `%LOCALAPPDATA%\Tectum3D\data`. |
-| **Dashboard 3D Viewer** | Read-only embedded 3D context linked from BI dashboards (Metabase, Superset, Airflow, Grafana, Power BI). | Immutable published snapshots served at `/r/<snapshotId>/<revision>/viewer.html`. |
+| **Dashboard 3D Viewer** | Read-only snapshots embedded in Metabase or single-user Superset, linked from Grafana or Power BI Desktop. Airflow can publish them. | Offline report or immutable revision at `/r/<snapshotId>/<revision>/viewer.html`. [Integration matrix](INTEGRATIONS.md) |
 
 ## Core Model
 
 - **Exact tag identity:** codes are compared literally by default — case, punctuation, leading zeros, and whitespace matter. Ambiguous matches go to a human review queue (**Linked / Needs review / No 3D**) instead of being merged automatically.
-- **Cell-level provenance:** every value displayed on an object card points back to its exact model property, spreadsheet cell, database row, or PDF page. Conflicting sources stay visible until the user chooses which source to prefer.
+- **Cell-level provenance.** Follow imported register values to their source cells. Model properties and linked PDF pages retain their own references. Choosing a preferred value preserves the other sources.
 - **Unlinked rows stay visible:** missing 3D geometry never hides records from tables or alters source totals.
 - **Immutable published snapshots:** dashboard links pin both snapshot ID and revision so historical links continue to show the exact revision they were created against.
 - **Strict parsers:** `@tectum-3d/nwd-parser` (Navisworks `.nwd`/`.nwc` DbCache) and `@tectum-3d/rvm-parser` (AVEVA PDMS/E3D `.rvm` + `.att`) validate structure strictly and fail with clear errors rather than returning empty models.

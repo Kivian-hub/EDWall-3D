@@ -1,5 +1,6 @@
 [
   "test/identity.test.mjs",
+  "test/documentation.test.mjs",
   "test/demo.test.mjs",
   "test/i18n.test.mjs",
   "test/td02-ui-i18n.test.mjs",

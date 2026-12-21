@@ -2,28 +2,60 @@
 
 ## English
 
-**Try Portable first.** Verify the release files against `SHA256SUMS.txt`. Extract `Tectum-3D-1.3.0-rc.5-Portable.zip` and open `Tectum3D.html` in Edge or Chrome. Select **Demo**, then **Search** and the exact tag `V3_NE_HI`. The valve highlights in the 3D scene.
+**Start with Portable.** Compare the archive's SHA-256 with the matching entry in `SHA256SUMS.txt` from the same release. Extract `Tectum-3D-1.3.0-rc.5-Portable.zip` and open `Tectum3D.html` in Edge or Chrome. The downloaded app works offline.
 
-- **Check a value.** In the selected object card, open **Value sources**. The register reports `Ready` and the site update reports `In progress`. Both records remain visible.
-- **Check a document.** Open the linked valve passport on page 2. The PDF and both source tables use synthetic data. The source files are available under `Demo-Project`.
-- **Check another status.** The demo includes the unmatched register code `NEW-007`. A row without 3D stays in the register.
+### Check a valve
 
-**Use your own files.** Start a new project, add an IFC with **Model files → IFC**, choose the IFC property containing your equipment codes, and confirm **Import elements**. Choose **Table → Import Excel** and select the tag column. Review **Linked**, **Needs review** and **No 3D** before importing. For the bundled `plant-room.ifc`, choose the IFC property **Tag**. For the English workbook `register-en.xlsx`, choose sheet **Register**, header row **2** and column **Tag (B)**. Select a tag from the imported table to highlight the object. Use **Project → Export .tectum.zip** to keep a backup from browser memory.
+1. Select **Demo → Search**, enter `V3_NE_HI` and select the exact result. One valve lights up.
+2. Open **Value sources**. Compare `Ready` in `register-en.xlsx` (Register, A3) with `In progress` in `site-update.csv` (B2 and B3). Follow a cell link back to its row.
+3. Open the linked valve passport. Page 2 names the valve. Find `NEW-007` to see a register row without geometry. The files under `Demo-Project` are synthetic.
 
-**Use Desktop on Windows x64.** Run `Tectum-3D-1.3.0-rc.5-Setup.exe` for a per-user install and open **Tectum 3D** from Start. The installer is unsigned. With `Tectum-3D-1.3.0-rc.5-Windows-x64.zip`, extract the full archive to a writable folder and run `Tectum3D.exe`. The bundled runtime serves the app on `127.0.0.1:8775` by default. Exit from the tray to stop it.
+### Try your own files
 
-**Keep a backup before updating.** The installed edition keeps data under `%LOCALAPPDATA%\Tectum3D\data` by default. To return to an earlier version, use its verified program files with the backup made before updating. Keep both files and data in Local only unless an approved deployment requires a different connection mode.
+Start a **New project** for each exercise. Open **Model → Model files**. If the file picker shows only some extensions, use the button for the format you need.
+
+| Button | Choose | Check the result |
+| --- | --- | --- |
+| **IFC** | `Demo-Project/models/plant-room.ifc` | Choose **Tag**, then **Import elements**. Use **Table → Import Excel** with `Demo-Project/registry/register-en.xlsx`. Choose **Register**, header row **2**, **Tag (B)**. Select a linked row. |
+| **NWD** | `Examples/valve.nwd` or a self-contained NWD/NWC DbCache file | Open the model tree. Enable the branch you need to load its geometry. Look for `V-101` in the example. Export NWF assemblies to NWD or IFC first. |
+| **RVM** | Select `Examples/unit-02.rvm` and `Examples/unit-02.att` together in one picker | Select `ATT.SPEC` and **Import elements**. Find `V-205` and check `/A150`. For your own models use the same base name for both files. |
+
+For a review exercise use `Examples/review.ifc` with `Examples/review.csv`. Inspect **Linked**, **Needs review** and **No 3D** before committing. Preserve case, spaces and leading zeros. Use text cells for codes.
+
+**Keep your work.** In memory mode export **Project → Export .tectum.zip** before closing the tab. Reopen the backup in a separate project and check a known tag and document. The standalone HTML opened from disk does not offer origin-private browser storage.
+
+### Desktop on Windows x64
+
+Run `Tectum-3D-1.3.0-rc.5-Setup.exe` for the current user or extract the full `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` to a new writable folder and run `Tectum3D.exe`. The installer is unsigned. The local server defaults to `127.0.0.1:8775`. Use **Exit** in the tray to stop it.
+
+Before upgrading, close Desktop and copy the complete data folder. The default is `%LOCALAPPDATA%\Tectum3D\data` for Setup or `data` beside the ZIP launcher. Keep your previous build. For rollback, pair it with the pre-upgrade copy. Use Portable on shared Windows hosts.
 
 ## Русский
 
-**Начните с Portable.** Сверьте файлы с `SHA256SUMS.txt`. Распакуйте `Tectum-3D-1.3.0-rc.5-Portable.zip` и откройте `Tectum3D.html` в Edge или Chrome. Нажмите **RU**, затем **Демо**. В **Поиске** выберите точный тег `V3_NE_HI`. Клапан подсветится в сцене.
+**Начните с Portable.** Сверьте SHA-256 архива со строкой в `SHA256SUMS.txt` того же выпуска. Распакуйте `Tectum-3D-1.3.0-rc.5-Portable.zip` и откройте `Tectum3D.html` в Edge или Chrome. Нажмите **RU**. Приложение работает без интернета.
 
-- **Проверьте значение.** В карточке откройте источники значений. В Excel указано `Ready`, в CSV с площадки — `In progress`. Обе записи видны.
-- **Откройте документ.** Перейдите на страницу 2 связанного паспорта клапана. PDF и обе таблицы содержат синтетические данные. Исходные файлы лежат в `Demo-Project`.
-- **Проверьте позицию без 3D.** В демо есть код `NEW-007`. Запись без связанного объекта остаётся в реестре.
+### Проверьте клапан
 
-**Подключите свои файлы.** Создайте проект, добавьте IFC через **Файлы моделей → IFC**, выберите свойство с кодами оборудования и подтвердите импорт элементов. Через **Таблица → Импорт Excel** выберите столбец тегов и проверьте группы связанных записей, записей на проверку и записей без 3D. Для комплектного `plant-room.ifc` выберите свойство **Tag**. Для `register-en.xlsx` укажите лист **Register**, строку **2** и столбец **Tag (B)**. После импорта нажмите на тег в таблице. Для резервной копии проекта в памяти используйте **Проект → Экспортировать .tectum.zip**.
+1. В **Демо → Поиск** введите `V3_NE_HI` и выберите точное совпадение. На модели подсветится один клапан.
+2. Раскройте **Источники значений**. Сравните `Ready` в `register-en.xlsx` (лист Register, A3) с `In progress` в `site-update.csv` (B2 и B3). Перейдите по ссылке к исходной строке.
+3. Откройте паспорт клапана на странице 2. Затем найдите `NEW-007`. Эта позиция есть в реестре, но у неё нет геометрии. В `Demo-Project` лежат синтетические данные.
 
-**Для Desktop на Windows x64** запустите `Tectum-3D-1.3.0-rc.5-Setup.exe`, затем откройте **Tectum 3D** из меню «Пуск». Установщик для текущего пользователя без цифровой подписи. Если используете `Tectum-3D-1.3.0-rc.5-Windows-x64.zip`, распакуйте архив целиком в доступную для записи папку и запустите `Tectum3D.exe`. Локальный адрес по умолчанию — `127.0.0.1:8775`. Завершить работу сервера можно через трей.
+### Загрузите свои файлы
 
-**Сделайте резервную копию перед обновлением.** Установленная редакция по умолчанию хранит данные в `%LOCALAPPDATA%\Tectum3D\data`. Для возврата к прошлой версии используйте её проверенные файлы и копию данных, сделанную до обновления. Для локальной работы оставьте режим **Только локально**.
+Для каждого упражнения создайте **Новый проект**. Откройте **Модель → Файлы моделей**. Если диалог выбора скрывает часть файлов, нажмите кнопку нужного формата.
+
+| Кнопка | Файлы | Ожидаемый результат |
+| --- | --- | --- |
+| **IFC** | `Demo-Project/models/plant-room.ifc` | Выберите **Tag** и нажмите **Импортировать элементы**. В **Таблица → Импорт Excel** откройте `Demo-Project/registry/register-en.xlsx`. Лист **Register**, заголовки в строке **2**, столбец **Tag (B)**. Выберите связанную строку. |
+| **NWD** | `Examples/valve.nwd` или самостоятельный NWD/NWC DbCache | В дереве включите нужную ветку для загрузки геометрии. Найдите `V-101`. Сборки NWF сначала экспортируйте в NWD или IFC. |
+| **RVM** | Выберите вместе `Examples/unit-02.rvm` и `Examples/unit-02.att` | Отметьте `ATT.SPEC` и нажмите **Импортировать элементы**. У `V-205` проверьте `/A150`. У своих файлов используйте одинаковое имя до расширения. |
+
+Для проверки спорных совпадений используйте `Examples/review.ifc` и `Examples/review.csv`. Перед импортом проверьте связанные строки, спорные варианты и строки без 3D. Сохраняйте регистр букв, пробелы и ведущие нули. Используйте текстовые ячейки для кодов.
+
+**Сохраните работу.** В режиме работы в памяти до закрытия вкладки выберите **Проект → Экспортировать .tectum.zip**. Откройте копию отдельно и проверьте знакомый тег и документ. Хранилище OPFS при запуске HTML с диска недоступно.
+
+### Desktop на Windows x64
+
+Запустите `Tectum-3D-1.3.0-rc.5-Setup.exe` для текущего пользователя или распакуйте `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` в новую папку с правом записи и запустите `Tectum3D.exe`. Установщик без цифровой подписи. Локальный адрес по умолчанию — `127.0.0.1:8775`. Для остановки выйдите через значок в трее.
+
+До обновления закройте Desktop и скопируйте всю папку данных. По умолчанию это `%LOCALAPPDATA%\Tectum3D\data` для Setup или `data` рядом с программой для ZIP. Для отката используйте предыдущую сборку и копию данных до обновления. На общих терминальных серверах используйте Portable.

@@ -36,16 +36,12 @@ Dashboard permissions alone do not restrict a direct Viewer URL. With local owne
 ## Local origins, embedding and access guard
 
 - Start Tectum Server with `TECTUM_VIEWER_PARENT_ORIGINS` set to the exact local Superset origin (comma-separated, no wildcard), so `frame-ancestors` and `window.__TECTUM_VIEWER_PARENT_ORIGINS__` allow only that origin.
-- Protect every `/r/<snapshotId>/<revision>/` resource with `TECTUM_SNAPSHOT_ACCESS_FILE` (see [SNAPSHOT-CONTRACT.md](SNAPSHOT-CONTRACT.md)). The policy grants each principal a project, snapshot id, exact revisions and `expiresAt`; missing/malformed policy fails closed. A second user, a foreign revision, an expired grant and a revoked grant get `403`; anonymous loopback gets `401`.
-- The current guard verifies the `metabase.SESSION` cookie through the local Metabase API or an explicit `local-owner` principal (`"localOwner": "allow"`). Before Superset is used with multiple users, add a Superset session identity adapter following the same pattern (verify the local Superset session/current-user endpoint and map the user email to policy principal) or run the single-user local stand with `localOwner` bounded by project/revision/expiry. This adapter is an open item until a local Superset runtime exists.
+- Protect every `/r/<snapshotId>/<revision>/` resource with `TECTUM_SNAPSHOT_ACCESS_FILE` (see [SNAPSHOT-CONTRACT.md](SNAPSHOT-CONTRACT.md)). The policy grants each principal a project, snapshot id, exact revisions and `expiresAt`; missing/malformed policy fails closed. A second user, a foreign revision, an expired grant and a revoked grant get `403`; anonymous loopback gets `401` when local owner access is disabled.
+- The current guard verifies the `metabase.SESSION` cookie through the local Metabase API or an explicit `local-owner` principal (`"localOwner": "allow"`). Before Superset is used with multiple users, add a Superset session identity adapter following the same pattern (verify the local Superset session/current-user endpoint and map the user email to policy principal) or run the single-user local stand with `localOwner` bounded by project/revision/expiry. A Superset identity adapter is not included.
 - Keep all endpoints on loopback/LAN (`127.0.0.1` or private IPv4) and capture the browser network log; no external CDN, cloud account or public internet is allowed.
 
-## Required real test once a runtime is available
+## Verified local scope
 
-1. Local dataset + dashboard from `td03-scene-links.sql` with tags `EL201` and `EL202`.
-2. Two snapshots `/r/<id>/1/` and `/r/<id>/2/` served simultaneously; old r1 remains byte-identical after r2 publication.
-3. Filter/tag change updates the interactive scene; row link opens the exact tag and pinned revision; return/overview works.
-4. Registry metrics match both manifests (`r1`: 130 tags / 0 documents / 130 objects; `r2`: 130 / 1 / 130 in the reference fixture).
-5. Second user, foreign revision, revoked/expired grant, server restart and local-only network log.
+Superset 6.0.0 displayed two revision-pinned scenes in Markdown and opened the corresponding links in separate tabs. The local test checked both tag selections, return events, unknown tags, denied revisions and the effect of changing the grant. For another dataset, use the counts in its own manifests. These totals can change between revisions.
 
-Until that run is captured, Superset coverage is reported as **prepared templates and contract only (not run)**.
+The dashboard role did not restrict a direct Viewer URL when the single local owner had a grant. Disabling local owner access required authentication. Use this setup only on a trusted single-user stand. Multi-user Superset identity and a native dynamic dashboard filter remain outside the verified scope. See the [integration matrix](INTEGRATIONS.md).

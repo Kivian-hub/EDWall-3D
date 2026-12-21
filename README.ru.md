@@ -2,111 +2,79 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="src/brand/tectum-dark.svg">
-  <img src="src/brand/tectum-light.svg" alt="Tectum 3D" width="300">
+  <img src="src/brand/tectum-light.svg" alt="Tectum 3D" width="275">
 </picture>
 
-# Tectum 3D
+# От тега оборудования до модели и исходной записи
 
-**Офлайн-линкер 3D BIM/CAD (IFC, Navisworks NWD/NWC, AVEVA RVM+ATT) ↔ реестр оборудования и PDF с происхождением каждого значения, плюс JS-парсеры без зависимостей.**
+Tectum 3D связывает модели IFC, Navisworks и AVEVA с реестрами Excel и CSV, документами и дашбордами. Выберите тег, чтобы увидеть объект в 3D, сравнить значения в исходных ячейках и открыть нужную страницу паспорта. Для автономной работы достаточно одного HTML-файла или приложения для Windows.
 
-[Live Demo](https://Kivian-hub.github.io/tectum-3d/) · [Релизы](https://github.com/Kivian-hub/tectum-3d/releases) · [Быстрый старт](docs/QUICKSTART.md) · [Парсеры](#самостоятельные-javascript-парсеры) · [Архитектура](docs/CONCEPT.ru.md)
+**[Открыть демо](https://kivian-hub.github.io/tectum-3d/)** · **[Скачать выпуск](https://github.com/Kivian-hub/tectum-3d/releases)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
 
-[![CI](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml/badge.svg)](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-339933)](#сборка-из-исходников)
-[![Offline first](https://img.shields.io/badge/network-local%20only-10232c)](docs/LOCAL_NETWORK.ru.md)
-[![Version: 1.3.0-rc.5](https://img.shields.io/badge/release-1.3.0--rc.5-1f883d)](CHANGELOG.md)
+[![CI on main](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/tectum-3d/actions/workflows/check.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-236872)](LICENSE)
+[![1.3.0-rc.5](https://img.shields.io/badge/1.3.0--rc.5-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
-![Tectum 3D — модель насосной станции со связанным реестром и паспортом PDF](docs/images/overview-ru.png)
+![Клапан V3_NE_HI и разные значения статуса в ячейке A3 Excel и ячейках B2 и B3 CSV](docs/images/valve-ru.png)
 
-Tectum 3D объединяет два инструмента в одном MIT-репозитории:
+## Готов ли клапан?
 
-- **Самостоятельные JavaScript-парсеры.** [`@tectum-3d/nwd-parser`](packages/nwd-parser/README.md) читает Navisworks `.nwd`/`.nwc` DbCache, а [`@tectum-3d/rvm-parser`](packages/rvm-parser/README.md) — AVEVA PDMS/E3D `.rvm` + `.att`. Без runtime-зависимостей, с декларациями TypeScript, работают в Node.js 24+ и Web Worker без CAD и облака.
-- **Проверяемая связь 3D ↔ таблицы и документы.** Точное сопоставление тегов, корзины предпросмотра **Связано / Проверить / Без 3D**, происхождение до ячейки, видимые конфликты вместо тихой перезаписи и переход к нужной странице PDF — офлайн в одном HTML-файле, в Windows Desktop или в read-only Dashboard Viewer.
+В реестре стоит **Ready**, а в отчёте с площадки — **In progress**. Как проверить, откуда взялось каждое значение?
 
-## Загрузки
+1. В демо выберите **RU → Показать конфликт значений**. В Portable откройте **Демо → Поиск** и выберите `V3_NE_HI`.
+2. В карточке клапана раскройте **Источники значений**. Перейдите к `register-en.xlsx` (лист Register, A3) и `site-update.csv` (B2 и B3). После выбора значения обе версии остаются доступны.
+3. Откройте паспорт клапана на странице 2. Затем найдите `NEW-007`. Оборудование без геометрии сохраняется в реестре.
 
-| Редакция | Файл | Описание |
+[Демонстрация GIF](docs/images/demo-walkthrough.gif) · [Насосная станция](docs/images/overview-ru.png) · [Спорные связи](docs/images/linking-review-en.png) · [Паспорт PDF](docs/images/passport-pdf-en.png) · [Сечение](docs/images/tools-dark-en.png) · [Окружение объекта](docs/images/metabase-viewer-en.png)
+
+## Выбор редакции
+
+**Начните с Portable.** Найдите нужную версию в [выпусках](https://github.com/Kivian-hub/tectum-3d/releases) и сверьте файлы с `SHA256SUMS.txt` того же выпуска. В таблице указаны имена файлов для текущей версии исходников. На GitHub и в веб-демо может быть более ранняя версия.
+
+| Задача | Файл для 1.3 RC5 | Первый шаг |
 | --- | --- | --- |
-| **Portable HTML** | `Tectum-3D-1.3.0-rc.5-Portable.zip` | Без установки. Распакуйте и откройте `Tectum3D.html` в Edge или Chrome. Внутри демо насосной станции, реестры Excel/CSV и паспорт клапана PDF. |
-| **Установщик Windows** | `Tectum-3D-1.3.0-rc.5-Setup.exe` | Установка для текущего пользователя Windows x64 (без прав администратора). Включает Node.js 24 и сохраняет проекты при обновлении. Без цифровой подписи. |
-| **Portable ZIP для Windows** | `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` | Та же сборка Desktop без установщика. Распакуйте в папку с правом записи и запустите `Tectum3D.exe`. |
-| **Dashboard Viewer** | `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` | Read-only 3D-контекст опубликованных ревизий для Metabase, Superset, Airflow, Grafana и Power BI. См. [запуск Viewer](docs/VIEWER-QUICKSTART.md). |
+| Работать автономно без установки | `Tectum-3D-1.3.0-rc.5-Portable.zip` | Распакуйте и откройте `Tectum3D.html` в Edge или Chrome. |
+| Установить Desktop на Windows x64 | `Tectum-3D-1.3.0-rc.5-Setup.exe` | По умолчанию для текущего пользователя. Подписи нет. [Резервирование перед обновлением](docs/UPGRADING.md). |
+| Запустить Desktop из папки | `Tectum-3D-1.3.0-rc.5-Windows-x64.zip` | Распакуйте в новую папку с правом записи и запустите `Tectum3D.exe`. |
+| Посмотреть снимок или подключить дашборд | `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` | Откройте `Demo.html` без сети. Для своего дашборда [настройте сервер](docs/VIEWER-QUICKSTART.md). |
 
-Перед запуском сверьте контрольные суммы по `SHA256SUMS.txt` из того же релиза.
+| Возможность | Portable | Desktop | Dashboard 3D Viewer |
+| --- | --- | --- | --- |
+| Импорт моделей, реестров и документов | Да | Да | Просмотр подготовленных данных |
+| Сопоставление тегов, проверка конфликтов, правка проекта | Да | Да | Просмотр снимка |
+| Хранение | Папка, хранилище браузера или память | Локальная SQLite | Автономный отчёт или ревизия на сервере |
+| PostgreSQL и доступ с телефона по локальной сети | — | Да | — |
+| Подготовка снимка для передачи | Да | Откройте проект в Portable | Просмотр готовой ревизии |
 
-**Первая минута в Portable:**
-1. Откройте `Tectum3D.html`, нажмите **RU** и **Демо**.
-2. В **Поиске** выберите тег `V3_NE_HI` — клапан подсветится в 3D.
-3. Откройте **Источники значений**, чтобы сравнить Excel и CSV, или перейдите к странице 2 связанного паспорта клапана PDF.
+## Возможности
 
-В [быстром старте](docs/QUICKSTART.md) показано, как загрузить свою модель IFC/NWD/RVM и сохранить резервную копию.
+- **Модели.** IFC2x3/IFC4, Navisworks NWD/NWC DbCache и AVEVA RVM с атрибутами ATT. Изучайте свойства, изолируйте и скрывайте объекты, измеряйте расстояния, делайте сечения и сохраняйте виды. Для NWF с внешними ссылками сначала экспортируйте самостоятельную модель. [Ограничения форматов и примеры](examples/README.md)
+- **Данные.** При точном сопоставлении важны регистр, разделители, пробелы и ведущие нули. Проверяйте спорные связи, сохраняйте строки без модели и переходите к исходным ячейкам. Ищите теги в PDF, DOCX и XLSX. Загружайте CSV как таблицу. [Принципы работы](docs/CONCEPT.ru.md)
+- **Tectum Standard.** Поддерживается импорт неизменённых комплектов CSV и книг XLSX формата Synapse 1.0.0. Версия 2.0.0 не поддерживается. [Обмен и история редакций](docs/SOMA.ru.md)
+- **Дашборды.** Встраивание в Metabase и локальный однопользовательский Superset. Ссылки на сцену из Grafana и Power BI Desktop. Публикация ревизий через Airflow. [Матрица интеграций и условия доступа](docs/INTEGRATIONS.md)
+- **Автономная работа.** Загруженное приложение запускается в режиме **Только локально**. Для загрузки веб-демо нужен доступ к сайту. У [сетевых режимов](docs/NETWORK-MODES.ru.md) и [локального ИИ-поиска](docs/LOCAL_AI.ru.md) свои требования.
 
-## Визуальный обзор
+> **Перед передачей отчёта** Даже если виден один клапан, внутри может быть вся модель. Храните резервные копии отдельно и проверьте [состав отчёта](docs/SNAPSHOT-REPORT.md). На общих терминальных серверах Windows используйте Portable.
 
-![Обзор Tectum 3D — общий вид, поиск, конфликты источников, паспорт PDF, предпросмотр Excel и секущий куб](docs/images/demo-walkthrough.gif)
+## Разработчикам
 
-| Предпросмотр импорта (Linked / Needs review / No 3D) | Источники значений и конфликты |
-| :---: | :---: |
-| ![Предпросмотр импорта](docs/images/linking-review-en.png) | ![Карточка объекта со сравнением источников](docs/images/conflict-origins-en.png) |
-| **Связанный паспорт оборудования (PDF, стр. 2)** | **Тёмная тема и секущий куб** |
-| ![Связанный паспорт клапана](docs/images/passport-pdf-en.png) | ![Тёмная тема с активным сечением](docs/images/tools-dark-en.png) |
-| **Read-only Dashboard Viewer (куб контекста 20 м)** | **Английский интерфейс (живой EN/RU)** |
-| ![Dashboard Viewer с выделением V3_NE_HI](docs/images/metabase-viewer-en.png) | ![Английский интерфейс](docs/images/overview-en.png) |
+Самостоятельные ESM-библиотеки [@tectum-3d/nwd-parser](packages/nwd-parser/README.md) и [@tectum-3d/rvm-parser](packages/rvm-parser/README.md) содержат объявления типов TypeScript и работают без внешних зависимостей. [Сборка и установка из исходников](docs/DEVELOPMENT.md#standalone-parsers) доступны без публикации пакетов в npm.
 
-## Самостоятельные JavaScript-парсеры
-
-В корне исходников RC5 соберите локальные пакеты. Установите полученные файлы в каталог своего приложения. Доступ к реестру npm не требуется.
-
-```sh
-npm pack ./packages/nwd-parser --offline --ignore-scripts
-npm pack ./packages/rvm-parser --offline --ignore-scripts
-
-# Скопируйте созданные .tgz в проект и выполните там
-npm install --offline --ignore-scripts --no-audit --no-fund ./tectum-3d-nwd-parser-1.3.0-rc.5.tgz ./tectum-3d-rvm-parser-1.3.0-rc.5.tgz
-```
-
-```js
-import { readFileSync } from 'node:fs';
-import { parseNwd } from '@tectum-3d/nwd-parser';
-
-const model = parseNwd(readFileSync('plant.nwd'));
-console.log(model.stats); // { elements, geometries, parts, triangles, skippedNonTriangles }
-```
-
-- [`@tectum-3d/nwd-parser`](packages/nwd-parser/README.md) — строгий парсер Navisworks `.nwd`/`.nwc` DbCache (иерархия, GUID, трансформации, геометрия, материалы, потоковый `ModelSource`).
-- [`@tectum-3d/rvm-parser`](packages/rvm-parser/README.md) — AVEVA PDMS/E3D `.rvm` (binary и ASCII) и `.att` для всех 11 типов примитивов.
-
-## Возможности и документация
-
-- **Форматы:** IFC2x3/IFC4 (`web-ifc` WASM), Navisworks `.nwd`/`.nwc` DbCache и AVEVA `.rvm` + `.att`. Строгая проверка отклоняет повреждённые файлы вместо пустой сцены.
-- **Данные и источники:** точные коды тегов, проверка неоднозначных совпадений, неизменяемое происхождение значений, резервные копии `.tectum.zip`, индексация PDF/DOCX/XLSX и режим **Только локально** по умолчанию.
-- **3D и интерфейс:** наборы, секущий куб, линейка, Изолировать/Скрыть, сохранённые виды, палитра команд `Ctrl+K`, 16 тем и живое переключение EN/RU.
-- **Руководства:** [Архитектура](docs/CONCEPT.ru.md) · [Принципы проектирования](docs/DESIGN_PRINCIPLES.ru.md) · [Локальная сеть](docs/LOCAL_NETWORK.ru.md) · [Интеграция дашбордов](docs/METABASE.ru.md) · [Superset](docs/SUPERSET.md) · [Бенчмарки](docs/BENCHMARK.md) · [Обновление](docs/UPGRADING.md) · [Компоненты и лицензии](docs/COMPONENTS.ru.md).
-
-## Сборка из исходников
-
-Требуются Node.js 24+, npm и Edge или Chrome (для Windows-сборки дополнительно Inno Setup 6 и файл `LICENSE` комплектного Node.js).
+Для сборки из чистой копии Git нужны Node.js 24+ и npm.
 
 ```sh
-npm ci --ignore-scripts
+npm ci --ignore-scripts --no-audit --no-fund
 npm run verify:public
 npm run test:base
 npm run build:all
-npm run build:demo
 ```
 
-Сборка установщика и архивов для Windows:
+[Карта проекта, сборка и тесты](docs/DEVELOPMENT.md) · [Измерения](docs/BENCHMARK.md) · [Описание выпуска](docs/RELEASE-NOTES.md) · [История изменений](CHANGELOG.md)
 
-```sh
-npm run build:exe
-npm run release:windows
-```
+## Помощь и участие
 
-## Лицензия
+Начните с [решения частых проблем](docs/README.ru.md#частые-проблемы) или [создайте обращение](https://github.com/Kivian-hub/tectum-3d/issues/new/choose) с синтетическим примером. Для конфиденциальных сообщений используйте [правила безопасности](SECURITY.md). Участники Tectum 3D развивают проект под [лицензией MIT](LICENSE). У сторонних компонентов [собственные лицензии](docs/COMPONENTS.ru.md).
 
-Проект распространяется под [лицензией MIT](LICENSE). Готовые сборки включают сторонние компоненты под собственными лицензиями — в частности `web-ifc` (**MPL-2.0**) и Node.js 24 в Windows-пакетах. См. `THIRD-PARTY-NOTICES.txt` и [docs/COMPONENTS.ru.md](docs/COMPONENTS.ru.md).
+[Участие в разработке](CONTRIBUTING.md) · [Правила общения](CODE_OF_CONDUCT.md) · [Известные ограничения](docs/LIMITS.md)
 
-Tectum 3D — независимый open-source проект, не аффилированный с Autodesk (Navisworks), AVEVA (PDMS/E3D), Microsoft (Excel, Windows) или Metabase.
-
-[История изменений](CHANGELOG.md) · [Участие в разработке](CONTRIBUTING.md) · [Кодекс поведения](CODE_OF_CONDUCT.md) · [Безопасность](SECURITY.md)
+Tectum 3D — независимый проект без аффилированности с Autodesk, AVEVA, Microsoft или поставщиками BI-систем.

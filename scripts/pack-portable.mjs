@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installPortable, sealPortable } from './install-portable.mjs';
 import { buildDemoProject } from './demo-project.mjs';
+import { nwdWithProperties } from '../test/nwd-properties-fixture.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const jsonOutput = process.argv.includes('--json');
@@ -135,7 +136,7 @@ Run on a locked-down workstation without installation, admin rights or network a
 1. Extract the entire ZIP into a writable folder.
 2. Double-click "Tectum3D.html" in Microsoft Edge or Google Chrome.
 3. Click "Demo" to open the built-in demo offline. Use "New project" or "Open project" for your own data (or choose a project folder).
-4. See START.md for the quick walkthrough, multi-source conflict check (register-en.xlsx + site-update.csv), and the exact-matching exercise in Examples/.
+4. Open START.md to compare Excel and CSV and explore the model examples in Examples/.
 
 If folder access is restricted by IT policy:
 - Choose "New empty project" or "Open project.sqlite…".
@@ -179,6 +180,13 @@ If folder access is restricted by IT policy:
 writeFileSync(join(releaseDir, 'README.txt'), readmeText, 'utf8');
 
 copyFileSync(join(root,'docs','QUICKSTART.md'),join(releaseDir,'START.md'));
+// The directory build and both Windows distributions use the same examples.
+const examples = join(releaseDir, 'Examples');
+mkdirSync(examples);
+for (const file of ['unit-02.rvm', 'unit-02.att', 'review.ifc', 'review.csv', 'site-update.csv']) {
+  copyFileSync(join(root, 'examples', file), join(examples, file));
+}
+writeFileSync(join(examples, 'valve.nwd'), nwdWithProperties());
 sealPortable(releaseDir,targetHtml);
 if (!stageOnly) {
   installPortable(releaseDir,installed,backupRoot);

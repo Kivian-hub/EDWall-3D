@@ -1,6 +1,8 @@
 **English** · [Русский](SOMA.ru.md)
 
-# Soma Standard in Tectum 3D
+# Import a Tectum Standard package
+
+Use the **Soma standard** controls in the 3D interface for Tectum Standard exchange. Keep the original export and the profile recorded in its manifest.
 
 Tectum 3D supports Soma exchange schema **1.0.0** and profile **1** (`Tectum`; legacy profiles are accepted on import only, see [UPGRADING.md](UPGRADING.md)). The imported standard package and manual mapping decisions are stored locally inside the open project's SQLite database. No network connection to Soma is required. Projects without a Soma package continue using regular cards unchanged. Upgrading an older database (schema 1–24) happens automatically on open; the schema 23→24 Soma migration does not activate Soma by itself. Always back up your project before opening a newer schema.
 

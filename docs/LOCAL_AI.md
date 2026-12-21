@@ -7,7 +7,7 @@ Tectum 3D's search works without any AI model: exact tag search, fuzzy search, r
 ## Requirements
 
 - The optional `@huggingface/transformers@3.8.1` package is **not** a dependency of Tectum 3D.
-- The verified Qwen3-0.6B ONNX weights are staged locally in `data/models/qwen3-0.6b`.
+- Stage the optional Qwen3-0.6B ONNX weights separately in `data/models/qwen3-0.6b`.
 - No weights, packages, or telemetry are downloaded by the application at runtime.
 
 ## Installation

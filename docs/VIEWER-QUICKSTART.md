@@ -1,15 +1,41 @@
-# Tectum 3D 1.3.0-rc.5 · Dashboard Viewer
+# Tectum 3D 1.3.0-rc.5 · Dashboard 3D Viewer
 
 ## English
 
-Verify `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` against `SHA256SUMS.txt` and its extracted files against `SHA256.json`. Serve the directory on an approved local web server. Use `report-model.html` for dashboard integration. Use the revision-specific Viewer link issued by the Tectum 3D server to open a published read-only snapshot. `SNAPSHOT-CONTRACT.md` describes the tag, revision and authorization contract.
+Verify `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` against `SHA256SUMS.txt` and its extracted files against `SHA256.json`.
 
-Provide an explicit snapshot-access.json grant on the Tectum 3D server, including on loopback. An absent policy returns HTTP 503. Re-export old Hosted reports before sharing them. Keep full snapshot archives private.
+### Open the example offline
 
-For rollback, restore the previous verified Viewer directory. Keep the snapshot store and its access policy separate from application assets. Confirm that old revision links still resolve to the same snapshots.
+Open **Demo.html** in Edge or Chrome. Select **V3_NE_HI**. One valve should be highlighted in a 20 m context cube. Change the side to **10 m** or **40 m**. This synthetic, read-only report works from disk without a server. It is separate from the dashboard client.
+
+### Choose a route for your own data
+
+| Goal | How to start |
+| --- | --- |
+| Send a single read-only file | In Portable open **Reports → Publish snapshot**. Keep the first download (full backup) private. Select **Download 3D report (.html)**. The limit is 24 MiB. |
+| Pin a dashboard to a revision | Select **Download hosted report bundle (.zip)**. Use the Tectum server and follow the [deployment guide](SNAPSHOT-REPORT.md#install-a-hosted-report-bundle). Open the revision's `viewer.html` URL. |
+| Integrate the model client | Serve `report-model.html` with `assets/` and `full/` from the configured model service origin. For IFC it needs `/api/tags` and `/model.ifc`. For NWD use `report-model.html?model=nwd` with `/nwd/registry` and `/nwd/plant.nwd`. The ZIP contains the client only. A static file server cannot supply those APIs. See `docs/METABASE.md` in the source tree for the service and configuration. |
+
+For a hosted snapshot grant the intended identity access to the exact revision in `snapshot-access.json`. Without a policy the Tectum snapshot server returns 503, including on loopback. Check both permitted and denied requests. [Contract and policy example](SNAPSHOT-CONTRACT.md#hosted-access-guard-schema-1-policy)
+
+**Before sharing**, review the entire model, tag list and document references. The cube controls visibility only. Re-export older hosted bundles. To roll back, restore the previous client separately from the snapshots and grants, then verify a known revision.
 
 ## Русский
 
-Сверьте `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` с `SHA256SUMS.txt` и распакованные файлы с `SHA256.json`. Разместите каталог на разрешённом локальном сервере. Для интеграции с дашбордом используйте `report-model.html`. Для просмотра опубликованного снимка используйте ссылку на конкретную ревизию от сервера Tectum 3D. Задайте права в snapshot-access.json даже на локальном сервере. Без политики сервер вернёт HTTP 503. Перед передачей заново выгрузите старые отчёты Hosted. Полные архивы снимков храните отдельно с ограниченным доступом. Контракт тега, ревизии и доступа описан в `SNAPSHOT-CONTRACT.md`.
+Сверьте `Tectum-3D-1.3.0-rc.5-Dashboard-Viewer.zip` с `SHA256SUMS.txt`, затем распакованные файлы с `SHA256.json`.
 
-Для отката верните проверенный каталог Viewer прежней версии. Храните снимки и права доступа отдельно от файлов приложения. Проверьте, что старые ссылки открывают те же снимки.
+### Откройте пример без сети
+
+Откройте **Demo.html** в Edge или Chrome. Выберите **V3_NE_HI**. В кубе со стороной 20 м подсветится один клапан. Поменяйте размер на **10 м** или **40 м**. Синтетический отчёт открывается с диска в режиме просмотра без сервера.
+
+### Выберите способ работы со своими данными
+
+| Задача | Как начать |
+| --- | --- |
+| Передать отчёт одним файлом | В Portable выберите **Отчёты → Опубликовать снимок**. Первую загрузку с полной копией оставьте у себя. Скачайте 3D-отчёт HTML. Предел размера — 24 МиБ. |
+| Закрепить ревизию за дашбордом | Скачайте ZIP для размещения отчёта на сервере Tectum. Выполните [шаги установки](SNAPSHOT-REPORT.md#install-a-hosted-report-bundle) и откройте ссылку на `viewer.html` конкретной ревизии. |
+| Подключить клиент к сервису модели | Разместите `report-model.html`, `assets/` и `full/` на том же адресе, что и настроенный сервис. Для IFC нужны `/api/tags` и `/model.ifc`. Для NWD откройте `report-model.html?model=nwd`. Ему нужны `/nwd/registry` и `/nwd/plant.nwd`. В архив входит только клиент. Обычной раздачи файлов недостаточно. Настройка сервиса описана в `docs/METABASE.md` в исходниках. |
+
+Для серверного снимка в `snapshot-access.json` выдайте конкретному получателю доступ к нужной ревизии. Без политики сервер снимков Tectum вернёт 503 даже на локальном компьютере. Проверьте разрешённый и запрещённый доступ. [Контракт и пример политики](SNAPSHOT-CONTRACT.md#hosted-access-guard-schema-1-policy)
+
+**Перед передачей** проверьте всю модель, список тегов и ссылки на документы. Куб ограничивает только видимость. Прежние архивы Hosted экспортируйте заново. Для отката восстановите предыдущий клиент отдельно от снимков и прав, затем проверьте знакомую ревизию.

@@ -686,31 +686,8 @@ test('Portable displays a wall-only RVM layer on first load', async t => {
 });
 
 test('portable mode loads paired RVM + ATT files in Web Worker and imports ATT attributes into SQLite', async () => {
-  const rvmText = Buffer.from([
-    'HEAD', '1 2', 'PDMS Portable Test', '', '2026-12-08', 'tester',
-    'MODL', '1 1', 'PLANT', 'UNIT-02',
-    'CNTB', '1 1', '/SITE-02', '0 0 0', '1',
-    'CNTB', '1 1', '/V-205', '0 0 0', '3',
-    'PRIM', '1 1', '8',
-    '1 0 0 0', '0 1 0 0', '0 0 1 0',
-    '-0.5 -0.5 -1', '0.5 0.5 1',
-    '0.3 1.5',
-    'CNTE', '1 1',
-    'CNTE', '1 1',
-    'END:', '1 1'
-  ].join('\n'), 'utf8');
-
-  const attText = Buffer.from([
-    'NEW /SITE-02',
-    '  TYPE := SITE',
-    '  NEW /V-205',
-    '    TYPE := VALV',
-    '    TAG := |V-205|',
-    '    DESC := |Задвижка байпаса|',
-    '    :SPEC := |/A150|',
-    '  END',
-    'END'
-  ].join('\n'), 'utf8');
+  const rvmText = readFileSync(new URL('../examples/unit-02.rvm', import.meta.url));
+  const attText = readFileSync(new URL('../examples/unit-02.att', import.meta.url));
 
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {

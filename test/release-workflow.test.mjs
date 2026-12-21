@@ -55,6 +55,7 @@ test('check.yml covers identity, audit, Node 24 parser packages and declarations
     'node scripts/test-packages-isolated.mjs', 'npm run typecheck:packages', 'npm run build:demo', 'npm run test:browser']) {
     assert.ok(text.includes(token), 'check.yml is missing ' + token);
   }
+  assert.match(text, /on: \[push, pull_request, workflow_dispatch\]/);
   assert.doesNotMatch(text, /node-version:\s*20\b/);
   const packages = jobBlock(text, 'packages');
   assert.match(packages, /node: \[24\]/);
@@ -124,7 +125,8 @@ test('release publication is gated by environment and downstream of smoke and np
   assert.deepEqual(permissionsOf(npm), { contents: 'read', 'id-token': 'write' });
   assert.deepEqual(permissionsOf(final), { contents: 'write' });
   assert.match(draft, /actions\/attest-build-provenance@/);
-  assert.match(draft, /gh release create .*--draft.*--verify-tag/);
+  assert.match(draft, /gh release create .*--draft.*--prerelease.*--verify-tag.*--notes-file docs\/RELEASE-NOTES\.md/);
+  assert.match(read('scripts/smoke-release-windows.mjs'), /checkViewerExample\(files\['Demo\.html'\]/);
   assert.match(draft, /verify-release-assets\.mjs release-assets --draft-json/);
   assert.match(final, /--draft=false --prerelease/);
   assert.match(draft, /--json isDraft,isPrerelease,tagName,assets/);

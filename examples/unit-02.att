@@ -1,0 +1,9 @@
+NEW /SITE-02
+  TYPE := SITE
+  NEW /V-205
+    TYPE := VALV
+    TAG := |V-205|
+    DESC := |Задвижка байпаса|
+    :SPEC := |/A150|
+  END
+END

@@ -4,6 +4,7 @@ All notable user-facing changes to Tectum 3D are documented in this file.
 
 ## 1.3.0-rc.5
 
+- Open `Demo.html` from the Dashboard Viewer ZIP for an offline example. Portable and Windows include practice models for NWD and RVM/ATT. See the [guide](docs/README.md) and [integration matrix](docs/INTEGRATIONS.md).
 - Preserve previously imported Synapse 1.0.0 revisions on identical re-import. Keep literal tag spelling, including spaces, throughout linking, editing and dashboard selection. Report import errors in the selected language.
 - Hosted Viewer exports now include checksums for both viewer files and only the required model files. Re-export old reports before sharing. Existing full snapshot archives remain private backups.
 - Require an explicit access policy even on loopback. Prevent persistent caching of protected reports, retain earlier dashboard selection messages and support revocation on reload.
