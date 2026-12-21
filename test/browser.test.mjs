@@ -72,6 +72,19 @@ test('Data removes a file only after confirmation and updates the panel on a nar
   const toggle = page.getByRole('button', { name: 'Данные', exact: true });
   await toggle.click();
   const remove = data.getByRole('button', { name: 'Удалить файл ' + source, exact: true });
+  const button = await remove.elementHandle();
+  // The narrow drawer covers the header. Dismiss it before switching languages.
+  await remove.press('Escape');
+  await page.locator('#drawer-backdrop').waitFor({ state: 'hidden' });
+  const language = page.locator('#header-utilities .language-switch');
+  await language.click();
+  assert.equal(await button.textContent(), 'Delete');
+  assert.equal(await button.getAttribute('aria-label'), 'Delete file ' + source);
+  await language.click();
+  assert.equal(await button.textContent(), 'Удалить');
+  assert.equal(await button.getAttribute('aria-label'), 'Удалить файл ' + source);
+  assert.ok(await button.evaluate(el => el.isConnected));
+  await toggle.click();
   await remove.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Удалить файл?' });
   await dialog.getByText(source, { exact: false }).waitFor();

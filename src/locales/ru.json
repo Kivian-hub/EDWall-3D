@@ -651,6 +651,7 @@
   "somaUi.savedEditions": "Сохранённые редакции",
   "somaUi.editionHistory": "История редакций",
   "somaUi.restoreLabel": "Возврат",
+  "viewer.xrayTitle": "Рентген",
   "viewer.canvasAria": "Интерактивная 3D-модель",
   "viewer.geometryUnavailable": "Часть геометрии недоступна. Откройте модель повторно.",
   "viewer.geometryLoading": "Загрузка геометрии…",

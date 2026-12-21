@@ -1,5 +1,5 @@
 import { createLayerLoader } from './layer-loader.js';
-import { t } from './i18n.js';
+import { setI18nAriaLabel, t } from './i18n.js';
 import {
   Box3, Box3Helper, BufferAttribute, BufferGeometry, CanvasTexture, DirectionalLight, DoubleSide,
   Frustum, Group, HemisphereLight, Line, LineBasicMaterial, LineSegments, Points, PointsMaterial, Matrix4,
@@ -127,7 +127,7 @@ export function createViewer(container, onPick, {
   const renderer = new WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   const fullPixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
   renderer.setPixelRatio(fullPixelRatio);
-  renderer.domElement.setAttribute('aria-label', t('viewer.canvasAria'));
+  setI18nAriaLabel(renderer.domElement, 'viewer.canvasAria');
   renderer.domElement.tabIndex = 0;
   container.prepend(renderer.domElement);
   const selectionRectangle = document.createElement('div');

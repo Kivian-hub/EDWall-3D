@@ -2,7 +2,7 @@ import {evaluate} from './soma-mask.js';
 import {readSomaFiles} from './soma-input.js';
 import {somaModel} from '../core/soma/soma-model.mjs';
 import {renderSomaCard} from './soma-card.js';
-import { currentLanguage, t } from './i18n.js';
+import { currentLanguage, setI18nText, setI18nTitle, t } from './i18n.js';
 import './soma.css';
 
 function node(tag,text,css){
@@ -46,8 +46,8 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
     el.dataset.somaTag=code;
     el.querySelector('.soma-flag')?.remove();
     if(results.get(code)===false){
-      const flag=node('span',t('somaCard.inProgress'),'soma-flag');
-      flag.title=t('somaUi.designationMismatch', { current: current() });
+      const flag=setI18nText(node('span',null,'soma-flag'), 'somaCard.inProgress');
+      setI18nTitle(flag, 'somaUi.designationMismatch', { current: current() });
       el.append(flag);
     }
   }
@@ -89,7 +89,8 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
   function update(next){
     state=next;
     model=state.active?somaModel(state):null;
-    launch.textContent=model?t('somaUi.standardRevision', { revision: edition().revision }):t('somaUi.importStandard');
+    if (model) setI18nText(launch, 'somaUi.standardRevision', { revision: edition().revision });
+    else setI18nText(launch, 'somaUi.importStandard');
     launch.disabled=false;
   }
   async function init(){

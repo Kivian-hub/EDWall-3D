@@ -1,5 +1,5 @@
 import { clampCompactCatalogW, readCatalogLayout, saveCatalogLayout } from '../catalog-layout.js';
-import { t } from '../i18n.js';
+import { setI18nAriaLabel, setI18nTitle, t } from '../i18n.js';
 import { initTheme } from '../themes.js';
 import { setupCommandPalette } from '../portal-ui.js';
 import { isPortableMode } from '../transport.js';
@@ -88,8 +88,8 @@ export function createLayoutController(ctx) {
     helpBtn.id = 'shortcuts-open';
     helpBtn.className = 'hdr-icon-btn hdr-help-btn';
     helpBtn.textContent = '?';
-    helpBtn.title = t('layoutCtl.helpTitle');
-    helpBtn.setAttribute('aria-label', t('layoutCtl.helpAria'));
+    setI18nTitle(helpBtn, 'layoutCtl.helpTitle');
+    setI18nAriaLabel(helpBtn, 'layoutCtl.helpAria');
     helpBtn.addEventListener('click', () => get('shortcuts-dialog')?.showModal());
     ctx.utilMount.append(helpBtn);
   }

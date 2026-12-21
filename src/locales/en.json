@@ -651,6 +651,7 @@
   "somaUi.savedEditions": "Saved editions",
   "somaUi.editionHistory": "Edition history",
   "somaUi.restoreLabel": "Restore",
+  "viewer.xrayTitle": "X-ray",
   "viewer.canvasAria": "Interactive 3D model",
   "viewer.geometryUnavailable": "Some geometry is unavailable. Reopen the model.",
   "viewer.geometryLoading": "Loading geometry…",

@@ -1,5 +1,5 @@
 import { setupExcelColumnFilters } from './excel-column-filters.js';
-import { onLanguageChange, t } from './i18n.js';
+import { onLanguageChange, setI18nAriaLabel, setI18nText, setI18nTitle, t } from './i18n.js';
 import { nwdSheetKind } from '../core/excel/excel-nwd-workbook.mjs';
 
 export function setupExcelTables({
@@ -141,10 +141,18 @@ export function setupExcelTables({
     return Boolean(first);
   }
 
-  function renderPage(page, reveal) {
-    const { table: sheet, rows, total } = page;
+  function updateSheetLabels(sheet, rows, total) {
+    const hasTags = sheet.columns.some(({ isTag }) => isTag);
     get('excel-tables-title').textContent = /^PostgreSQL \//.test(sheet.source) ? 'PostgreSQL' :
       /\.(sqlite|db)$/i.test(sheet.source) ? 'SQLite' : /\.csv$/i.test(sheet.source) ? 'CSV' : t('excelTables.title');
+    meta.textContent = sheet.source + ' · ' + sheet.sheet + (sheet.headerRow ? t('excelTables.headersInRow', { row: sheet.headerRow }) : t('excelTables.noHeaders'));
+    filterLabel.textContent = hasTags ? t('excelTables.tagInTable') : t('excelTables.searchTable');
+    filter.placeholder = hasTags ? t('excelTables.filterExample') : t('excelTables.filterPlaceholder');
+    range.textContent = rows.length ? t('excelTables.range', { from: offset + 1, to: offset + rows.length, total }) : '';
+  }
+
+  function renderPage(page, reveal) {
+    const { table: sheet, rows, total } = page;
     displayedSheet = sheet;
     displayedRows = rows;
     displayedTotal = total;
@@ -153,7 +161,7 @@ export function setupExcelTables({
     offset = page.offset;
     const hasTags = sheet.columns.some(({ isTag }) => isTag);
     saveSet.disabled = !hasTags || !total;
-    saveSet.title = !hasTags ? t('excelTables.specifyTagColumn') : t('excelTables.allFilteredTags');
+    setI18nTitle(saveSet, !hasTags ? 'excelTables.specifyTagColumn' : 'excelTables.allFilteredTags');
     get('excel-color-label').hidden = !hasTags;
     colorColumn.replaceChildren(new Option(t('excelTables.selectColumn'), ''),
       ...sheet.columns.filter(col => !col.isTag).map(col => Object.assign(new Option(col.label, col.letter), {translate:false})));
@@ -164,9 +172,6 @@ export function setupExcelTables({
       columnOrder.splice(2, 1);
       columnOrder.unshift(2);
     }
-    meta.textContent = sheet.source + ' · ' + sheet.sheet + (sheet.headerRow ? t('excelTables.headersInRow', { row: sheet.headerRow }) : t('excelTables.noHeaders'));
-    filterLabel.textContent = hasTags ? t('excelTables.tagInTable') : t('excelTables.searchTable');
-    filter.placeholder = hasTags ? t('excelTables.filterExample') : t('excelTables.filterPlaceholder');
     get('paint-sheet').hidden = paint.hidden = !hasTags;
     if (exportBtn) exportBtn.hidden = !hasTags;
 
@@ -183,7 +188,7 @@ export function setupExcelTables({
       cell.setAttribute('aria-label', column.label);
       const direction = columns.direction(index);
       if (direction) cell.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending');
-      cell.title = t('excelTables.columnTitle', { letter: column.letter });
+      setI18nTitle(cell, 'excelTables.columnTitle', { letter: column.letter });
       if (column.isTag) cell.className = 'sheet-tag-column';
       heading.append(cell);
     }
@@ -211,7 +216,7 @@ export function setupExcelTables({
           actions.className = 'sheet-tag-actions';
           const mark = element('input');
           mark.type = 'checkbox';
-          mark.setAttribute('aria-label', t('excelTables.markTagForColor', { code: row.code }));
+          setI18nAriaLabel(mark, 'excelTables.markTagForColor', { code: row.code });
           mark.dataset.paintCode = row.code;
           mark.addEventListener('change', () => {
             if (mark.checked) marked.add(row.code);
@@ -259,7 +264,7 @@ export function setupExcelTables({
     if (!rows.length) report(filter.value.trim() ? t('excelTables.noMatches') :
       columns.isActive() ? t('excelTables.noRowsConditions') : t('excelTables.noRowsSheet'));
     else report();
-    range.textContent = rows.length ? t('excelTables.range', { from: offset + 1, to: offset + rows.length, total }) : '';
+    updateSheetLabels(sheet, rows, total);
     prev.disabled = offset === 0;
     next.disabled = offset + rows.length >= total;
     viewport.scrollTo(scrollPosition[0], scrollPosition[1]);
@@ -457,7 +462,7 @@ export function setupExcelTables({
       const restoreFocus = document.activeElement === document.body || library.contains(document.activeElement);
       await refreshLibrary();
       if (restoreFocus && document.activeElement === document.body) get('excel-open').focus({ preventScroll: true });
-      notify(t('excelTables.fileDeleted', { name: book.name }));
+      notify({ key: 'excelTables.fileDeleted', vars: { name: book.name } });
     } catch (error) {
       notify(error.message);
       button.disabled = false;
@@ -485,7 +490,7 @@ export function setupExcelTables({
         book.tables.push(sheet);
       }
       if (!books.length && !legacy.size) {
-        library.replaceChildren(element('p', t('excelTables.noFiles')));
+        library.replaceChildren(setI18nText(element('p'), 'excelTables.noFiles'));
         return;
       }
       const items = document.createDocumentFragment();
@@ -508,9 +513,9 @@ export function setupExcelTables({
         const actions = element('div');
         actions.className = 'excel-book-actions';
         if (book.id) {
-          const download = element('a', t('excelTables.downloadOriginal'));
+          const download = setI18nText(element('a'), 'excelTables.downloadOriginal');
           download.href = '/api/excel-workbooks/' + book.id;
-          download.setAttribute('aria-label', t('excelTables.downloadFile', { name: book.name }));
+          setI18nAriaLabel(download, 'excelTables.downloadFile', { name: book.name });
           download.addEventListener('click', async (event) => {
             event.preventDefault();
             try {
@@ -527,10 +532,10 @@ export function setupExcelTables({
           });
           actions.append(download);
         }
-        const remove = element('button', t('excelTables.delete'));
+        const remove = setI18nText(element('button'), 'excelTables.delete');
         remove.type = 'button';
         remove.className = 'secondary-action danger-action';
-        remove.setAttribute('aria-label', t('excelTables.deleteFile', { name: book.name }));
+        setI18nAriaLabel(remove, 'excelTables.deleteFile', { name: book.name });
         remove.addEventListener('click', () => void removeBook(book, remove));
         actions.append(remove);
         item.append(actions);
@@ -639,6 +644,8 @@ export function setupExcelTables({
       returnRow.textContent = t('excelTables.returnToRow', { row: returnState.row });
     }
     if (!panel.hidden && displayedSheet) {
+      if (!viewport.hidden) updateSheetLabels(displayedSheet, displayedRows, displayedTotal);
+      if (colorColumn.options.length) colorColumn.options[0].text = t('excelTables.selectColumn');
       table.querySelectorAll('[data-sheet-tag]').forEach(updateGeometryLabel);
       updatePaintAction();
     }

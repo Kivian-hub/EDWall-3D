@@ -1,4 +1,4 @@
-import { setI18nAriaLabel, setI18nText, setI18nTitle, t } from './i18n.js';
+import { onLanguageChange, setI18nAriaLabel, setI18nText, setI18nTitle, t } from './i18n.js';
 import { themePreview } from './theme-preview.js';
 
 const key = '3d-portal-theme';
@@ -103,6 +103,13 @@ export function initTheme(mount, { fallback = 'light' } = {}) {
     return choice.label;
   }
 
+  let sessionOnly = false;
+  function updateTriggerTitle() {
+    trigger.title = t('themes.tooltipWithName', { name: name(current) }) +
+      (sessionOnly ? ' · ' + t('themes.sessionOnly') : '');
+  }
+  onLanguageChange(updateTriggerTitle);
+
   function preview(id) {
     current = id;
     const choice = choices.get(id);
@@ -112,7 +119,7 @@ export function initTheme(mount, { fallback = 'light' } = {}) {
     root.dataset.themeMode = id;
     if (['auto', 'light', 'dark'].includes(id)) delete root.dataset.palette;
     else root.dataset.palette = id;
-    trigger.title = t('themes.tooltipWithName', { name: name(id) });
+    updateTriggerTitle();
     meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bar').trim() || '#10232c');
     window.dispatchEvent(new Event('tectum:theme'));
     if (!dialog) return;
@@ -290,10 +297,12 @@ export function initTheme(mount, { fallback = 'light' } = {}) {
       if (button.hasAttribute('data-save')) {
         committed = { id: current, tone: specialTone, background };
         try {
+          sessionOnly = false;
           localStorage.setItem(key, current);
           localStorage.setItem(optionsKey, JSON.stringify({ tone: specialTone, background }));
         }
-        catch { trigger.title += ' · ' + t('themes.sessionOnly'); }
+        catch { sessionOnly = true; }
+        updateTriggerTitle();
         dialog.close();
       }
     });
