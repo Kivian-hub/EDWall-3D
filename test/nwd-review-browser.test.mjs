@@ -95,7 +95,7 @@ for (const width of [1366, 390]) test('engineer previews two NWD candidates, rec
     }
     if (path === '/fflate.js') return route.fulfill({ contentType: 'application/javascript',
       body: await readFile(new URL('../node_modules/fflate/esm/browser.js', import.meta.url), 'utf8') });
-    if (/^\/src\/.*\.js$/.test(path)) return route.fulfill({ contentType: 'application/javascript',
+    if (path === '/core/catalog/tag-identity.mjs' || /^\/src\/.*\.js$/.test(path)) return route.fulfill({ contentType: 'application/javascript',
       body: await readFile(new URL('..' + path, import.meta.url), 'utf8') });
     if (/^\/src\/.*\.json$/.test(path)) return route.fulfill({ contentType: 'application/json',
       body: await readFile(new URL('..' + path, import.meta.url), 'utf8') });

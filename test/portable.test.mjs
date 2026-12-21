@@ -184,6 +184,9 @@ test('Portable search badges remain readable before and after exact selection in
   assert.equal(await row.locator('.match-reason').innerText(), 'Тег · точный код');
   await assertReadable();
   await page.setViewportSize({ width: 390, height: 844 });
+  // The resize listener collapses the drawer after switching to compact layout.
+  await page.waitForFunction(() => innerWidth === 390 && !document.querySelector('.workspace.expanded-rail'));
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   if (!await row.isVisible()) await page.locator('#catalog-toggle-search').click();
   await assertReadable();
   await page.setViewportSize({ width: 1366, height: 844 });
