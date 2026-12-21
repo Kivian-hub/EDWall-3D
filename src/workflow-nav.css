@@ -2,7 +2,7 @@
   display:flex; align-items:center; gap:4px; flex:0 0 auto; min-width:0;
   padding:4px 6px; color:#dceef4; background:var(--graphite,#10232c);
   border:1px solid rgb(163 210 224 / 22%); border-radius:var(--r-lg,14px);
-  overflow-x:auto; scrollbar-width:thin; font-size:12px;
+  flex-wrap:wrap; font-size:12px;
 }
 .workflow-tab {
   display:inline-flex; align-items:center; flex:none; min-height:28px; padding:4px 10px;
@@ -28,6 +28,16 @@
 @media (max-width: 560px) {
   .workflow-nav { padding:3px 4px; gap:2px; font-size:10.5px; border-radius:10px; justify-content:space-between; }
   .workflow-tab { min-height:26px; padding:3px 4.5px; font-size:10.5px; letter-spacing:-0.01em; }
+  /* The popover opens towards the left, even if its tab wraps. */
+  .workflow-advanced { margin-inline-start:auto; }
+}
+@media (max-width: 430px) {
+  .workflow-nav { display:grid; grid-template-columns:1fr 1fr 1.2fr; }
+  .workflow-advanced { margin:0; }
+  .workflow-tab {
+    width:100%; min-height:30px; justify-content:center;
+    padding:3px; font-size:11px; white-space:normal; overflow-wrap:anywhere;
+  }
 }
 /* P8: the legacy direct entries stay available, but only through Advanced. */
 html[data-workflow-nav='on'] #theme-open,

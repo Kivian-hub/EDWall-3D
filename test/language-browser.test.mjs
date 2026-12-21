@@ -185,6 +185,16 @@ for (const portable of [false, true]) {
         assert.equal(layout.overlapMetaConn, false, 'title meta must not overlap connection status at 390px');
         assert.equal(layout.overlapMetaUtils, false, 'title meta must not overlap header utilities at 390px');
         assert.equal(layout.overlapConnUtils, false, 'connection status must not overlap header utilities at 390px');
+        if (portable) {
+          const advanced = page.locator('.workflow-advanced > summary');
+          await advanced.click();
+          const lastAction = page.locator('.workflow-advanced-menu button').last();
+          await lastAction.click({ trial: true, timeout: 5000 });
+          const menuBounds = await page.locator('.workflow-advanced-menu').boundingBox();
+          assert.ok(menuBounds.x >= 0 && menuBounds.x + menuBounds.width <= width);
+          await page.keyboard.press('Escape');
+          await lastAction.waitFor({ state: 'hidden' });
+        }
       }
       await toggle.click();
       assert.equal(await page.locator('html').getAttribute('lang'), 'en');
