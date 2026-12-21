@@ -101,7 +101,10 @@ test('Metabase integration compose pins exact offline images and documents the h
 test('Superset contract and link template use the pinned common snapshot link without tokens', () => {
   const doc = readFileSync('docs/SUPERSET.md', 'utf8');
   const template = readFileSync('superset/td03-scene-links.sql', 'utf8');
-  assert.match(doc, /prepared templates and contract only/i);
+  assert.match(doc, /Superset 6\.0\.0 displayed two revision-pinned scenes/i);
+  assert.match(doc, /single trusted user/i);
+  assert.match(doc, /Superset identity adapter is not included/i);
+  assert.doesNotMatch(doc, /prepared templates and contract only/i);
   assert.match(doc, /TECTUM_VIEWER_PARENT_ORIGINS/);
   assert.match(doc, /TECTUM_SNAPSHOT_ACCESS_FILE/);
   assert.match(template, /\/r\/<SNAPSHOT_ID>\/<REVISION>\/viewer\.html#tag=/);
