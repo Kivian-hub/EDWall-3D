@@ -158,14 +158,19 @@ function checkInstalledCopy(directory) {
 }
 
 function copyDirectory(source, destination) {
-  cpSync(source, destination, {
-    recursive: true, preserveTimestamps: true, force: false, errorOnExist: true,
-    filter(file) {
-      const stat = lstatSync(file);
-      if (!stat.isDirectory() && !stat.isFile()) throw new Error('Unsupported link or special file in legacy data: ' + file);
-      return true;
-    }
-  });
+  if (!lstatSync(source).isDirectory()) throw new Error('Legacy source must remain a directory.');
+  // The staging root already exists (mkdtemp). Copy its children exclusively:
+  // recent Node releases reject an existing destination with errorOnExist.
+  for (const entry of readdirSync(source)) {
+    cpSync(path.join(source, entry), path.join(destination, entry), {
+      recursive: true, preserveTimestamps: true, force: false, errorOnExist: true,
+      filter(file) {
+        const stat = lstatSync(file);
+        if (!stat.isDirectory() && !stat.isFile()) throw new Error('Unsupported link or special file in legacy data: ' + file);
+        return true;
+      }
+    });
+  }
 }
 
 function makeBackup(source, backupRoot, now) {

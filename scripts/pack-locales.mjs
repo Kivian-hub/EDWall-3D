@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
+import { gzipSync } from 'fflate';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -8,7 +8,8 @@ export function renderLocales() {
   const en = JSON.parse(readFileSync(resolve(root, 'src/locales/en.json'), 'utf8'));
   const ru = JSON.parse(readFileSync(resolve(root, 'src/locales/ru.json'), 'utf8'));
   const legacy = JSON.parse(readFileSync(resolve(root, 'src/en.json'), 'utf8'));
-  const pack = data => gzipSync(Buffer.from(JSON.stringify(data)), { level: 9 }).toString('base64');
+  // Use a fixed encoder, OS byte and timestamp on all build hosts.
+  const pack = data => Buffer.from(gzipSync(Buffer.from(JSON.stringify(data)), { level: 9, mtime: 0 })).toString('base64');
   const locales = pack({ en, ru });
   const legacyWords = pack(legacy);
   const target = resolve(root, 'src/locales/packed.js');

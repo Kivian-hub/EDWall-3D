@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (name) => readFileSync(join(root, name), 'utf8');
-const workflows = ['check.yml', 'deploy-demo.yml', 'release.yml'];
+const workflows = ['check.yml', 'deploy-demo.yml', 'release.yml', 'verify-published.yml'];
 const readWorkflow = (name) => read('.github/workflows/' + name);
 
 function jobBlock(workflow, name) {
@@ -152,4 +152,16 @@ test('optional transformers tests skip rather than fail with 503', () => {
   assert.match(api, /import\.meta\.resolve\('@huggingface\/transformers'\)/);
   assert.match(api, /t\.skip\('Optional @huggingface\/transformers not staged'\)/);
   assert.match(api, /tryFastInterpret\(query\) === null/);
+});
+
+test('published binaries are pinned and checked before smoke testing with read-only access', () => {
+  const workflow = readWorkflow('verify-published.yml');
+  assert.match(workflow, /workflow_dispatch:/);
+  const job = jobBlock(workflow, 'verify');
+  assert.deepEqual(permissionsOf(job), { contents: 'read' });
+  const check = job.indexOf('Get-FileHash');
+  const verify = job.indexOf('scripts/verify-release-assets.mjs');
+  assert.ok(check > 0 && verify > check && job.indexOf('scripts/smoke-release-windows.mjs') > verify);
+  assert.match(job, /--published-json/);
+  assert.doesNotMatch(job, /npm publish|gh release (create|upload|edit)/);
 });
