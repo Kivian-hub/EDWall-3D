@@ -186,6 +186,8 @@ for (const portable of [false, true]) {
         assert.equal(layout.overlapMetaUtils, false, 'title meta must not overlap header utilities at 390px');
         assert.equal(layout.overlapConnUtils, false, 'connection status must not overlap header utilities at 390px');
         if (portable) {
+          assert.equal(await page.locator('#first-file strong').innerText(), 'Добавьте первый файл');
+          assert.equal(await page.locator('#connection').innerText(), 'Нет модели');
           const advanced = page.locator('.workflow-advanced > summary');
           await advanced.click();
           const lastAction = page.locator('.workflow-advanced-menu button').last();

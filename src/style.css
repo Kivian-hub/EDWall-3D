@@ -951,7 +951,7 @@ html.compact-ui .portal-tools { flex-wrap: nowrap; gap: 5px; min-width: 0; }
 html.compact-ui .hdr-icon-btn,
 html.compact-ui .hdr-cmd-btn { min-height: 32px; min-width: 32px; height: 32px; padding: 0 8px; font-size: 12.5px; }
 html.compact-ui .connection { font-size: 12px; }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   html.compact-ui .portal-header {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-rows: auto auto;

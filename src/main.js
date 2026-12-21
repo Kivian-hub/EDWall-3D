@@ -325,7 +325,7 @@ const sceneProgressBar = sceneProgressFill?.parentElement;
 // Keep file selection separate from loading, errors and the unloaded NWD state.
 function showFileStart(enabled) {
   get('first-file').hidden = !enabled || Boolean(report);
-  if (enabled) get('first-file').querySelector('strong').textContent = tags.length ? t('main.addModelOrTable') : t('main.addFirstFile');
+  if (enabled) setI18nText(get('first-file').querySelector('strong'), tags.length ? 'main.addModelOrTable' : 'main.addFirstFile');
 }
 function setSceneProgress(text, percent) {
   if (text) showFileStart(false);
@@ -3739,6 +3739,8 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
     if (isPortableMode() && localRuntime && !localRuntime.isReady) {
       connection.textContent = t('main.selectProjectFolder');
       sceneMessage.textContent = t('main.selectOrCreateProject');
+    } else if (connection.dataset.state === 'ready' && !activeModelUrl && !get('first-file').hidden) {
+      connection.textContent = t('main.noModel');
     } else if (connection.dataset.state === 'ready' && modelReady) {
       connection.textContent = t('main.modelLoaded');
     }
