@@ -1,0 +1,7 @@
+apiVersion: 1
+datasources:
+  - name: Tectum Offline TestData
+    type: grafana-testdata-datasource
+    uid: tectum-offline
+    access: proxy
+    editable: false

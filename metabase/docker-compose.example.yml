@@ -1,0 +1,88 @@
+# Example: Metabase + Tectum 3D viewer behind a local Caddy reverse proxy.
+# Copy this file to docker-compose.yml, put tags.sqlite and plant.nwd into ./data,
+# set TECTUM_MB_ACCESS_CARD_ID in the shell or in a .env file next to this file,
+# then from this directory run:
+#   docker compose -f docker-compose.example.yml up -d
+#
+# Build the viewer bundle on the host first: npm run build:report
+# Open Metabase at https://localhost:8443 and the iframe viewer at https://localhost:8444.
+# Trust Caddy's local root certificate once (see docs/METABASE.md).
+# Ports are published on 127.0.0.1 only. The proxy is the only trusted peer
+# allowed to supply X-Forwarded-For through the dedicated Compose network.
+name: tectum-metabase-viewer
+
+services:
+  metabase:
+    # Pinned offline image (v0.66.1.2, digest matches local `metabase/metabase:latest`).
+    image: metabase/metabase@sha256:faf37c9998231c5e2d1ec54aa8ecfb7f59c3c432443e248f2a30b7800723d6ba
+    environment:
+      MB_DB_TYPE: h2
+      MB_DB_FILE: /metabase-data/metabase.db
+      MB_SITE_URL: https://localhost:${TECTUM_METABASE_PORT:-8443}
+    volumes:
+      - metabase-data:/metabase-data
+    ports:
+      - "127.0.0.1:${TECTUM_METABASE_HTTP_PORT:-3000}:3000"
+    networks:
+      - tectum
+    restart: unless-stopped
+
+  viewer:
+    image: node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+    working_dir: /app
+    command: ["node", "metabase/model-server.mjs"]
+    environment:
+      TECTUM_VIEWER_DIST: /app/dist-report
+      TECTUM_VIEWER_PORT: 8776
+      # Caddy is in another container, so binding all container interfaces is explicit.
+      TECTUM_VIEWER_HOST: 0.0.0.0
+      TECTUM_VIEWER_ORIGIN: https://localhost:${TECTUM_VIEWER_PUBLIC_PORT:-8444}
+      TECTUM_METABASE_ORIGINS: https://localhost:${TECTUM_METABASE_PORT:-8443}
+      TECTUM_MB_URL: http://metabase:3000
+      TECTUM_IFC_ORIGIN: http://host.docker.internal:8775
+      TECTUM_REGISTRY_DB: /data/tags.sqlite
+      TECTUM_NWD_FILE: /data/plant.nwd
+      TECTUM_MB_NWD_DB_ID: 2
+      TECTUM_MB_ACCESS_CARD_ID: ${TECTUM_MB_ACCESS_CARD_ID:?Set a restricted Metabase question id}
+      TECTUM_ALLOWED_LAN_HOSTS: metabase,localhost,host.docker.internal
+      # Only the fixed proxy address on the dedicated network may supply forwarding headers.
+      TECTUM_TRUSTED_PROXY_CIDRS: 172.28.0.10/32
+    volumes:
+      - ../:/app:ro
+      - ./data:/data:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - tectum
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      TECTUM_METABASE_PORT: ${TECTUM_METABASE_PORT:-8443}
+      TECTUM_VIEWER_PUBLIC_PORT: ${TECTUM_VIEWER_PUBLIC_PORT:-8444}
+    ports:
+      - "127.0.0.1:${TECTUM_METABASE_PORT:-8443}:${TECTUM_METABASE_PORT:-8443}"
+      - "127.0.0.1:${TECTUM_VIEWER_PUBLIC_PORT:-8444}:${TECTUM_VIEWER_PUBLIC_PORT:-8444}"
+    volumes:
+      - ./Caddyfile.example:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      tectum:
+        ipv4_address: 172.28.0.10
+    depends_on:
+      - metabase
+      - viewer
+    restart: unless-stopped
+
+networks:
+  tectum:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  metabase-data:
+  caddy-data:
+  caddy-config:

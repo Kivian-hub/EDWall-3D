@@ -1,0 +1,160 @@
+{
+  "version": 2,
+  "policy": "Only the exact legacy markers listed for each tracked path are permitted. Retain compatibility entries while they are part of the supported upgrade contract. Remove obsolete markers, their tests and their entries together. Current interchange protocol names are not legacy branding.",
+  "entries": [
+    {
+      "path": "core/soma/soma-contract.mjs",
+      "reason": "Import decoder retains the CadLink profile for existing packages.",
+      "markers": [
+        "cadlink"
+      ]
+    },
+    {
+      "path": "launcher/PortalLauncher.cs",
+      "reason": "Reads the previous autorun value name during migration; no new UI uses it.",
+      "markers": [
+        "3dportal"
+      ]
+    },
+    {
+      "path": "metabase/model-selections.mjs",
+      "reason": "Reads old selection markers and default question names from existing dashboards.",
+      "markers": [
+        "3d portal",
+        "synapse · nwd",
+        "synapse · selection v1",
+        "synapse · выборка v1",
+        "реестр synapse"
+      ]
+    },
+    {
+      "path": "scripts/verify-public.mjs",
+      "reason": "The detector contains literal spellings of the legacy identifiers.",
+      "markers": [
+        "3d portal",
+        "3dportal",
+        "cadlink",
+        "ifc-tag-portal",
+        "reportportal",
+        "x-portal-",
+        "реестр synapse"
+      ]
+    },
+    {
+      "path": "server/env-compat.mjs",
+      "reason": "Reads previous environment variable names when the current names are absent.",
+      "markers": [
+        "cadlink_allowed_lan_hosts",
+        "cadlink_artifacts_dir",
+        "cadlink_backups_dir",
+        "cadlink_bi_dir",
+        "cadlink_ifc_origin",
+        "cadlink_lan_idle_minutes",
+        "cadlink_lan_tls_cert",
+        "cadlink_lan_tls_key",
+        "cadlink_mb_access_card_id",
+        "cadlink_mb_auth_cache_sec",
+        "cadlink_mb_collection_id",
+        "cadlink_mb_ifc_db_id",
+        "cadlink_mb_nwd_db_id",
+        "cadlink_mb_url",
+        "cadlink_metabase_origins",
+        "cadlink_nwd_file",
+        "cadlink_port",
+        "cadlink_postgres_sources",
+        "cadlink_public_url",
+        "cadlink_publication_dir",
+        "cadlink_registry_db",
+        "cadlink_registry_json",
+        "cadlink_scratch_dir",
+        "cadlink_ui_qa_dir",
+        "cadlink_viewer_dist",
+        "cadlink_viewer_origin",
+        "cadlink_viewer_port",
+        "cadlink_web_root"
+      ]
+    },
+    {
+      "path": "server/launch.mjs",
+      "reason": "Health probe recognises an already-running server across upgrades.",
+      "markers": [
+        "ifc-tag-portal"
+      ]
+    },
+    {
+      "path": "server/server.mjs",
+      "reason": "Accepts legacy LAN cookie and token header while issuing only TECTUM names.",
+      "markers": [
+        "cadlink_lan",
+        "x-portal-lan-token"
+      ]
+    },
+    {
+      "path": "src/locale-core.js",
+      "reason": "Reads legacy cadlink.language and synapse.language preference keys once.",
+      "markers": [
+        "cadlink.language",
+        "synapse.language"
+      ]
+    },
+    {
+      "path": "src/main.js",
+      "reason": "Reads legacy window.reportPortal when an older report shell calls the new viewer.",
+      "markers": [
+        "reportportal"
+      ]
+    },
+    {
+      "path": "src/report-workspace.js",
+      "reason": "Keeps the old Viewer bridge name as an alias for existing dashboards.",
+      "markers": [
+        "reportportal"
+      ]
+    },
+    {
+      "path": "src/viewer.js",
+      "reason": "Reads legacy x-portal-model-revision response header as fallback.",
+      "markers": [
+        "x-portal-model-revision"
+      ]
+    },
+    {
+      "path": "test/compatibility.test.mjs",
+      "reason": "Tests one-release legacy environment names, language keys and settings migration.",
+      "markers": [
+        "cadlink_",
+        "cadlink_allowed_lan_hosts",
+        "cadlink_port"
+      ]
+    },
+    {
+      "path": "test/local-network.test.mjs",
+      "reason": "Tests legacy LAN cookie and token header acceptance.",
+      "markers": [
+        "cadlink_lan",
+        "x-portal-lan-token"
+      ]
+    },
+    {
+      "path": "docs/UPGRADING.md",
+      "reason": "User-facing migration notes must name the legacy variables, cookies, profile values and directory conventions.",
+      "markers": [
+        "cadlink",
+        "cadlink.language",
+        "cadlink_",
+        "cadlink_lan",
+        "reportportal",
+        "synapse.language",
+        "x-portal-lan-token",
+        "x-portal-model-revision"
+      ]
+    },
+    {
+      "path": "server/data-directory.mjs",
+      "reason": "Discovery includes the previous CadLink installation data folder during migration.",
+      "markers": [
+        "cadlink"
+      ]
+    }
+  ]
+}

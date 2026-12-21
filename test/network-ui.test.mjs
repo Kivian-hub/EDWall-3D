@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+import { startPortal } from '../server/server.mjs';
+
+test('network mode settings warn, persist in the browser profile, approve origins, and show the egress log', { timeout: 60000 }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'network-ui-'));
+  const portal = await startPortal({ port: 0, dbPath: join(dir, 'tags.sqlite') });
+  t.after(async () => { await portal.close(); await rm(dir, { recursive: true, force: true }); });
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 850 } });
+  await page.goto(portal.url);
+  await page.locator('#network-mode-indicator').waitFor({ timeout: 15000 });
+  assert.equal((await page.locator('#network-mode-indicator').innerText()).trim(), 'Local only');
+  await page.locator('#network-mode-indicator').click();
+  await page.locator('#settings-dialog[open]').waitFor();
+  assert.equal(await page.locator('#network-mode-local').isChecked(), true);
+
+  let internetMessage = '';
+  page.once('dialog', async (dialog) => { internetMessage = dialog.message(); await dialog.accept(); });
+  await page.locator('#network-mode-internet').check();
+  assert.match(internetMessage, /request data/i);
+  assert.match(internetMessage, /HTTPS/);
+  await page.waitForFunction(() => document.getElementById('network-mode-indicator')?.textContent === 'Approved internet services');
+  await page.locator('#network-origin-url').fill('https://api.example.test/v1');
+  await page.locator('#network-origin-consumer').fill('metabase');
+  await page.locator('#network-origin-label').fill('Example API');
+  await page.locator('#network-origin-reason').fill('Read tag totals');
+  let originMessage = '';
+  page.once('dialog', async (dialog) => { originMessage = dialog.message(); await dialog.accept(); });
+  await page.getByRole('button', { name: 'Approve origin', exact: true }).click();
+  assert.match(originMessage, /api\.example\.test/);
+  await page.locator('.network-origin').filter({ hasText: 'https://api.example.test' }).waitFor();
+  assert.match(await page.locator('#settings-network-mode').innerText(), /metabase/);
+
+  await page.route('https://api.example.test/probe', (route) => route.fulfill({ status: 200, body: 'ok', headers: { 'access-control-allow-origin': '*', 'content-type': 'text/plain' } }));
+  assert.equal(await page.evaluate(async () => (await window.__TECTUM_NETWORK__.netFetch('https://api.example.test/probe', { purpose: 'ui-test', connectorId: 'metabase' })).status), 200);
+  await page.locator('#network-egress summary').click();
+  await page.locator('#network-egress').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#network-egress').innerText(), /api\.example\.test/);
+  assert.match(await page.locator('#network-egress').innerText(), /ui-test/);
+  await page.locator('#network-forget-secrets').click();
+  assert.match(await page.locator('#settings-network-mode').innerText(), /Session tokens cleared/);
+
+  await page.reload();
+  await page.locator('#network-mode-indicator').waitFor({ timeout: 15000 });
+  assert.equal((await page.locator('#network-mode-indicator').innerText()).trim(), 'Approved internet services');
+  await page.locator('#network-mode-indicator').click();
+  await page.locator('#settings-dialog[open]').waitFor();
+  await page.locator('.network-origin').filter({ hasText: 'https://api.example.test' }).waitFor();
+  assert.equal(await page.locator('#network-mode-internet').isChecked(), true);
+
+  let dismissedMessage = '';
+  page.once('dialog', async (dialog) => { dismissedMessage = dialog.message(); await dialog.dismiss(); });
+  await page.locator('#network-mode-lan').click();
+  assert.match(dismissedMessage, /Local network/i);
+  assert.equal((await page.locator('#network-mode-indicator').innerText()).trim(), 'Approved internet services');
+  page.once('dialog', async (dialog) => { await dialog.accept(); });
+  await page.locator('#network-mode-lan').click();
+  await page.waitForFunction(() => document.getElementById('network-mode-indicator')?.textContent === 'Local network');
+  await page.locator('#network-mode-local').click();
+  await page.waitForFunction(() => document.getElementById('network-mode-indicator')?.textContent === 'Local only');
+  assert.equal(await page.locator('#settings-dialog').evaluate((node) => node.open), true);
+});

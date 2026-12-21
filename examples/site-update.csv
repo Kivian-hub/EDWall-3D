@@ -1,0 +1,6 @@
+Tag,Status,WorkOrder,Cost,Note
+V3_NE_HI,In progress,WO-101,100,Pressure test pending (conflicts with Ready in register-en.xlsx)
+V3_NE_HI,In progress,WO-102,200,Actuator calibration
+V3_NW_HI,Ready,WO-103,150,Commissioned on site
+V3_SE_LO,In progress,WO-104,180,Flange bolts tightened
+NEW-007,In progress,WO-105,420,Spare pump delivery (unlinked to 3D)

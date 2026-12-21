@@ -1,0 +1,34 @@
+/**
+ * Isomorphic Autodesk Navisworks (NWD / NWF / NWC) format helpers.
+ * Zero external dependencies — works in Node.js and browser Web Workers.
+ *
+ * All three formats share the same binary container: an ASCII section header
+ * "#LcUStream-V1.1 ..." followed by zlib streams. Geometry parsing lives in
+ * nwd-parser.mjs; this module only detects files and exposes format helpers.
+ */
+
+export const NAVISWORKS_EXT_RE = /\.(nwd|nwf|nwc)$/i;
+export const NAVISWORKS_MESH_CACHE_VERSION = 7;
+
+const LC_MAGIC = '#LcUStream';
+
+function toUint8Array(input) {
+  if (input instanceof Uint8Array) return input;
+  if (input instanceof ArrayBuffer) return new Uint8Array(input);
+  if (ArrayBuffer.isView(input)) return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+  return new Uint8Array(0);
+}
+
+export function isNavisworksBytes(input) {
+  const bytes = toUint8Array(input);
+  if (bytes.byteLength < LC_MAGIC.length) return false;
+  for (let i = 0; i < LC_MAGIC.length; i++) {
+    if (bytes[i] !== LC_MAGIC.charCodeAt(i)) return false;
+  }
+  return true;
+}
+
+export function navisworksFormatFromName(filename) {
+  const match = String(filename || '').match(NAVISWORKS_EXT_RE);
+  return match ? match[1].toLowerCase() : '';
+}

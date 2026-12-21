@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10232c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="icon" href="/favicon.ico?v=tectum" type="image/x-icon">
+  <title>Tectum 3D</title>
+</head>
+<body>
+  <a class="skip-link" href="#viewer">Перейти к 3D-модели</a>
+  <header class="portal-header">
+    <div class="portal-title">
+      <a class="portal-brand" href="/" aria-label="Tectum 3D" title="Tectum 3D"><span class="tectum-logo" aria-hidden="true"></span></a>
+      <div class="portal-title-meta">
+        <p id="model-name" data-i18n="exact"></p>
+        <select id="active-project" class="active-project" aria-label="Проект" hidden></select>
+        <span id="project-revision-badge" class="revision-badge" hidden></span>
+      </div>
+    </div>
+    <div class="portal-tools">
+      <div id="header-utilities" class="header-utilities"></div>
+      <p id="connection" class="connection" role="status">Подключение к базе…</p>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <nav id="project-rail" class="catalog-rail" aria-label="Панели Tectum 3D">
+      <div class="catalog-rail-group" role="group" aria-label="Рабочие разделы">
+      <button type="button" class="catalog-rail-button" id="catalog-toggle-tree" data-caption="Модель" data-catalog-section="tree" data-rail-caption="Модель" aria-label="Дерево" title="Модель и дерево" aria-controls="catalog-pane-tree" aria-expanded="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h5v4h-5zm0 8h5v4h-5zM5 4v12h5M5 8h5"/></svg>
+      </button>
+      <button type="button" class="catalog-rail-button" id="catalog-toggle-data" data-caption="Таблица" data-catalog-section="data" data-rail-caption="Данные" aria-label="Данные" title="Источники данных" aria-controls="catalog-pane-data" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M4 14.5h16M10 10v9"/></svg>
+      </button>
+      <button type="button" class="catalog-rail-button" id="catalog-toggle-search" data-caption="Поиск" data-catalog-section="search" aria-label="Поиск" title="Поиск (/)" aria-controls="catalog-pane-search" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+      </button>
+      </div>
+      <div class="catalog-rail-group catalog-rail-tools" role="group" aria-label="Другие разделы">
+      <button type="button" class="catalog-rail-button" id="catalog-toggle-links" data-caption="Связи" data-catalog-section="links" data-rail-caption="Связи" aria-label="Связи" title="Связи с моделью" aria-controls="catalog-pane-links" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15l6-6m-6 9H7a4 4 0 0 1-4-4v-1a4 4 0 0 1 4-4h3m4 6h3a4 4 0 0 0 4-4v-1a4 4 0 0 0-4-4h-2"/></svg>
+      </button>
+      <button type="button" class="catalog-rail-button" id="catalog-toggle-sets" data-caption="Наборы" data-catalog-section="sets" data-rail-caption="Наборы" aria-label="Наборы" title="Наборы данных и выделения" aria-controls="catalog-pane-sets" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 8 4.5-8 4.5-8-4.5L12 4zm-8 9 8 4.5 8-4.5m-16 4 8 4.5 8-4.5"/></svg>
+      </button>
+      <button type="button" class="catalog-rail-button" id="catalog-toggle-model" data-caption="Файлы моделей" data-catalog-section="model" aria-label="Инструменты модели" title="Файлы моделей" aria-controls="catalog-pane-model" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 7.5 4.3v8.5L12 20.5l-7.5-4.2V7.8L12 3.5zm0 8.6 7.5-4.3M12 12.1 4.5 7.8M12 12.1v8.4"/></svg>
+      </button>
+      <button type="button" class="catalog-rail-button" id="catalog-toggle-network" data-caption="Сеть и копии" data-catalog-section="network" aria-label="Сеть" title="Сеть и резервные копии" aria-controls="catalog-pane-network" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9a13 13 0 0 1 17 0m-14 3.5a8.5 8.5 0 0 1 11 0m-8 3a4 4 0 0 1 5 0"/><circle cx="12" cy="18.5" r=".8"/></svg>
+      </button>
+      </div>
+    </nav>
+    <aside class="catalog" id="catalog-panel" aria-labelledby="catalog-title-tree">
+      <section id="catalog-pane-tree" class="catalog-pane" aria-labelledby="catalog-title-tree">
+        <header class="catalog-controls catalog-heading">
+          <h2 id="catalog-title-tree">Состав модели</h2>
+          <div class="panel-heading-right">
+            <span id="tag-count" class="tag-count"></span>
+            <button id="pin-catalog" class="panel-collapse-btn panel-pin-btn" type="button" aria-pressed="false" title="Закрепить реестр" aria-label="Закрепить реестр"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M9.828 1.172a1 1 0 0 1 1.414 0l3.586 3.586a1 1 0 0 1-.293 1.622l-2.828 1.131-1.914 1.914.353 2.829a.75.75 0 0 1-1.275.622L6.293 10.3l-4.01 4.01a.75.75 0 1 1-1.06-1.06l4.01-4.01-2.576-2.578a.75.75 0 0 1 .622-1.275l2.829.353 1.914-1.914 1.131-2.828a1 1 0 0 1 .675-.826z"/></svg></button>
+            <button type="button" class="panel-collapse-btn" data-close-catalog title="Закрыть панель" aria-label="Закрыть панель">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="catalog-scroll" id="catalog-content-tree">
+          <button id="tree-models" class="secondary-action" type="button">Файлы моделей</button>
+          <div id="tag-tree" class="tag-tree" aria-label="Элементы модели, группы и теги"></div>
+        </div>
+      </section>
+      <section id="catalog-pane-search" class="catalog-pane" aria-labelledby="catalog-title-search" hidden>
+        <header class="catalog-controls catalog-heading">
+          <h2 id="catalog-title-search">Поиск</h2>
+          <div class="unified-search-head">
+            <label hidden id="search-mode-label" for="search">Поиск</label>
+            <div class="search-mode-tabs" role="group" aria-label="Режим поиска">
+              <button type="button" id="search-mode-exact" class="search-mode-tab" aria-pressed="true" data-search-mode="exact">Точный</button>
+              <button type="button" id="search-mode-ai" class="search-mode-tab" aria-pressed="false" data-search-mode="ai">ИИ</button>
+            </div>
+          </div>
+          <div class="panel-heading-right">
+            <button type="button" class="panel-collapse-btn" data-close-catalog title="Закрыть панель" aria-label="Закрыть панель">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="catalog-scroll" id="catalog-content-search">
+          <div class="search-cluster" role="search" aria-label="Поиск по проекту">
+            <div id="exact-search-pane" class="search-field">
+              <input id="search" type="search" aria-label="Поиск" placeholder="Найти по коду или названию" maxlength="300" spellcheck="false" autocomplete="off">
+              <div id="nwd-branch-actions" class="search-field" hidden>
+                <button id="show-nwd-search-branches" class="secondary-action" type="button">Показать только найденные ветки</button>
+                <span id="nwd-branch-status" class="nwd-info" role="status"></span>
+              </div>
+              <details class="search-options"><summary>Параметры</summary>
+              <div class="search-tools">
+                <details id="search-facets" class="search-disclosure">
+                  <summary>Фильтры <span id="search-facet-count" hidden></span></summary>
+                  <div id="search-facet-fields" class="search-facet-fields"></div>
+                </details>
+                <div class="search-actions">
+                  <button id="search-conditions" class="secondary-action" type="button" disabled>Условия<span id="search-rule-count" aria-hidden="true" hidden></span></button>
+                  <button id="search-save" class="secondary-action" type="button" hidden>Сохранить условия</button>
+                </div>
+              </div>
+              <details id="saved-searches" class="search-disclosure" hidden>
+                <summary>Сохранённые поиски</summary>
+                <div id="saved-search-list" class="saved-search-list"></div>
+              </details>
+              </details>
+              <div id="search-refinements" class="search-refinements" aria-label="Активные фильтры и условия" hidden></div>
+              <div id="exact-search-feedback" class="search-feedback" hidden>
+                <p id="exact-search-status" role="status"></p>
+                <button id="search-retry" class="secondary-action" type="button" hidden>Повторить</button>
+                <button id="search-clear" class="secondary-action" type="button">Сбросить</button>
+              </div>
+            </div>
+            <form id="ai-search-form" class="search-field ai-search-field" hidden>
+              <div class="ai-search-entry">
+                <input id="ai-search" type="search" aria-label="ИИ-поиск" placeholder="Например: щиты питания" maxlength="300" autocomplete="off" required>
+                <button id="ai-search-submit" type="submit" class="secondary-action" disabled>Найти</button>
+              </div>
+              <div class="ai-chips" aria-label="Примеры ИИ-запросов">
+                <button type="button" class="ai-chip" data-query="клапаны">Клапаны</button>
+                <button type="button" class="ai-chip" data-query="щиты питания">Щиты питания</button>
+                <button type="button" class="ai-chip" data-query="оборудование со статусом готов">Статус: готов</button>
+              </div>
+            </form>
+            <p id="ai-search-status" class="ai-search-status" role="status" hidden></p>
+            <button id="ai-search-reset" class="ai-search-reset" type="button" hidden>Сбросить ИИ-поиск</button>
+          </div>
+          <div id="project-search-actions" class="project-search-actions" hidden>
+            <button id="search-save-set" class="secondary-action" type="button" disabled>Сохранить в набор</button>
+            <details class="action-menu">
+              <summary>Действия</summary>
+              <div>
+                <button id="search-highlight-all" class="secondary-action" type="button" disabled>Подсветить все</button>
+                <button id="search-isolate-all" class="secondary-action" type="button" disabled>Изолировать найденные</button>
+              </div>
+            </details>
+            <p id="project-search-status" role="status" hidden></p>
+          </div>
+          <button id="search-other-models" class="secondary-action" type="button" hidden></button>
+          <p id="project-search-coverage" class="project-row-context" aria-live="polite" hidden></p>
+          <div id="catalog-search-results"></div>
+          <div id="project-index-search-results" class="project-source-results" hidden></div>
+          <div id="project-model-search-results" class="project-source-results" hidden></div>
+          <div id="project-excel-search-results" class="project-source-results" hidden></div>
+          <div id="project-similar-search-results" class="project-source-results" hidden></div>
+        </div>
+      </section>
+      <section id="catalog-pane-sets" class="catalog-pane" aria-labelledby="catalog-title-sets" hidden>
+        <header class="catalog-controls catalog-heading">
+          <h2 id="catalog-title-sets">Наборы</h2>
+          <div class="panel-heading-right">
+            <button type="button" class="panel-collapse-btn" data-close-catalog title="Закрыть панель" aria-label="Закрыть панель">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="catalog-scroll" id="catalog-content-sets">
+          <details class="saved-sets" id="saved-sets-details" open>
+            <summary>Сохранённые наборы <span id="set-count"></span></summary>
+            <div id="set-list" class="set-list" aria-label="Сохранённые наборы"></div>
+          </details>
+          <details id="saved-views" class="saved-sets" open hidden>
+            <summary>Сохранённые виды <span id="view-count"></span></summary>
+            <div id="view-list" class="set-list" aria-label="Сохранённые виды"></div>
+            <p id="view-list-status" class="form-error" role="status"></p>
+          </details>
+          <details id="presentation-shortcuts" class="saved-sets" open hidden>
+            <summary>Сценарии показа</summary>
+            <div id="presentation-list" class="set-list"></div>
+          </details>
+        </div>
+      </section>
+      <section id="catalog-pane-data" class="catalog-pane" aria-labelledby="catalog-title-data" hidden>
+        <header class="catalog-controls catalog-heading">
+          <h2 id="catalog-title-data">Таблицы и данные</h2>
+          <div class="panel-heading-right">
+            <button type="button" class="panel-collapse-btn" data-close-catalog title="Закрыть панель" aria-label="Закрыть панель">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="catalog-scroll" id="catalog-content-data">
+          <button id="soma-open" type="button" class="secondary-action" disabled>Импортировать стандарт Soma</button>
+          <div class="excel-actions">
+            <button id="excel-open" class="secondary-action" type="button" disabled>Импорт Excel</button>
+            <button id="documents-open" class="secondary-action" type="button">Документы</button>
+            <button id="postgres-open" class="secondary-action" type="button">PostgreSQL</button>
+            <button id="data-open-links" class="secondary-action" type="button">Проверить связи</button>
+          </div>
+          <p id="excel-result" class="excel-result" role="status" hidden></p>
+          <div id="excel-library"></div>
+        </div>
+      </section>
+      <section id="catalog-pane-links" class="catalog-pane" aria-labelledby="catalog-title-links" hidden>
+        <header class="catalog-controls catalog-heading">
+          <h2 id="catalog-title-links">Связи с моделью</h2>
+          <button type="button" class="panel-collapse-btn" data-close-catalog aria-label="Закрыть панель">×</button>
+        </header>
+        <div class="catalog-scroll">
+          <div class="catalog-task-group" id="links-nwd">
+            <h3>Проверка связей NWD</h3>
+            <p class="form-note"><b>Точное совпадение</b> связывает уникальный объект. <b>Поиск кандидатов</b> предлагает варианты для проверки.</p>
+            <button type="button" id="nwd-find-candidates" class="secondary-action">Найти кандидатов</button>
+            <p id="nwd-review-summary" class="form-note" role="status">Совпадения ещё не сохранены.</p>
+            <button id="nwd-review-open" class="secondary-action" type="button" hidden>Проверить совпадения NWD</button>
+            <button id="links-revisions" class="secondary-action" type="button">Ревизии NWD</button>
+          </div>
+          <div class="catalog-task-group">
+            <h3>Проверка тегов</h3>
+            <button id="links-quality" class="secondary-action" type="button">Качество данных</button>
+            <button id="links-ifc" class="secondary-action" type="button">Связать с IFC</button>
+          </div>
+        </div>
+      </section>
+      <section id="catalog-pane-model" class="catalog-pane" aria-labelledby="catalog-title-model" hidden>
+        <header class="catalog-controls catalog-heading">
+          <h2 id="catalog-title-model">Файлы моделей</h2>
+          <div class="panel-heading-right">
+            <button type="button" class="panel-collapse-btn" data-close-catalog title="Закрыть панель" aria-label="Закрыть панель">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="catalog-scroll" id="catalog-content-model">
+          <div class="model-add">
+            <div class="model-section-head">
+              <h3>Загрузить модель</h3>
+              <button id="ifc-upload-btn" type="button" title="Выбрать файлы разных форматов вместе" disabled>Все форматы</button>
+            </div>
+            <input id="ifc-upload-input" type="file" accept=".ifc,.rvm,.att,.nwd,.nwf,.nwc" multiple aria-label="Загрузить файлы моделей" hidden>
+            <div class="model-format-row">
+              <button type="button" data-model-upload=".ifc" aria-label="Загрузить IFC" title="Выбрать файлы IFC" disabled>IFC</button>
+              <button type="button" data-model-upload=".rvm,.att" aria-label="Загрузить RVM" title="Выбрать RVM и при необходимости файл атрибутов ATT" disabled>RVM</button>
+              <button type="button" data-model-upload=".nwd,.nwf,.nwc" aria-label="Загрузить NWD" title="Navisworks · NWD, NWF, NWC" disabled>NWD</button>
+            </div>
+            <p class="form-note">Для RVM можно сразу выбрать файл атрибутов ATT.</p>
+          </div>
+          <div class="model-switch-box">
+            <div class="model-section-head">
+              <h3>Слои модели</h3>
+              <span id="model-layer-count"></span>
+            </div>
+            <div id="model-fed-list" class="model-fed-list" aria-label="Слои 3D-моделей"></div>
+            <p id="model-storage-meta" class="form-note"></p>
+          </div>
+          <div id="model-nwd-tools" class="model-action-section" hidden>
+            <h3>Navisworks</h3>
+            <div class="model-action-grid">
+              <button id="model-nwd-tree" class="secondary-action" type="button">Дерево модели</button>
+              <button id="nwd-revisions-open" class="secondary-action" type="button">Ревизии NWD</button>
+              <button id="model-nwd-review" class="secondary-action" type="button" hidden>Проверить совпадения</button>
+            </div>
+          </div>
+          <div id="model-attribute-tools" class="model-action-section" hidden>
+            <h3 id="model-attribute-heading">Элементы модели</h3>
+            <div class="model-action-grid">
+              <button id="ifc-import-open" class="secondary-action" type="button">Импорт элементов</button>
+              <button id="link-wizard-open" class="secondary-action" type="button" disabled>Связать с моделью</button>
+              <button id="audit-open" class="secondary-action" type="button" disabled>Аудит IFC</button>
+            </div>
+          </div>
+          <div class="model-action-section">
+            <h3>Общие инструменты</h3>
+            <div class="model-action-grid">
+              <button id="quality-open" class="secondary-action" type="button" disabled>Качество данных</button>
+              <button id="presentation-open" class="secondary-action" type="button" disabled>Режим показа</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="catalog-pane-network" class="catalog-pane" aria-labelledby="catalog-title-network" hidden>
+        <header class="catalog-controls catalog-heading">
+          <h2 id="catalog-title-network">Сеть</h2>
+          <div class="panel-heading-right">
+            <button type="button" class="panel-collapse-btn" data-close-catalog title="Закрыть панель" aria-label="Закрыть панель">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="catalog-scroll" id="catalog-content-network">
+          <div id="catalog-network"></div>
+        </div>
+      </section>
+      <div id="catalog-drawer-resize" class="drawer-resizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину реестра" tabindex="0"></div>
+    </aside>
+
+    <div id="catalog-resize" class="pane-resizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину реестра" tabindex="0"></div>
+
+    <section class="model-panel" aria-label="3D-модель">
+      <section id="presentation-player" class="presentation-player" aria-label="Текущий показ" hidden>
+        <div class="presentation-title">
+          <p id="presentation-progress" role="status"></p>
+          <h2 id="presentation-heading"></h2>
+        </div>
+        <div class="presentation-navigation">
+          <button id="presentation-color-toggle" type="button" aria-pressed="false" disabled>Окрасить по статусу</button>
+          <button id="presentation-prev" type="button" aria-label="Предыдущий вид">Назад</button>
+          <button id="presentation-next" type="button" aria-label="Следующий вид">Далее</button>
+          <button id="presentation-exit" type="button" aria-label="Выйти из показа">Выйти</button>
+        </div>
+      </section>
+      <div class="scene-tools-dock" id="scene-tools-dock">
+      <details class="scene-tools-menu" id="scene-tools-menu">
+        <summary>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10"/></svg>
+          <span id="scene-tools-label" data-i18n="scene.tools">Инструменты 3D</span>
+          <span id="scene-tools-badge" class="tools-badge" hidden aria-hidden="true"></span>
+          <svg class="scene-tools-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="scene-tools-popover">
+          <div class="scene-tools-tabs" role="tablist" aria-label="Разделы инструментов 3D">
+            <button type="button" class="scene-tools-tab" role="tab" id="tab-scene-btn" aria-selected="true" aria-controls="tab-scene-panel" data-tools-tab="scene" tabindex="0">Сцена</button>
+            <button type="button" class="scene-tools-tab" role="tab" id="tab-sections-btn" aria-selected="false" aria-controls="tab-sections-panel" data-tools-tab="sections" tabindex="-1">Сечения</button>
+          </div>
+          <div id="tab-scene-panel" class="scene-tools-tabpanel" role="tabpanel" aria-labelledby="tab-scene-btn">
+            <div class="scene-tools-group" role="group" aria-label="Выбор и измерения">
+              <button id="box-selection" type="button" aria-pressed="false" disabled title="Слева направо — внутри рамки. Справа налево — с пересечением рамки.">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4m4 0h2m4 0h4v4m0 4v2M3 11v2m0 4v4h4m4 0h2m-1-10 9 4-4 2-2 4-3-10Z"/></svg>
+                Рамка выбора
+              </button>
+              <button id="measure-toggle" type="button" aria-pressed="false" disabled title="Измерить расстояние (M)">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 15 12-12 6 6L9 21l-6-6Zm3-3 3 3m0-6 2 2m1-5 3 3"/></svg>
+                Линейка
+              </button>
+              <button id="show-hidden" type="button" hidden>Показать скрытые</button>
+              <button id="measure-clear" type="button" hidden>Очистить замеры</button>
+            </div>
+            <h3 class="scene-tools-heading" id="scene-view-heading">Вид модели</h3>
+            <div class="scene-tools-group" role="group" aria-labelledby="scene-view-heading">
+              <button id="reset-view" type="button" disabled title="Вернуть общий вид и сбросить выделение (R)">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8h8v8H8z"/></svg>
+                Общий вид
+              </button>
+              <button id="save-view-open" type="button" disabled>
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/></svg>
+                Сохранить вид
+              </button>
+              <button id="ortho-toggle" type="button" aria-pressed="false" disabled title="Ортогональная проекция">Без перспективы</button>
+              <button id="xray-toggle" type="button" aria-pressed="false" disabled title="X-ray">Сделать фон прозрачнее</button>
+              <button id="screenshot-btn" type="button" disabled>Снимок PNG</button>
+              <button id="nwd-full-extent" type="button" hidden>Полный охват модели</button>
+            </div>
+            <div class="scene-context-slider">
+              <label for="dim-opacity"><span>Видимость окружения <output id="dim-val">45%</output></span><input id="dim-opacity" type="range" min="8" max="80" value="45" disabled></label>
+            </div>
+            <details id="unload-tools"><summary>Выгрузка модели</summary>
+              <p class="scene-tools-hint">Файлы останутся в проекте. Части NWD нужно будет загрузить заново.</p>
+              <button id="clear-scene" type="button" disabled title="Файлы останутся в проекте. Части NWD нужно будет загрузить заново.">Убрать всё из вида</button>
+            </details>
+            <div class="scene-tools-footer">
+              <button id="mobile-help-shortcut" type="button">Справка и жесты</button>
+            </div>
+          </div>
+          <div id="tab-sections-panel" class="scene-tools-tabpanel" role="tabpanel" aria-labelledby="tab-sections-btn" hidden>
+            <button id="sec-around" type="button" disabled>Сечение по выборке</button>
+            <p class="scene-tools-hint">Подрезка модели по осям X, Y и Z (от мин. до макс.).</p>
+            <div class="scene-sliders scene-sliders-grid">
+              <label for="sec-x-min"><span>X мин <output id="sec-x-min-val">0%</output></span><input id="sec-x-min" type="range" min="0" max="100" value="0" disabled></label>
+              <label for="sec-x"><span>X макс <output id="sec-x-val">100%</output></span><input id="sec-x" type="range" min="0" max="100" value="100" disabled></label>
+              <label for="sec-y-min"><span>Y мин <output id="sec-y-min-val">0%</output></span><input id="sec-y-min" type="range" min="0" max="100" value="0" disabled></label>
+              <label for="sec-y"><span>Y макс <output id="sec-y-val">100%</output></span><input id="sec-y" type="range" min="0" max="100" value="100" disabled></label>
+              <label for="sec-z-min"><span>Z мин <output id="sec-z-min-val">0%</output></span><input id="sec-z-min" type="range" min="0" max="100" value="0" disabled></label>
+              <label for="sec-z"><span>Z макс <output id="sec-z-val">100%</output></span><input id="sec-z" type="range" min="0" max="100" value="100" disabled></label>
+            </div>
+            <button id="sec-reset" type="button">Сбросить сечения</button>
+          </div>
+        </div>
+      </details>
+      <div id="scene-quick-bar" class="scene-quick-bar" role="toolbar" data-i18n-aria-label="scene.toolbarAria" aria-label="Инструменты 3D">
+        <button id="scene-fit-selection" type="button" data-i18n="scene.focus" disabled>Показать выделенное крупно</button>
+        <button id="scene-quick-isolate" type="button" aria-pressed="false" data-i18n="scene.isolate" disabled>Показать только выбранное</button>
+        <button id="scene-quick-hide" type="button" data-i18n="scene.hide" disabled>Скрыть</button>
+        <button id="scene-quick-restore" type="button" data-i18n="scene.restore" hidden>Восстановить видимость</button>
+        <button id="scene-quick-measure" type="button" aria-pressed="false" data-i18n="scene.measure" disabled>Измерить</button>
+      </div>
+      </div>
+      <button type="button" id="overview" hidden>Общий вид</button>
+      <div id="viewer" class="viewer">
+        <div id="first-file" hidden>
+          <span class="tectum-mark" aria-hidden="true"></span>
+          <strong>Добавьте первый файл</strong>
+          <div>
+            <button id="add-model" type="button">Добавить модель</button>
+            <button id="add-table" type="button">Добавить таблицу</button>
+          </div>
+        </div>
+        <details id="report-cube" class="report-cube" hidden open>
+          <summary>Окружение в кубе</summary>
+          <div class="report-cube-body">
+            <label>Сторона куба <select id="report-side"><option value="10">10 м</option><option value="20" selected>20 м</option><option value="40">40 м</option></select></label>
+            <label for="report-transparency">Прозрачность окружения <output id="report-percent" for="report-transparency">74%</output></label>
+            <input id="report-transparency" type="range" min="20" max="94" value="74">
+            <button id="report-load-all" type="button">Включить всё в кубе</button>
+            <div id="report-isolate-slot"></div>
+            <small id="report-cube-status" role="status"></small>
+          </div>
+        </details>
+        <div id="scene-progress-wrap" class="scene-progress-wrap">
+          <p id="scene-message" role="status">Загрузка 3D-модели…</p>
+          <div class="scene-progress-bar" role="progressbar" aria-label="Загрузка модели" hidden><div id="scene-progress-fill" class="scene-progress-fill"></div></div>
+          <button id="scene-retry-btn" class="secondary-action mini-dark-btn" type="button" hidden>Повторить загрузку</button>
+        </div>
+        <div id="measure-banner" class="measure-banner" hidden></div>
+      </div>
+      <div class="model-status" aria-live="polite">
+        <button type="button" id="scene-selected-object" hidden></button>
+        <div id="scene-selection-actions" role="group" aria-label="Вид выделенных объектов" hidden>
+          <button id="isolate" type="button" aria-pressed="false" disabled title="Изолировать или вернуть контекст (I)">Только выбранное</button>
+          <button id="scene-neighborhood" type="button" aria-pressed="false">Показать окружение</button>
+          <details class="action-menu" id="object-actions"><summary>Ещё</summary><div>
+          <button id="clear-scene-selection" type="button" disabled>Сбросить выделение</button>
+          <button id="hide-selected" type="button" disabled title="Скрыть выбранное (H)">Скрыть выбранное</button>
+          <button id="scene-save-set" type="button" hidden>Сохранить в набор</button>
+          </div></details>
+        </div>
+        <button id="catalog-return-source" class="secondary-action" type="button" hidden></button>
+        <button id="excel-return-row" class="secondary-action" type="button" hidden>Вернуться к строке</button>
+        <button id="nwd-return-review" class="secondary-action" type="button" hidden>Вернуться к проверке</button>
+        <span id="selection-status"></span>
+        <span id="shown-count"></span>
+        <div id="tag-metrics" class="tag-metrics" hidden></div>
+      </div>
+      <section id="status-legend" class="status-legend" aria-label="Легенда статусов" hidden></section>
+      <section id="dataset-scene-legend" class="status-legend" aria-label="Легенда набора" hidden></section>
+      <section id="excel-tables-panel" class="excel-dock" aria-labelledby="excel-tables-title" hidden>
+        <div id="excel-dock-resize" class="dock-resizer" role="separator" aria-orientation="horizontal" aria-label="Изменить высоту таблицы" tabindex="0"></div>
+        <header class="excel-tables-header">
+          <h2 id="excel-tables-title">Таблицы Excel</h2>
+          <div class="excel-dock-actions">
+            <button id="excel-layout-toggle" class="secondary-action" type="button" aria-pressed="true">Таблица и 3D</button>
+            <button id="catalog-return-table" class="secondary-action" type="button" hidden></button>
+            <button id="excel-select-3d" class="secondary-action" type="button" hidden>Выбрать в 3D</button>
+            <details class="action-menu" id="paint-sheet"><summary>Окраска</summary><div>
+            <button id="excel-paint" class="secondary-action" type="button" hidden>Окрасить лист</button>
+            <label id="excel-color-label" hidden>Поле для окраски<select id="excel-color-column"></select></label>
+            </div></details>
+            <button id="excel-save-set" class="detail-action" type="button" disabled>Сохранить в набор</button>
+            <details class="action-menu" id="sheet-more"><summary>Ещё</summary><div>
+            <button id="excel-mart" class="secondary-action" type="button" disabled>Для Metabase</button>
+            <button id="excel-export" class="secondary-action" type="button" hidden>Экспорт XLSX</button>
+            </div></details>
+            <button id="excel-clear-filters" class="secondary-action" type="button" hidden>Сбросить фильтры и сортировку</button>
+            <button id="excel-tables-close" class="secondary-action" type="button" aria-label="Закрыть таблицу">Закрыть</button>
+          </div>
+        </header>
+        <p id="excel-tables-message" class="excel-tables-message" role="status" hidden></p>
+        <button id="excel-tables-first-import" class="primary-action excel-first-import" type="button" hidden>Импорт Excel</button>
+        <div id="excel-tables-body" class="excel-tables-body" hidden>
+          <div class="excel-tables-controls">
+            <div class="excel-field">
+              <label for="excel-table-choice">Импортированный лист</label>
+              <select id="excel-table-choice"></select>
+            </div>
+            <div class="excel-field">
+              <label for="excel-table-filter">Тег в таблице</label>
+              <input id="excel-table-filter" type="search" placeholder="Например, EL201" maxlength="120" autocomplete="off">
+            </div>
+          </div>
+          <p id="excel-table-meta" class="excel-table-meta"></p>
+          <div id="excel-table-viewport" class="excel-table-viewport" role="region" aria-label="Строки листа Excel" tabindex="0">
+            <table id="excel-sheet-table" class="excel-sheet-table" aria-label="Сохранённый лист Excel">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <footer class="excel-table-paging">
+            <span id="excel-table-range" role="status"></span>
+            <div>
+              <button id="excel-table-prev" class="secondary-action" type="button">Назад</button>
+              <button id="excel-table-next" class="secondary-action" type="button">Далее</button>
+            </div>
+          </footer>
+        </div>
+      </section>
+    </section>
+
+    <div id="detail-resize" class="pane-resizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину правой панели" tabindex="0"></div>
+
+    <aside class="detail" id="detail-panel" aria-labelledby="detail-title">
+      <div class="detail-heading">
+        <h2 id="detail-title">Карточка и выбор</h2>
+        <div class="panel-heading-right">
+          <button id="pin-detail" class="panel-collapse-btn panel-pin-btn" type="button" aria-pressed="false" title="Закрепить правую панель" aria-label="Закрепить правую панель"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M9.828 1.172a1 1 0 0 1 1.414 0l3.586 3.586a1 1 0 0 1-.293 1.622l-2.828 1.131-1.914 1.914.353 2.829a.75.75 0 0 1-.627.826l-1.17.167-2.94-2.94-3.293 3.293a.75.75 0 0 1-1.06-1.06l3.292-3.293-2.94-2.94.168-1.17a.75.75 0 0 1 .825-.627l2.829.353L8.404 4.44l1.131-2.828a1 1 0 0 1 .293-.44z"/></svg></button>
+          <button id="toggle-detail" class="panel-collapse-btn" type="button" title="Закрыть правую панель" aria-label="Закрыть правую панель"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div id="detail-content" class="detail-content">
+        <div id="tag-card" aria-live="polite">
+          <p class="empty-card">Выберите объект или отметьте несколько элементов.</p>
+        </div>
+        <section id="selection-panel" class="selection-panel" aria-label="Действия с выбором" hidden></section>
+      </div>
+    </aside>
+    <nav id="detail-rail" class="catalog-rail detail-rail" aria-label="Правая панель">
+      <button id="expand-detail" type="button" class="catalog-rail-button" aria-label="Карточка и выбор" title="Карточка и выбор (])" aria-controls="detail-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="2.5" width="16" height="19" rx="2.5"/>
+          <path d="M8 7h8M8 11h5m-5 5 2.5 2.5 5-5"/>
+        </svg>
+      </button>
+    </nav>
+  </main>
+
+  <dialog id="project-create-dialog" class="set-dialog" aria-labelledby="project-create-title">
+    <form id="project-create-form">
+      <h2 id="project-create-title">Новый проект</h2>
+      <label for="project-create-name">Название проекта</label>
+      <input id="project-create-name" required maxlength="100" autofocus>
+      <p id="project-create-error" class="form-error" role="alert" hidden></p>
+      <div class="set-dialog-actions">
+        <button id="project-create-cancel" class="secondary-action" type="button">Отмена</button>
+        <button class="detail-action" type="submit">Создать</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dataset-dialog" class="set-dialog dataset-dialog" aria-labelledby="dataset-title">
+    <header class="dataset-head"><h2 id="dataset-title">Подготовка витрины Metabase</h2><button id="dataset-close" type="button" class="secondary-action">Закрыть</button></header>
+    <div class="dataset-content">
+      <div class="dataset-library"><label>Сохранённая витрина<select id="dataset-library"></select></label>
+        <label id="dataset-version-field" hidden>Версия витрины<select id="dataset-version"></select></label></div>
+      <details id="dataset-config" open><summary>Параметры выборки</summary>
+        <form id="dataset-form">
+          <fieldset><legend>Таблицы и ключи соединения</legend><div class="dataset-fields">
+            <label>Основная таблица<select id="ds-left" required></select></label>
+            <label>Вторая таблица<select id="ds-right"></select></label>
+            <label data-ds-join>Ключ основной таблицы<select id="ds-key-left"></select></label>
+            <label data-ds-join>Ключ второй таблицы<select id="ds-key-right"></select></label>
+          </div><p class="form-note">Одна строка результата соответствует строке основной таблицы.</p></fieldset>
+          <div id="ds-sheet-selection" hidden>
+            <p class="form-note" id="ds-sheet-selection-note"></p>
+            <button id="ds-clear-sheet-selection" type="button" class="secondary-action">Сбросить отбор из листа</button>
+          </div>
+          <fieldset><legend>Расчёт</legend><div class="dataset-fields">
+            <label>Вычисление<select id="ds-calc"><option value="">Без вычисления</option><option value="overdue">Просрочка на дату</option><option value="late-completion">Завершено с опозданием</option><option value="compare">Сравнение двух полей</option></select></label>
+            <label data-ds-overdue>Плановый срок<select id="ds-due"></select></label>
+            <label data-ds-overdue>Фактическая дата<select id="ds-completed"></select></label>
+            <label data-ds-overdue>На дату<input id="ds-date" type="date"></label>
+            <label data-ds-compare>Первое поле<select id="ds-a"></select></label>
+            <label data-ds-compare>Оператор сравнения<select id="ds-op"></select></label>
+            <label data-ds-compare>Второе поле<select id="ds-b"></select></label>
+          </div><label class="dataset-check" data-ds-calculated><input id="ds-only" type="checkbox" checked> Только строки, удовлетворяющие расчёту</label></fieldset>
+          <fieldset><legend>Группировка и итог</legend><div class="dataset-fields">
+            <label>Группировка<select id="ds-group"></select></label>
+            <label>Итог<select id="ds-metric"><option value="count">Количество строк</option><option value="sum">Сумма</option></select></label>
+            <label id="ds-measure-wrap" hidden>Числовое поле<select id="ds-measure"></select></label>
+            <label id="ds-fact-key-wrap" hidden>Уникальный ключ записи<select id="ds-fact-key"></select></label>
+          </div></fieldset>
+          <details class="dataset-advanced"><summary>Типы полей и условия</summary><div id="ds-types" class="dataset-fields"></div>
+            <div id="ds-filters"></div><button type="button" class="secondary-action" id="ds-add-filter">Добавить условие</button></details>
+          <details class="dataset-advanced"><summary>Поля для Metabase</summary>
+            <p class="form-note">Отметьте передаваемые столбцы. Витрина также содержит идентификаторы, координаты строк, названия источников, группы и ссылки на снимок.</p>
+            <div id="ds-publish-fields" class="dataset-fields"></div></details>
+          <div class="dataset-actions"><button class="primary-action" id="ds-run" type="submit">Проверить результат</button></div>
+        </form>
+      </details>
+      <p id="dataset-status" class="form-note" role="status"></p>
+      <section id="dataset-result" hidden aria-label="Результат выборки">
+        <div class="dataset-head"><h3 id="ds-heading">Результат</h3><button id="ds-scene" type="button" class="secondary-action">Показать на модели</button></div>
+        <p id="ds-total"></p><p id="ds-rule" class="form-note" hidden></p>
+        <div id="ds-warnings" class="form-note"></div>
+        <p id="ds-export-help" class="form-note"></p>
+        <a id="ds-mart" hidden>Скачать витрину SQLite для Metabase</a>
+        <button id="ds-publish" type="button" class="secondary-action" hidden>Опубликовать для Metabase</button>
+        <p id="ds-publication" class="form-note" role="status" hidden></p>
+        <div class="dataset-head"><h4>Распределение по группам</h4><label>Окраска<select id="ds-color"><option value="category">По категории</option><option value="number">По значению группы</option></select></label></div>
+        <div id="ds-chart" aria-label="Столбчатая диаграмма"></div>
+        <button id="ds-all" hidden type="button" class="secondary-action">Все группы</button>
+        <p id="ds-coverage" class="form-note"></p>
+        <div id="ds-table-scroll" class="dataset-table-scroll" role="region" aria-label="Строки набора" tabindex="0"><table id="ds-table"><thead></thead><tbody></tbody></table></div>
+        <div class="dataset-pager"><span id="ds-range"></span><button id="ds-prev" type="button" class="secondary-action">Назад</button><button id="ds-next" type="button" class="secondary-action">Далее</button></div>
+        <details class="dataset-advanced"><summary>Сохранение и версии</summary>
+          <div class="dataset-fields"><label>Название витрины<input id="ds-name" maxlength="100"></label><label>Режим сохранения<select id="ds-save-mode"><option value="live">Обновляемая витрина</option><option value="snapshot">Неизменяемый снимок</option></select></label></div>
+          <button id="ds-save" type="button" class="primary-action">Сохранить витрину</button>
+          <button id="ds-freeze" type="button" class="secondary-action" hidden>Зафиксировать версию</button>
+          <div id="ds-versions"></div><a id="ds-permalink" hidden>Ссылка на снимок</a>
+        </details>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="postgres-dialog" class="set-dialog dataset-dialog" aria-labelledby="postgres-title">
+    <header class="dataset-head"><h2 id="postgres-title">Источник PostgreSQL</h2>
+      <button id="postgres-close" class="secondary-action" type="button">Закрыть</button></header>
+    <div class="dataset-content">
+      <label>Представление<select id="postgres-source"></select></label>
+      <button id="postgres-load" class="secondary-action" type="button" disabled>Показать строки</button>
+      <p id="postgres-status" class="form-note" role="status"></p>
+      <div id="postgres-preview" class="dataset-table-scroll"></div>
+      <div class="dataset-fields">
+        <label>Столбец с тегом<select id="postgres-tag-column"></select></label>
+        <label>Уникальный ключ строки<select id="postgres-key-column"></select></label>
+      </div>
+      <button id="postgres-import" type="button" class="primary-action" disabled>Сохранить как источник</button>
+    </div>
+  </dialog>
+  <dialog id="documents-dialog" class="set-dialog dataset-dialog" aria-labelledby="documents-title">
+    <header class="dataset-head"><h2 id="documents-title">Документы проекта</h2>
+      <div class="set-dialog-actions"><button id="documents-return-row" class="secondary-action" type="button" hidden></button><button id="documents-close" class="secondary-action" type="button">Закрыть</button></div></header>
+    <div class="dataset-content">
+      <form id="documents-upload">
+        <div class="file-field">
+          <label for="documents-file">Документ PDF, DOCX или XLSX</label>
+          <div class="file-picker">
+            <input type="file" id="documents-file" class="sr-only file-picker-input" accept=".pdf,.docx,.xlsx" required>
+            <button type="button" class="secondary-action file-picker-btn" data-file-trigger="documents-file" data-i18n="common.chooseFile">Выбрать файл</button>
+            <span class="file-picker-name" data-file-name="documents-file" data-i18n="common.noFileChosen">Файл не выбран</span>
+          </div>
+        </div>
+        <p id="documents-limits" class="form-note"></p>
+        <button id="documents-submit" type="submit" class="primary-action">Добавить и найти теги</button>
+        <button id="documents-cancel" type="button" class="secondary-action" hidden></button>
+      </form>
+      <p id="documents-status" class="form-note" role="status"></p>
+      <div id="documents-list"></div>
+      <section id="documents-preview" class="document-preview" hidden>
+        <div class="document-preview-head">
+          <button id="documents-preview-back" class="secondary-action" type="button"></button>
+          <button id="documents-preview-download" class="secondary-action" type="button"></button>
+          <button id="documents-link-tag" class="secondary-action" type="button"></button>
+          <button id="documents-link-block" class="secondary-action" type="button" hidden></button>
+          <button id="documents-delete" class="secondary-action danger-action" type="button"></button>
+          <button id="documents-prev-mention" class="secondary-action" type="button"></button>
+          <button id="documents-next-mention" class="secondary-action" type="button"></button>
+          <output id="documents-preview-mention-position" aria-live="polite"></output>
+        </div>
+        <h3 id="documents-preview-title"></h3>
+        <div id="documents-preview-body"></div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="tag-edit-dialog" class="set-dialog tag-edit-dialog" aria-labelledby="tag-edit-title">
+    <form id="tag-edit-form">
+      <h2 id="tag-edit-title">Редактировать тег</h2>
+      <p id="tag-edit-code" class="form-note"></p>
+      <div class="tag-edit-grid">
+        <label>Наименование<input id="edit-display-name" maxlength="200"></label>
+        <label>Класс<input id="edit-category" maxlength="120" list="dl-category"></label>
+        <label>Модуль<input id="edit-module" maxlength="120" list="dl-module"></label>
+        <label>PBS<input id="edit-pbs" maxlength="120" list="dl-pbs"></label>
+        <label>Дисциплина<input id="edit-discipline" maxlength="120" list="dl-discipline"></label>
+        <label>Уровень<input id="edit-storey" maxlength="120"></label>
+        <label>Статус<input id="edit-status" maxlength="120" list="dl-status" placeholder="Готов / В работе / Не готов"></label>
+      </div>
+      <div class="tag-links-editor">
+        <h3>Документы и ссылки</h3>
+        <div id="edit-links-list" class="edit-links-list"></div>
+        <button id="edit-link-add" class="secondary-action" type="button">+ Добавить ссылку</button>
+      </div>
+      <p id="tag-edit-error" class="form-error" role="alert" hidden></p>
+      <div class="set-dialog-actions">
+        <button id="tag-edit-cancel" class="secondary-action" type="button">Отмена</button>
+        <button id="tag-edit-submit" class="detail-action" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="paint-dialog" class="set-dialog" aria-labelledby="paint-title">
+    <form id="paint-form">
+      <h2 id="paint-title">Окраска модели</h2>
+      <p id="paint-target"></p>
+      <label class="paint-picker" for="paint-color">Цвет
+        <input id="paint-color" type="color" value="#0a8297">
+      </label>
+      <p id="paint-error" class="form-error" role="alert" hidden></p>
+      <div class="set-dialog-actions paint-actions">
+        <button id="paint-reset" class="secondary-action" type="button">Снять ручной цвет</button>
+        <button id="paint-cancel" class="secondary-action" type="button">Отмена</button>
+        <button id="paint-submit" class="detail-action" type="submit">Применить цвет</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="metric-dialog" class="set-dialog metric-dialog" aria-labelledby="metric-title">
+    <h2 id="metric-title"></h2>
+    <div id="metric-list" class="set-list"></div>
+    <div class="set-dialog-actions">
+      <button id="metric-close" class="secondary-action" type="button">Закрыть список</button>
+    </div>
+  </dialog>
+  <dialog id="presentation-dialog" class="set-dialog presentation-dialog" aria-labelledby="presentation-title">
+    <form id="presentation-form">
+      <h2 id="presentation-title">Режим показа</h2>
+      <p class="form-note">Соберите последовательность сохранённых 3D-видов для полноэкранного обхода и совещаний.</p>
+      <label for="presentation-choice"><span id="presentation-choice-label">Сценарий</span>
+        <select id="presentation-choice" aria-labelledby="presentation-choice-label"></select>
+      </label>
+      <label for="presentation-name">Название сценария<input id="presentation-name" maxlength="80" required></label>
+      <p id="presentation-empty" hidden>Сначала сохраните один или несколько видов над 3D-моделью.</p>
+      <div class="presentation-add">
+        <label for="presentation-view-choice"><span id="presentation-view-label">Вид для добавления</span>
+          <select id="presentation-view-choice" aria-labelledby="presentation-view-label"></select>
+        </label>
+        <button id="presentation-add" class="secondary-action" type="button">Добавить вид</button>
+      </div>
+      <ol id="presentation-order" class="presentation-order" aria-label="Порядок видов"></ol>
+      <p id="presentation-error" class="form-error" role="alert" hidden></p>
+      <div class="set-dialog-actions presentation-actions">
+        <button id="presentation-delete" class="secondary-action danger-action" type="button" hidden>Удалить сценарий</button>
+        <button id="presentation-close" class="secondary-action" type="button">Закрыть</button>
+        <button id="presentation-save" class="secondary-action" type="submit">Сохранить сценарий</button>
+        <button id="presentation-start" class="detail-action" type="button">Начать показ</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="presentation-confirm-dialog" class="set-dialog" aria-labelledby="presentation-confirm-title">
+    <form id="presentation-confirm-form">
+      <h2 id="presentation-confirm-title">Удалить сценарий</h2>
+      <p id="presentation-confirm-note"></p>
+      <div class="set-dialog-actions">
+        <button id="presentation-confirm-cancel" class="secondary-action" type="button">Отмена</button>
+        <button id="presentation-confirm-submit" class="detail-action danger-submit" type="submit">Удалить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="audit-dialog" class="set-dialog audit-dialog" aria-labelledby="audit-title">
+    <form id="audit-form">
+      <h2 id="audit-title">Аудит IFC</h2>
+      <p class="form-note">Сравните две ревизии файла IFC или RVM, чтобы найти изменившиеся или пропавшие привязки тегов.</p>
+      <p id="audit-current" role="status"></p>
+      <div class="audit-files">
+        <div class="file-field">
+          <label for="audit-before">Ревизия A</label>
+          <div class="file-picker">
+            <input id="audit-before" type="file" class="sr-only file-picker-input" accept=".ifc,.rvm" required>
+            <button type="button" class="secondary-action file-picker-btn" data-file-trigger="audit-before" data-i18n="common.chooseFile">Выбрать файл</button>
+            <span class="file-picker-name" data-file-name="audit-before" data-i18n="common.noFileChosen">Файл не выбран</span>
+          </div>
+        </div>
+        <div class="file-field">
+          <label for="audit-after">Ревизия B</label>
+          <div class="file-picker">
+            <input id="audit-after" type="file" class="sr-only file-picker-input" accept=".ifc,.rvm" required>
+            <button type="button" class="secondary-action file-picker-btn" data-file-trigger="audit-after" data-i18n="common.chooseFile">Выбрать файл</button>
+            <span class="file-picker-name" data-file-name="audit-after" data-i18n="common.noFileChosen">Файл не выбран</span>
+          </div>
+        </div>
+      </div>
+      <p id="audit-status" role="status"></p>
+      <div class="audit-results" id="audit-results" hidden>
+        <table aria-label="Различия привязок IFC">
+          <thead><tr><th>Тег</th><th>Результат</th><th>GlobalId в A</th><th>GlobalId в B</th></tr></thead>
+          <tbody id="audit-rows"></tbody>
+        </table>
+        <button id="audit-more" class="secondary-action" type="button" hidden></button>
+      </div>
+      <div class="set-dialog-actions">
+        <button id="audit-export" class="secondary-action" type="button" hidden>Экспорт XLSX</button>
+        <button id="audit-relink" class="secondary-action" type="button" hidden>Применить GlobalId</button>
+        <button id="audit-close" class="secondary-action" type="button">Закрыть аудит</button>
+        <button id="audit-submit" class="detail-action" type="submit">Сравнить ревизии</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="rule-dialog" class="set-dialog rule-dialog" aria-labelledby="rule-title">
+    <form id="rule-form">
+      <h2 id="rule-title">Условия выборки</h2>
+      <div class="rule-header-bar">
+        <p id="rule-note">Теги должны соответствовать всем условиям.</p>
+        <label class="rule-match-field" for="rule-match">
+          <span>Совпадение</span>
+          <select id="rule-match">
+            <option value="all">Все условия (И)</option>
+            <option value="any">Любое условие (ИЛИ)</option>
+          </select>
+        </label>
+      </div>
+      <div id="rule-list" class="rule-list"></div>
+      <button id="rule-add" class="secondary-action" type="button">Добавить условие</button>
+      <p id="rule-error" class="form-error" role="alert" hidden></p>
+      <div class="set-dialog-actions">
+        <button id="rule-cancel" class="secondary-action" type="button">Отмена</button>
+        <button id="rule-submit" class="detail-action" type="submit">Применить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="save-search-dialog" class="set-dialog" aria-labelledby="save-search-title">
+    <form id="save-search-form">
+      <h2 id="save-search-title">Сохранить поиск</h2>
+      <label for="save-search-name">Название поиска</label>
+      <input id="save-search-name" maxlength="80" autocomplete="off" required>
+      <p id="save-search-error" class="form-error" role="alert" hidden></p>
+      <div class="set-dialog-actions">
+        <button id="save-search-cancel" type="button" class="secondary-action">Отмена</button>
+        <button id="save-search-submit" type="submit" class="detail-action">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="view-dialog" class="set-dialog" aria-labelledby="view-dialog-title">
+    <form id="view-form">
+      <h2 id="view-dialog-title">Сохранить вид</h2>
+      <p id="view-dialog-note">Сохраняются камера, выбранные теги и видимость модели.</p>
+      <label id="view-name-field" for="view-name">Название вида
+        <input id="view-name" maxlength="80" autocomplete="off" required>
+      </label>
+      <label id="view-update-camera-field" class="inline-check" hidden>
+        <input id="view-update-camera" type="checkbox" checked>
+        Обновить ракурс и настройки сцены по текущему виду
+      </label>
+      <p id="view-error" class="form-error" role="alert" hidden></p>
+      <div class="set-dialog-actions">
+        <button id="view-cancel" class="secondary-action" type="button">Отмена</button>
+        <button id="view-submit" class="detail-action" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="set-dialog" class="set-dialog" aria-labelledby="set-dialog-title">
+    <form id="set-form">
+      <h2 id="set-dialog-title">Сохранить набор</h2>
+      <p id="set-dialog-note"></p>
+      <div id="set-destination" hidden>
+        <div class="set-mode" role="group" aria-label="Куда сохранить">
+          <button id="set-new" type="button" aria-pressed="true">Новый набор</button>
+          <button id="set-append" type="button" aria-pressed="false">Добавить в существующий</button>
+        </div>
+        <label id="set-existing-field" hidden>Существующий набор
+          <select id="set-existing" required disabled></select>
+        </label>
+        <p id="set-append-note" hidden></p>
+      </div>
+      <label id="set-name-field" for="set-name">Название набора
+        <input id="set-name" name="name" maxlength="80" autocomplete="off" required>
+      </label>
+      <p id="set-dialog-error" role="alert" hidden></p>
+      <div class="set-dialog-actions">
+        <button id="cancel-set" class="secondary-action" type="button">Отмена</button>
+        <button id="submit-set" class="detail-action" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="excel-dialog" class="set-dialog excel-dialog" aria-labelledby="excel-title">
+    <form id="excel-form">
+      <h2 id="excel-title">Импорт реестра из Excel</h2>
+      <div class="file-field">
+        <label for="excel-file">Файл Excel</label>
+        <div class="file-picker">
+          <input id="excel-file" type="file" class="sr-only file-picker-input" accept=".xlsx,.csv,.sqlite,.db,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+          <button type="button" class="secondary-action file-picker-btn" data-file-trigger="excel-file" data-i18n="common.chooseFile">Выбрать файл</button>
+          <span class="file-picker-name" data-file-name="excel-file" data-i18n="common.noFileChosen">Файл не выбран</span>
+        </div>
+      </div>
+      <details id="excel-profiles"><summary>Профили и файлы проекта</summary></details>
+      <div id="excel-setup" hidden>
+        <div class="excel-settings">
+          <div class="excel-field"><label for="excel-sheet">Лист</label> <select id="excel-sheet"></select></div>
+          <div class="excel-field"><label for="excel-header-row">Строка заголовков</label>
+            <input id="excel-header-row" type="number" value="1" min="0" title="0 — лист без заголовков" required>
+          </div>
+          <div class="excel-field"><label for="excel-import-mode">Назначение импорта</label>
+            <select id="excel-import-mode">
+              <option value="registry">Заполнить реестр тегов</option>
+              <option value="table-source">Только как источник данных</option>
+            </select>
+          </div>
+          <div class="excel-field"><label for="excel-tag-column">Столбец с тегом</label>
+            <select id="excel-tag-column" required></select><small id="code-example"></small>
+          </div>
+          <div class="excel-field"><label for="excel-set-name">Название источника</label>
+            <input id="excel-set-name" maxlength="80" autocomplete="off" required>
+          </div>
+          <div class="excel-field"><label for="excel-nwd-branch">Ветка NWD для поиска (необязательно)</label>
+            <input id="excel-nwd-branch" maxlength="260" autocomplete="off" placeholder="Все открытые модели NWD">
+          </div>
+        </div>
+        <section id="excel-link-preview" aria-label="Результат связывания"></section>
+        <p id="excel-summary" class="excel-summary" role="status"></p>
+        <details class="excel-mapping">
+          <summary>Атрибуты карточки</summary>
+          <p>«По заголовку» добавляет столбец в карточку. «Пропустить» исключает столбец из карточек и сохранённого листа.</p>
+          <div id="excel-columns" class="excel-columns"></div>
+        </details>
+      </div>
+      <p id="excel-error" class="excel-error" role="alert" hidden></p>
+      <div class="set-dialog-actions">
+        <button id="excel-cancel" class="secondary-action" type="button">Отмена</button>
+        <button id="excel-submit" class="detail-action" type="submit" disabled>Импортировать</button>
+        <button id="excel-submit-set" class="secondary-action" type="submit" title="Сохранить все распознанные теги листа в новый или существующий набор" hidden>Сохранить в набор</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="excel-column-dialog" class="set-dialog" aria-labelledby="excel-column-title">
+    <form id="excel-column-form">
+      <h2 id="excel-column-title">Фильтр</h2>
+      <div class="excel-column-options">
+        <div>
+          <label for="excel-column-sort">Сортировка</label>
+          <select id="excel-column-sort">
+            <option value="">Без сортировки</option>
+            <option value="asc">От А до Я</option>
+            <option value="desc">От Я до А</option>
+          </select>
+        </div>
+        <div id="excel-column-geometry-field" hidden>
+          <label for="excel-column-geometry">Связь с моделью</label>
+          <select id="excel-column-geometry">
+            <option value="">Все строки</option>
+            <option value="linked">В 3D</option>
+            <option value="missing">Нет в 3D</option>
+          </select>
+        </div>
+      </div>
+      <label for="excel-column-search">Поиск значений</label>
+      <input id="excel-column-search" type="search" maxlength="120" autocomplete="off" autofocus>
+      <p id="excel-column-status" class="form-note" role="status"></p>
+      <div id="excel-column-values" class="excel-column-values"></div>
+      <div class="set-dialog-actions">
+        <button id="excel-column-clear" class="secondary-action" type="button">Очистить</button>
+        <button id="excel-column-cancel" class="secondary-action" type="button">Отмена</button>
+        <button class="detail-action" type="submit">Применить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="nwd-review-dialog" class="set-dialog nwd-review-dialog" aria-labelledby="nwd-review-title">
+    <h2 id="nwd-review-title">Проверка совпадений NWD</h2>
+    <div id="nwd-review-list" class="nwd-review-list"></div>
+    <p id="nwd-review-error" class="form-error" role="alert" hidden></p>
+    <div class="set-dialog-actions"><button id="nwd-review-close" type="button" class="secondary-action">Закрыть</button></div>
+  </dialog>
+  <dialog id="nwd-revisions-dialog" class="set-dialog nwd-review-dialog" aria-labelledby="nwd-revisions-title">
+    <h2 id="nwd-revisions-title">Ревизии NWD</h2>
+    <div class="nwd-revision-files">
+      <label>Предыдущая ревизия<select id="nwd-before"></select></label>
+      <label>Новая ревизия<select id="nwd-after"></select></label>
+    </div>
+    <div class="selection-actions">
+      <button id="nwd-compare" type="button" class="detail-action">Сравнить ревизии</button>
+      <button id="nwd-cancel-compare" type="button" class="secondary-action" hidden>Отменить сравнение</button>
+    </div>
+    <p id="nwd-revisions-status" role="status"></p>
+    <div id="nwd-revisions-result"></div>
+    <p id="nwd-revisions-error" class="form-error" role="alert" hidden></p>
+    <div class="set-dialog-actions"><button id="nwd-revisions-close" type="button" class="secondary-action">Закрыть</button></div>
+  </dialog>
+  <dialog id="shortcuts-dialog" class="set-dialog" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title">Горячие клавиши 3D</h2>
+    <p class="form-note">Нажмите на объект, чтобы открыть карточку. Удерживайте левую кнопку мыши и двигайте мышь для поворота. Колесо меняет масштаб.</p>
+    <p class="form-note">Клавиши работают в английской и русской раскладке вне полей ввода.</p>
+    <dl class="shortcuts-list">
+      <div><dt><kbd>Ctrl+K</kbd></dt><dd>Быстрый переход к тегам, видам, наборам и командам</dd></div>
+      <div><dt><kbd>/</kbd></dt><dd>Перейти в строку поиска по реестру</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>Вписать выбранные объекты в кадр</dd></div>
+      <div><dt><kbd>R</kbd></dt><dd>Общий вид модели и сброс выделения</dd></div>
+      <div><dt><kbd>I</kbd></dt><dd>Только выбранное / вернуть остальные</dd></div>
+      <div><dt><kbd>H</kbd></dt><dd>Скрыть выбранные объекты (с отменой)</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>Включить / выключить линейку измерений</dd></div>
+      <div><dt><kbd data-i18n="exact">Ctrl+ЛКМ</kbd></dt><dd>Добавить или снять объект в мультивыборе на 3D-сцене</dd></div>
+      <div><dt><kbd data-i18n="exact">ПКМ</kbd></dt><dd>Контекстное меню объекта на 3D-модели</dd></div>
+      <div><dt><kbd>[ / ]</kbd></dt><dd>Свернуть или раскрыть левую / правую панель</dd></div>
+      <div><dt><kbd>← / →</kbd></dt><dd>Переключение слайдов в режиме показа (или поворот 3D при фокусе)</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Закрыть панель, выйти из линейки или снять выделение</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Показать эту справку</dd></div>
+    </dl>
+    <p class="form-note shortcuts-touch-note"><strong>Сенсорный экран:</strong> 1 палец — поворот модели · 2 пальца — масштаб и сдвиг · тап — выбор тега.</p>
+    <div class="set-dialog-actions">
+      <button id="shortcuts-close" class="detail-action" type="button">Понятно</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="set-dialog" aria-labelledby="confirm-title">
+    <form id="confirm-form">
+      <h2 id="confirm-title">Подтвердите действие</h2>
+      <p id="confirm-note"></p>
+      <div class="set-dialog-actions">
+        <button id="confirm-cancel" class="secondary-action" type="button">Отмена</button>
+        <button id="confirm-submit" class="detail-action danger-submit" type="submit">Подтвердить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <datalist id="dl-category"></datalist>
+  <datalist id="dl-module"></datalist>
+  <datalist id="dl-pbs"></datalist>
+  <datalist id="dl-discipline"></datalist>
+  <datalist id="dl-status"></datalist>
+  <datalist id="dl-geometry"><option value="С 3D"></option><option value="Без 3D"></option></datalist>
+
+  <nav id="mobile-bar" class="mobile-bar" aria-label="Мобильная навигация">
+    <button type="button" data-sheet="none" aria-label="3D-сцена" aria-pressed="true">3D</button>
+    <details id="mobile-more"><summary>Ещё</summary><div id="mobile-more-items"></div></details>
+  </nav>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

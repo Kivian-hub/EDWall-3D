@@ -1,0 +1,45 @@
+**English** · Common contract: [SNAPSHOT-CONTRACT.md](SNAPSHOT-CONTRACT.md)
+
+# Apache Superset — local snapshot viewer integration contract
+
+Status: **contract, dataset template, and link template prepared.** To run against a real local Superset instance, supply one of:
+
+- an offline pinned `apache/superset` image loaded into WSL Docker (exact tag and digest) plus its local metadata database; or
+- an offline Python wheelhouse with a pinned `apache-superset` release and dependencies matching the local CPython.
+
+Do not pull from the internet for the integration run; load the pinned artifact locally first.
+
+## Mechanism and common link contract
+
+Superset reads a local synthetic dataset (for example SQLite table `registry` with columns `code`, `display_name`, `kind`). The scene URL is built with the same pinned link contract as Metabase and Airflow:
+
+```text
+http://127.0.0.1:<VIEWER_PORT>/r/<SNAPSHOT_ID>/<REVISION>/viewer.html#tag=<TAG>&side=20&mode=context&view=iso&opacity=26
+```
+
+`superset/td03-scene-links.sql` is the ready SQL template for the row link (`scene_url`). It never uses `latest`, `access_token` or a permanent token; the fragment carries only the tag and view state. The viewer never changes snapshot or revision bytes when the tag/filter changes.
+
+Recommended local dashboard layout (verify on the pinned Superset build before claiming coverage):
+
+1. Add the local SQLite dataset and run `superset/td03-scene-links.sql` as a virtual dataset/query.
+2. Put the registry table and the snapshot metrics/registry counts on the dashboard.
+3. Open the same scene from a table row using the row URL (`scene_url`), or keep a local iframe/HTML chart whose URL is the pinned scene URL; a second card for revision 2 demonstrates that both revisions remain readable at the same time.
+4. Configure a dashboard filter for the tag if the chosen Superset build supports parameterized iframe/URL templates; otherwise row URL links open the same interactive Viewer directly.
+5. Save the dashboard configuration/export and browser screenshots as evidence.
+
+## Local origins, embedding and access guard
+
+- Start Tectum Server with `TECTUM_VIEWER_PARENT_ORIGINS` set to the exact local Superset origin (comma-separated, no wildcard), so `frame-ancestors` and `window.__TECTUM_VIEWER_PARENT_ORIGINS__` allow only that origin.
+- Protect every `/r/<snapshotId>/<revision>/` resource with `TECTUM_SNAPSHOT_ACCESS_FILE` (see [SNAPSHOT-CONTRACT.md](SNAPSHOT-CONTRACT.md)). The policy grants each principal a project, snapshot id, exact revisions and `expiresAt`; missing/malformed policy fails closed. A second user, a foreign revision, an expired grant and a revoked grant get `403`; anonymous loopback gets `401`.
+- The current guard verifies the `metabase.SESSION` cookie through the local Metabase API or an explicit `local-owner` principal (`"localOwner": "allow"`). Before Superset is used with multiple users, add a Superset session identity adapter following the same pattern (verify the local Superset session/current-user endpoint and map the user email to policy principal) or run the single-user local stand with `localOwner` bounded by project/revision/expiry. This adapter is an open item until a local Superset runtime exists.
+- Keep all endpoints on loopback/LAN (`127.0.0.1` or private IPv4) and capture the browser network log; no external CDN, cloud account or public internet is allowed.
+
+## Required real test once a runtime is available
+
+1. Local dataset + dashboard from `td03-scene-links.sql` with tags `EL201` and `EL202`.
+2. Two snapshots `/r/<id>/1/` and `/r/<id>/2/` served simultaneously; old r1 remains byte-identical after r2 publication.
+3. Filter/tag change updates the interactive scene; row link opens the exact tag and pinned revision; return/overview works.
+4. Registry metrics match both manifests (`r1`: 130 tags / 0 documents / 130 objects; `r2`: 130 / 1 / 130 in the reference fixture).
+5. Second user, foreign revision, revoked/expired grant, server restart and local-only network log.
+
+Until that run is captured, Superset coverage is reported as **prepared templates and contract only (not run)**.

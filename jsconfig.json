@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "checkJs": false,
+    "allowJs": true,
+    "baseUrl": ".",
+    "paths": {
+      "@tectum-3d/nwd-parser": ["./packages/nwd-parser/index.mjs"],
+      "@tectum-3d/rvm-parser": ["./packages/rvm-parser/index.mjs"]
+    }
+  },
+  "include": [
+    "src/**/*.js",
+    "server/**/*.mjs",
+    "core/**/*.mjs",
+    "packages/**/*.mjs",
+    "metabase/**/*.mjs",
+    "scripts/**/*.mjs",
+    "test/**/*.mjs"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-portable",
+    "dist-report",
+    "dist-demo",
+    "release",
+    "data",
+    ".local"
+  ]
+}

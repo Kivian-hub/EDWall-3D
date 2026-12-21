@@ -1,0 +1,65 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { resolve, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Plan 0.2-beta, edition 2 §11: these are measured baselines, not promises.
+export const PLAN_BASELINE = Object.freeze({
+  entryJs: 1_785_035,
+  staticShell: 2_115_171,
+  portableHtml: 11_137_232
+});
+export const BUDGET_RATIO = 1.10;
+
+const repo = fileURLToPath(new URL('..', import.meta.url));
+
+function assertInside(base, file) {
+  if (!resolve(file).startsWith(resolve(base) + sep)) throw new Error('Budget asset escaped its build directory: ' + file);
+  return file;
+}
+
+export function readWebPayload(htmlPath) {
+  const html = readFileSync(htmlPath);
+  const text = html.toString('utf8');
+  const entry = /<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/i.exec(text)?.[1];
+  if (!entry) throw new Error('No module entry in ' + htmlPath + ' (run the build first).');
+  const base = resolve(htmlPath, '..');
+  const entryFile = assertInside(base, resolve(base, entry.replace(/^\.?\//, '').split(/[?#]/)[0]));
+  const styles = [...text.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/gi)].map(match => match[1]);
+  const cssBytes = styles.reduce((sum, href) => sum + statSync(assertInside(base, resolve(base, href.replace(/^\.?\//, '').split(/[?#]/)[0]))).size, 0);
+  const entryBytes = statSync(entryFile).size;
+  return { htmlBytes: html.length, entryBytes, cssBytes, totalBytes: html.length + entryBytes + cssBytes, entryFile };
+}
+
+function percent(bytes, baseline) {
+  return ((bytes / baseline - 1) * 100).toFixed(2) + '%';
+}
+
+export function inspectBudgets({ root = repo } = {}) {
+  const main = resolve(root, 'dist', 'index.html');
+  const demo = resolve(root, 'dist-demo', 'index.html');
+  const portable = resolve(root, 'release', 'Tectum3D-Portable', 'Tectum3D.html');
+  for (const [name, path, hint] of [['dist', main, 'npm run build:all'], ['dist-demo', demo, 'npm run build:demo'], ['Portable', portable, 'npm run build:all']]) {
+    if (!existsSync(path)) throw new Error('Missing ' + name + ' artifact. Run ' + hint + '.');
+  }
+  const mainPayload = readWebPayload(main);
+  const demoPayload = readWebPayload(demo);
+  const portableBytes = statSync(portable).size;
+  let portableRelative = relative(root, portable);
+  const checks = [
+    ['entry JS (dist)', mainPayload.entryBytes, PLAN_BASELINE.entryJs],
+    ['entry JS (demo)', demoPayload.entryBytes, PLAN_BASELINE.entryJs],
+    ['static shell (dist: HTML + entry JS + CSS)', mainPayload.totalBytes, PLAN_BASELINE.staticShell],
+    ['static shell (demo: HTML + entry JS + CSS)', demoPayload.totalBytes, PLAN_BASELINE.staticShell],
+    ['single-file Portable HTML', portableBytes, PLAN_BASELINE.portableHtml]
+  ];
+  const result = checks.map(([name, bytes, baseline]) => ({ name, bytes, baseline, ratio: bytes / baseline, ok: bytes <= baseline * BUDGET_RATIO }));
+  return { result, mainPayload, demoPayload, portableBytes, portablePath: portableRelative };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { result, mainPayload, demoPayload, portableBytes, portablePath } = inspectBudgets();
+  console.log('WP2 M-6 budget gate (baseline = plan edition 2 §11, limit = baseline +10%):');
+  for (const check of result) console.log('  ' + (check.ok ? 'OK  ' : 'FAIL') + ' ' + check.name + ': ' + check.bytes + ' B, ' + percent(check.bytes, check.baseline) + ' vs baseline ' + check.baseline + ' B (limit ' + Math.round(check.baseline * BUDGET_RATIO) + ' B)');
+  console.log('  measured: dist entry=' + mainPayload.entryBytes + ' B, dist HTML=' + mainPayload.htmlBytes + ' B, CSS=' + mainPayload.cssBytes + ' B; demo entry=' + demoPayload.entryBytes + ' B; Portable=' + portablePath + ' ' + portableBytes + ' B');
+  if (result.some(check => !check.ok)) process.exitCode = 1;
+}

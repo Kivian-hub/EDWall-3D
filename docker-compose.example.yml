@@ -1,0 +1,31 @@
+# Tectum Server 0.2-beta — official server platform is Linux x86-64.
+# Copy this file to docker-compose.yml, then: docker compose up -d --build
+# Data persists in ./data (not in the container); remove the container freely.
+name: tectum-server
+services:
+  tectum-server:
+    image: tectum-server:0.2-beta
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tectum-server
+    # The server deliberately enforces direct Host/socket matching and binds loopback.
+    # Host networking keeps that invariant for the Linux deployment while exposing 8775 locally.
+    network_mode: host
+    environment:
+      TECTUM_DATA_DIR: /data
+      TECTUM_PORT: ${TECTUM_PORT:-8775}
+      # Optional exact dashboard origins, comma-separated (no wildcards).
+      TECTUM_VIEWER_PARENT_ORIGINS: ${TECTUM_VIEWER_PARENT_ORIGINS:-}
+      # Optional hosted-snapshot guard; see docs/SNAPSHOT-CONTRACT.md.
+      TECTUM_SNAPSHOT_ACCESS_FILE: ${TECTUM_SNAPSHOT_ACCESS_FILE:-}
+      TECTUM_MB_URL: ${TECTUM_MB_URL:-}
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8775/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

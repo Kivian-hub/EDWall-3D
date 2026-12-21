@@ -1,0 +1,62 @@
+{
+  "name": "@tectum-3d/nwd-parser",
+  "version": "1.3.0-rc.4",
+  "description": "Zero-dependency pure-JS parser for Autodesk Navisworks .nwd and .nwc DbCache binary files (Navisworks 2016–2026) in Node.js and Web Workers.",
+  "license": "MIT",
+  "type": "module",
+  "private": false,
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    },
+    "./navisworks": {
+      "types": "./navisworks.d.ts",
+      "import": "./navisworks.mjs"
+    },
+    "./model-source": {
+      "types": "./model-source.d.ts",
+      "import": "./model-source.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "nwd-parser.mjs",
+    "navisworks.mjs",
+    "navisworks.d.ts",
+    "model-source.mjs",
+    "model-source.d.ts",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "keywords": [
+    "navisworks",
+    "nwd",
+    "nwc",
+    "bim",
+    "cad",
+    "threejs",
+    "3d",
+    "parser",
+    "tectum"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kivian-hub/tectum-3d.git",
+    "directory": "packages/nwd-parser"
+  },
+  "author": "Tectum 3D contributors"
+}

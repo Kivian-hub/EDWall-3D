@@ -1,0 +1,58 @@
+{
+  "name": "@tectum-3d/rvm-parser",
+  "version": "1.3.0-rc.4",
+  "description": "Pure-JS parser and primitive tessellator for AVEVA PDMS / E3D .rvm (binary & ASCII) 3D models and .att attribute files.",
+  "license": "MIT",
+  "type": "module",
+  "private": false,
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    },
+    "./model-source": {
+      "types": "./model-source.d.ts",
+      "import": "./model-source.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "rvm-parser.mjs",
+    "model-source.mjs",
+    "model-source.d.ts",
+    "README.md",
+    "LICENSE",
+    "earcut.mjs",
+    "NOTICE"
+  ],
+  "keywords": [
+    "aveva",
+    "pdms",
+    "e3d",
+    "rvm",
+    "att",
+    "cad",
+    "threejs",
+    "3d",
+    "parser",
+    "tectum"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kivian-hub/tectum-3d.git",
+    "directory": "packages/rvm-parser"
+  },
+  "author": "Tectum 3D contributors"
+}

@@ -1,0 +1,12 @@
+:root {
+  --tectum-mark: url('./mark.svg?inline');
+  --graphite: #10232c;
+  --mint: #55e3c3;
+  --rail-active: #154d49;
+  --on-graphite: #f6fbfc;
+}
+.tectum-logo, .tectum-mark {
+  display: block; flex: none; width: 140px; height: 28px;
+  background: url('./tectum-dark.svg?inline') center / contain no-repeat;
+}
+.tectum-mark { width: 28px; background-image: var(--tectum-mark); }

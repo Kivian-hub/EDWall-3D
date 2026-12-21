@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+.local
+.planning
+release
+dist
+dist-report
+dist-portable
+test
+tests
+coverage
+*.log
+*.tmp
+.env

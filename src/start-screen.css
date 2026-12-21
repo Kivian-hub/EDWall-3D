@@ -1,0 +1,5 @@
+.portable-start-primary {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px;
+}
+.portable-start-primary button { width: 100%; min-height: 44px; justify-content: center; }
+@media (max-width: 400px) { .portable-start-primary { grid-template-columns: 1fr; } }

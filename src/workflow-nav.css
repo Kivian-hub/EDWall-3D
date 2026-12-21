@@ -1,0 +1,35 @@
+.workflow-nav {
+  display:flex; align-items:center; gap:4px; flex:0 0 auto; min-width:0;
+  padding:4px 6px; color:#dceef4; background:var(--graphite,#10232c);
+  border:1px solid rgb(163 210 224 / 22%); border-radius:var(--r-lg,14px);
+  overflow-x:auto; scrollbar-width:thin; font-size:12px;
+}
+.workflow-tab {
+  display:inline-flex; align-items:center; flex:none; min-height:28px; padding:4px 10px;
+  border:1px solid transparent; border-radius:7px; background:transparent; color:inherit;
+  font:600 12px/1.2 system-ui,sans-serif; cursor:pointer; white-space:nowrap;
+}
+.workflow-tab:hover { background:rgb(163 210 224 / 12%); }
+.workflow-tab[aria-current='page'] { background:rgb(90 210 190 / 18%); border-color:rgb(90 210 190 / 45%); }
+.workflow-tab:focus-visible { outline:2px solid #7de0d2; outline-offset:2px; }
+.workflow-advanced { position:relative; flex:none; }
+.workflow-advanced > summary { list-style:none; }
+.workflow-advanced > summary::-webkit-details-marker { display:none; }
+.workflow-advanced-menu {
+  position:absolute; z-index:70; top:calc(100% + 4px); right:0; min-width:170px; display:grid; gap:3px;
+  padding:6px; background:var(--surface-strong,#112735); border:1px solid var(--border-control,#3a525d);
+  border-radius:10px; box-shadow:0 14px 36px #03151c4d;
+}
+.workflow-advanced-menu button {
+  min-height:30px; padding:5px 8px; border:0; border-radius:6px; background:transparent; color:inherit;
+  text-align:left; cursor:pointer; white-space:nowrap;
+}
+.workflow-advanced-menu button:hover, .workflow-advanced-menu button:focus-visible { background:rgb(163 210 224 / 14%); outline:none; }
+@media (max-width: 560px) {
+  .workflow-nav { padding:3px 4px; gap:2px; font-size:10.5px; border-radius:10px; justify-content:space-between; }
+  .workflow-tab { min-height:26px; padding:3px 4.5px; font-size:10.5px; letter-spacing:-0.01em; }
+}
+/* P8: the legacy direct entries stay available, but only through Advanced. */
+html[data-workflow-nav='on'] #theme-open,
+html[data-workflow-nav='on'] #soma-open,
+html[data-workflow-nav='on'] #search-mode-ai { display:none !important; }
