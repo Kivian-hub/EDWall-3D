@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkLinks, checkInstallExamples } from '../scripts/verify-docs.mjs';
+import { checkLinks, checkInstallExamples, checkDownloads } from '../scripts/verify-docs.mjs';
+import { ARTIFACTS, TAG } from '../scripts/release-identity.mjs';
+
+test('Release tables link to the matching files and checksum manifest', () => {
+  const names = [...Object.values(ARTIFACTS), 'SHA256SUMS.txt'];
+  const table = names.map(file =>
+    '| [' + file + '](https://github.com/Kivian-hub/EDWall-3D/releases/download/' + TAG + '/' + file + ') |'
+  ).join('\n');
+  checkDownloads('README.md', table);
+  assert.throws(() => checkDownloads('README.md', names.join('\n')), /direct download/);
+  assert.throws(() => checkDownloads('README.md', table.replace('/' + TAG + '/', '/old/')), /direct download/);
+  assert.throws(() => checkDownloads('README.md', table.replace('SHA256SUMS.txt', 'other')), /SHA256SUMS/);
+});
 
 function sample(link, body = '## Review\n\n## Review\n\n## Обзор') {
   return new Map([

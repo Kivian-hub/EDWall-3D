@@ -2,7 +2,7 @@
 
 ## English
 
-Verify `EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip` against `SHA256SUMS.txt` and its extracted files against `SHA256.json`.
+Verify [EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip) against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/SHA256SUMS.txt) and its extracted files against `SHA256.json`.
 
 ### Open the example offline
 
@@ -22,7 +22,7 @@ For a hosted snapshot grant the intended identity access to the exact revision i
 
 ## Русский
 
-Сверьте `EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip` с `SHA256SUMS.txt`, затем распакованные файлы с `SHA256.json`.
+Сверьте [EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip) с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/SHA256SUMS.txt), затем распакованные файлы с `SHA256.json`.
 
 ### Откройте пример без сети
 

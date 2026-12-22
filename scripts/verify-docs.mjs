@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARTIFACTS, SEMVER } from './release-identity.mjs';
+import { ARTIFACTS, SEMVER, TAG } from './release-identity.mjs';
 
 function visibleLines(text) {
   let fence;
@@ -76,14 +76,24 @@ export function checkInstallExamples(text) {
     'Use a local parser tarball until registry publication has been verified');
 }
 
+export function checkDownloads(name, text) {
+  const lines = visibleLines(text);
+  const base = 'https://github.com/Kivian-hub/EDWall-3D/releases/download/' + TAG + '/';
+  for (const file of [...Object.values(ARTIFACTS), 'SHA256SUMS.txt']) {
+    const link = '[' + file + '](' + base + file + ')';
+    assert.ok(lines.some(line => line.includes(link) && (file === 'SHA256SUMS.txt' || line.startsWith('|'))),
+      name + ' needs a direct download link for ' + file);
+  }
+}
+
 export function verifyDocs(paths) {
   const files = new Map(paths.map(name => [name, name.endsWith('.md') ? readFileSync(name, 'utf8') : '']));
   const count = checkLinks(files, ['README.md', 'README.ru.md']);
   for (const text of files.values()) checkInstallExamples(text);
   for (const name of ['README.md', 'README.ru.md', 'docs/RELEASE-NOTES.md']) {
     const text = files.get(name);
-    for (const artifact of Object.values(ARTIFACTS)) assert.ok(text?.includes(artifact), name + ' must document ' + artifact);
-    assert.ok(text.includes('Demo.html') && text.includes('SHA256SUMS.txt'), name + ' needs the demo and integrity instructions');
+    checkDownloads(name, text);
+    assert.ok(text.includes('Demo.html'), name + ' needs the demo instructions');
   }
   for (const parser of ['nwd', 'rvm']) {
     const archive = 'edwall-3d-' + parser + '-parser-' + SEMVER + '.tgz';
