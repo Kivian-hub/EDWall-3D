@@ -189,13 +189,36 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
     await maskStatus(tr.yes);
     await rules(1);
     await page.waitForFunction(()=>window.__TECTUM_SCENE_DIAGNOSTICS__?.picked===1);
-    await chooseChild();
-    await maskStatus(tr.yes);
-    await rules(1);
-    await selectTag(alternate);
-    await maskStatus(tr.no);
-    await chooseChild();
-    await maskStatus(tr.no);
+    if(!portable&&kind==='xlsx'){
+      // Hold the first saved response while the operator switches tags and assigns the next class.
+      const savedFirst=Promise.withResolvers();
+      const releaseFirst=Promise.withResolvers();
+      const routeChoice='**/api/soma/choose';
+      const holdFirst=async route=>{
+        const first=await route.fetch();
+        savedFirst.resolve(first.status());
+        await releaseFirst.promise;
+        await route.fulfill({response:first});
+      };
+      await context.route(routeChoice,holdFirst,{times:1});
+      try {
+        await card.getByLabel(tr.className,{exact:true}).selectOption(expected.child);
+        assert.equal(await savedFirst.promise,200);
+        await selectTag(alternate);
+        await maskStatus(tr.no);
+        await card.getByLabel(tr.className,{exact:true}).selectOption(expected.child);
+      } finally { releaseFirst.resolve(); }
+      await card.locator('.soma-class').filter({hasText:expected.child}).waitFor();
+      assert.deepEqual((await state()).choices.map(choice=>choice.code).sort(),[primary,alternate].sort());
+    }else{
+      await chooseChild();
+      await maskStatus(tr.yes);
+      await rules(1);
+      await selectTag(alternate);
+      await maskStatus(tr.no);
+      await chooseChild();
+      await maskStatus(tr.no);
+    }
 
     await apply(packageName('R2'));
     if(portable){

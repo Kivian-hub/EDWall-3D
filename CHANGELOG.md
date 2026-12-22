@@ -4,7 +4,7 @@ All notable user-facing changes to EDWall-3D are documented in this file.
 
 ## 1.3.0-rc.8
 
-- Test published EDWall-3D standards 1.1.0 through the Desktop and Portable UI in CI.
+- Test published EDWall-3D standards 1.1.0 through the Desktop and Portable UI in CI. Preserve consecutive manual class assignments when switching tags.
 - Return the correct download type for indexed XLSX documents and reject oversized requests as soon as the configured limit is reached.
 - Verify the current download tables and update the English and Russian import documentation.
 

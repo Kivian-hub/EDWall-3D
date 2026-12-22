@@ -1,8 +1,8 @@
 # EDWall-3D 1.3.0-rc.8
 
-This candidate improves indexed spreadsheet downloads and bounds oversized requests in Desktop. Published EDWall-3D 1.1.0 standards still import from XLSX or all 23 CSV tables, with full revision history and all effective class masks. Synapse 1.0.0 remains supported. [Import guide](SOMA.md)
+This candidate improves indexed spreadsheet downloads and bounds oversized requests in Desktop. Consecutive class assignments save in order when switching between tags. Published EDWall-3D 1.1.0 standards still import from XLSX or all 23 CSV tables, with full revision history and all effective class masks. Synapse 1.0.0 remains supported. [Import guide](SOMA.md)
 
-В этом кандидате исправлена выдача проиндексированных таблиц XLSX и ограничено чтение запросов сверх допустимого размера в Desktop. Поддерживается импорт опубликованного стандарта EDWall-3D 1.1.0 из XLSX или всех 23 CSV с полными снимками редакций и проверкой всех действующих масок класса. Пакеты Synapse 1.0.0 также принимаются. [Руководство по импорту](SOMA.ru.md)
+В этом кандидате исправлена выдача проиндексированных таблиц XLSX и ограничено чтение запросов сверх допустимого размера в Desktop. Ручные назначения классов сохраняются по порядку при переходе между тегами. Поддерживается импорт опубликованного стандарта EDWall-3D 1.1.0 из XLSX или всех 23 CSV с полными снимками редакций и проверкой всех действующих масок класса. Пакеты Synapse 1.0.0 также принимаются. [Руководство по импорту](SOMA.ru.md)
 
 **Release candidate for local evaluation.** Windows x64 Setup is unsigned. Back up existing projects before opening them. Check the downloaded file against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/SHA256SUMS.txt) from this version.
 
