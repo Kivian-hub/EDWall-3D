@@ -1,4 +1,4 @@
-import {activeRows} from '../core/soma/soma-model.mjs';
+import {activeRows,checkDesignations} from '../core/soma/soma-model.mjs';
 import { currentLanguage, t } from './i18n.js';
 
 function entries(source,values,scope=source){
@@ -33,7 +33,7 @@ const display=v=>v==null?t('somaCard.noValue'):v===''?t('somaCard.emptyString'):
 export async function renderSomaCard({container,obj,fields,read,model,state,selection,openRow,spellings,evaluate,valid,choose,node,button,choice}){
   const d=state.data, h=d.Manifest[0];
   const heading=node('h4',t('somaCard.standard', { project: h.project_id, revision: h.revision }));
-  const cls=model.resolveClass(obj), rule=model.ruleFor(obj);
+  const cls=model.resolveClass(obj), rules=model.rulesFor(obj);
   const options=items=>items.map(r=>[r.id,r.name+' · '+r.id+(r.role?' / '+r.role:'')]);
   const label=(title,select)=>{const line=node('label',title);line.append(select);return line;};
   const selectClass=choice(t('somaCard.somaClass'),[['',t('somaCard.auto')],...options(activeRows(d.Classes).filter(c=>c.role!=='document'))],
@@ -41,21 +41,23 @@ export async function renderSomaCard({container,obj,fields,read,model,state,sele
   const status=node('p',cls?cls.name+' · '+cls.id+' / '+cls.role:t('somaCard.classUndefined'),'soma-class');
   container.append(heading,status,label(t('somaCard.somaClass'),selectClass));
   if(obj.code!=null){
-    const result=node('p',!cls?t('somaCard.classUndefined'):rule?t('somaCard.checkingDesignation'):t('somaCard.noRule'));
+    const result=node('p',!cls?t('somaCard.classUndefined'):rules.length?t('somaCard.checkingDesignation'):t('somaCard.noRule'));
     if(cls)container.append(result);
-    if(rule){
+    if(rules.length){
       const details=node('details');
-      details.append(node('summary',t('somaCard.designationRule')),node('p',t('somaCard.assignedFor', { rule: rule.rule_id, id: rule.assigned_at_id })),
-        node('code',rule.expression));
+      details.append(node('summary',t(rules.length===1?'somaCard.designationRule':'somaCard.designationRules')));
+      for(const rule of rules){
+        details.append(node('p',t('somaCard.assignedFor',{rule:rule.rule_id,id:rule.assigned_at_id})),
+          rule.limitation?node('p',t('somaCard.maskLimitation.'+rule.limitation)):node('code',rule.expression));
+      }
       container.append(details);
       const raw=[...(spellings.get(obj.code)||[])];
       if(raw.length)details.append(node('p',t('somaCard.sourceSpelling', { spellings: raw.map(v=>JSON.stringify(v)).join(', ') })));
-      void evaluate(rule.expression,[obj.code,...raw]).then(values=>{
-        const ok=values.includes(false)?false:values.length!==raw.length+1||values.includes(null)?null:true;
+      void checkDesignations([{rules,codes:[obj.code,...raw]}],evaluate).then(([ok])=>{
         if(!valid())return;
-        result.textContent=ok==null?t('somaCard.checkUnavailable'):ok?t('somaCard.compliant'):t('somaCard.nonCompliant');
+        result.textContent=ok==null?t('somaCard.checkIncomplete'):ok?t('somaCard.compliant'):t('somaCard.nonCompliant');
         if(ok===false)result.append(node('span',t('somaCard.inProgress'),'soma-flag'));
-      }).catch(()=>{result.textContent=t('somaCard.checkUnavailable');});
+      });
     }
   }
   const controls=node('div',null,'soma-controls');
