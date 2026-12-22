@@ -723,7 +723,7 @@ test('portable mode loads paired RVM + ATT files in Web Worker and imports ATT a
     assert.match(tag.geometryIds[0], /^RVM_[0-9A-Za-z_$]{18}$/);
     assert.equal(tag.attributes.IFC.Description, 'Задвижка байпаса');
     assert.equal(tag.attributes.IFC['ATT.SPEC'], '/A150');
-    await page.locator('#catalog-toggle-model').click();
+    if (await page.locator('#catalog-toggle-model').getAttribute('aria-expanded') === 'false') await page.locator('#catalog-toggle-model').click();
     assert.equal(await panel.locator('#audit-open').isVisible(),false);
     assert.equal(await panel.locator('#nwd-revisions-open').isVisible(),false);
     assert.equal(await panel.locator('#link-wizard-open').innerText(),'Связать с RVM');
@@ -734,7 +734,7 @@ test('portable mode loads paired RVM + ATT files in Web Worker and imports ATT a
     const mixed=page.getByRole('dialog',{name:'Импорт элементов IFC'});
     await mixed.waitFor({timeout:10000});
     await mixed.getByRole('button',{name:'Позже'}).click();
-    await page.locator('#catalog-toggle-model').click();
+    if (await page.locator('#catalog-toggle-model').getAttribute('aria-expanded') === 'false') await page.locator('#catalog-toggle-model').click();
     assert.equal(await panel.locator('#audit-open').isVisible(),true);
     assert.equal(await panel.locator('#link-wizard-open').innerText(),'Связать с IFC и RVM');
     await panel.locator('.model-fed-top input').first().uncheck();

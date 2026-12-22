@@ -43,8 +43,8 @@
     padding:3px; font-size:11px; white-space:normal; overflow-wrap:anywhere;
   }
 }
-html[data-workflow-nav='on'] :is(#tree-models, #snapshot-publish-open) { display:none; }
+html[data-workflow-nav] :is(#tree-models, #snapshot-publish-open) { display:none; }
 /* Theme, exchange and AI settings are grouped under Advanced. */
-html[data-workflow-nav='on'] #theme-open,
-html[data-workflow-nav='on'] #soma-open,
-html[data-workflow-nav='on'] #search-mode-ai { display:none !important; }
+html[data-workflow-nav='portable'] #theme-open,
+html[data-workflow-nav='portable'] #soma-open,
+html[data-workflow-nav='portable'] #search-mode-ai { display:none !important; }

@@ -48,9 +48,10 @@ export function setupWorkflowNavigation({ openSection, reportsAvailable } = {}) 
   addItem('workflow.themes', () => document.getElementById('theme-open')?.click());
   addItem('workflow.soma', () => document.getElementById('soma-open')?.click());
   addItem('workflow.ai', () => { openSection('search'); document.getElementById('search-mode-ai')?.click(); });
-  details.append(summary, menu); nav.append(details);
+  details.append(summary, menu);
+  if (reportsAvailable) nav.append(details);
   header.after(nav);
-  document.documentElement.dataset.workflowNav = 'on';
+  document.documentElement.dataset.workflowNav = reportsAvailable ? 'portable' : 'desktop';
 
   document.addEventListener('pointerdown', (event) => { if (details.open && !details.contains(event.target)) details.open = false; });
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && details.open) { details.open = false; summary.focus(); } });

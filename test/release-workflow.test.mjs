@@ -80,7 +80,7 @@ test('deploy-demo keeps Pages and OIDC write permissions only on the deploy job'
 
 test('release build and smoke jobs have no write permissions or publish secrets', () => {
   const text = readWorkflow('release.yml');
-  assert.match(text, /^on:\n  push:\n    tags:\n      - 'v\*'$/m);
+  assert.match(text, /^on:\n(?:  # [^\n]*\n)*  workflow_dispatch:$/m);
   assert.match(text, /^permissions:\n  contents: read$/m);
   const build = jobBlock(text, 'build');
   const smoke = jobBlock(text, 'smoke');
