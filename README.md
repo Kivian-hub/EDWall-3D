@@ -25,7 +25,9 @@ The register says **Ready**. The site team reports **In progress**. Which entry 
 2. Expand **Value sources** on the valve card. Follow the links to `register-en.xlsx` (Register, A3) and `site-update.csv` (B2 and B3). Both records remain available when you choose a value.
 3. Open the valve passport on page 2. Search for `NEW-007` to see how the register keeps equipment without geometry.
 
-[Walkthrough GIF](docs/images/demo-walkthrough.gif) · [Pump station](docs/images/overview-en.png) · [Review ambiguous links](docs/images/linking-review-en.png) · [PDF passport](docs/images/passport-pdf-en.png) · [Section box](docs/images/tools-dark-en.png) · [3D context](docs/images/metabase-viewer-en.png)
+![RC6 walkthrough: find V3_NE_HI, highlight it in the model, compare status sources and open the Excel row](docs/images/demo-walkthrough.gif)
+
+[Pump station](docs/images/overview-en.png) · [Review ambiguous links](docs/images/linking-review-en.png) · [PDF passport](docs/images/passport-pdf-en.png) · [Section box](docs/images/tools-dark-en.png) · [3D context](docs/images/dashboard-viewer-en.png)
 
 ## Choose your edition
 

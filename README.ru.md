@@ -25,7 +25,9 @@ EDWall-3D связывает модели IFC, Navisworks и AVEVA с реест
 2. В карточке клапана раскройте **Источники значений**. Перейдите к `register-en.xlsx` (лист Register, A3) и `site-update.csv` (B2 и B3). После выбора значения обе версии остаются доступны.
 3. Откройте паспорт клапана на странице 2. Затем найдите `NEW-007`. Оборудование без геометрии сохраняется в реестре.
 
-[Демонстрация GIF](docs/images/demo-walkthrough.gif) · [Насосная станция](docs/images/overview-ru.png) · [Спорные связи](docs/images/linking-review-en.png) · [Паспорт PDF](docs/images/passport-pdf-en.png) · [Сечение](docs/images/tools-dark-en.png) · [Окружение объекта](docs/images/metabase-viewer-en.png)
+![Демонстрация RC6: поиск V3_NE_HI, подсветка на модели, сравнение источников статуса и переход к строке Excel](docs/images/demo-walkthrough-ru.gif)
+
+[Насосная станция](docs/images/overview-ru.png) · [Спорные связи](docs/images/linking-review-en.png) · [Паспорт PDF](docs/images/passport-pdf-en.png) · [Сечение](docs/images/tools-dark-en.png) · [Окружение объекта](docs/images/dashboard-viewer-ru.png)
 
 ## Выбор редакции
 

@@ -8,6 +8,8 @@ Verify [EDWall-3D-1.3.0-rc.6-Dashboard-Viewer.zip](https://github.com/Kivian-hub
 
 Open **Demo.html** in Edge or Chrome. In the tag field next to the revision, select **V3_NE_HI**. One valve should be highlighted in a 20 m context cube. Open **Scene tools** to change the cube side to **10 m** or **40 m**. This synthetic, read-only report works from disk without a server. It is separate from the dashboard client.
 
+![RC6 Dashboard 3D Viewer: valve V3_NE_HI highlighted in its 20 m context](images/dashboard-viewer-en.png)
+
 ### Choose a route for your own data
 
 | Goal | How to start |
@@ -27,6 +29,8 @@ For a hosted snapshot grant the intended identity access to the exact revision i
 ### Откройте пример без сети
 
 Откройте **Demo.html** в Edge или Chrome. В поле тега рядом с ревизией выберите **V3_NE_HI**. В кубе со стороной 20 м подсветится один клапан. Размер **10 м** или **40 м** можно выбрать в панели **Инструменты 3D**. Синтетический отчёт открывается с диска в режиме просмотра без сервера.
+
+![RC6 Dashboard 3D Viewer: клапан V3_NE_HI подсвечен в кубе со стороной 20 м](images/dashboard-viewer-ru.png)
 
 ### Выберите способ работы со своими данными
 
