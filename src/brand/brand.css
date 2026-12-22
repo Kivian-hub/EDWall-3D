@@ -1,10 +1,27 @@
 :root {
   --edwall-light: url('./edwall-light.svg?inline');
   --edwall-mark: url('./mark.svg?inline');
-  --graphite: #10232c;
-  --mint: #55e3c3;
-  --rail-active: #154d49;
-  --on-graphite: #f6fbfc;
+  --graphite: #0f1d33;
+  --mint: #93c5fd;
+  --rail-surface: #132a46;
+  --rail-active: #264a7b;
+  --on-graphite: #f8fafc;
+  --chrome-button: #1b2f4f;
+  --chrome-line: #324a6e;
+  --chrome-hover: #264365;
+  --tool-fill: #2563eb;
+  --tool-hover: #1d4ed8;
+  --scene-center: #31445c;
+  --scene-edge: #152339;
+}
+:root[data-theme="dark"] {
+  --graphite: #070d18;
+  --rail-surface: #0b1526;
+  --chrome-button: #132038;
+  --chrome-line: #263754;
+  --chrome-hover: #243b60;
+  --scene-center: #253750;
+  --scene-edge: #10192b;
 }
 .edwall-logo, .edwall-mark {
   display: block; flex: none; width: 140px; height: 28px;

@@ -1,10 +1,10 @@
 /* Each preview and the workspace use the same palette. The two original
    EDWall-3D modes keep their existing glass.css values. */
 [data-palette="light"], [data-palette="dark"] {
-  --bar:#10232c; --signal:#55e3c3; --scene-edge:#132a35;
-  --paper:#fff; --text:#172f39; --action:#006b60;
+  --bar:#0f1d33; --signal:#93c5fd; --scene-edge:#152339;
+  --paper:#fff; --text:#111d30; --action:#2563eb;
 }
-[data-palette="dark"] { --paper:#13262f; --text:#edf5f6; --action:#55e3c3; }
+[data-palette="dark"] { --bar:#070d18; --paper:#10192b; --text:#e2e8f0; --action:#76aeff; }
 [data-palette="sky"] {
   --paper:#fafdff; --text:#182f4b; --action:#075ea8;
   --bar:#123960; --signal:#81d6ff; --scene-center:#527e9f; --scene-edge:#1f3f60;
@@ -218,7 +218,7 @@
 
 /* Map the palette to component roles, leaving warning and selection colors intact. */
 :root[data-palette] {
-  --graphite:var(--bar); --mint:var(--signal); --on-graphite:#fff;
+  --graphite:var(--bar); --rail-surface:var(--bar); --mint:var(--signal); --on-graphite:#fff;
   --chrome-ink:white; --tool-ink:#0c201e;
   --chrome-control:color-mix(in srgb,var(--bar),white 9%);
   --chrome-rule:color-mix(in srgb,var(--bar),var(--chrome-ink) 28%);

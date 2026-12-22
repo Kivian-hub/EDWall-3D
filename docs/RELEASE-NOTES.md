@@ -17,6 +17,8 @@ Get-FileHash .\EDWall-3D-1.3.0-rc.6-* -Algorithm SHA256
 
 ## What changed
 
+- A simpler blue workspace follows the EDWall-Standard palette in the editor and both Viewer routes.
+
 - The header downloads a complete Portable project backup in one click. Import models and tables from the action bar and return to the overview from the scene toolbar.
 - Choose the language and theme before opening a Portable project, including in a short window. The Viewer puts the tag selector next to the revision.
 - IFC, RVM and NWD show their original model hierarchy. Attribute filtering keeps the parent path and reveals the first result. The NWD eye loads the branch within the memory budget and warns when some geometry remains unloaded.
@@ -32,6 +34,8 @@ Get-FileHash .\EDWall-3D-1.3.0-rc.6-* -Algorithm SHA256
 **Review older hosted reports before sharing.** Create new bundles with RC6 and configure explicit revision grants, including on loopback. Keep full backups private. Reports include the full model even when one tag is highlighted. A local-owner grant is for one trusted user.
 
 ## Русский
+
+- В редакторе и режимах Viewer используется более лаконичное оформление в синей палитре EDWall-Standard.
 
 - В шапке Portable можно скачать полную копию проекта в один клик. Импорт моделей и таблиц доступен с панели команд, общий вид — с панели сцены.
 - Язык и тему можно выбрать до входа в проект даже в низком окне. В Viewer тег выбирается рядом с ревизией.
