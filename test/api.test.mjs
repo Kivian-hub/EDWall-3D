@@ -921,3 +921,54 @@ test('pinned /r snapshot viewer route serves only report assets with Portable CS
   t.after(() => rm(invalidDir, { recursive: true, force: true }));
   await assert.rejects(startPortal({ port: 0, dbPath: join(invalidDir, 'tags.sqlite'), snapshotParentOrigins: '*' }), /exact http\(s\) origins/);
 });
+
+test('oversized project requests return 413 and normal project creation still works', async t=>{
+  const directory=await mkdtemp(join(tmpdir(),'request-size-'));
+  const portal=await startPortal({port:0,dbPath:join(directory,'tags.sqlite')});
+  t.after(async()=>{
+    await portal.close();
+    await rm(directory,{recursive:true,force:true});
+  });
+  const post=opts=>fetch(portal.url+'/api/projects',{
+    method:'POST',headers:{'Content-Type':'application/json'},...opts,
+  });
+  const payload=JSON.stringify({name:'Synthetic',description:'a'.repeat(4100)});
+  const stream=new ReadableStream({
+    start(controller){
+      const bytes=new TextEncoder().encode(payload);
+      controller.enqueue(bytes.subarray(0,2000));
+      controller.enqueue(bytes.subarray(2000));
+      controller.close();
+    }
+  });
+  for(const opts of [{body:payload},{body:stream,duplex:'half'}]){
+    const rejected=await post(opts);
+    assert.equal(rejected.status,413);
+    assert.equal(rejected.headers.get('connection'),'close');
+    assert.match((await rejected.json()).error,/size limit/);
+  }
+  const projects=await (await fetch(portal.url+'/api/projects')).json();
+  assert.ok(!projects.projects.some(project=>project.name==='Synthetic'));
+  const accepted=await post({body:JSON.stringify({name:'Synthetic'})});
+  assert.equal(accepted.status,201);
+});
+
+test('indexed XLSX documents download with the spreadsheet type and original bytes', async t=>{
+  const directory=await mkdtemp(join(tmpdir(),'xlsx-download-'));
+  const portal=await startPortal({port:0,dbPath:join(directory,'tags.sqlite')});
+  t.after(async()=>{
+    await portal.close();
+    await rm(directory,{recursive:true,force:true});
+  });
+  const workbook=Buffer.from(await buildWorkbookBytes([{sheetName:'Register',rawRows:true,rows:[['Tag'],['PUMP-01']]}]));
+  const response=await fetch(portal.url+'/api/documents',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:'Register.XLSX',content:workbook.toString('base64'),locations:[]}),
+  });
+  assert.equal(response.status,201);
+  const {id}=await response.json();
+  const download=await fetch(portal.url+`/api/documents/${id}/file`);
+  assert.equal(download.status,200);
+  assert.equal(download.headers.get('content-type'),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()),workbook);
+});

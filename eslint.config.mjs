@@ -175,6 +175,8 @@ export default [
       'dist/**',
       'dist-portable/**',
       'dist-report/**',
+      'dist-demo/**',
+      'demo-build/**',
       'release/**',
       'node_modules/**',
       'data/**',

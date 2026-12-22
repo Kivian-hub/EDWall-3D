@@ -541,15 +541,32 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
   // by an earlier screen into the next project's database or directory.
   let switching = false;
   let active = 0;
-  let savingStandard=false;
-  registerLocalHandler(async request => {
-    const change=request.method==='POST' && ['/api/soma/apply','/api/soma/choose'].includes(request.pathname);
-    if (savingStandard || (change && active)) return {status:409,json:{error:t('localApi.waitProjectSave')}};
-    if (switching) return { status: 409, json: { error: t('localApi.projectOpening') } };
+  let savingStandard = false;
+  let onIdle;
+  async function withActiveOperation(action) {
     active++;
-    if(change) savingStandard=true;
-    try { return await handleLocalRequest(request); }
-    finally { active--; if(change) savingStandard=false; }
+    try { return await action(); }
+    finally {
+      active--;
+      if (!active) onIdle?.();
+    }
+  }
+  registerLocalHandler(async request => {
+    if (switching) return { status: 409, json: { error: t('localApi.projectOpening') } };
+    if (savingStandard) return { status: 409, json: { error: t('localApi.waitProjectSave') } };
+    const change = request.method === 'POST' && ['/api/soma/apply','/api/soma/choose'].includes(request.pathname);
+    const handle = () => handleLocalRequest(request);
+    if (!change) return withActiveOperation(handle);
+
+    savingStandard = true;
+    try {
+      // Drain operations already using this project before taking a rollback snapshot.
+      if (active) await new Promise(resolve => { onIdle = resolve; });
+      return await handle();
+    } finally {
+      onIdle = undefined;
+      savingStandard = false;
+    }
   });
 
   const runtime = {
@@ -649,7 +666,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
   for (const key of ['openReport','openFolder','resumeFolder','openRecentFolder','openOpfs','resumeOpfs','openEmptyProject','openDemo','openSqliteFile','openIdbSnapshot']) {
     const open = runtime[key];
     runtime[key] = async (...args) => {
-      if (switching || active) throw new Error(t('localApi.waitOperation'));
+      if (switching || active || savingStandard) throw new Error(t('localApi.waitOperation'));
       switching = true;
       try { return await open(...args); }
       finally { switching = false; }
@@ -659,9 +676,8 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
     const action = runtime[key];
     runtime[key] = async (...args) => {
       if (switching || !ready) throw new Error(t('localApi.openProjectFirst'));
-      active++;
-      try { return await action(...args); }
-      finally { active--; }
+      if (savingStandard) throw new Error(t('localApi.waitProjectSave'));
+      return withActiveOperation(() => action(...args));
     };
   }
   return runtime;

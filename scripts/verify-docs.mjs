@@ -78,6 +78,13 @@ export function checkInstallExamples(text) {
 
 export function checkDownloads(name, text) {
   const lines = visibleLines(text);
+  if (name === 'README.md' || name === 'README.ru.md') {
+    const label = name === 'README.md' ? 'File for' : 'Файл для';
+    const current = SEMVER.replace(/-rc\.(\d+)$/, ' RC$1');
+    const headings = lines.filter(line => line.startsWith('|') && line.includes(`| ${label} `));
+    assert.equal(headings.length, 1, name + ' needs one current download table');
+    assert.ok(headings[0].includes(`| ${label} ${current} |`), name + ' has an outdated download table header');
+  }
   const base = 'https://github.com/Kivian-hub/EDWall-3D/releases/download/' + TAG + '/';
   for (const file of [...Object.values(ARTIFACTS), 'SHA256SUMS.txt']) {
     const link = '[' + file + '](' + base + file + ')';

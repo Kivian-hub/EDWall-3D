@@ -1,25 +1,25 @@
-# EDWall-3D 1.3.0-rc.7
+# EDWall-3D 1.3.0-rc.8
 
-This candidate imports complete EDWall-Standard 1.1.0 publications from XLSX or CSV, keeps revision snapshots locally, and checks all effective class masks. Existing Synapse 1.0.0 packages remain importable. [Import guide](SOMA.md)
+This candidate improves indexed spreadsheet downloads and bounds oversized requests in Desktop. Consecutive class assignments save in order when switching between tags. Published EDWall-3D 1.1.0 standards still import from XLSX or all 23 CSV tables, with full revision history and all effective class masks. Synapse 1.0.0 remains supported. [Import guide](SOMA.md)
 
-В этом кандидате добавлен импорт полных публикаций EDWall-Standard 1.1.0 из XLSX и CSV с хранением снимков редакций и проверкой всех действующих масок класса. Пакеты Synapse 1.0.0 по-прежнему принимаются. [Руководство по импорту](SOMA.ru.md)
+В этом кандидате исправлена выдача проиндексированных таблиц XLSX и ограничено чтение запросов сверх допустимого размера в Desktop. Ручные назначения классов сохраняются по порядку при переходе между тегами. Поддерживается импорт опубликованного стандарта EDWall-3D 1.1.0 из XLSX или всех 23 CSV с полными снимками редакций и проверкой всех действующих масок класса. Пакеты Synapse 1.0.0 также принимаются. [Руководство по импорту](SOMA.ru.md)
 
-**Release candidate for local evaluation.** Windows x64 Setup is unsigned. Back up existing projects before opening them. Check the downloaded file against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/SHA256SUMS.txt) from this version.
+**Release candidate for local evaluation.** Windows x64 Setup is unsigned. Back up existing projects before opening them. Check the downloaded file against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/SHA256SUMS.txt) from this version.
 
 ## Choose a download
 
 | Download | Start here |
 | --- | --- |
-| [EDWall-3D-1.3.0-rc.7-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. Select **Demo** and find `V3_NE_HI`. |
-| [EDWall-3D-1.3.0-rc.7-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Setup.exe) | Install Desktop for the current user. Stop any running copy first. |
-| [EDWall-3D-1.3.0-rc.7-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Windows-x64.zip) | Extract to a new writable folder and start `EDWall-3D.exe`. |
-| [EDWall-3D-1.3.0-rc.7-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Dashboard-Viewer.zip) | Open `Demo.html` offline. See `START.md` for the model service and hosted reports. |
+| [EDWall-3D-1.3.0-rc.8-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. Select **Demo** and find `V3_NE_HI`. |
+| [EDWall-3D-1.3.0-rc.8-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Setup.exe) | Install Desktop for the current user. Stop any running copy first. |
+| [EDWall-3D-1.3.0-rc.8-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Windows-x64.zip) | Extract to a new writable folder and start `EDWall-3D.exe`. |
+| [EDWall-3D-1.3.0-rc.8-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Dashboard-Viewer.zip) | Open `Demo.html` offline. See `START.md` for the model service and hosted reports. |
 
 ```powershell
-Get-FileHash .\EDWall-3D-1.3.0-rc.7-* -Algorithm SHA256
+Get-FileHash .\EDWall-3D-1.3.0-rc.8-* -Algorithm SHA256
 ```
 
-## What changed
+## Included features
 
 - A simpler blue workspace follows the EDWall-Standard palette in the editor and both Viewer routes.
 
@@ -35,7 +35,7 @@ Get-FileHash .\EDWall-3D-1.3.0-rc.7-* -Algorithm SHA256
 - Practice with the bundled NWD and RVM/ATT examples. Parser users can pack both libraries from source without relying on a registry entry.
 - The Viewer includes a standalone example. Metabase and single-user Superset use embedded views. Grafana and Power BI Desktop open browser links. Airflow publishes revisions and includes its publisher module.
 
-**Review older hosted reports before sharing.** Create new bundles with RC6 and configure explicit revision grants, including on loopback. Keep full backups private. Reports include the full model even when one tag is highlighted. A local-owner grant is for one trusted user.
+**Review older hosted reports before sharing.** Create new bundles with the current release and configure explicit revision grants, including on loopback. Keep full backups private. Reports include the full model even when one tag is highlighted. A local-owner grant is for one trusted user.
 
 ## Русский
 
@@ -47,11 +47,11 @@ Get-FileHash .\EDWall-3D-1.3.0-rc.7-* -Algorithm SHA256
 
 Новое имя программы — **EDWall-3D**. Сохраняются прежние каталоги данных и ключи интеграций. Старый архив `.tectum.zip` можно открыть и сохранить копию в `.edwall.zip`.
 
-**Кандидат для локальной проверки.** Установщик Windows x64 без подписи. Сверьте загруженные файлы с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/SHA256SUMS.txt) этой версии. Перед обновлением закройте Desktop и сохраните всю папку данных с предыдущей сборкой для отката.
+**Кандидат для локальной проверки.** Установщик Windows x64 без подписи. Сверьте загруженные файлы с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/SHA256SUMS.txt) этой версии. Перед обновлением закройте Desktop и сохраните всю папку данных с предыдущей сборкой для отката.
 
-- **[Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Portable.zip)** — откройте `EDWall-3D.html` в Edge или Chrome, выберите **RU → Демо** и найдите `V3_NE_HI`. В `Examples` добавлены NWD и пара RVM/ATT.
-- **Desktop** — запустите [Setup для Windows](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Setup.exe) для текущего пользователя или распакуйте [Windows x64 ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Windows-x64.zip) в новую папку с правом записи и откройте `EDWall-3D.exe`.
-- **[Dashboard Viewer ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Dashboard-Viewer.zip)** — откройте `Demo.html` без сервера. Условия подключения своей модели и отчётов описаны в `START.md`.
+- **[Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Portable.zip)** — откройте `EDWall-3D.html` в Edge или Chrome, выберите **RU → Демо** и найдите `V3_NE_HI`. В `Examples` добавлены NWD и пара RVM/ATT.
+- **Desktop** — запустите [Setup для Windows](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Setup.exe) для текущего пользователя или распакуйте [Windows x64 ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Windows-x64.zip) в новую папку с правом записи и откройте `EDWall-3D.exe`.
+- **[Dashboard Viewer ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Dashboard-Viewer.zip)** — откройте `Demo.html` без сервера. Условия подключения своей модели и отчётов описаны в `START.md`.
 
 Точная привязка сохраняет пробелы и ведущие нули. Повторный импорт неизменённого Synapse 1.0.0 сохраняет историю. Версия 2.0.0 не поддерживается. Обновлены переключение языка, счётчик совпадений PDF, состояние геометрии NWD и перенос данных Desktop.
 

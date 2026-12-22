@@ -97,7 +97,8 @@ export function createApiRouter({
     if (documentFile && method === 'GET') {
       const document = catalog.documents.file(Number(documentFile[1]));
       if (!document) throw new TagSetError(404, 'Document not found.');
-      const type = document.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' :
+      const name = document.name.toLowerCase();
+      const type = name.endsWith('.pdf') ? 'application/pdf' : name.endsWith('.xlsx') ? XLSX_TYPE :
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
       return binary(document.bytes, type, document.name);
     }

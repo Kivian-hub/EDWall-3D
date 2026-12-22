@@ -9,11 +9,11 @@
 
 EDWall-3D связывает модели IFC, Navisworks и AVEVA с реестрами Excel и CSV, документами и дашбордами. Выберите тег, чтобы увидеть объект в 3D, сравнить значения в исходных ячейках и открыть нужную страницу паспорта. Для автономной работы достаточно одного HTML-файла или приложения для Windows.
 
-**[Открыть демо](https://kivian-hub.github.io/EDWall-3D/)** · **[Скачать Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Portable.zip)** · **[Все файлы](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.7)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
+**[Открыть демо](https://kivian-hub.github.io/EDWall-3D/)** · **[Скачать Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Portable.zip)** · **[Все файлы](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.8)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
 
 [![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-236872)](LICENSE)
-[![1.3.0-rc.7](https://img.shields.io/badge/1.3.0--rc.7-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
+[![1.3.0-rc.8](https://img.shields.io/badge/1.3.0--rc.8-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
 ![Клапан V3_NE_HI и разные значения статуса в ячейке A3 Excel и ячейках B2 и B3 CSV](docs/images/valve-ru.png)
 
@@ -31,14 +31,14 @@ EDWall-3D связывает модели IFC, Navisworks и AVEVA с реест
 
 ## Выбор редакции
 
-Скачайте нужный файл из таблицы и сверьте его SHA-256 с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/SHA256SUMS.txt). Файлы закреплены за [тегом исходников RC7](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.7). Демо собирается из ветки main.
+Скачайте нужный файл из таблицы и сверьте его SHA-256 с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/SHA256SUMS.txt). Файлы закреплены за [тегом исходников RC8](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.8). Демо собирается из ветки main.
 
-| Задача | Файл для 1.3 RC6 | Первый шаг |
+| Задача | Файл для 1.3.0 RC8 | Первый шаг |
 | --- | --- | --- |
-| Работать автономно без установки | [EDWall-3D-1.3.0-rc.7-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Portable.zip) | Распакуйте и откройте `EDWall-3D.html` в Edge или Chrome. |
-| Установить Desktop на Windows x64 | [EDWall-3D-1.3.0-rc.7-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Setup.exe) | По умолчанию для текущего пользователя. Подписи нет. [Резервирование перед обновлением](docs/UPGRADING.md). |
-| Запустить Desktop из папки | [EDWall-3D-1.3.0-rc.7-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Windows-x64.zip) | Распакуйте в новую папку с правом записи и запустите `EDWall-3D.exe`. |
-| Посмотреть снимок или подключить дашборд | [EDWall-3D-1.3.0-rc.7-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.7/EDWall-3D-1.3.0-rc.7-Dashboard-Viewer.zip) | Откройте `Demo.html` без сети. Для своего дашборда [настройте сервер](docs/VIEWER-QUICKSTART.md). |
+| Работать автономно без установки | [EDWall-3D-1.3.0-rc.8-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Portable.zip) | Распакуйте и откройте `EDWall-3D.html` в Edge или Chrome. |
+| Установить Desktop на Windows x64 | [EDWall-3D-1.3.0-rc.8-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Setup.exe) | По умолчанию для текущего пользователя. Подписи нет. [Резервирование перед обновлением](docs/UPGRADING.md). |
+| Запустить Desktop из папки | [EDWall-3D-1.3.0-rc.8-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Windows-x64.zip) | Распакуйте в новую папку с правом записи и запустите `EDWall-3D.exe`. |
+| Посмотреть снимок или подключить дашборд | [EDWall-3D-1.3.0-rc.8-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Dashboard-Viewer.zip) | Откройте `Demo.html` без сети. Для своего дашборда [настройте сервер](docs/VIEWER-QUICKSTART.md). |
 
 | Возможность | Portable | Desktop | Dashboard 3D Viewer |
 | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ EDWall-3D связывает модели IFC, Navisworks и AVEVA с реест
 
 - **Модели.** IFC2x3/IFC4, Navisworks NWD/NWC DbCache и AVEVA RVM с атрибутами ATT. Изучайте свойства, изолируйте и скрывайте объекты, измеряйте расстояния, делайте сечения и сохраняйте виды. Для NWF с внешними ссылками сначала экспортируйте самостоятельную модель. [Ограничения форматов и примеры](examples/README.md)
 - **Данные.** При точном сопоставлении важны регистр, разделители, пробелы и ведущие нули. Проверяйте спорные связи, сохраняйте строки без модели и переходите к исходным ячейкам. Ищите теги в PDF, DOCX и XLSX. Загружайте CSV как таблицу. [Принципы работы](docs/CONCEPT.ru.md)
-- **EDWall-Standard.** Поддерживается импорт неизменённых комплектов CSV и книг XLSX формата Synapse 1.0.0. Версия 2.0.0 не поддерживается. [Обмен и история редакций](docs/SOMA.ru.md)
+- **EDWall-Standard.** Импортируйте опубликованный стандарт EDWall-3D 1.1.0 из полного комплекта 23 CSV или одной книги XLSX. История хранит полный снимок редакции, а проверка тега учитывает все действующие маски. Поддерживаются и неизменённые пакеты Synapse 1.0.0. [Обмен и история редакций](docs/SOMA.ru.md)
 - **Дашборды.** Встраивание в Metabase и локальный однопользовательский Superset. Ссылки на сцену из Grafana и Power BI Desktop. Публикация ревизий через Airflow. [Матрица интеграций и условия доступа](docs/INTEGRATIONS.md)
 - **Автономная работа.** Загруженное приложение запускается в режиме **Только локально**. Для загрузки веб-демо нужен доступ к сайту. У [сетевых режимов](docs/NETWORK-MODES.ru.md) и [локального ИИ-поиска](docs/LOCAL_AI.ru.md) свои требования.
 

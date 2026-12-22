@@ -31,11 +31,13 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
   launch.hidden=!!report;
   let state={},model,version=0,generation=0,tags=[],project='',selection={};
   const results=new Map(), spellings=new Map();
+  let queuedChoice=Promise.resolve();
   const dialog=node('dialog',null,'set-dialog soma-dialog');
   dialog.setAttribute('aria-label',t('somaUi.standardTitle'));
   document.body.append(dialog);
   function reset(){
     spellings.clear();
+    queuedChoice=Promise.resolve();
     version++;generation++;state={};model=null;tags=[];results.clear();selection={};
     dialog.close();launch.disabled=true;
   }
@@ -191,13 +193,16 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
   return {init,reset,checkTags,mark,standardField:label=>Boolean(model?.mapping('Attributes',label)),get active(){return !!model;},
     card(container,obj,fields){
       if(!model)return;
-      const ref=model, ticket=version;
+      const ref=model, ticket=version, activation=state.history[0]?.seq;
       renderSomaCard({container,obj,fields,read,model:ref,state,selection,openRow,spellings,evaluate,
         valid:()=>ticket===version&&ref===model&&container.isConnected,
-        choose:async(field,target)=>{
-          if(ticket!==version||ref!==model)return;
-          try{await change('choose',{code:obj.code,element:obj.element,version:state.version,field,target});}
-          catch(e){notify(e.message);refresh();}
+        choose(field,target){
+          queuedChoice=queuedChoice.then(async()=>{
+            // An earlier edit in this revision may have replaced the card and its version.
+            if(ticket!==version||activation!==state.history[0]?.seq)return;
+            try{await change('choose',{code:obj.code,element:obj.element,version:state.version,field,target});}
+            catch(e){if(ticket===version){notify(e.message);refresh();}}
+          });
         },node,button,choice});
     }};
 }
