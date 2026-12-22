@@ -6,6 +6,7 @@ All notable user-facing changes to EDWall-3D are documented in this file.
 
 - Run the Linux Docker server with an unprivileged UID, a read-only root filesystem in Compose, and a healthcheck that uses the configured port.
 - Pin the Node 24 base image and keep local project data out of Docker's build context.
+- Save standalone tables when a background refresh changes model links after the preview.
 
 ## 1.3.0-rc.8
 

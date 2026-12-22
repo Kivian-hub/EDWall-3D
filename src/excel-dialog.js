@@ -518,7 +518,8 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
     event.preventDefault();
     if (!pendingImport || sending || submit.disabled) return;
     const plan=linkPlan;
-    if (pendingImport.kind!=='nwd-export' && !plan?.current()) {
+    const usesLinkPlan = pendingImport.kind !== 'table-source' && pendingImport.kind !== 'nwd-export';
+    if (usesLinkPlan && !plan?.current()) {
       preview();
       reportError(t('excelDialog.modelChanged'));
       return;
