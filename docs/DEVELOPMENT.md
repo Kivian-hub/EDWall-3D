@@ -46,7 +46,7 @@ npm pack ./packages/rvm-parser --offline --ignore-scripts
 Copy both tarballs into your own Node.js application directory and run the following command there.
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-nwd-parser-1.3.0-rc.6.tgz ./edwall-3d-rvm-parser-1.3.0-rc.6.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-nwd-parser-1.3.0-rc.7.tgz ./edwall-3d-rvm-parser-1.3.0-rc.7.tgz
 ```
 
 Save this as `inspect.mjs` and run `node inspect.mjs path/to/valve.nwd` with the example from the Portable ZIP.

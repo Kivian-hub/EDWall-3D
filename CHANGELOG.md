@@ -2,6 +2,11 @@
 
 All notable user-facing changes to EDWall-3D are documented in this file.
 
+## 1.3.0-rc.7
+
+- Import 23-table EDWall-3D 1.1.0 published standards from XLSX or CSV with package and snapshot checksums. Retain the full publication in local revision history.
+- Evaluate ordered alternatives and inherited masks on object cards, in the register and in BI snapshots. Preserve existing Synapse 1.0.0 exchange.
+
 ## 1.3.0-rc.6
 
 - Aligned the workspace and Viewer with the EDWall-Standard blue palette and simplified the toolbar surfaces.

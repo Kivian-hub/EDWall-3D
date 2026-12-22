@@ -1,6 +1,6 @@
 import {evaluate} from './soma-mask.js';
 import {readSomaFiles} from './soma-input.js';
-import {somaModel} from '../core/soma/soma-model.mjs';
+import {somaModel,checkDesignations} from '../core/soma/soma-model.mjs';
 import {renderSomaCard} from './soma-card.js';
 import { currentLanguage, setI18nText, setI18nTitle, t } from './i18n.js';
 import './soma.css';
@@ -45,9 +45,10 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
     if(!model)return;
     el.dataset.somaTag=code;
     el.querySelector('.soma-flag')?.remove();
-    if(results.get(code)===false){
-      const flag=setI18nText(node('span',null,'soma-flag'), 'somaCard.inProgress');
-      setI18nTitle(flag, 'somaUi.designationMismatch', { current: current() });
+    const result=results.get(code);
+    if(result===false||result===null){
+      const flag=setI18nText(node('span',null,'soma-flag'), result===false?'somaCard.inProgress':'somaCard.checkIncomplete');
+      if(result===false) setI18nTitle(flag,'somaUi.designationMismatch',{current:current()});
       el.append(flag);
     }
   }
@@ -68,22 +69,14 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
       if(ticket!==generation)return;
       notify({ key: 'somaUi.spellingsUnavailable', vars: { message: e.message } });
     }
-    const grouped=new Map();
+    const entries=[];
     for(const tag of tags){
-      const rule=model.ruleFor(tag);
-      if(!rule) continue;
-      if(!grouped.has(rule.expression))grouped.set(rule.expression,[]);
-      grouped.get(rule.expression).push([tag.code,tag.code]);
-      for(const raw of spellings.get(tag.code)||[])grouped.get(rule.expression).push([tag.code,raw]);
+      const rules=model.rulesFor(tag);
+      if(rules.length) entries.push({rules,codes:[tag.code,...(spellings.get(tag.code)||[])]});
     }
-    for(const [expression,codes] of grouped){
-      const values=await evaluate(expression,codes.map(([,raw])=>raw)).catch(()=>[]);
-      if(ticket!==generation)return;
-      codes.forEach(([code],i)=>{
-        if(!results.has(code)||values[i]===false)results.set(code,values[i]??null);
-      });
-    }
+    const checks=await checkDesignations(entries,evaluate);
     if(ticket!==generation)return;
+    entries.forEach(({codes:[code]},i)=>results.set(code,checks[i]));
     for(const el of document.querySelectorAll('[data-soma-tag]'))mark(el,el.dataset.somaTag);
   }
   function update(next){
@@ -142,7 +135,7 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
         if(!active())return;
         const count=p.changes.reduce((s,c)=>s+c.actual,0);
         preview.append(node('h3',[p.project,p.revision,p.format].join(' · ')),
-          node('p',t('somaUi.schemaSummary', { tables: p.changes.length, rows: count })),
+          node('p',t('somaUi.schemaSummary', { schema: p.schemaVersion, profile: p.profile, version: p.profileVersion, tables: p.changes.length, rows: count })),
           node('p',t('somaUi.unresolvedSummary', { unresolved: p.unresolved, total: p.total, mappingReview: p.mappingReview })));
         if(p.carried)preview.append(node('p',t('somaUi.carried', { count: p.carried })));
         if(p.details.length){

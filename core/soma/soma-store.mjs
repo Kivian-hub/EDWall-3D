@@ -1,5 +1,5 @@
 import { sha256Hex } from '../sha256.mjs';
-import { check, packageText, validateSoma, keyOf, tables } from './soma-contract.mjs';
+import { check, packageText, validateSoma, keyOf } from './soma-contract.mjs';
 
 export const somaSchema = `
   CREATE TABLE IF NOT EXISTS soma_packages(
@@ -48,19 +48,19 @@ export function somaStore(db){
       format=input.format;
       data=validateSoma(input.raw,input.language);
     }
-    const {package_id:id,project_id:project,revision}=data.Manifest[0];
+    const {package_id:id,project_id:project,revision,schema_version:schemaVersion,profile,profile_version:profileVersion}=data.Manifest[0];
     const existing=packageById.get(id);
     let hash=digest(data);
     // Older catalogs stored the same validated profile dictionary under its former name.
     // Keep the original bytes and digest. Every other decoded field must still match.
-    if(!restore&&existing&&hash!==existing.digest&&data.Manifest[0].profile!=='Tectum'){
+    if(!restore&&existing&&hash!==existing.digest&&data.Manifest[0].schema_version==='1.0.0'&&data.Manifest[0].profile!=='Tectum'){
       const profile=data.Schema.find(r=>r.table_name==='Manifest'&&r.column_name==='profile');
       profile.constraints='{"enum":["SQL","Kladis"]}';
       hash=digest(data);
     }
     check(!existing||hash===existing.digest,t('conflict',{id}),409);
     const details=[];
-    const changes=tables.map(name=>{
+    const changes=Object.keys(data).map(name=>{
       const old=new Map((current.data?.[name]||[]).map(r=>[keyOf(name,r),r]));
       let added=0,changed=0;
       for(const row of data[name]){
@@ -70,7 +70,7 @@ export function somaStore(db){
           const diff=Object.keys(row).filter(k=>k!=='package_id'&&prev[k]!==row[k]);
           if(diff.length){
             changed++;
-            if(details.length<80 && name!=='Manifest')details.push({name,key,fields:diff.map(k=>
+            if(details.length<80 && name!=='Manifest'&&name!=='StandardSnapshot')details.push({name,key,fields:diff.map(k=>
               k+' · '+JSON.stringify(prev[k]).slice(0,160)+' → '+JSON.stringify(row[k]).slice(0,160))});
           }
         }
@@ -97,7 +97,7 @@ export function somaStore(db){
     const tags=db.prepare('SELECT code,category FROM tags ORDER BY code').all();
     const unresolved=tags.filter(t=>!known.has(manual.get(t.code)||targets.get(t.category))).length;
     const token=digest([current.version,hash,format,restore,tags,input.raw??null]);
-    return {data,carry,preview:{id,project,revision,format,changes,details,hash,skip,token,unresolved,total:tags.length,carried:carry.length,
+    return {data,carry,preview:{id,project,revision,format,schemaVersion,profile,profileVersion,changes,details,hash,skip,token,unresolved,total:tags.length,carried:carry.length,
       mappingReview:current.active!==id?current.choices.length-carry.length:0,
       switching:!!current.data&&current.data.Manifest[0].project_id!==project}};
   }

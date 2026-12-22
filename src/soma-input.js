@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { check,tables } from '../core/soma/soma-contract.mjs';
+import { check,exchangeTables } from '../core/soma/soma-contract.mjs';
 import { textT as t } from './text-i18n.js';
 
 export function somaCsv(text,name){
@@ -64,7 +64,7 @@ async function workbook(bytes,filename){
   const raw=Object.create(null);
   for(const sheet of sheets){
     const name=sheet.getAttribute('name');
-    check(tables.includes(name)&&!raw[name],t('somaInput.unknownSheet', { name }));
+    check(exchangeTables.includes(name)&&!raw[name],t('somaInput.unknownSheet', { name }));
     const target=rels.find(r=>r.getAttribute('Id')===sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'))?.getAttribute('Target');
     check(target&&/^\/?(?:xl\/)?worksheets\/[\w.-]+\.xml$/.test(target),t('somaInput.sheetNotFound', { name }));
     const doc=await xml('xl/'+target.replace(/^\/?xl\//,''));
@@ -93,7 +93,7 @@ export async function readSomaFiles(files){
   const raw=Object.create(null);
   for(const f of files){
     const name=f.name.replace(/\.csv$/,'');
-    check(f.name===name+'.csv'&&tables.includes(name)&&!raw[name],t('somaInput.extraFile', { name: f.name }));
+    check(f.name===name+'.csv'&&exchangeTables.includes(name)&&!raw[name],t('somaInput.extraFile', { name: f.name }));
     raw[name]=somaCsv(decode(await f.arrayBuffer(),f.name),name);
   }
   return {format:'CSV',raw};

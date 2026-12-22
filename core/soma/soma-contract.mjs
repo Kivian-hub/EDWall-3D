@@ -1,10 +1,14 @@
 import { formatTranslation } from '../../src/locale-core.js';
-import schema from './soma-schema.json' with {type:'json'};
+import legacySchema from './soma-schema.json' with {type:'json'};
+import edwallSchema from './soma-schema-1.1.json' with {type:'json'};
+import {sha256Hex} from '../sha256.mjs';
 import { TagSetError } from '../catalog/tag-sets.mjs';
 
-export const tables=Object.keys(schema.tables);
-export const fields=name=>({...schema.common,...schema.tables[name].columns});
-export const keyOf=(name,row)=>JSON.stringify(schema.tables[name].primary.map(k=>row[k]));
+const schemas=new Map([legacySchema,edwallSchema].map(schema=>[schema.version,schema]));
+export const tables=Object.keys(legacySchema.tables);
+export const exchangeTables=Object.keys(edwallSchema.tables);
+const fields=(schema,name)=>({...schema.common,...schema.tables[name].columns});
+export const keyOf=(name,row)=>JSON.stringify(edwallSchema.tables[name].primary.map(k=>row[k]));
 const sorted=v=>v && typeof v==='object' ? (Array.isArray(v) ? v.map(sorted) :
   Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])]))) : v;
 const profileConstraints=name=>JSON.stringify({enum:['SQL',name]});
@@ -14,7 +18,7 @@ export const packageText=language=>(key,vars)=>formatTranslation('somaValidation
 export function check(test,message,status=400){
   if(!test) throw new TagSetError(status,message);
 }
-function decode(text,type,where,t){
+function decode(text,type,where,t,schema){
   const base=type.replace(/\?$/,'');
   const invalid=()=>check(false,t('invalid',{where,type,value:JSON.stringify(text)?.slice(0,90)??'—'}));
   if(typeof text!=='string'||!text.length||text.includes('\0')) invalid();
@@ -30,14 +34,14 @@ function decode(text,type,where,t){
   }
   if(base==='boolean') return text==='true'?true:text==='false'?false:invalid();
   if(base==='decimal') return /^-?(0|[1-9]\d*)(\.\d+)?$/.test(text)?text:invalid();
-  if(base==='profile'&&legacyProfiles.includes(text)) return text; // legacy profile values are accepted on import only
+  if(schema===legacySchema&&base==='profile'&&legacyProfiles.includes(text)) return text; // legacy profile values are accepted on import only
   if(!['text','key'].includes(base)&&!schema.enums[base]?.includes(text)) invalid();
   return text;
 }
-function dictionary(id) {
-  return tables.flatMap(name=>{
+function dictionary(schema,id) {
+  return Object.keys(schema.tables).flatMap(name=>{
     const {columns,primary,...rest}=schema.tables[name];
-    return Object.entries(fields(name)).map(([column_name,kind],i)=>{
+    return Object.entries(fields(schema,name)).map(([column_name,kind],i)=>{
       const type=kind.replace(/\?$/,'');
       const constraints=i?{}:{...rest};
       if(schema.enums[type]) constraints.enum=schema.enums[type];
@@ -51,26 +55,37 @@ function dictionary(id) {
 export function validateSoma(raw,language='en') {
   const t=packageText(language);
   check(raw && typeof raw==='object'&&!Array.isArray(raw),t('select'));
-  const extra=Object.keys(raw).filter(n=>!tables.includes(n));
+  const [header,...entries]=Array.isArray(raw.Manifest)?raw.Manifest:[];
+  check(Array.isArray(header),t('missing',{name:'Manifest'}));
+  const value=(row,key)=>Array.isArray(row)?row[header.indexOf(key)]:undefined;
+  const version=value(entries[0],'schema_version');
+  const profile=value(entries[0],'profile');
+  const profileVersion=value(entries[0],'profile_version');
+  const schema=schemas.get(version);
+  const legacy=schema===legacySchema;
+  check(schema&&profileVersion==='1'&&(legacy?profile==='Tectum'||legacyProfiles.includes(profile):profile==='EDWall-3D'),
+    t('version',{version:[version,profile,profileVersion].join(' / ')}));
+  const tableNames=Object.keys(schema.tables);
+  const extra=Object.keys(raw).filter(n=>!tableNames.includes(n));
   check(!extra.length,t('extra',{names:extra.join(', ')}));
   const data={}, indexes={}, locations=new Map();
   let count=0;
-  for(const name of tables){
+  for(const name of tableNames){
     const matrix=raw[name], spec=schema.tables[name];
     check(Array.isArray(matrix)&&matrix.length,t('missing',{name}));
     count+=matrix.length-1;
     check(count<=100000,t('limit'));
-    const keys=Object.keys(fields(name)), header=matrix[0];
+    const keys=Object.keys(fields(schema,name)), header=matrix[0];
     check(Array.isArray(header)&&keys.length===header.length&&keys.every(k=>header.includes(k)),
       t('header',{name,fields:keys.join(', '),actual:String(header).slice(0,260)}));
     const positions=keys.map(k=>header.indexOf(k));
     const unique=[spec.primary,...(spec.unique||[])].map(cols=>({cols,seen:new Set()}));
     const index=indexes[name]=new Map();
-    const types=Object.values(fields(name));
+    const types=Object.values(fields(schema,name));
     data[name]=matrix.slice(1).map((values,i)=>{
       const loc=t('location',{name,row:i+2});
       check(Array.isArray(values)&&values.length===keys.length,t('width',{loc,count:keys.length,actual:values?.length??0}));
-      const row=Object.fromEntries(keys.map((k,j)=>[k,decode(values[positions[j]],types[j],loc+' · '+k,t)]));
+      const row=Object.fromEntries(keys.map((k,j)=>[k,decode(values[positions[j]],types[j],loc+' · '+k,t,schema)]));
       for(const {cols,seen} of unique){
         const key=JSON.stringify(cols.map(k=>row[k]));
         check(!seen.has(key),t('duplicate',{loc,fields:cols.join(', '),key}));
@@ -83,11 +98,9 @@ export function validateSoma(raw,language='en') {
     data[name].sort((a,b)=>keyOf(name,a)<keyOf(name,b)?-1:1);
   }
   const head=data.Manifest[0];
-  check(data.Manifest.length===tables.length,t('manifest',{count:data.Manifest.length}));
-  check(head.schema_version===schema.version&&(head.profile==='Tectum'||legacyProfiles.includes(head.profile))&&head.profile_version==='1',
-    t('version',{version:[head.schema_version,head.profile,head.profile_version].join(' / ')}));
+  check(data.Manifest.length===tableNames.length,t('manifest',{count:data.Manifest.length}));
   const byId=(name,id)=>indexes[name]?.get(JSON.stringify([id]));
-  for(const name of tables){
+  for(const name of tableNames){
     const entry=byId('Manifest',name);
     check(entry,t('entry',{name}));
     for(const key of ['project_id','revision','schema_version','profile','profile_version']){
@@ -112,11 +125,11 @@ export function validateSoma(raw,language='en') {
       if(spec.exactly_one) check(spec.exactly_one.filter(k=>r[k]!=null).length===1,t('one',{at,fields:spec.exactly_one.join(', ')}));
     }
   }
-  const expected=dictionary(head.package_id);
+  const expected=dictionary(schema,head.package_id);
   check(data.Schema.length===expected.length,t('schema',{count:data.Schema.length}));
   for(const row of expected){
     const actual=indexes.Schema.get(keyOf('Schema',row));
-    const standardProfile=row.table_name==='Manifest'&&row.column_name==='profile'&&
+    const standardProfile=legacy&&row.table_name==='Manifest'&&row.column_name==='profile'&&
       legacyProfiles.includes(head.profile)&&(actual?.constraints===profileConstraints(head.profile)||
         (head.profile==='Synapse'&&actual?.constraints===profileConstraints('Kladis')));
     for(const k of Object.keys(row)){
@@ -133,8 +146,82 @@ export function validateSoma(raw,language='en') {
   for(const rule of data.ClassRules){
     check(rule.dialect==='ECMAScript'&&rule.match_mode==='full'&&rule.case_sensitive,
       t('dialect',{id:rule.id}));
-    check(rule.expression.length<=2048,t('length',{id:rule.id}));
+    if(!legacy){
+      check(rule.id===rule.class_id+'/'+rule.rule_id&&
+        (rule.expression===null?['dialect','length'].includes(rule.limitation):rule.limitation===null),
+        t('maskRow',{id:rule.id}));
+    }
+    if(rule.expression===null) continue;
+    const length=legacy?rule.expression.length:[...rule.expression].length;
+    check(length<=2048,t('length',{id:rule.id}));
     try { new RegExp(rule.expression); } catch { check(false,t('expression',{id:rule.id})); }
   }
+  if(!legacy) validatePublished(data,head,byId,t);
   return data;
+}
+
+function validatePublished(data,head,byId,t){
+  const chunks=data.StandardSnapshot.sort((a,b)=>a.position-b.position);
+  check(chunks.length&&chunks.every((r,i)=>r.position===i+1&&[...r.payload].length<=12000),
+    t('snapshotChunks'));
+  const text=chunks.map(row=>row.payload).join('');
+  check(sha256Hex(text)===byId('Sources','project')?.checksum,t('snapshotChecksum'));
+  const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+  let snapshot, standard;
+  try {
+    snapshot=JSON.parse(text);
+    if(typeof snapshot?.standard==='string') standard=JSON.parse(snapshot.standard);
+  } catch {
+    check(false,t('snapshotContent'));
+  }
+  check(record(snapshot)&&record(standard)&&record(snapshot.catalog)&&record(snapshot.publication),t('snapshotContent'));
+  check(snapshot.project===head.project_id&&snapshot.revision===head.revision&&
+    snapshot.publication.revision===head.revision&&snapshot.publication.state==='published',t('snapshotIdentity'));
+
+  validateMaskOrder(data,t);
+  // The publisher hashes typed rows with alphabetically ordered keys, independent of file/row order.
+  const hashes=[];
+  for(const [name,rows] of Object.entries(data)){
+    for(const row of rows){
+      const content=Object.fromEntries(Object.entries(row).filter(([key])=>key!=='package_id'));
+      hashes.push(sha256Hex(JSON.stringify([name,sorted(content)])));
+    }
+  }
+  check(sha256Hex(hashes.sort().join(''))===head.package_id,t('contentChecksum'));
+}
+
+function validateMaskOrder(data,t){
+  const byClass=new Map();
+  for(const row of data.ClassRules){
+    if(!byClass.has(row.class_id)) byClass.set(row.class_id,[]);
+    byClass.get(row.class_id).push(row);
+  }
+  for(const [id,rows] of byClass){
+    rows.sort((a,b)=>a.position-b.position);
+    check(rows.every((row,i)=>row.position===i+1),t('maskPositions',{id}));
+  }
+
+  const parents=new Map();
+  for(const {child_id,parent_id} of data.Hierarchy){
+    check(!parents.has(child_id),t('maskInheritance',{id:child_id}));
+    parents.set(child_id,parent_id);
+  }
+  const owners=new Map();
+  for(const {id} of data.Classes){
+    let current=id;
+    const path=new Set();
+    while(current&&!owners.has(current)){
+      check(!path.has(current),t('maskInheritance',{id}));
+      path.add(current);
+      if(byClass.get(current)?.some(row=>row.assigned_at_id===current)) break;
+      current=parents.get(current);
+    }
+    const owner=owners.has(current)?owners.get(current):current;
+    for(const child of path) owners.set(child,owner);
+
+    const rows=byClass.get(id)||[];
+    const source=byClass.get(owner)||[];
+    check(rows.length===source.length&&rows.every((row,i)=>row.assigned_at_id===owner&&
+      row.rule_id===source[i].rule_id),t('maskInheritance',{id}));
+  }
 }

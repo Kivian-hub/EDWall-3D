@@ -28,8 +28,8 @@ export function somaModel({data:d,choices}){
     const cls=byId.Classes.get(id);
     return cls?.status==='active'&&cls.role!=='document'?cls:null;
   };
-  const rules=new Map(d.ClassRules.map(r=>[r.class_id,r]));
-  const ruleFor=obj=>rules.get(resolveClass(obj)?.id);
+  const rules=classRules(d.ClassRules);
+  const rulesFor=obj=>rules.get(resolveClass(obj)?.id)||[];
   function requirement(cls,attr,stage,discipline){
     const row=d.Requirements.find(r=>r.class_id===cls?.id&&r.role===cls?.role&&r.attribute_id===attr.id&&
       r.stage_id===stage&&r.discipline_id===discipline);
@@ -81,8 +81,44 @@ export function somaModel({data:d,choices}){
     return {cls,groups:[...groups.values()],others,documents:d.DocumentRequirements.filter(r=>r.class_id===cls?.id&&r.stage_id===stage)
       .map(r=>({...r,document:byId.Classes.get(r.document_id)}))};
   }
-  return {resolveClass,ruleFor,classify,target,mapping};
+  return {resolveClass,rulesFor,classify,target,mapping};
 }
 export function fullPattern(expression){
   return new RegExp('^(?:'+expression+')(?![\\s\\S])');
+}
+
+export function classRules(rows){
+  const grouped=new Map();
+  for(const row of rows){
+    if(!grouped.has(row.class_id)) grouped.set(row.class_id,[]);
+    grouped.get(row.class_id).push(row);
+  }
+  for(const rules of grouped.values()) rules.sort((a,b)=>(a.position??1)-(b.position??1));
+  return grouped;
+}
+
+// Each original spelling is checked separately. A match overrides an unavailable alternative.
+export async function checkDesignations(entries,evaluate){
+  const batches=new Map();
+  const statuses=entries.map(({rules,codes})=>{
+    const unavailable=rules.some(rule=>rule.limitation);
+    const results=codes.map(()=>unavailable?null:false);
+    for(const {expression} of rules){
+      if(expression==null) continue;
+      if(!batches.has(expression)) batches.set(expression,[]);
+      const batch=batches.get(expression);
+      codes.forEach((code,i)=>batch.push({code,i,results}));
+    }
+    return results;
+  });
+  for(const [expression,batch] of batches){
+    let values;
+    try { values=await evaluate(expression,batch.map(item=>item.code)); }
+    catch { values=[]; }
+    batch.forEach(({i,results},n)=>{
+      if(values[n]===true) results[i]=true;
+      else if(values[n]!==false&&results[i]!==true) results[i]=null;
+    });
+  }
+  return statuses.map(results=>results.includes(false)?false:results.includes(null)?null:true);
 }

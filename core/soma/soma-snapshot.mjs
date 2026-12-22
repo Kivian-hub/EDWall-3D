@@ -1,4 +1,4 @@
-import {somaModel} from './soma-model.mjs';
+import {somaModel,classRules,checkDesignations} from './soma-model.mjs';
 
 // Only freeze the published subset. Never copy the entire project or standard into a mart.
 export function somaSnapshot(db,store,recipe,result){
@@ -25,7 +25,7 @@ export function somaSnapshot(db,store,recipe,result){
     const tag=find.get(code);
     if(!tag)continue;
     const cls=model.resolveClass(tag);
-    const rule=model.ruleFor(tag);
+    const [rule]=model.rulesFor(tag);
     const fields=[];
     if(cls){
       classes.add(cls.id);
@@ -53,17 +53,13 @@ export function somaSnapshot(db,store,recipe,result){
 export async function checkSnapshot(snapshot,evaluate){
   const soma=snapshot.result.soma;
   if(!soma||!evaluate)return;
-  for(const rule of soma.rules){
-    const tags=soma.tags.filter(t=>t.rule===rule.id);
-    const results=await evaluate(rule.expression,tags.flatMap(t=>[t.code,...t.variants])).catch(()=>[]);
-    let i=0;
-    for(const t of tags){
-      const length=t.variants.length+1;
-      const values=results.slice(i,i+length);
-      t.matches=values.includes(false)?false:values.length!==length||values.includes(null)?null:true;
-      i+=length;
-    }
-  }
+  const byClass=classRules(soma.rules);
+  const tags=soma.tags.filter(tag=>tag.rule);
+  const checks=await checkDesignations(tags.map(tag=>({
+    rules:byClass.get(tag.cls)||[],
+    codes:[tag.code,...tag.variants],
+  })),evaluate);
+  tags.forEach((tag,i)=>{tag.matches=checks[i];});
 }
 export function writeSomaMart(db,insert,soma){
   if(!soma)return;

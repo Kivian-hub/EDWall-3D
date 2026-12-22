@@ -9,7 +9,7 @@ import {openNodeDatabase} from '../core/db/node-db.mjs';
 import {openSqlJsDatabase} from '../core/db/sqljs-db.mjs';
 import {tables,validateSoma} from '../core/soma/soma-contract.mjs';
 import {somaCsv,readSomaFiles} from '../src/soma-input.js';
-import {somaModel,fullPattern} from '../core/soma/soma-model.mjs';
+import {somaModel,fullPattern,checkDesignations} from '../core/soma/soma-model.mjs';
 import {checkSnapshot} from '../core/soma/soma-snapshot.mjs';
 import {evaluateSoma} from '../core/soma/soma-mask-node.mjs';
 import {createDatasetMart} from '../core/dataset/dataset-mart.mjs';
@@ -109,7 +109,7 @@ test('Soma field resolution leaves conflicts, source data and exceptions accessi
     const discipline=id==='E-PUMP'?'MECH':'TECH';
     const group=manual.classify({code},[],stage,discipline).groups.find(g=>g.attr.id===attr);
     assert.equal(group.row.state,status);assert.equal(group.row.layer_id,layer);
-    if(id==='T-TANK')assert.equal(manual.ruleFor({code}),undefined);
+    if(id==='T-TANK')assert.deepEqual(manual.rulesFor({code}),[]);
   }
 });
 for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portable',()=>openSqlJsDatabase(SQL)]]){
@@ -290,3 +290,81 @@ for(const [name,open] of [['Desktop',()=>openNodeDatabase(':memory:')],['Portabl
     assert.equal(confirmed(c.soma,{restore:first.active}).choices[0].target,'DESIGN');
   });
 }
+
+const publishedKit=await JSZip.loadAsync(readFileSync(new URL('./fixtures/published-standard.zip',import.meta.url)));
+async function publishedCsv(name){
+  const zip=await JSZip.loadAsync(await publishedKit.file(name+'-CSV.zip').async('nodebuffer'));
+  const raw=Object.fromEntries(await Promise.all(Object.values(zip.files).filter(f=>!f.dir).map(async f=>[
+    f.name.split('/').at(-1).slice(0,-4),somaCsv((await f.async('string')).replace(/^\uFEFF/,''),f.name),
+  ])));
+  return {format:'CSV',raw};
+}
+
+test('EDWall-3D 1.1.0 preserves the full snapshot and mask order across revisions',async t=>{
+  const fixture=JSON.parse(await publishedKit.file('expected.json').async('string'));
+  const catalog=createCatalog(openNodeDatabase(':memory:'));
+  t.after(()=>catalog.close());
+  const store=catalog.soma;
+  const inputs=await Promise.all(['EDWall-3D-R1-1.1.0','EDWall-3D-R2-1.1.0','Synapse-R1-1.0.0'].map(publishedCsv));
+  const digest=revision=>fixture.packages['EDWall-3D-'+revision+'-1.1.0'].packageId;
+  for(const [i,revision] of ['R1','R2'].entries()){
+    const state=confirmed(store,inputs[i]);
+    assert.equal(state.active,digest(revision));
+    assert.equal(Object.keys(state.data).length,23);
+    const childSelection={code:'child-test',field:'',target:fixture.child};
+    const model=somaModel({...state,choices:[childSelection]});
+    for(const object of [{category:fixture.pumpMapping},{code:childSelection.code}]){
+      const rules=model.rulesFor(object);
+      assert.equal(rules.length,i+1);
+      assert.deepEqual(rules.map(r=>r.position),i===0?[1]:[1,2]);
+      assert.ok(rules.every(r=>r.assigned_at_id===fixture.pump));
+      const cases=Object.entries(fixture.samples[revision]);
+      assert.deepEqual(await checkDesignations(cases.map(([code])=>({rules,codes:[code]})),evaluateSoma),
+        cases.map(([,matches])=>matches));
+    }
+  }
+  const saved=store.state();
+  const snapshot=saved.data.StandardSnapshot.map(row=>row.payload).join('');
+  assert.equal(snapshot,await publishedKit.file('EDWall-3D-R2-1.1.0-snapshot.json').async('string'));
+  assert.deepEqual(confirmed(store,inputs[1]),saved);
+  const edit=mutate=>{
+    const raw=structuredClone(inputs[1].raw);
+    mutate(raw);
+    return {...inputs[1],raw};
+  };
+  const negatives=[
+    [edit(raw=>raw.StandardSnapshot.pop()), /StandardSnapshot.*declared/i],
+    [edit(raw=>{raw.StandardSnapshot.at(-1)[2]+=' ';}), /publication checksum/i],
+    [edit(raw=>{raw.Classes[1][4]+='!';}), /content checksum/i],
+    [edit(raw=>{
+      const header=raw.ClassRules[0];
+      const classAt=header.indexOf('class_id'), position=header.indexOf('position');
+      raw.ClassRules.find(row=>row[classAt]===fixture.pump&&row[position]==='2')[position]='1';
+    }), /duplicate/i],
+    [edit(raw=>{raw.ClassRules[1]=inputs[0].raw.ClassRules[1];}), /ClassRules.*package/i],
+  ];
+  for(const [input,reason] of negatives){
+    assert.throws(()=>store.preview(input),reason);
+    assert.throws(()=>store.apply({...input,token:'invalid'}),reason);
+    assert.deepEqual(store.state(),saved);
+  }
+  assert.equal(confirmed(store,{restore:digest('R1')}).active,digest('R1'));
+  const legacy=confirmed(store,inputs[2]);
+  assert.equal(legacy.active,fixture.packages['Synapse-R1-1.0.0'].packageId);
+  assert.equal(Object.keys(legacy.data).length,22);
+  assert.equal(confirmed(store,{restore:digest('R2')}).data.StandardSnapshot.map(row=>row.payload).join(''),snapshot);
+});
+
+test('A known match wins over an unavailable alternative in the card and BI',async()=>{
+  const rules=[
+    {id:'a',class_id:'PUMP',position:1,expression:'ALT-00[1-9]'},
+    {id:'b',class_id:'PUMP',position:2,expression:null,limitation:'dialect'},
+  ];
+  const tags=['ALT-001','alt-001','ALT-01','ALT-001'+String.fromCharCode(10)]
+    .map(code=>({code,variants:[],rule:'a',cls:'PUMP'}));
+  const snapshot={result:{soma:{rules,tags}}};
+  await checkSnapshot(snapshot,evaluateSoma);
+  assert.deepEqual(tags.map(tag=>tag.matches),[true,null,null,null]);
+  assert.deepEqual(await checkDesignations([{rules,codes:['ALT-001','ALT-001\n']}],evaluateSoma),[null]);
+  assert.deepEqual(await checkDesignations([{rules:rules.slice(0,1),codes:['ALT-001']}],()=>[]),[null]);
+});

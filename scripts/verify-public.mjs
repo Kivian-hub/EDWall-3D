@@ -28,7 +28,7 @@ for (const { path, reason, markers } of legacyRules.entries) {
   legacyAllowed.set(path, new Set(markers));
 }
 const approved=new Set(['examples/unit-02.rvm','examples/unit-02.att','examples/review.ifc','examples/review.csv','examples/site-update.csv','examples/register-en.xlsx','data/tags.csv','data/plant-room.ifc','data/scan-properties.json','data/home-network.example.json',
- 'test/fixtures/native-sample.nwc','test/fixtures/sample.nwc','test/fixtures/registry.xlsx','test/fixtures/soma-demo.zip']);
+ 'test/fixtures/native-sample.nwc','test/fixtures/sample.nwc','test/fixtures/registry.xlsx','test/fixtures/soma-demo.zip','test/fixtures/published-standard.zip']);
 const forbidden=/^(?:\.agents|\.codex|\.local|\.planning|artifacts|runtime|node_modules|dist[^/]*|scratch|backups|release|data|test\/fixtures|output|graphify-out)\/|^(?:AGENTS\.md|action-plan\.md)$/i;
 const sensitive=/(?:^|\/)\.env(?:\.|$)|\.(?:env|log|zip|sqlite.*|db|pfx|key|pem|jks|apk|exe|dll|xlsx|ifc|att|rvm|nwd|nwc|bak|onnx)$/i;
 const secret=/-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[\w]{40,}|sk-[A-Za-z0-9_-]{28,}|AKIA[A-Z0-9]{16}|AIza[\w-]{35}|[A-Z]:[\\/]+Users[\\/]+|[A-Z]:[\\/]+Synapse[\\/]+|(?:postgres(?:ql)?|https?):\/\/[^\s/:]+:[^\s@]+@/i;
