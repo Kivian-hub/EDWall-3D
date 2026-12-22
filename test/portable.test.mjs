@@ -448,12 +448,15 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
 
     await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
     // Click V3_NE_HI in tree -> verify card shows Excel attribute AND 3D highlights 1 of 1!
-    await page.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
+    const hierarchy = page.locator('#tag-tree');
+    await hierarchy.getByRole('button', { name: 'Раскрыть EDWall-3D Lab', exact: true }).click();
+    await hierarchy.getByRole('button', { name: 'Раскрыть Plant level', exact: true }).click();
+    await hierarchy.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
     await page.getByRole('heading', { name: 'V3_NE_HI', exact: true }).waitFor();
     await page.getByText('Подсвечено 1 из 1').waitFor({ timeout: 10000 });
     assert.equal(await page.locator('#selection-panel').getByText('Массово изменить').count(), 0);
     await page.locator('#object-actions > summary').click();
-    await page.locator('.model-status').getByRole('button', {name: 'Скрыть выбранное', exact: true}).click();
+    await page.locator('#scene-quick-hide').click();
     await page.getByText('Подсвечено 0 из 1', {exact: true}).waitFor();
     await page.locator('#scene-tools-menu > summary').click();
     await page.locator('#show-hidden').click();
@@ -720,7 +723,7 @@ test('portable mode loads paired RVM + ATT files in Web Worker and imports ATT a
     assert.match(tag.geometryIds[0], /^RVM_[0-9A-Za-z_$]{18}$/);
     assert.equal(tag.attributes.IFC.Description, 'Задвижка байпаса');
     assert.equal(tag.attributes.IFC['ATT.SPEC'], '/A150');
-    await page.locator('#tree-models').click();
+    if (await page.locator('#catalog-toggle-model').getAttribute('aria-expanded') === 'false') await page.locator('#catalog-toggle-model').click();
     assert.equal(await panel.locator('#audit-open').isVisible(),false);
     assert.equal(await panel.locator('#nwd-revisions-open').isVisible(),false);
     assert.equal(await panel.locator('#link-wizard-open').innerText(),'Связать с RVM');
@@ -731,7 +734,7 @@ test('portable mode loads paired RVM + ATT files in Web Worker and imports ATT a
     const mixed=page.getByRole('dialog',{name:'Импорт элементов IFC'});
     await mixed.waitFor({timeout:10000});
     await mixed.getByRole('button',{name:'Позже'}).click();
-    await page.locator('#tree-models').click();
+    if (await page.locator('#catalog-toggle-model').getAttribute('aria-expanded') === 'false') await page.locator('#catalog-toggle-model').click();
     assert.equal(await panel.locator('#audit-open').isVisible(),true);
     assert.equal(await panel.locator('#link-wizard-open').innerText(),'Связать с IFC и RVM');
     await panel.locator('.model-fed-top input').first().uncheck();
@@ -881,7 +884,7 @@ test('portable выбирает NWD-объекты в основном дере�
     await leaf.click();
     await page.locator('#tag-card').getByRole('heading', { name: 'V-101', exact: true }).waitFor();
     assert.equal(await leaf.getAttribute('aria-current'), 'true');
-    await page.getByRole('button', { name: 'Только выбранное', exact: true }).click();
+    await page.locator('#scene-quick-isolate').click();
     assert.equal(await page.getByRole('button', { name: 'Вернуть остальные' }).getAttribute('aria-pressed'), 'true');
     await page.getByRole('button', { name: 'Выключить элемент V-101' }).click();
     await page.getByText('В кадре 0 объектов').waitFor();
@@ -1442,7 +1445,7 @@ test('Portable batches 101 RVM lines and picks, hides and restores the actual ce
   await page.waitForFunction(()=>document.querySelector('#selection-status').innerText.includes('Подсвечено 1'),null,{timeout:6000});
   await page.locator('#object-actions > summary').click();
   await page.evaluate(()=>{ window.lineCounts=[]; });
-  await page.locator('.model-status').getByRole('button',{name:'Скрыть выбранное',exact:true}).click();
+  await page.locator('#scene-quick-hide').click();
   await waitCount(200);
   assert.match(await page.locator('#shown-count').textContent(),/100/);
   await page.locator('#scene-tools-menu > summary').click();
@@ -1565,7 +1568,7 @@ test('Portable reuses cache/*.p3dm.gz on reload, rebuilds a corrupt cache, and i
   assert.equal(entries.length, 1);
   assert.equal(entries[0].modelFilename, 'models/plant-room.ifc');
   assert.match(entries[0].file, /^[0-9a-f]{32}\.p3dm\.gz$/);
-  assert.match(entries[0].options, /^v7-1-/);
+  assert.match(entries[0].options, /^v8-1-/);
   assert.ok(entries[0].bytes > 0);
   assert.ok((await page.evaluate(() => window.meshPosts)).includes('mesh'), 'first load parses the source');
   const layout = await page.evaluate(async () => {
@@ -1584,6 +1587,7 @@ test('Portable reuses cache/*.p3dm.gz on reload, rebuilds a corrupt cache, and i
   await page.getByRole('button', { name: /Продолжить работу с/ }).click();
   await page.waitForFunction(() => document.getElementById('connection').textContent.includes('Модель загружена'));
   assert.deepEqual((await page.evaluate(() => window.meshPosts)).filter((type) => type === 'mesh'), [], 'second open must use the cached P3DM without parsing');
+  await page.locator('#tag-tree').getByRole('button', { name: 'Раскрыть EDWall-3D Lab', exact: true }).waitFor();
   await page.waitForFunction(() => document.getElementById('shown-count').textContent.includes('128'));
   assert.match(await page.locator('#shown-count').innerText(), /128/);
 
@@ -2361,7 +2365,7 @@ test('Portable NWD geometry budget defaults to 5M, needs confirmation for 10M an
   const before = await hash();
   await page.evaluate(() => { window.__failNwLoad = true; });
   await page.locator('#tag-tree').getByRole('button', { name: 'Включить ветку TestPlant', exact: true }).click();
-  await page.waitForFunction(() => (document.getElementById('portal-toast')?.textContent || '').includes('Недостаточно памяти'));
+  await page.locator('#tag-tree .nwd-load-warning').filter({ hasText: 'Модель загружена не полностью' }).waitFor();
   assert.deepEqual(await viewerBudget(), { enabled: false, sessions: [5000000] });
   assert.equal(await page.evaluate(() => localStorage.getItem('tectum.nwdGeometryBudget')), '5000000');
   await expectShownCount(page, 'В кадре 0 объектов');

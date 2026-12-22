@@ -46,7 +46,7 @@ npm pack ./packages/rvm-parser --offline --ignore-scripts
 Copy both tarballs into your own Node.js application directory and run the following command there.
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-nwd-parser-1.3.0-rc.5.tgz ./edwall-3d-rvm-parser-1.3.0-rc.5.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-nwd-parser-1.3.0-rc.6.tgz ./edwall-3d-rvm-parser-1.3.0-rc.6.tgz
 ```
 
 Save this as `inspect.mjs` and run `node inspect.mjs path/to/valve.nwd` with the example from the Portable ZIP.
@@ -70,7 +70,7 @@ npm run build:exe
 npm run release:windows
 ```
 
-Use the output directory printed by the last command with `node scripts/verify-release-assets.mjs <directory>`. The [release workflow](../.github/workflows/release.yml) checks the version tag, main ancestry and successful CI for that commit, then tests the archives and installer. Use the installer smoke script only on a disposable Windows machine. Local packaging does not publish files.
+Use the output directory printed by the last command with `node scripts/verify-release-assets.mjs <directory>`. Dispatch the [release workflow](../.github/workflows/release.yml) on the release tag when using hosted packaging and npm publication. It checks the version tag, main ancestry and successful CI for that commit, then tests the archives and installer. Use the installer smoke script only on a disposable Windows machine. Local packaging does not publish files.
 
 ## Русский
 

@@ -302,6 +302,7 @@ export function createSceneToolsController(ctx) {
     });
   });
   get('show-hidden')?.addEventListener('click', () => {
+    ctx.toaster.dismiss('sceneTools.selectedHidden');
     ctx.hiddenCodes.clear();
     ctx.hiddenGeometry.clear();
     ctx.clearedLayers.clear();

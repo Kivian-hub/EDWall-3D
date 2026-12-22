@@ -24,8 +24,10 @@ test('3D tools stay accessible above the model on desktop and phone', { timeout:
   assert.equal(await actions.isVisible(), false);
   assert.equal(await menu.locator('#hide-selected, #clear-scene-selection, #status-color-toggle').count(),0);
   assert.equal(await actions.locator('#object-actions #clear-scene-selection').count(),1);
+  await page.locator('#catalog-toggle-search').click();
+  await page.locator('#search').fill('V3_NE_HI');
   await page.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
-  await actions.getByRole('button', { name: 'Только выбранное' }).click();
+  await page.locator('#scene-quick-isolate').click();
   assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'), 'true');
   await trigger.press('Enter');
   await page.keyboard.press('Tab');
@@ -96,7 +98,7 @@ test('the scene selects multiple objects with a frame, hides and clears them', {
   assert.equal(await selection.getByRole('button',{name:'Массово изменить',includeHidden:true}).count(),0);
   assert.equal(await selection.locator('#hide-selected').count(),0);
   await page.locator('#object-actions > summary').click();
-  await page.locator('.model-status #scene-selection-actions').getByRole('button',{name:'Скрыть выбранное',exact:true}).click();
+  await page.locator('#scene-quick-hide').click();
   assert.match(await page.locator('#selection-status').innerText(),/Подсвечено 0 из/);
   await page.locator('#object-actions > summary').click();
   await page.locator('#scene-selection-actions').getByRole('button',{name:'Сбросить выделение',exact:true}).click();
@@ -194,6 +196,8 @@ test('3D tools, HUD and tag editing work without project management requests', {
   });
   await page.goto(portal.url);
   await page.getByText('Модель загружена').waitFor({ timeout: 20000 });
+  await page.locator('#catalog-toggle-search').click();
+  await page.locator('#search').fill('V3_NE_HI');
   await page.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
 
   // Inline tag editing + document link
@@ -212,7 +216,7 @@ test('3D tools, HUD and tag editing work without project management requests', {
 
   // Hide directly below the scene without switching the tag card to the selection pane.
   await page.locator('#object-actions > summary').click();
-  await page.locator('.model-status').getByRole('button', { name: 'Скрыть выбранное', exact: true }).click();
+  await page.locator('#scene-quick-hide').click();
   await page.getByText('Инструменты 3D', { exact: true }).click();
   await page.getByRole('button', { name: /Показать скрытые \(1\)/ }).waitFor();
   await page.getByRole('button', { name: /Показать скрытые \(1\)/ }).click();
@@ -235,8 +239,8 @@ test('3D tools, HUD and tag editing work without project management requests', {
 
   // Close the panel and reopen it from the persistent icon rail.
   const tree = page.getByRole('region', { name: 'Состав модели', exact: true });
-  await tree.getByRole('button', { name: 'Закрыть панель', exact: true }).click();
-  await tree.waitFor({ state: 'hidden' });
+  await page.locator('#catalog-pane-search [data-close-catalog]').click();
+  await page.locator('#catalog-panel').waitFor({ state: 'hidden' });
   const rail = page.getByRole('navigation', { name: 'Панели EDWall-3D' });
   await rail.getByRole('button', { name: 'Модель', exact: true }).click();
   await tree.waitFor();

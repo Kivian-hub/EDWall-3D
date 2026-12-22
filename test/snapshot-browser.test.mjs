@@ -34,8 +34,7 @@ async function assertNoReportCache(page) {
 async function revealSnapshotOpener(page) {
   const nav = page.locator('#workflow-nav');
   await nav.waitFor({ state: 'visible', timeout: 15000 });
-  await nav.locator('.workflow-tab[data-workflow="tree"]').click();
-  const opener = page.locator('#snapshot-publish-open');
+  const opener = nav.locator('[data-workflow="reports"]');
   await opener.waitFor({ state: 'visible', timeout: 15000 });
   return opener;
 }
@@ -53,10 +52,11 @@ test('Portable publishes a verified pinned snapshot zip and advances only to a n
   await page.goto(pathToFileURL(file).href);
   const primary = page.locator('#portable-start-primary');
   await primary.waitFor();
-  assert.deepEqual(await primary.locator('button').allTextContents(), ['Open project', 'New project', 'Demo']);
+  assert.equal(await primary.getByRole('button', { name: 'Demo', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: /New empty project/ }).count(), 1);
   assert.equal(await page.locator('#portable-open-opfs').count(), 0, 'file:// Portable must not offer OPFS');
   assert.match(await page.locator('#portable-storage-estimate').innerText(), /Browser storage: .* used of .* available/);
-  await primary.getByRole('button', { name: 'New project', exact: true }).click();
+  await primary.getByRole('button', { name: /New empty project/ }).click();
   const opener = await revealSnapshotOpener(page);
   const snapshotDocument = await page.evaluate(() => window.__TECTUM_RUNTIME__.getCatalog().documents.add({ name: 'snapshot-doc.docx', content: btoa('PK snapshot document'), locations: [{ label: 'Абзац 1', text: 'Document survives export.' }] }));
   assert.equal(snapshotDocument.revision, 1);
@@ -129,7 +129,7 @@ test('Portable publishes a verified pinned snapshot zip and advances only to a n
   assert.deepEqual(importErrors, []);
   await importedPage.close();
 });
-test('Portable workflow menu exposes Model/Table/Links/Documents/Reports and Advanced at desktop and 390px', { timeout: 90000 }, async t => {
+test('Portable exposes direct import, documents and reports at desktop and 390px', { timeout: 90000 }, async t => {
   const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 850 } });
@@ -140,14 +140,14 @@ test('Portable workflow menu exposes Model/Table/Links/Documents/Reports and Adv
   const nav = page.locator('#workflow-nav');
   await nav.waitFor({ timeout: 15000 });
   assert.deepEqual(await nav.locator('.workflow-tab').allTextContents(),
-    ['Model', 'Table', 'Links', 'Documents', 'Reports', 'Advanced']);
+    ['Import model', 'Import table', 'Documents', 'Reports', 'Advanced']);
   assert.equal(await page.locator('#theme-open').isVisible(), false);
   assert.equal(await page.locator('#soma-open').isVisible(), false);
 
   // A delayed dialog-close handler must not take focus back from a new target.
   const retained = await nav.evaluate(async node => {
-    const from = node.querySelector('[data-workflow="tree"]');
-    const to = node.querySelector('[data-workflow="data"]');
+    const from = node.querySelector('[data-workflow="import-model"]');
+    const to = node.querySelector('[data-workflow="import-table"]');
     const dialog = document.getElementById('excel-dialog');
     from.focus();
     dialog.showModal();
@@ -158,12 +158,13 @@ test('Portable workflow menu exposes Model/Table/Links/Documents/Reports and Adv
     return document.activeElement === to;
   });
   assert.equal(retained, true);
-  await nav.getByRole('button', { name: 'Table', exact: true }).click();
-  await page.locator('#catalog-pane-data').waitFor({ state: 'visible' });
-  await nav.getByRole('button', { name: 'Model', exact: true }).click();
-  await page.locator('#catalog-pane-tree').waitFor({ state: 'visible' });
-  await nav.getByRole('button', { name: 'Links', exact: true }).click();
-  await page.locator('#catalog-pane-links').waitFor({ state: 'visible' });
+  const modelChooser = page.waitForEvent('filechooser');
+  await nav.getByRole('button', { name: 'Import model', exact: true }).click();
+  assert.equal(await (await modelChooser).element().getAttribute('id'), 'ifc-upload-input');
+  const tableChooser = page.waitForEvent('filechooser');
+  await nav.getByRole('button', { name: 'Import table', exact: true }).click();
+  assert.equal(await (await tableChooser).element().getAttribute('id'), 'excel-file');
+  await page.keyboard.press('Escape');
   await nav.getByRole('button', { name: 'Documents', exact: true }).click();
   await page.locator('#documents-dialog[open]').waitFor();
   await page.locator('#documents-close').click();
@@ -173,7 +174,8 @@ test('Portable workflow menu exposes Model/Table/Links/Documents/Reports and Adv
 
   await nav.locator('summary.workflow-tab').click();
   assert.equal(await page.locator('.workflow-advanced-menu button').first().isVisible(), true);
-  await page.locator('.workflow-advanced-menu').getByRole('button', { name: 'Search', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.locator('#catalog-toggle-search').click();
   await page.locator('#catalog-pane-search').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.workflow-advanced').evaluate(node => node.open), false);
   assert.equal(await page.locator('#search-mode-ai').isVisible(), false);
@@ -208,6 +210,46 @@ test('Portable Demo button opens the embedded demo from file:// without a folder
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
 });
+test('Portable starts in both languages at 740×390 and restores the one-click full backup in a clean profile', { timeout: 90000 }, async t => {
+  const browser = await launchSnapshotBrowser();
+  t.after(() => browser.close());
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
+  const route = pathToFileURL(file).href;
+  const page = await browser.newPage({ locale: 'en-US', offline: true, viewport: { width: 740, height: 390 } });
+  await page.goto(route);
+  const start = page.locator('#portable-project-dialog');
+  const language = start.locator('.language-switch');
+  await language.click();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+  await language.click();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  await start.getByRole('button', { name: 'Demo', exact: true }).click();
+  await page.waitForFunction(() => window.__TECTUM_SCENE_DIAGNOSTICS__?.visible > 0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  const [backup] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download backup', exact: true }).click()
+  ]);
+  assert.match(backup.suggestedFilename(), /\.edwall\.zip$/);
+  const restored = await browser.newPage({ locale: 'en-US', offline: true, viewport: { width: 390, height: 844 } });
+  await restored.goto(route);
+  await restored.locator('#portable-open-file').setInputFiles({
+    name: backup.suggestedFilename(), mimeType: 'application/zip', buffer: await readFile(await backup.path())
+  });
+  await restored.waitForFunction(() => window.__TECTUM_SCENE_DIAGNOSTICS__?.visible > 0);
+  await restored.locator('#catalog-toggle-search').click();
+  await restored.locator('#search').fill('V3_NE_HI');
+  await restored.getByRole('button', { name: 'V3_NE_HI', exact: true }).first().click();
+  await restored.waitForFunction(() => window.__TECTUM_SCENE_DIAGNOSTICS__?.picked === 1);
+  const passport = restored.getByRole('button', { name: /open .*passport\.pdf, page 2/i });
+  if (!await passport.isVisible()) await restored.locator('#expand-detail').click();
+  await passport.click();
+  const pdf = restored.locator('#documents-pdf-preview');
+  await pdf.waitFor();
+  assert.match(await pdf.getAttribute('src'), /#page=2\b/);
+});
+
 test('OPFS project keeps a snapshot revision under snapshots/<id>/<revision> without network', { timeout: 90000 }, async t => {
   const html = await readFile(process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html'));
   const server = createServer((req, res) => {
@@ -318,7 +360,12 @@ test('Published snapshot downloads a standalone read-only 3D report that restore
   assert.equal(await report.locator('#snapshot-report-tag option').count() > 1, true);
   const secondTag = await report.evaluate(() => window.__TECTUM_SNAPSHOT_REPORT__.tags.find(tag => tag.code !== 'V3_NE_HI' && Array.isArray(tag.geometryIds) && tag.geometryIds.length)?.code);
   assert.ok(secondTag, 'demo snapshot should expose another tag with geometry');
+  await report.setViewportSize({ width: 390, height: 844 });
+  await report.locator('#snapshot-tools-panel').evaluate(node => { node.open = false; });
+  assert.equal(await report.locator('#snapshot-report-tag').isVisible(), true);
+  assert.equal(await report.locator('#snapshot-report-back').isVisible(), false);
   await report.selectOption('#snapshot-report-tag', secondTag);
+  await report.locator('#snapshot-tools-panel > summary').click();
   await report.waitForFunction(code => document.querySelector('#snapshot-report-status')?.textContent.includes(code), secondTag, { timeout: 30000 });
   await report.evaluate(() => document.querySelector('#snapshot-report-tag').dispatchEvent(new Event('change', { bubbles: true })));
   await report.waitForTimeout(250);

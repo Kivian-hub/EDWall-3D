@@ -16,7 +16,7 @@ export function ifcCircleSegments(fileSize, mobile = isMobileGeometryClient()) {
 }
 
 export function p3dmCacheVersion(navisworks = false) {
-  return navisworks ? `v4-navis${NAVISWORKS_MESH_CACHE_VERSION}` : 'v7';
+  return navisworks ? `v4-navis${NAVISWORKS_MESH_CACHE_VERSION}` : 'v8';
 }
 
 export function p3dmOptionSignature({ cacheVersion, coordinateToOrigin, circleSegments, excludeClasses }) {

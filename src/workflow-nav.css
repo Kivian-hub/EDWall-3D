@@ -1,7 +1,7 @@
 .workflow-nav {
   display:flex; align-items:center; gap:4px; flex:0 0 auto; min-width:0;
-  padding:4px 6px; color:#dceef4; background:var(--graphite,#10232c);
-  border:1px solid rgb(163 210 224 / 22%); border-radius:var(--r-lg,14px);
+  padding:3px 6px; color:var(--glass-ink); background:var(--surface-strong);
+  border:1px solid var(--line); border-radius:var(--r-sm);
   flex-wrap:wrap; font-size:12px;
 }
 .workflow-tab {
@@ -9,9 +9,9 @@
   border:1px solid transparent; border-radius:7px; background:transparent; color:inherit;
   font:600 12px/1.2 system-ui,sans-serif; cursor:pointer; white-space:nowrap;
 }
-.workflow-tab:hover { background:rgb(163 210 224 / 12%); }
-.workflow-tab[aria-current='page'] { background:rgb(90 210 190 / 18%); border-color:rgb(90 210 190 / 45%); }
-.workflow-tab:focus-visible { outline:2px solid #7de0d2; outline-offset:2px; }
+.workflow-tab:hover { color:var(--glass-accent); background:var(--surface-hover); }
+.workflow-tab:disabled { opacity:.55; cursor:default; }
+.workflow-tab:focus-visible { outline:2px solid var(--glass-accent); outline-offset:2px; }
 .workflow-advanced { position:relative; flex:none; }
 .workflow-advanced > summary { list-style:none; }
 .workflow-advanced > summary::-webkit-details-marker { display:none; }
@@ -26,7 +26,7 @@
 }
 .workflow-advanced-menu button:hover, .workflow-advanced-menu button:focus-visible { background:color-mix(in srgb,currentColor 12%,transparent); outline:none; }
 @media (max-width: 560px) {
-  .workflow-nav { padding:3px 4px; gap:2px; font-size:10.5px; border-radius:10px; justify-content:space-between; }
+  .workflow-nav { padding:3px 4px; gap:2px; font-size:10.5px; border-radius:var(--r-sm); justify-content:space-between; }
   .workflow-tab { min-height:26px; padding:3px 4.5px; font-size:10.5px; letter-spacing:-0.01em; }
 }
 @media (max-width: 768px) {
@@ -36,14 +36,15 @@
 @media (max-width: 430px) {
   /* The phone sheet fills the workspace. Its close control restores the tabs. */
   body:has(.excel-dock:not([hidden])) .workflow-nav { display:none; }
-  .workflow-nav { display:grid; grid-template-columns:1fr 1fr 1.2fr; }
+  .workflow-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
   .workflow-advanced { margin:0; }
   .workflow-tab {
-    width:100%; min-height:30px; justify-content:center;
+    width:100%; min-height:36px; justify-content:center;
     padding:3px; font-size:11px; white-space:normal; overflow-wrap:anywhere;
   }
 }
-/* P8: the legacy direct entries stay available, but only through Advanced. */
-html[data-workflow-nav='on'] #theme-open,
-html[data-workflow-nav='on'] #soma-open,
-html[data-workflow-nav='on'] #search-mode-ai { display:none !important; }
+html[data-workflow-nav] :is(#tree-models, #snapshot-publish-open) { display:none; }
+/* Theme, exchange and AI settings are grouped under Advanced. */
+html[data-workflow-nav='portable'] #theme-open,
+html[data-workflow-nav='portable'] #soma-open,
+html[data-workflow-nav='portable'] #search-mode-ai { display:none !important; }

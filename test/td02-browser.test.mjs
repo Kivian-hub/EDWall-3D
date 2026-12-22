@@ -546,10 +546,8 @@ test('D3 & D4: Both Viewers (R1/R2, 20/40m, docs, errors), EN/RU at 1420/390, ke
   assert.equal(await snapPage.locator('.snapshot-doc-excerpt').count(), 0);
   await snapPage.locator('#snapshot-doc-preview-back').click();
 
-  // Back to report sends tectum:back
-  await snapPage.evaluate(() => { window.__backMsgs = []; window.addEventListener('message', (e) => window.__backMsgs.push(e.data)); });
-  await snapPage.locator('#snapshot-report-back').click();
-  await snapPage.waitForFunction(() => window.__backMsgs.some((m) => m?.type === 'tectum:back' && m.revision === 1));
+  // A directly opened revision has no originating report.
+  assert.equal(await snapPage.locator('#snapshot-report-back').isVisible(), false);
 
   // Snapshot Viewer EN/RU screenshots at 1420 & 390 + language persistence
   for (const code of ['en', 'ru']) {

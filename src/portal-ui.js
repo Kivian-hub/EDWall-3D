@@ -37,6 +37,11 @@ export function createToaster() {
   }
   let timer;
   return {
+    dismiss(key) {
+      if (host.firstElementChild?.dataset.i18n !== key) return;
+      clearTimeout(timer);
+      host.hidden = true;
+    },
     show(message, { undoLabel, onUndo, duration = 4500 } = {}) {
       clearTimeout(timer);
       host.replaceChildren();

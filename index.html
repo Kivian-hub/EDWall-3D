@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10232c">
+  <meta name="theme-color" content="#0f1d33">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icon-192.png">
@@ -70,6 +70,31 @@
         </header>
         <div class="catalog-scroll" id="catalog-content-tree">
           <button id="tree-models" class="secondary-action" type="button">Файлы моделей</button>
+          <form id="model-tree-filter" class="model-tree-filter" hidden>
+            <label>
+              <span id="model-filter-field-label" data-i18n="modelTree.attribute">Фильтр по атрибуту</span>
+              <select id="model-filter-field" aria-labelledby="model-filter-field-label">
+                <option value="name" data-i18n="modelTree.name">Имя объекта</option>
+                <option value="class" data-i18n="modelTree.class">Класс объекта</option>
+                <option value="category" data-i18n="modelTree.category">Категория реестра</option>
+                <option value="tag" data-i18n="modelTree.tag">Код тега</option>
+                <option value="property" data-i18n="modelTree.property">Свойство</option>
+              </select>
+            </label>
+            <label hidden>
+              <span data-i18n="modelTree.propertyName">Название свойства</span>
+              <input id="model-filter-property" type="text" maxlength="200" autocomplete="off">
+            </label>
+            <label>
+              <span data-i18n="modelTree.value">Содержит</span>
+              <input id="model-filter-value" type="search" maxlength="300" autocomplete="off">
+            </label>
+            <div class="model-tree-filter-actions">
+              <button type="submit" class="secondary-action" data-i18n="modelTree.apply">Применить фильтр</button>
+              <button type="button" id="model-filter-clear" class="secondary-action" data-i18n="modelTree.clear">Сбросить фильтр</button>
+            </div>
+            <span id="model-filter-applied" class="muted" role="status" hidden></span>
+          </form>
           <div id="tag-tree" class="tag-tree" aria-label="Элементы модели, группы и теги"></div>
         </div>
       </section>
@@ -376,6 +401,7 @@
         </div>
       </details>
       <div id="scene-quick-bar" class="scene-quick-bar" role="toolbar" data-i18n-aria-label="scene.toolbarAria" aria-label="Инструменты 3D">
+        <button type="button" id="overview" data-i18n="scene.overview" hidden>Общий вид</button>
         <button id="scene-fit-selection" type="button" data-i18n="scene.focus" disabled>Показать выделенное крупно</button>
         <button id="scene-quick-isolate" type="button" aria-pressed="false" data-i18n="scene.isolate" disabled>Показать только выбранное</button>
         <button id="scene-quick-hide" type="button" data-i18n="scene.hide" disabled>Скрыть</button>
@@ -383,7 +409,6 @@
         <button id="scene-quick-measure" type="button" aria-pressed="false" data-i18n="scene.measure" disabled>Измерить</button>
       </div>
       </div>
-      <button type="button" id="overview" hidden>Общий вид</button>
       <div id="viewer" class="viewer">
         <div id="first-file" hidden>
           <span class="edwall-mark" aria-hidden="true"></span>

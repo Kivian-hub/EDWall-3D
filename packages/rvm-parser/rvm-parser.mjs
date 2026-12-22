@@ -1519,6 +1519,15 @@ export function parseRvmToModelData(rvmInput, {
 
   // Group collected primitives by owner group object so rolled-up unnamed children merge cleanly
   const ownerEntryMap = new Map();
+  const groupIds = new Map();
+  const groupPath = (group) => {
+    const path = [];
+    for (let current = group; current; current = current.parent) {
+      if (!groupIds.has(current)) groupIds.set(current, groupIds.size + 1);
+      path.push([groupIds.get(current), current.cleanName || current.rawName, '']);
+    }
+    return path.reverse();
+  };
   let minX = Infinity, minY = Infinity, minZ = Infinity;
   let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
 
@@ -1642,6 +1651,7 @@ export function parseRvmToModelData(rvmInput, {
       extraMeta[guid] = {
         ifcClass,
         name,
+        hierarchy: groupPath(owner.group),
         tag,
         objectType,
         description,

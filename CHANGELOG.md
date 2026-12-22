@@ -2,6 +2,14 @@
 
 All notable user-facing changes to EDWall-3D are documented in this file.
 
+## 1.3.0-rc.6
+
+- Aligned the workspace and Viewer with the EDWall-Standard blue palette and simplified the toolbar surfaces.
+
+- Added direct model and table import, a complete Portable backup shortcut and a mobile overview control.
+- Kept language selection available on the Portable start screen and exposed the Viewer tag selector above the 3D tools.
+- Unified IFC, RVM and NWD hierarchy browsing with attribute filters, first-match expansion and NWD partial-load feedback.
+
 ## 1.3.0-rc.5
 
 - Introduce EDWall-3D, its document wall icon, and the EDWall-Standard entry in the Advanced menu. Existing Portable project archives can be opened directly. New exports use .edwall.zip.

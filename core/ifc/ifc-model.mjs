@@ -47,6 +47,7 @@ export function duplicateIfcKeys(api, modelId) {
 
 function extractRelations(api, modelId) {
   const storeyByExpress = new Map();
+  const containerByExpress = new Map();
   const systemByExpress = new Map();
   const psetsByExpress = new Map(); // expressID -> { "Pset.Prop": value }
 
@@ -62,9 +63,11 @@ function extractRelations(api, modelId) {
         const container = api.GetLine(modelId, containerId);
         containerName = propValue(container?.Name) || propValue(container?.LongName);
       } catch {}
-      if (!containerName || !Array.isArray(rel.RelatedElements)) continue;
+      if (!Array.isArray(rel.RelatedElements)) continue;
       for (const ref of rel.RelatedElements) {
-        if (ref?.value) storeyByExpress.set(ref.value, containerName);
+        if (!ref?.value) continue;
+        containerByExpress.set(ref.value, containerId);
+        if (containerName) storeyByExpress.set(ref.value, containerName);
       }
     }
   } catch {}
@@ -191,7 +194,32 @@ function extractRelations(api, modelId) {
       for (const name of materials.get(type.expressID) || []) append(target.value, 'Тип.IFC.Material', name);
     }
   });
-  return { storeyByExpress, systemByExpress, psetsByExpress, parentByExpress };
+  return { storeyByExpress, systemByExpress, psetsByExpress, parentByExpress, containerByExpress };
+}
+
+function ifcHierarchy(api, modelId, parentByExpress, containerByExpress) {
+  const labels = new Map();
+  return (sourceId, name, kind) => {
+    const path = [[sourceId, name, kind]];
+    const seen = new Set([sourceId]);
+    let id = sourceId;
+    while (id && path.length < 256) {
+      id = parentByExpress.get(id) ?? containerByExpress.get(id);
+      if (!id || seen.has(id)) break;
+      seen.add(id);
+      if (!labels.has(id)) {
+        let label = '', type = '';
+        try {
+          const line = api.GetLine(modelId, id);
+          type = api.GetNameFromTypeCode(line.type) || '';
+          label = propValue(line.Name) || propValue(line.LongName);
+        } catch { /* Keep unnamed or unreadable ancestors addressable by Express ID. */ }
+        labels.set(id, [id, label || type || '#' + id, type]);
+      }
+      path.push(labels.get(id));
+    }
+    return path.reverse();
+  };
 }
 
 // Give the triangulator a non-collinear first corner. Rotating the ring
@@ -279,7 +307,8 @@ export function readIfcModel(api, modelId, {
 } = {}) {
   let lastReport = 0;
 
-  const { storeyByExpress, systemByExpress, psetsByExpress, parentByExpress } = extractRelations(api, modelId);
+  const { storeyByExpress, systemByExpress, psetsByExpress, parentByExpress, containerByExpress } = extractRelations(api, modelId);
+  const hierarchyPath = ifcHierarchy(api, modelId, parentByExpress, containerByExpress);
   const duplicateKeys = duplicateIfcKeys(api, modelId);
   const repairs = prepareIfcGeometry(api, modelId);
   const aliases = adaptIfcPlacements(api,modelId,repairs);
@@ -410,6 +439,7 @@ export function readIfcModel(api, modelId, {
       extraMeta[guid] = {
         ifcClass,
         name: propValue(line.Name),
+        hierarchy: hierarchyPath(sourceId, propValue(line.Name) || propValue(line.Tag) || ifcClass || '#' + sourceId, ifcClass),
         tag: propValue(line.Tag),
         objectType: propValue(line.ObjectType),
         description: propValue(line.Description),

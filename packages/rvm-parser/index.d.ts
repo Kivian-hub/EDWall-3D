@@ -126,6 +126,7 @@ export interface RvmElementMeta {
   storey: string;
   system: string;
   psets: Record<string, string>;
+  hierarchy: [id: number, name: string, type: string][];
 }
 
 export interface RvmModelStats {

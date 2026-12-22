@@ -1,12 +1,12 @@
-# EDWall-3D 1.3.0-rc.5 · Dashboard 3D Viewer
+# EDWall-3D 1.3.0-rc.6 · Dashboard 3D Viewer
 
 ## English
 
-Verify [EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip) against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/SHA256SUMS.txt) and its extracted files against `SHA256.json`.
+Verify [EDWall-3D-1.3.0-rc.6-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/EDWall-3D-1.3.0-rc.6-Dashboard-Viewer.zip) against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/SHA256SUMS.txt) and its extracted files against `SHA256.json`.
 
 ### Open the example offline
 
-Open **Demo.html** in Edge or Chrome. Select **V3_NE_HI**. One valve should be highlighted in a 20 m context cube. Change the side to **10 m** or **40 m**. This synthetic, read-only report works from disk without a server. It is separate from the dashboard client.
+Open **Demo.html** in Edge or Chrome. In the tag field next to the revision, select **V3_NE_HI**. One valve should be highlighted in a 20 m context cube. Open **Scene tools** to change the cube side to **10 m** or **40 m**. This synthetic, read-only report works from disk without a server. It is separate from the dashboard client.
 
 ### Choose a route for your own data
 
@@ -22,11 +22,11 @@ For a hosted snapshot grant the intended identity access to the exact revision i
 
 ## Русский
 
-Сверьте [EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/EDWall-3D-1.3.0-rc.5-Dashboard-Viewer.zip) с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/SHA256SUMS.txt), затем распакованные файлы с `SHA256.json`.
+Сверьте [EDWall-3D-1.3.0-rc.6-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/EDWall-3D-1.3.0-rc.6-Dashboard-Viewer.zip) с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/SHA256SUMS.txt), затем распакованные файлы с `SHA256.json`.
 
 ### Откройте пример без сети
 
-Откройте **Demo.html** в Edge или Chrome. Выберите **V3_NE_HI**. В кубе со стороной 20 м подсветится один клапан. Поменяйте размер на **10 м** или **40 м**. Синтетический отчёт открывается с диска в режиме просмотра без сервера.
+Откройте **Demo.html** в Edge или Chrome. В поле тега рядом с ревизией выберите **V3_NE_HI**. В кубе со стороной 20 м подсветится один клапан. Размер **10 м** или **40 м** можно выбрать в панели **Инструменты 3D**. Синтетический отчёт открывается с диска в режиме просмотра без сервера.
 
 ### Выберите способ работы со своими данными
 

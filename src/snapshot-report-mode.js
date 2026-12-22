@@ -153,6 +153,19 @@ function updateLocalizedChrome() {
   renderStatus();
 }
 
+function returnToReport(message) {
+  post(message);
+  const target = new URLSearchParams(location.search).get('return');
+  if (target && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(target)) location.assign(target);
+  else if (window.parent === window && document.referrer && history.length > 1) history.back();
+}
+
+function hasReportReturn() {
+  const target = new URLSearchParams(location.search).get('return');
+  return window.parent !== window || Boolean(document.referrer && history.length > 1) ||
+    Boolean(target && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(target));
+}
+
 function buildChrome() {
   document.documentElement.classList.add('snapshot-report-mode');
   document.body.classList.add('snapshot-report-mode');
@@ -167,12 +180,10 @@ function buildChrome() {
   const actions = el('div', 'snapshot-report-actions'); actions.id = 'snapshot-report-actions';
   const back = el('button', 'secondary-action', t('viewer.backToReport'));
   back.type = 'button'; back.id = 'snapshot-report-back';
-  back.onclick = () => {
-    post({ type: 'tectum:back', snapshotId: manifest.snapshotId, revision: manifest.revision, tag: state?.tag || '' });
-    const ret = new URLSearchParams(location.search).get('return');
-    if (ret && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(ret)) { location.assign(ret); return; }
-    if (window.parent === window && document.referrer && history.length > 1) history.back();
-  };
+  back.hidden = !hasReportReturn();
+  back.onclick = () => returnToReport({
+    type: 'tectum:back', snapshotId: manifest.snapshotId, revision: manifest.revision, tag: state?.tag || ''
+  });
   actions.append(back);
   header.append(titleGroup, actions);
 
@@ -209,7 +220,9 @@ function buildChrome() {
   cube.type = 'button'; cube.id = 'snapshot-report-show-cube'; cube.disabled = true;
   const allCube = el('button', 'secondary-action', t('snapshotReport.allInCube'));
   allCube.type = 'button'; allCube.id = 'snapshot-report-all-cube'; allCube.disabled = true;
-  controls.append(tagField.wrap, sideField.wrap, modeField.wrap, viewField.wrap, opacityField.wrap, opacityValue, fit, cube, allCube);
+  tagField.wrap.classList.add('snapshot-report-tag-picker');
+  header.append(tagField.wrap);
+  controls.append(sideField.wrap, modeField.wrap, viewField.wrap, opacityField.wrap, opacityValue, fit, cube, allCube);
 
   const docsPanel = el('details', 'snapshot-docs-panel'); docsPanel.id = 'snapshot-docs-panel';
   const docsSummary = el('summary', '', t('viewer.linkedDocuments'));
@@ -265,10 +278,8 @@ function renderUnavailableRevision(revHint, error = null) {
   retry.onclick = () => location.reload();
   const back = el('button', 'secondary-action', t('viewer.backToReport'));
   back.type = 'button'; back.id = 'snapshot-report-back';
-  back.onclick = () => {
-    post({ type: 'tectum:back', revision: revHint });
-    if (window.parent === window && document.referrer && history.length > 1) history.back();
-  };
+  back.hidden = !hasReportReturn();
+  back.onclick = () => returnToReport({ type: 'tectum:back', revision: revHint });
   row.append(retry, back);
   main.append(msg, row);
   root.append(header, main);

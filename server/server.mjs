@@ -341,7 +341,7 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
   const meshCacheDir = join(baseDataDir, 'mesh-cache');
   const attachmentsDir = join(baseDataDir, 'attachments');
   const defaultIfcPath = fileURLToPath(model);
-  const defaultMeshPath = join(meshCacheDir, 'default-plant-room.v7.mesh.gz');
+  const defaultMeshPath = join(meshCacheDir, 'default-plant-room.v8.mesh.gz');
 
   let defaultModelStats = { sizeBytes: 0, meshSizeBytes: 0, meshStatus: 'pending', elementCount: 0, triangleCount: 0 };
   if (hasDemo) try {
@@ -396,7 +396,7 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
   }
 
   function modelMeshFilename(filename) {
-    const suffix = NAVISWORKS_EXT_RE.test(filename) ? `.navis${NAVISWORKS_MESH_CACHE_VERSION}` : '.v7';
+    const suffix = NAVISWORKS_EXT_RE.test(filename) ? `.navis${NAVISWORKS_MESH_CACHE_VERSION}` : '.v8';
     return filename.replace(/\.(ifc|rvm|nwd|nwf|nwc)$/i, '') + suffix + '.mesh.gz';
   }
 
@@ -629,7 +629,7 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
           const models = catalog.models.list().map(formatModelDto);
           if (hasDemo) models.unshift({
             id: 'default',
-            name: project.name + ' (базовая)',
+            name: project.name,
             format: 'ifc',
             hasAtt: false,
             attUrl: '',
