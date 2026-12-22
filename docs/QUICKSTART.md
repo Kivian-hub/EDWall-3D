@@ -22,6 +22,8 @@ Start a **New project** for each exercise. Open **Model → Model files**. If th
 
 For a review exercise use `Examples/review.ifc` with `Examples/review.csv`. Inspect **Linked**, **Needs review** and **No 3D** before committing. Preserve case, spaces and leading zeros. Use text cells for codes.
 
+Open **Model** to browse each file's hierarchy. Choose an attribute above the tree and apply a value filter to keep the matching objects and their parent branches. For a custom property, enter the property name shown in the object card. Use the eye to show or hide geometry. In NWD, the eye loads the branch within the geometry memory budget. The tree warns you when some elements remain unloaded.
+
 **Keep your work.** In memory mode export **Project → Export .edwall.zip** before closing the tab. Reopen the backup in a separate project and check a known tag and document. The standalone HTML opened from disk does not offer origin-private browser storage.
 
 ### Desktop on Windows x64
@@ -51,6 +53,8 @@ Before upgrading, close Desktop and copy the complete data folder. The default i
 | **RVM** | Выберите вместе `Examples/unit-02.rvm` и `Examples/unit-02.att` | Отметьте `ATT.SPEC` и нажмите **Импортировать элементы**. У `V-205` проверьте `/A150`. У своих файлов используйте одинаковое имя до расширения. |
 
 Для проверки спорных совпадений используйте `Examples/review.ifc` и `Examples/review.csv`. Перед импортом проверьте связанные строки, спорные варианты и строки без 3D. Сохраняйте регистр букв, пробелы и ведущие нули. Используйте текстовые ячейки для кодов.
+
+Откройте **Модель**, чтобы увидеть иерархию каждого файла. Фильтр над деревом оставляет подходящие объекты и ветки, ведущие к ним. Для произвольного свойства введите имя из карточки объекта. Кнопка с глазом показывает или скрывает геометрию. В NWD она загружает ветку в пределах лимита памяти. При неполной загрузке над деревом модели появляется предупреждение.
 
 **Сохраните работу.** В режиме работы в памяти до закрытия вкладки выберите **Проект → Экспортировать .edwall.zip**. Откройте копию отдельно и проверьте знакомый тег и документ. Хранилище OPFS при запуске HTML с диска недоступно.
 

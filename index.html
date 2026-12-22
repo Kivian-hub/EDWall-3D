@@ -70,6 +70,31 @@
         </header>
         <div class="catalog-scroll" id="catalog-content-tree">
           <button id="tree-models" class="secondary-action" type="button">Файлы моделей</button>
+          <form id="model-tree-filter" class="model-tree-filter" hidden>
+            <label>
+              <span id="model-filter-field-label" data-i18n="modelTree.attribute"></span>
+              <select id="model-filter-field" aria-labelledby="model-filter-field-label">
+                <option value="name" data-i18n="modelTree.name"></option>
+                <option value="class" data-i18n="modelTree.class"></option>
+                <option value="category" data-i18n="modelTree.category"></option>
+                <option value="tag" data-i18n="modelTree.tag"></option>
+                <option value="property" data-i18n="modelTree.property"></option>
+              </select>
+            </label>
+            <label hidden>
+              <span data-i18n="modelTree.propertyName"></span>
+              <input id="model-filter-property" type="text" maxlength="200" autocomplete="off">
+            </label>
+            <label>
+              <span data-i18n="modelTree.value"></span>
+              <input id="model-filter-value" type="search" maxlength="300" autocomplete="off">
+            </label>
+            <div class="model-tree-filter-actions">
+              <button type="submit" class="secondary-action" data-i18n="modelTree.apply"></button>
+              <button type="button" id="model-filter-clear" class="secondary-action" data-i18n="modelTree.clear"></button>
+            </div>
+            <span id="model-filter-applied" class="muted" role="status" hidden></span>
+          </form>
           <div id="tag-tree" class="tag-tree" aria-label="Элементы модели, группы и теги"></div>
         </div>
       </section>

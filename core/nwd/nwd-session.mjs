@@ -764,9 +764,19 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
     }
     return out;
   }
-  function filterTree(query, extraIds = [], geometryOnly = false) {
+  function filterTree(query, extraIds = [], geometryOnly = false, attribute) {
     const needle = query.trim().toLowerCase();
     const extra = new Set(extraIds);
+    const value = attribute?.value.trim().toLowerCase();
+    if (attribute?.field === 'property' && value) {
+      const key = attribute.property.trim().toLowerCase();
+      scanNodeProperties(tagSearchRanges(''), (id, group) => {
+        if (group.appearance) return;
+        if (group.properties.some(({ name, value: item }) =>
+          (String(name).toLowerCase() === key || (group.name + '.' + name).toLowerCase() === key) &&
+          String(item ?? '').toLowerCase().includes(value))) extra.add(id);
+      });
+    }
     const matched = 1;
     const leadsToMatch = 2;
     const flags = new Uint8Array(occ.parent.length);
@@ -774,7 +784,11 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
     let geometryCount = 0;
     // Descendants follow their parents in the compact index.
     for (let id = flags.length - 1; id > 0; id--) {
-      if (extra.has(id) || (needle && (!geometryOnly || totalCount[id]) && occName(id).toLowerCase().includes(needle))) {
+      const textMatch = attribute
+        ? value && (attribute.field === 'name' ? occName(id).toLowerCase().includes(value)
+          : attribute.field === 'class' && occClass(id).toLowerCase().includes(value))
+        : needle && (!geometryOnly || totalCount[id]) && occName(id).toLowerCase().includes(needle);
+      if (extra.has(id) || textMatch) {
         flags[id] |= matched;
         count++;
         if (totalCount[id]) geometryCount++;
@@ -816,9 +830,9 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
         if (batch.length) batches.push(batch);
         return { batches, triangles, guids };
       },
-      contains: (id) => Boolean(flags[id]) || insideMatchedBranch(occ.parent[id]),
+      contains: (id) => Boolean(flags[id]) || (!attribute && insideMatchedBranch(occ.parent[id])),
       page(parentId, offset, limit) {
-        const showChildren = insideMatchedBranch(parentId);
+        const showChildren = !attribute && insideMatchedBranch(parentId);
         const first = occ.childStart[parentId];
         const end = occ.childStart[parentId + 1];
         const nodes = [];
@@ -828,6 +842,7 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
           if (nodes.length === limit) return { nodes, nextOffset: at - first };
           nodes.push({
             ...treeNode(id),
+            ...(attribute && { hasChildren: Boolean(flags[id] & leadsToMatch) }),
             searchMatch: Boolean(flags[id] & matched),
             searchAncestor: flags[id] === leadsToMatch
           });

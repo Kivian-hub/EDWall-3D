@@ -2361,7 +2361,7 @@ test('Portable NWD geometry budget defaults to 5M, needs confirmation for 10M an
   const before = await hash();
   await page.evaluate(() => { window.__failNwLoad = true; });
   await page.locator('#tag-tree').getByRole('button', { name: 'Включить ветку TestPlant', exact: true }).click();
-  await page.waitForFunction(() => (document.getElementById('portal-toast')?.textContent || '').includes('Недостаточно памяти'));
+  await page.locator('#tag-tree .nwd-load-warning').filter({ hasText: 'Модель загружена не полностью' }).waitFor();
   assert.deepEqual(await viewerBudget(), { enabled: false, sessions: [5000000] });
   assert.equal(await page.evaluate(() => localStorage.getItem('tectum.nwdGeometryBudget')), '5000000');
   await expectShownCount(page, 'В кадре 0 объектов');

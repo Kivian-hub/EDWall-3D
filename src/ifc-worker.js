@@ -439,8 +439,8 @@ self.onmessage = async (event) => {
     }
     if (type === 'nwSearch') {
       if (!nwSession) throw new Error(t('ifcWorker.nwdSessionMissing'));
-      const { query, extraIds, geometryOnly } = payload;
-      nwTreeSearch = query ? { id, filter: nwSession.filterTree(query, extraIds, geometryOnly) } : null;
+      const { query, extraIds, geometryOnly, attribute } = payload;
+      nwTreeSearch = query || attribute ? { id, filter: nwSession.filterTree(query, extraIds, geometryOnly, attribute) } : null;
       self.postMessage({ id, ok: true, result: {
         filterId: nwTreeSearch?.id, count: nwTreeSearch?.filter.count ?? 0,
         geometryCount: nwTreeSearch?.filter.geometryCount ?? 0

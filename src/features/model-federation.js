@@ -119,6 +119,7 @@ export function createModelFederationController(ctx) {
             ctx.viewer?.unloadModel(m.url);
             syncModelPanel();
             ctx.syncNwdTree();
+            ctx.renderTree();
             ctx.showModel();
           }
         } finally {
@@ -143,6 +144,7 @@ export function createModelFederationController(ctx) {
               ctx.federatedUrls.delete(m.url);
               ctx.viewer?.unloadModel(m.url);
               ctx.syncNwdTree();
+              ctx.renderTree();
             }
             ctx.toaster.show(t('modelFederation.modelDeleted', { name: m.name }));
             await loadModelList();

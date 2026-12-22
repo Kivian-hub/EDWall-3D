@@ -971,7 +971,11 @@ export function createViewer(container, onPick, {
     } catch (error) {
       if (mounted && nwdSessions.get(modelKey) === session) await removeElements(modelKey, mounted);
       await worker.call('nwDiscard').catch(() => {});
-      if (reportNwdMemoryError(error)) throw new Error(translateUi('nwd.memoryFallback'));
+      if (isNwdMemoryError(error)) {
+        const reduced = reportNwdMemoryError(error);
+        throw Object.assign(new Error(reduced ? translateUi('nwd.memoryFallback') : error.message, { cause: error }),
+          { code: 'NWD_MEMORY', reduced });
+      }
       throw error;
     }
   }
@@ -1798,12 +1802,24 @@ export function createViewer(container, onPick, {
       }
       return guids;
     },
-    loadNwdGeometry: (session, target) => queueNwdChange(session, (assertCurrent) => mountNwdGeometry(session, target, assertCurrent)),
+    loadNwdGeometry: (session, target) => queueNwdChange(session, async (assertCurrent) => {
+      try {
+        return await mountNwdGeometry(session, target, assertCurrent);
+      } catch (error) {
+        if (error.code !== 'NWD_MEMORY' || target.subtree == null || target.preview) throw error;
+        assertCurrent();
+        const remaining = Math.min(target.budget ?? Infinity, session.branchCap - session.loadedTriangles);
+        if (remaining <= 0) throw error;
+        const budget = error.reduced ? remaining : Math.floor(remaining / 2);
+        const stats = await mountNwdGeometry(session, { ...target, budget }, assertCurrent);
+        return { ...stats, memoryLimited: true };
+      }
+    }),
     unloadNwdGeometry: (session, target) => queueNwdChange(session, (assertCurrent) => dropNwdGeometry(session, target, assertCurrent)),
     showNwdBranches,
     nwdTree: (session, parentId, offset, limit, filterId) => session.worker.call('nwTree', { parentId, offset, limit, filterId }),
-    async nwdSearch(session, query, extraIds, geometryOnly) {
-      try { return await session.worker.call('nwSearch', { query, extraIds, geometryOnly }); }
+    async nwdSearch(session, query, extraIds, geometryOnly, attribute) {
+      try { return await session.worker.call('nwSearch', { query, extraIds, geometryOnly, attribute }); }
       catch (error) {
         if (reportNwdMemoryError(error)) throw new Error(translateUi('nwd.memoryFallback'));
         throw error;
@@ -1870,6 +1886,7 @@ export function createViewer(container, onPick, {
     exportNwdNodes: (session, ids) => session.worker.call('nwExportNodes', { ids }),
     nwdSelection: (session, id, includePath = false, filterId) => session.worker.call('nwSelection', { id, includePath, filterId }),
     getModelOpacity: (key) => loadedModels.get(key)?.opacity,
+    getModelTreeRevision: (key) => loadedModels.get(key)?.entries,
     getLoadedModels: () => [...loadedModels.entries()].map(([key, v]) => ({
       key, visible: v.visible, opacity: v.opacity, elements: v.guids.size, triangles: v.stats?.triangles || 0
     })),

@@ -26,6 +26,7 @@ import { setupNwdMatchReview } from './nwd-match-review.js';
 import { setupRuleEditor } from './rule-editor.js';
 import { setupSearchPanel } from './search-panel.js';
 import { findModelMatches, resultBadge } from './project-search.js';
+import { createModelHierarchy, matchesTreeAttribute } from './features/model-hierarchy.js';
 import { searchToken } from '../core/dataset/project-query.mjs';
 import { setupSavedViews } from './saved-views.js';
 import { setupPresentations } from './presentations.js';
@@ -229,6 +230,62 @@ const {
   nwdLocationFor, revealNwdLocation, selectNwdLocation, syncNwdSelection, renderNwdCard, refreshNwdGeometryRows,
   setNwdGeometryBusy, renderNwdProperties, nwdGeometryRows
 } = nwdWorkspace;
+const modelHierarchy = createModelHierarchy(app, {
+  select(ids, mods) {
+    const extend = mods.ctrlKey || mods.metaKey || mods.shiftKey;
+    setHierarchySelection(extend ? [...new Set([...selectedGeometryIds(), ...ids])] : ids);
+  },
+  check(ids, checked) {
+    const selection = new Set(selectedGeometryIds());
+    for (const id of ids) {
+      if (checked) selection.add(id);
+      else selection.delete(id);
+    }
+    setHierarchySelection([...selection]);
+  },
+  visibility(key, ids) {
+    const layer = viewer.getLoadedModels().find(model => model.key === key);
+    if (!layer) return;
+    const show = !layer.visible || clearedLayers.has(key) || ids.every(hierarchyHidden);
+    if (show) {
+      clearedLayers.delete(key);
+      viewer.setModelVisibility(key, true);
+    }
+    for (const id of ids) {
+      if (show) {
+        hiddenGeometry.delete(id);
+        hiddenCodes.delete(tagByGuid.get(id)?.code);
+      } else hiddenGeometry.add(id);
+    }
+    syncTree();
+    showModel();
+    saveSessionContext();
+  },
+  visible(key, guid, layerVisible) {
+    return layerVisible && !clearedLayers.has(key) && !hierarchyHidden(guid);
+  }
+});
+function hierarchyHidden(guid) {
+  return hiddenGeometry.has(guid) || hiddenCodes.has(tagByGuid.get(guid)?.code);
+}
+function setHierarchySelection(ids) {
+  if (ids.length) commitProjectSelection([], ids, false, { source: 'tree' });
+  else resetSelection({ overview: false });
+}
+function renderNwdHierarchy(view, filter) {
+  const ids = new Set();
+  if (filter?.field === 'category' || filter?.field === 'tag') {
+    for (const tag of tags) {
+      if (!matchesTreeAttribute(filter, null, tag)) continue;
+      const location = nwdTagLocations.get(tag.code);
+      if (location?.view === view) ids.add(location.nodeId);
+    }
+    for (const [node, tag] of view.tagByNode) {
+      if (matchesTreeAttribute(filter, null, tag)) ids.add(node);
+    }
+  }
+  renderNwdSearch(view, '', [...ids].sort((a, b) => a - b), false, filter);
+}
 const sceneMessage = get('scene-message');
 const selectionStatus = get('selection-status');
 const connection = get('connection');
@@ -420,6 +477,7 @@ function initialLinkedTag() {
 }
 
 function renderTree() {
+  const restoreFocus = tree.contains(document.activeElement) ? document.activeElement : null;
   tree.replaceChildren();
   const open = new Set([...branches].filter(([, entry]) => !entry.children.hidden).map(([name]) => name));
   branches.clear();
@@ -445,6 +503,12 @@ function renderTree() {
       [tag.code, tag.ifcName, tag.displayName].some(value => searchToken(value).includes(query));
   });
   const inModelTree = catalogSection === 'tree';
+  if (inModelTree && !report) {
+    get('tag-count').hidden = true;
+    modelHierarchy.render(tree, renderNwdHierarchy);
+    if (restoreFocus?.isConnected && document.activeElement === document.body) restoreFocus.focus({ preventScroll: true });
+    return;
+  }
   const browseTags = inModelTree ? filteredTags.filter(tag => !tag.nwdBranch) : filteredTags;
   const registryOnly = inModelTree && filteredTags.length > 0 && !browseTags.length;
   if (inModelTree) {
@@ -1030,6 +1094,7 @@ async function applyProjectSearch(isolate) {
 function syncTree() {
   excelTables.syncTag(activeTag?.code);
   syncNwdSelection();
+  modelHierarchy.sync();
   for (const [name, { choose, groupCheckbox, codes }] of branches) {
     choose.setAttribute('aria-pressed', String(name === activeGroup));
     if (groupCheckbox && codes?.length) {
@@ -3232,6 +3297,7 @@ function saveSessionContext() {
   } catch {}
 }
 function clearSessionContext() {
+  modelHierarchy.reset();
   try { sessionStorage.removeItem(SESSION_STATE_KEY); } catch {}
 }
 function restoreSessionContext() {

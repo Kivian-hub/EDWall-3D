@@ -87,3 +87,21 @@ export function nwdNodeIcon(kind) {
   icon.setAttribute('aria-hidden', 'true');
   return icon;
 }
+
+export function treeEyeIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(ns, 'svg');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('aria-hidden', 'true');
+  const outline = document.createElementNS(ns, 'path');
+  outline.setAttribute('d', 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z');
+  const pupil = document.createElementNS(ns, 'circle');
+  pupil.setAttribute('cx', '12');
+  pupil.setAttribute('cy', '12');
+  pupil.setAttribute('r', '2.3');
+  const slash = document.createElementNS(ns, 'path');
+  slash.setAttribute('class', 'nwd-eye-slash');
+  slash.setAttribute('d', 'M4 3l16 18');
+  icon.append(outline, pupil, slash);
+  return icon;
+}

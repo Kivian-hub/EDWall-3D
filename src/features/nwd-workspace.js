@@ -1,10 +1,11 @@
-import { t } from '../i18n.js';
+import { setI18nText, t } from '../i18n.js';
 import { matchesExportedNode, modelsForNwdRow } from '../../core/excel/excel-nwd-workbook.mjs';
 import { nwdModelKey } from '../../core/ifc/model-colors.mjs';
 import { mergeNwdTagMatches } from '../../core/nwd/nwd-tag-matcher.mjs';
 import { resultBadge } from '../project-search.js';
 import { nwdFields } from '../soma-card.js';
-import { button, element, groupNwdRanges, nwdCheckState, nwdNodeIcon, nwdRefKey, rows } from './dom-helpers.js';
+import { isNwdMemoryError } from '../nwd-geometry-budget.js';
+import { button, element, groupNwdRanges, nwdCheckState, nwdNodeIcon, nwdRefKey, rows, treeEyeIcon } from './dom-helpers.js';
 
 export function createNwdWorkspaceController(ctx) {
   const { get } = ctx;
@@ -668,11 +669,14 @@ export function createNwdWorkspaceController(ctx) {
         body.append(warning);
       }
       body.append(root);
-      section.append(heading, body);
+      const loadWarning = element('p', undefined, 'nwd-load-warning');
+      loadWarning.setAttribute('role', 'alert');
+      loadWarning.hidden = true;
+      section.append(heading, loadWarning, body);
       setExpanded(true);
       const view = {
-        session, section, body, root, meta, setExpanded, filename: model?.filename || session.modelKey,
-        rows: new Map(), byGuid: new Map(), tagByNode: new Map(), hidden: new Set(), busy: false
+        session, section, body, root, meta, setExpanded, loadWarning, filename: model?.filename || session.modelKey,
+        rows: new Map(), byGuid: new Map(), tagByNode: new Map(), hidden: new Set(), enabledRoots: new Set(), busy: false
       };
       ctx.nwdTreeViews.set(session, view);
       updateNwdTreeMeta(view);
@@ -702,15 +706,16 @@ export function createNwdWorkspaceController(ctx) {
     return ctx.nwdTreeViews.get(view.session) === view;
   }
 
-  function renderNwdSearch(view, query, extraIds, geometryOnly = false) {
+  function renderNwdSearch(view, query, extraIds, geometryOnly = false, attribute) {
     const previous = view.searchResults;
-    const signature = query && JSON.stringify([query, extraIds, geometryOnly]);
+    const filtering = Boolean(query || attribute);
+    const signature = filtering ? JSON.stringify([query, extraIds, geometryOnly, attribute]) : '';
     if (signature === (previous?.signature ?? '')) return;
     clearTimeout(previous?.timer);
     previous?.container.remove();
     view.searchResults = undefined;
-    view.root.hidden = Boolean(query);
-    if (!query) {
+    view.root.hidden = filtering;
+    if (!filtering) {
       if (previous) void ctx.viewer.nwdSearch(view.session, '').catch(() => {});
       return;
     }
@@ -721,7 +726,7 @@ export function createNwdWorkspaceController(ctx) {
     container.append(status, root);
     view.body.append(container);
     view.setExpanded(true);
-    const results = { query, extraIds, geometryOnly, signature, container, root, status, rows: new Map() };
+    const results = { query, extraIds, geometryOnly, attribute, signature, container, root, status, rows: new Map() };
     view.searchResults = results;
     results.timer = setTimeout(() => readNwdSearchTree(view, results), 120);
   }
@@ -730,7 +735,7 @@ export function createNwdWorkspaceController(ctx) {
     const isCurrent = () => isCurrentNwdTree(view, results);
     if (view.searchRequest) await view.searchRequest.catch(() => {});
     if (!isCurrent()) return;
-    const request = ctx.viewer.nwdSearch(view.session, results.query, results.extraIds, results.geometryOnly);
+    const request = ctx.viewer.nwdSearch(view.session, results.query, results.extraIds, results.geometryOnly, results.attribute);
     view.searchRequest = request;
     try {
       const { filterId, count, geometryCount } = await request;
@@ -1020,9 +1025,23 @@ export function createNwdWorkspaceController(ctx) {
     for (const row of nwdGeometryRows(view)) row.paint();
   }
 
-  async function changeNwdGeometry(view, node, loadMore = false) {
+  function warnIncomplete(view, node) {
+    view.incompleteNode = node;
+    const params = {
+      name: node.name, loaded: ctx.nwdNumber.format(node.loadedCount), total: ctx.nwdNumber.format(node.totalCount)
+    };
+    setI18nText(view.loadWarning, 'nwdWorkspace.incompleteGeometry', params);
+    view.loadWarning.hidden = false;
+    ctx.toaster.show(t('nwdWorkspace.incompleteGeometry', params));
+  }
+
+  function eyeLoadsBranch(view, node) {
+    return !node.loadedCount || (node.loadedCount < node.totalCount && !view.enabledRoots.has(node.id));
+  }
+
+  async function changeNwdGeometry(view, node) {
     if (ctx.clearingScene || view.busy || !isCurrentNwdView(view)) return;
-    const turnOn = loadMore || node.loadedCount === 0;
+    const turnOn = eyeLoadsBranch(view, node);
     if (turnOn) {
       ctx.selectionStatus.textContent = node.totalCount
         ? t('tree.branch.progress', { current: node.loadedCount, total: node.totalCount })
@@ -1031,11 +1050,32 @@ export function createNwdWorkspaceController(ctx) {
     setNwdGeometryBusy(view, true);
     try {
       const target = { subtree: node.id };
-      if (turnOn) await ctx.viewer.loadNwdGeometry(view.session, target);
-      else await ctx.viewer.unloadNwdGeometry(view.session, target);
+      if (turnOn) {
+        let loaded = node.loadedCount;
+        // A simplified mesh can free budget after a batch is committed.
+        // Keep loading on the same click until the branch is complete or stalls.
+        while (isCurrentNwdView(view)) {
+          const stats = await ctx.viewer.loadNwdGeometry(view.session, target);
+          if (!isCurrentNwdView(view) || stats?.memoryLimited) break;
+          const [state] = await ctx.viewer.nwdStates(view.session, [node.id]);
+          if (!state || state.loadedCount <= loaded || state.loadedCount === state.totalCount ||
+              view.session.loadedTriangles >= view.session.branchCap) break;
+          loaded = state.loadedCount;
+          ctx.selectionStatus.textContent = t('tree.branch.progress', { current: loaded, total: state.totalCount });
+        }
+        view.enabledRoots.add(node.id);
+      } else {
+        await ctx.viewer.unloadNwdGeometry(view.session, target);
+        for (const id of view.enabledRoots) if (id >= node.id && id <= node.end) view.enabledRoots.delete(id);
+      }
       if (!isCurrentNwdView(view)) return;
       await refreshNwdGeometryRows(view, [node, ...(ctx.activeNwd?.view === view ? [ctx.activeNwd.node] : [])]);
       if (!isCurrentNwdView(view)) return;
+      if (turnOn && node.loadedCount < node.totalCount) warnIncomplete(view, node);
+      else if (view.incompleteNode && node.id <= view.incompleteNode.id && node.end >= view.incompleteNode.end) {
+        view.incompleteNode = undefined;
+        view.loadWarning.hidden = true;
+      }
       let focus = false;
       const selection = ctx.activeNwd;
       if (selection?.view === view) {
@@ -1050,11 +1090,11 @@ export function createNwdWorkspaceController(ctx) {
       ctx.syncTree();
       ctx.showModel({ focus });
       if (ctx.checkedNwd.size || ctx.checkedSelection?.size) void refreshCheckedNwd({ focus });
-      if (turnOn && node.loadedCount < node.totalCount) {
-        ctx.toaster.show(t('nwdWorkspace.limitReached'));
-      }
     } catch (error) {
-      if (isCurrentNwdView(view) && error.name !== 'AbortError') ctx.toaster.show(t('nwdWorkspace.toggleGeometryFailed', { message: error.message }));
+      if (isCurrentNwdView(view) && error.name !== 'AbortError') {
+        if (turnOn && (error.code === 'NWD_MEMORY' || isNwdMemoryError(error))) warnIncomplete(view, node);
+        else ctx.toaster.show(t('nwdWorkspace.toggleGeometryFailed', { message: error.message }));
+      }
     } finally {
       if (isCurrentNwdView(view)) setNwdGeometryBusy(view, false);
     }
@@ -1108,28 +1148,8 @@ export function createNwdWorkspaceController(ctx) {
 
     const toggle = node.totalCount ? button(undefined, 'secondary-action nwd-geometry', () => changeNwdGeometry(view, node)) : null;
     if (toggle) {
-      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      icon.setAttribute('viewBox', '0 0 24 24');
-      icon.setAttribute('aria-hidden', 'true');
-      const outline = document.createElementNS(icon.namespaceURI, 'path');
-      outline.setAttribute('d', 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z');
-      const pupil = document.createElementNS(icon.namespaceURI, 'circle');
-      pupil.setAttribute('cx', '12');
-      pupil.setAttribute('cy', '12');
-      pupil.setAttribute('r', '2.3');
-      const slash = document.createElementNS(icon.namespaceURI, 'path');
-      slash.setAttribute('class', 'nwd-eye-slash');
-      slash.setAttribute('d', 'M4 3l16 18');
-      icon.append(outline, pupil, slash);
-      toggle.append(icon);
+      toggle.append(treeEyeIcon());
       row.append(toggle);
-    }
-    const more = node.totalCount ? button('+', 'secondary-action nwd-geometry-more', () => changeNwdGeometry(view, node, true)) : null;
-    if (more) {
-      more.hidden = true;
-      more.title = t('nwdWorkspace.loadMore');
-      more.setAttribute('aria-label', t('nwdWorkspace.loadMore'));
-      row.append(more);
     }
 
     let linkedCode, countHint = '';
@@ -1188,6 +1208,7 @@ export function createNwdWorkspaceController(ctx) {
       if (isSelected) addPill('is-selected', 'tree.selected');
       if (isHidden) addPill('is-hidden', 'tree.hidden');
       if (isUnloaded) addPill('is-unloaded', 'tree.unloaded');
+      if (node.loadedCount > 0 && node.loadedCount < node.totalCount) addPill('is-partial', 'nwdWorkspace.incomplete');
       if (isNoLink) addPill('is-unlinked', 'registry.link.none');
       stateContainer.replaceChildren(...statePills);
 
@@ -1201,20 +1222,15 @@ export function createNwdWorkspaceController(ctx) {
       if (toggle && summary) toggle.setAttribute('aria-description', summary);
       updateHint(linkedCode);
       if (!toggle) return;
-      const action = (node.loadedCount ? t('nwdWorkspace.disableVerb') : t('nwdWorkspace.enableVerb')) +
+      const loads = eyeLoadsBranch(view, node);
+      const action = (loads ? t('nwdWorkspace.enableVerb') : t('nwdWorkspace.disableVerb')) +
         (node.hasChildren ? t('nwdWorkspace.branchNoun') : t('nwdWorkspace.elementNoun')) + node.name;
       const state = !node.loadedCount ? 'false' : node.loadedCount === node.totalCount ? 'true' : 'mixed';
       toggle.disabled = view.busy;
-      if (more) {
-        more.hidden = !(node.loadedCount > 0 && node.loadedCount < node.totalCount);
-        more.disabled = view.busy;
-      }
       toggle.setAttribute('aria-label', action);
       toggle.setAttribute('aria-pressed', state);
-      toggle.dataset.loadAction = node.loadedCount
-        ? t('tree.branch.unload', { name: node.name })
-        : t('tree.branch.load', { name: node.name });
-      toggle.title = toggle.dataset.loadAction + (node.loadedCount ? t('nwdWorkspace.unloadHint') : t('nwdWorkspace.showOnModelHint')) + countHint;
+      toggle.dataset.loadAction = loads ? t('tree.branch.load', { name: node.name }) : t('tree.branch.unload', { name: node.name });
+      toggle.title = toggle.dataset.loadAction + (loads ? t('nwdWorkspace.showOnModelHint') : t('nwdWorkspace.unloadHint')) + countHint;
     }
     const entry = { node, name, checkbox, paint, updateHint, expand, wrap, kids };
     paint();

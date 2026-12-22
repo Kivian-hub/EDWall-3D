@@ -355,7 +355,7 @@ test('NWD tree keeps a model root, deep indentation and every paged sibling', { 
   await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Дерево', exact: true }).click();
   const nameWidth = await children.getByRole('button', { name: 'V-101', exact: true }).evaluate(button => button.clientWidth);
   assert.ok(nameWidth >= 120, 'Deep names keep usable width on a phone');
-  const body = tree.locator('.nwd-model-body');
+  const body = tree.locator('.nwd-section').filter({ has: root }).locator('.nwd-model-body');
   assert.ok(await body.evaluate(el => el.scrollWidth > el.clientWidth));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
 });
@@ -404,9 +404,8 @@ test('desktop rail opens every section directly and preserves search', { timeout
   assert.ok((await treeBody.boundingBox()).x >= side.x + side.width);
   assert.ok(await rail.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
   await treeBody.getByRole('heading', { name: 'Состав модели', exact: true }).waitFor();
-  assert.equal(await treeBody.getByRole('combobox').count(), 0, 'В дереве нет переключателя группировки.');
-  assert.equal(await treeBody.getByRole('button', { name: 'Фильтры', exact: true }).count(), 0);
-  assert.equal(await treeBody.locator('.catalog-scroll > :not(#tag-tree,#tree-models)').count(), 0);
+  await treeBody.getByRole('combobox', { name: 'Фильтр по атрибуту', exact: true }).waitFor();
+  assert.equal(await treeBody.locator('.catalog-scroll > :not(#tag-tree,#tree-models,#model-tree-filter)').count(), 0);
   assert.equal(await search.isVisible(), false);
   await rail.getByRole('button', { name: 'Таблица', exact: true }).press('ArrowDown');
   assert.equal(await searchSection.evaluate(el => el === document.activeElement), true);
@@ -425,7 +424,7 @@ test('desktop rail opens every section directly and preserves search', { timeout
   await search.fill('EQ4_RISER');
   await page.getByRole('button', { name: 'EQ4_RISER', exact: true }).waitFor();
   await tree.click();
-  await page.getByRole('button', { name: 'Выбрать группу Клапаны' }).waitFor();
+  await treeBody.locator('.model-hierarchy .nwd-model-toggle').waitFor();
   await searchSection.click();
   assert.equal(await search.inputValue(), 'EQ4_RISER');
   await searchSection.click();
@@ -535,7 +534,7 @@ test('project switch keeps demo tags out of a new NWD project on desktop and pho
   await activeProject.selectOption('/');
   await page.getByText('Модель загружена', { exact: true }).waitFor();
   assert.equal(await tree.getByRole('button', { name: 'TestPlant', exact: true }).count(), 0);
-  assert.equal(await tree.getByText('Клапаны', { exact: true }).count(), 1);
+  await tree.locator('.model-hierarchy .nwd-model-toggle').waitFor({ state: 'attached' });
   await activeProject.selectOption({ label: 'Площадка NWD' });
   await page.waitForURL(/\/projects\//);
   const projectUrl = page.url();
@@ -690,7 +689,7 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   assert.equal(await page.getByRole('button', { name: 'Режим показа', exact: true }).isVisible(), false);
   await page.setViewportSize({ width: 1360, height: 860 });
   await page.locator('.workspace.expanded-rail').waitFor();
-  await openSection('Дерево');
+  await openSection('Поиск');
   await page.getByRole('button', { name: 'Выбрать группу Клапаны' }).click();
   await page.getByText('Подсвечено 8 из 8').waitFor();
   await page.getByRole('button', { name: 'Только выбранное', exact: true }).click();
@@ -728,7 +727,7 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   await page.getByRole('button', { name: 'Приблизить', exact: true }).click();
 
   await search.fill('');
-  await openSection('Дерево');
+  await openSection('Поиск');
   await page.getByRole('button', { name: 'Выбрать группу Клапаны' }).click();
   const isolate = page.getByRole('button', { name: 'Только выбранное', exact: true });
   await isolate.click();
@@ -738,10 +737,10 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   assert.equal(await isolate.isVisible(), false);
   assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'), 'false');
 
-  await search.fill('');
-  await openSection('Дерево');
+  await search.fill('V3_NE_HI');
+  await openSection('Поиск');
   const first = page.getByRole('checkbox', { name: 'Выбрать тег V3_NE_HI', exact: true });
-  assert.equal(await first.count(), 1, 'Рядом с тегом должен быть флажок для множественного выбора.');
+  await first.waitFor();
   await first.check();
   await openSection('Поиск');
   await search.fill('EQ4_RISER');
@@ -765,7 +764,8 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   await page.getByText('Подсвечено 2 из 2').waitFor();
   await isolate.click();
   await page.getByText('В кадре 2 объекта').waitFor();
-  await openSection('Дерево');
+  await openSection('Поиск');
+  await search.fill('V3_NE_HI');
   await first.uncheck();
   await page.getByText('Подсвечено 1 из 1').waitFor();
   await page.getByRole('button', { name: 'Сохранить изменения', exact: true }).click();
