@@ -72,26 +72,26 @@
           <button id="tree-models" class="secondary-action" type="button">Файлы моделей</button>
           <form id="model-tree-filter" class="model-tree-filter" hidden>
             <label>
-              <span id="model-filter-field-label" data-i18n="modelTree.attribute"></span>
+              <span id="model-filter-field-label" data-i18n="modelTree.attribute">Фильтр по атрибуту</span>
               <select id="model-filter-field" aria-labelledby="model-filter-field-label">
-                <option value="name" data-i18n="modelTree.name"></option>
-                <option value="class" data-i18n="modelTree.class"></option>
-                <option value="category" data-i18n="modelTree.category"></option>
-                <option value="tag" data-i18n="modelTree.tag"></option>
-                <option value="property" data-i18n="modelTree.property"></option>
+                <option value="name" data-i18n="modelTree.name">Имя объекта</option>
+                <option value="class" data-i18n="modelTree.class">Класс объекта</option>
+                <option value="category" data-i18n="modelTree.category">Категория реестра</option>
+                <option value="tag" data-i18n="modelTree.tag">Код тега</option>
+                <option value="property" data-i18n="modelTree.property">Свойство</option>
               </select>
             </label>
             <label hidden>
-              <span data-i18n="modelTree.propertyName"></span>
+              <span data-i18n="modelTree.propertyName">Название свойства</span>
               <input id="model-filter-property" type="text" maxlength="200" autocomplete="off">
             </label>
             <label>
-              <span data-i18n="modelTree.value"></span>
+              <span data-i18n="modelTree.value">Содержит</span>
               <input id="model-filter-value" type="search" maxlength="300" autocomplete="off">
             </label>
             <div class="model-tree-filter-actions">
-              <button type="submit" class="secondary-action" data-i18n="modelTree.apply"></button>
-              <button type="button" id="model-filter-clear" class="secondary-action" data-i18n="modelTree.clear"></button>
+              <button type="submit" class="secondary-action" data-i18n="modelTree.apply">Применить фильтр</button>
+              <button type="button" id="model-filter-clear" class="secondary-action" data-i18n="modelTree.clear">Сбросить фильтр</button>
             </div>
             <span id="model-filter-applied" class="muted" role="status" hidden></span>
           </form>

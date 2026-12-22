@@ -279,6 +279,9 @@ function renderNwdHierarchy(view, filter) {
       if (!matchesTreeAttribute(filter, null, tag)) continue;
       const location = nwdTagLocations.get(tag.code);
       if (location?.view === view) ids.add(location.nodeId);
+      for (const binding of nwdRegistryMatches.get(tag.code) ?? []) {
+        if (binding.view === view) for (const id of binding.ids) ids.add(id);
+      }
     }
     for (const [node, tag] of view.tagByNode) {
       if (matchesTreeAttribute(filter, null, tag)) ids.add(node);

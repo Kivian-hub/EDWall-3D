@@ -24,6 +24,8 @@ test('3D tools stay accessible above the model on desktop and phone', { timeout:
   assert.equal(await actions.isVisible(), false);
   assert.equal(await menu.locator('#hide-selected, #clear-scene-selection, #status-color-toggle').count(),0);
   assert.equal(await actions.locator('#object-actions #clear-scene-selection').count(),1);
+  await page.locator('#catalog-toggle-search').click();
+  await page.locator('#search').fill('V3_NE_HI');
   await page.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
   await actions.getByRole('button', { name: 'Только выбранное' }).click();
   assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'), 'true');
@@ -194,6 +196,8 @@ test('3D tools, HUD and tag editing work without project management requests', {
   });
   await page.goto(portal.url);
   await page.getByText('Модель загружена').waitFor({ timeout: 20000 });
+  await page.locator('#catalog-toggle-search').click();
+  await page.locator('#search').fill('V3_NE_HI');
   await page.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
 
   // Inline tag editing + document link

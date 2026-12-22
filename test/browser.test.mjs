@@ -355,7 +355,9 @@ test('NWD tree keeps a model root, deep indentation and every paged sibling', { 
   await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Дерево', exact: true }).click();
   const nameWidth = await children.getByRole('button', { name: 'V-101', exact: true }).evaluate(button => button.clientWidth);
   assert.ok(nameWidth >= 120, 'Deep names keep usable width on a phone');
-  const body = tree.locator('.nwd-section').filter({ has: root }).locator('.nwd-model-body');
+  const body = tree.locator('.nwd-section').filter({
+    has: page.getByRole('button', { name: 'Hierarchy.nwd', exact: true })
+  }).locator('.nwd-model-body');
   assert.ok(await body.evaluate(el => el.scrollWidth > el.clientWidth));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
 });
@@ -689,8 +691,14 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   assert.equal(await page.getByRole('button', { name: 'Режим показа', exact: true }).isVisible(), false);
   await page.setViewportSize({ width: 1360, height: 860 });
   await page.locator('.workspace.expanded-rail').waitFor();
-  await openSection('Поиск');
-  await page.getByRole('button', { name: 'Выбрать группу Клапаны' }).click();
+  const selectValves = async () => {
+    await openSection('Дерево');
+    await page.locator('#model-filter-field').selectOption('category');
+    await page.locator('#model-filter-value').fill('Клапаны');
+    await page.getByRole('button', { name: 'Применить фильтр' }).click();
+    await page.locator('#tag-tree').getByRole('button', { name: 'EDWall-3D Lab', exact: true }).click();
+  };
+  await selectValves();
   await page.getByText('Подсвечено 8 из 8').waitFor();
   await page.getByRole('button', { name: 'Только выбранное', exact: true }).click();
   await page.getByText('В кадре 8 объектов').waitFor();
@@ -727,8 +735,7 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   await page.getByRole('button', { name: 'Приблизить', exact: true }).click();
 
   await search.fill('');
-  await openSection('Поиск');
-  await page.getByRole('button', { name: 'Выбрать группу Клапаны' }).click();
+  await selectValves();
   const isolate = page.getByRole('button', { name: 'Только выбранное', exact: true });
   await isolate.click();
   await openSection('Поиск');

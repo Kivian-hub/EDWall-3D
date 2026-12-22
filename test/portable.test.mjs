@@ -448,7 +448,10 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
 
     await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
     // Click V3_NE_HI in tree -> verify card shows Excel attribute AND 3D highlights 1 of 1!
-    await page.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
+    const hierarchy = page.locator('#tag-tree');
+    await hierarchy.getByRole('button', { name: 'Раскрыть EDWall-3D Lab', exact: true }).click();
+    await hierarchy.getByRole('button', { name: 'Раскрыть Plant level', exact: true }).click();
+    await hierarchy.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
     await page.getByRole('heading', { name: 'V3_NE_HI', exact: true }).waitFor();
     await page.getByText('Подсвечено 1 из 1').waitFor({ timeout: 10000 });
     assert.equal(await page.locator('#selection-panel').getByText('Массово изменить').count(), 0);
