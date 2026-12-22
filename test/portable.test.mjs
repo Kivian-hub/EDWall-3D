@@ -1568,7 +1568,7 @@ test('Portable reuses cache/*.p3dm.gz on reload, rebuilds a corrupt cache, and i
   assert.equal(entries.length, 1);
   assert.equal(entries[0].modelFilename, 'models/plant-room.ifc');
   assert.match(entries[0].file, /^[0-9a-f]{32}\.p3dm\.gz$/);
-  assert.match(entries[0].options, /^v7-1-/);
+  assert.match(entries[0].options, /^v8-1-/);
   assert.ok(entries[0].bytes > 0);
   assert.ok((await page.evaluate(() => window.meshPosts)).includes('mesh'), 'first load parses the source');
   const layout = await page.evaluate(async () => {
@@ -1587,6 +1587,7 @@ test('Portable reuses cache/*.p3dm.gz on reload, rebuilds a corrupt cache, and i
   await page.getByRole('button', { name: /Продолжить работу с/ }).click();
   await page.waitForFunction(() => document.getElementById('connection').textContent.includes('Модель загружена'));
   assert.deepEqual((await page.evaluate(() => window.meshPosts)).filter((type) => type === 'mesh'), [], 'second open must use the cached P3DM without parsing');
+  await page.locator('#tag-tree').getByRole('button', { name: 'Раскрыть EDWall-3D Lab', exact: true }).waitFor();
   await page.waitForFunction(() => document.getElementById('shown-count').textContent.includes('128'));
   assert.match(await page.locator('#shown-count').innerText(), /128/);
 

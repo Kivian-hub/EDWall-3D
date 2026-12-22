@@ -2726,6 +2726,7 @@ let openingProject;
 let pendingLayerLoads = new Map();
 function initialize() {
   soma.reset();
+  modelHierarchy.reset();
   datasetWorkspace.reset();
   hiddenGeometry.clear();
   clearedLayers.clear();
@@ -3300,7 +3301,6 @@ function saveSessionContext() {
   } catch {}
 }
 function clearSessionContext() {
-  modelHierarchy.reset();
   try { sessionStorage.removeItem(SESSION_STATE_KEY); } catch {}
 }
 function restoreSessionContext() {

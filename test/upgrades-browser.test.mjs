@@ -239,8 +239,8 @@ test('3D tools, HUD and tag editing work without project management requests', {
 
   // Close the panel and reopen it from the persistent icon rail.
   const tree = page.getByRole('region', { name: 'Состав модели', exact: true });
-  await tree.getByRole('button', { name: 'Закрыть панель', exact: true }).click();
-  await tree.waitFor({ state: 'hidden' });
+  await page.locator('#catalog-pane-search [data-close-catalog]').click();
+  await page.locator('#catalog-panel').waitFor({ state: 'hidden' });
   const rail = page.getByRole('navigation', { name: 'Панели EDWall-3D' });
   await rail.getByRole('button', { name: 'Модель', exact: true }).click();
   await tree.waitFor();

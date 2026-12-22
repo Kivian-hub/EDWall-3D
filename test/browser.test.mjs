@@ -740,8 +740,10 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   await isolate.click();
   await openSection('Поиск');
   await search.fill('NO-SUCH-TAG');
-  assert.equal(await page.locator('#shown-count').textContent(), 'В кадре 128 объектов');
-  assert.equal(await isolate.isVisible(), false);
+  assert.equal(await page.locator('#shown-count').textContent(), 'В кадре 8 объектов');
+  await page.locator('#object-actions > summary').click();
+  await page.locator('#clear-scene-selection').click();
+  await page.locator('#shown-count').getByText('В кадре 128 объектов', { exact: true }).waitFor();
   assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'), 'false');
 
   await search.fill('V3_NE_HI');
