@@ -1,8 +1,8 @@
-# EDWall-3D 1.3.0-rc.8 · Quick start / Быстрый старт
+# EDWall-3D 1.3.0-rc.9 · Quick start / Быстрый старт
 
 ## English
 
-**Start with Portable.** Compare the archive's SHA-256 with the matching entry in [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/SHA256SUMS.txt) from the same release. Extract [EDWall-3D-1.3.0-rc.8-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Portable.zip) and open `EDWall-3D.html` in Edge or Chrome. The downloaded app works offline.
+**Start with Portable.** Compare the archive's SHA-256 with the matching entry in [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/SHA256SUMS.txt) from the same release. Extract [EDWall-3D-1.3.0-rc.9-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Portable.zip) and open `EDWall-3D.html` in Edge or Chrome. The downloaded app works offline.
 
 ### Check a valve
 
@@ -32,13 +32,13 @@ Open the model tree from the workspace rail to browse each file's hierarchy. Cho
 
 ### Desktop on Windows x64
 
-Run [EDWall-3D-1.3.0-rc.8-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Setup.exe) for the current user or extract the full [EDWall-3D-1.3.0-rc.8-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Windows-x64.zip) to a new writable folder and run `EDWall-3D.exe`. The installer is unsigned. The local server defaults to `127.0.0.1:8775`. Use **Exit** in the tray to stop it.
+Run [EDWall-3D-1.3.0-rc.9-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Setup.exe) for the current user or extract the full [EDWall-3D-1.3.0-rc.9-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Windows-x64.zip) to a new writable folder and run `EDWall-3D.exe`. The installer is unsigned. The local server defaults to `127.0.0.1:8775`. Use **Exit** in the tray to stop it.
 
 Before upgrading, close Desktop and copy the complete data folder. The default is `%LOCALAPPDATA%\Tectum3D\data` for Setup or `data` beside the ZIP launcher. Keep your previous build. For rollback, pair it with the pre-upgrade copy. Use Portable on shared Windows hosts.
 
 ## Русский
 
-**Начните с Portable.** Сверьте SHA-256 архива со строкой в [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/SHA256SUMS.txt) того же выпуска. Распакуйте [EDWall-3D-1.3.0-rc.8-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Portable.zip) и откройте `EDWall-3D.html` в Edge или Chrome. Нажмите **RU**. Приложение работает без интернета.
+**Начните с Portable.** Сверьте SHA-256 архива со строкой в [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/SHA256SUMS.txt) того же выпуска. Распакуйте [EDWall-3D-1.3.0-rc.9-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Portable.zip) и откройте `EDWall-3D.html` в Edge или Chrome. Нажмите **RU**. Приложение работает без интернета.
 
 ### Проверьте клапан
 
@@ -66,6 +66,6 @@ Before upgrading, close Desktop and copy the complete data folder. The default i
 
 ### Desktop на Windows x64
 
-Запустите [EDWall-3D-1.3.0-rc.8-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Setup.exe) для текущего пользователя или распакуйте [EDWall-3D-1.3.0-rc.8-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Windows-x64.zip) в новую папку с правом записи и запустите `EDWall-3D.exe`. Установщик без цифровой подписи. Локальный адрес по умолчанию — `127.0.0.1:8775`. Для остановки выйдите через значок в трее.
+Запустите [EDWall-3D-1.3.0-rc.9-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Setup.exe) для текущего пользователя или распакуйте [EDWall-3D-1.3.0-rc.9-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Windows-x64.zip) в новую папку с правом записи и запустите `EDWall-3D.exe`. Установщик без цифровой подписи. Локальный адрес по умолчанию — `127.0.0.1:8775`. Для остановки выйдите через значок в трее.
 
 До обновления закройте Desktop и скопируйте всю папку данных. По умолчанию это `%LOCALAPPDATA%\Tectum3D\data` для Setup или `data` рядом с программой для ZIP. Для отката используйте предыдущую сборку и копию данных до обновления. На общих терминальных серверах используйте Portable.

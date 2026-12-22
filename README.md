@@ -9,11 +9,11 @@
 
 EDWall-3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, engineering documents and dashboards. Select a tag to see the object in 3D, compare source cells and open the relevant PDF page. Work offline with a single HTML file or use the Windows desktop app.
 
-**[Try the live demo](https://kivian-hub.github.io/EDWall-3D/)** · **[Download Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Portable.zip)** · **[All downloads](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.8)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
+**[Try the live demo](https://kivian-hub.github.io/EDWall-3D/)** · **[Download Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Portable.zip)** · **[All downloads](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.9)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
 
 [![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-236872)](LICENSE)
-[![1.3.0-rc.8](https://img.shields.io/badge/1.3.0--rc.8-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
+[![1.3.0-rc.9](https://img.shields.io/badge/1.3.0--rc.8-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
 ![Valve V3_NE_HI and its conflicting status in Excel cell A3 and CSV cells B2 and B3](docs/images/valve-en.png)
 
@@ -31,14 +31,14 @@ The register says **Ready**. The site team reports **In progress**. Which entry 
 
 ## Choose your edition
 
-Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/SHA256SUMS.txt). These downloads are pinned to [the RC8 source tag](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.8). The live demo follows the main branch.
+Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/SHA256SUMS.txt). These downloads are pinned to [the RC8 source tag](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.9). The live demo follows the main branch.
 
-| I want to… | File for 1.3.0 RC8 | First step |
+| I want to… | File for 1.3.0 RC9 | First step |
 | --- | --- | --- |
-| Work offline without installing software | [EDWall-3D-1.3.0-rc.8-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. |
-| Install Desktop on Windows x64 | [EDWall-3D-1.3.0-rc.8-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Setup.exe) | Per-user installation by default. Unsigned. [Back up before upgrading](docs/UPGRADING.md). |
-| Run Desktop from a folder | [EDWall-3D-1.3.0-rc.8-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Windows-x64.zip) | Extract to a new writable folder and run `EDWall-3D.exe`. |
-| Review a snapshot or integrate a dashboard | [EDWall-3D-1.3.0-rc.8-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Dashboard-Viewer.zip) | Open `Demo.html` offline. [Connect a server](docs/VIEWER-QUICKSTART.md) for your own dashboard. |
+| Work offline without installing software | [EDWall-3D-1.3.0-rc.9-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. |
+| Install Desktop on Windows x64 | [EDWall-3D-1.3.0-rc.9-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Setup.exe) | Per-user installation by default. Unsigned. [Back up before upgrading](docs/UPGRADING.md). |
+| Run Desktop from a folder | [EDWall-3D-1.3.0-rc.9-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Windows-x64.zip) | Extract to a new writable folder and run `EDWall-3D.exe`. |
+| Review a snapshot or integrate a dashboard | [EDWall-3D-1.3.0-rc.9-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Dashboard-Viewer.zip) | Open `Demo.html` offline. [Connect a server](docs/VIEWER-QUICKSTART.md) for your own dashboard. |
 
 | Capability | Portable | Desktop | Dashboard 3D Viewer |
 | --- | --- | --- | --- |

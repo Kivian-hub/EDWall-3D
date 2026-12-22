@@ -66,6 +66,12 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Audit installed dependencies
         run: npm audit --audit-level=high
+      - name: Build and smoke test the Linux Docker deployment
+        run: |
+          touch data/docker-private-canary.txt
+          docker build -t edwall-server:ci .
+          bash test/server-docker-smoke.sh edwall-server:ci
+          rm data/docker-private-canary.txt
       - name: Verify public tree, identity, lint, demo, build, and run full test suite
         run: |
           npm run verify:public
