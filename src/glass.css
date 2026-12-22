@@ -253,25 +253,30 @@
   gap: 12px;
   padding: 9px 15px;
   border-radius: 12px;
-  background: #102a3b;
-  color: #f0f9fb;
-  border: 1px solid rgb(120 225 215 / 32%);
-  box-shadow: 0 12px 32px rgb(4 16 26 / 45%);
+  background: var(--graphite);
+  color: var(--on-graphite);
+  border: 1px solid var(--chrome-line);
+  box-shadow: var(--glass-shadow);
+  pointer-events: none;
   font-size: 13px;
   max-width: 92vw;
 }
+@media (max-width: 430px) {
+  .portal-toast { bottom: calc(68px + env(safe-area-inset-bottom)); }
+}
 .portal-toast[hidden] { display: none !important; }
 .toast-undo-btn {
-  border: 1px solid rgb(120 225 215 / 45%);
-  background: rgb(54 197 180 / 22%);
-  color: #a4f5ea;
+  border: 1px solid var(--chrome-line);
+  background: var(--chrome-button);
+  color: #bfdbfe;
+  pointer-events: auto;
   border-radius: 7px;
   padding: 3px 10px;
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
 }
-.toast-undo-btn:hover { background: rgb(54 197 180 / 38%); color: #fff; }
+.toast-undo-btn:hover { background: var(--chrome-hover); color: #fff; }
 
 /* Network & QR dialogs */
 .net-dialog { width: min(640px, 95vw); }
