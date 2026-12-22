@@ -99,6 +99,33 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     } catch (error) { toaster?.show(error.message); }
   }
 
+  let exporting = false;
+  const exportButtons = new Set();
+  function backupButton(key, className) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    const update = () => {
+      button.disabled = exporting || !runtime.isReady;
+      setI18nText(button, exporting ? 'start.buildingZip' : key);
+    };
+    setI18nTitle(button, 'start.downloadZipTitle');
+    update();
+    exportButtons.add(update);
+    button.addEventListener('click', async () => {
+      if (exporting) return;
+      exporting = true;
+      for (const refresh of exportButtons) refresh();
+      try { await runtime.downloadBackupZip(); }
+      catch (error) { toaster?.show(t('start.backupFailed', { message: error.message })); }
+      finally {
+        exporting = false;
+        for (const refresh of exportButtons) refresh();
+      }
+    });
+    return { button, update };
+  }
+
   // Recent project folders (Portable header switcher)
   let recentSelect = null;
   let recentKey = '';
@@ -128,6 +155,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     try {
       await runtime.openRecentFolder(Number(value));
       if (dlg.open) dlg.close();
+      refreshBackup();
       await onProjectOpened?.();
       toaster?.show(t('start.recentOpened', { name: label }));
     } catch (error) {
@@ -141,6 +169,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
 
   // Header controls: project switcher + save pill
   let statusBtn = null;
+  let refreshBackup = () => {};
   if (mountHeaderEl) {
     const projBtn = document.createElement('button');
     projBtn.type = 'button';
@@ -157,23 +186,22 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     setI18nAriaLabel(recentSelect, 'start.recentFoldersAria');
     recentSelect.addEventListener('change', () => void openFromRecent(recentSelect.value));
 
-    statusBtn = document.createElement('button');
-    statusBtn.type = 'button';
+    statusBtn = document.createElement('span');
     statusBtn.id = 'portable-save-status';
-    statusBtn.className = 'hdr-icon-btn';
+    statusBtn.className = 'portable-storage-status';
+    statusBtn.setAttribute('role', 'status');
     setI18nText(statusBtn, 'start.statusMemory');
-    setI18nTitle(statusBtn, 'start.downloadHint');
-    statusBtn.addEventListener('click', saveCurrent);
+    const backup = backupButton('start.backupQuick', 'hdr-icon-btn portable-backup-quick');
+    backup.button.id = 'portable-backup-quick';
+    refreshBackup = backup.update;
 
-    mountHeaderEl.prepend(statusBtn);
-    mountHeaderEl.prepend(projBtn);
-    mountHeaderEl.prepend(recentSelect);
+    mountHeaderEl.prepend(recentSelect, projBtn, backup.button, statusBtn);
     if (document.fullscreenEnabled) mountHeaderEl.append(fullscreenButton);
 
     const renderStatus = (st) => {
       if (!statusBtn) return;
-      if (st.hasFolder) setI18nTitle(statusBtn, 'start.saveToFolderTitle');
-      else setI18nTitle(statusBtn, 'start.downloadHint');
+      backup.update();
+      setI18nTitle(statusBtn, st.hasFolder ? 'start.savedToFolderStatus' : 'start.memoryStatusHint');
       if (st.saving) {
         setI18nText(statusBtn, 'start.saving');
         statusBtn.dataset.state = 'saving';
@@ -217,6 +245,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     try {
       await runtime.openSqliteFile(file);
       dlg.close();
+      refreshBackup();
       await onProjectOpened?.();
       toaster?.show(t('start.openedDb', { name: file.name }));
     } catch (err) {
@@ -294,7 +323,8 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       try {
         await fn();
         if (dlg.open) dlg.close();
-        await onProjectOpened?.();
+        refreshBackup();
+      await onProjectOpened?.();
       } catch (e) {
         if (e?.name === 'AbortError') return;
         errP.textContent = e?.message || String(e);
@@ -307,14 +337,15 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     primary.className = 'portable-start-primary';
     const openPrimary = document.createElement('button');
     openPrimary.type = 'button'; openPrimary.className = 'primary-action';
-    setI18nText(openPrimary, 'start.openProjectPrimary');
+    setI18nText(openPrimary, st.canUseFolderApi ? 'start.chooseFolder' : 'start.openFile');
     openPrimary.addEventListener('click', () => {
       if (st.canUseFolderApi) void runAction(() => runtime.openFolder());
       else sqliteInput.click();
     });
     const newPrimary = document.createElement('button');
     newPrimary.type = 'button'; newPrimary.className = 'primary-action';
-    setI18nText(newPrimary, 'start.newProjectPrimary');
+    setI18nText(newPrimary, 'start.newEmpty');
+    setI18nTitle(newPrimary, 'start.newEmptyTitle');
     newPrimary.addEventListener('click', () => void runAction(() => runtime.openEmptyProject('\u041d\u043e\u0432\u044b\u0439 \u043f\u0440\u043e\u0435\u043a\u0442')));
     const demoPrimary = document.createElement('button');
     demoPrimary.type = 'button'; demoPrimary.className = 'secondary-action';
@@ -338,15 +369,6 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       grid.append(btn);
     }
 
-    if (st.canUseFolderApi) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = savedFolder && !st.hasFolder ? 'secondary-action' : 'detail-action';
-      setI18nText(btn, 'start.chooseFolder');
-      btn.addEventListener('click', () => void runAction(() => runtime.openFolder()));
-      grid.append(btn);
-    }
-
     if (st.canUseOpfs && st.mode !== 'opfs') {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -357,19 +379,14 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       grid.append(btn);
     }
 
-    const emptyBtn = document.createElement('button');
-    emptyBtn.type = 'button';
-    emptyBtn.className = 'secondary-action';
-    setI18nText(emptyBtn, 'start.newEmpty');
-    emptyBtn.addEventListener('click', () => void runAction(() => runtime.openEmptyProject('\u041d\u043e\u0432\u044b\u0439 \u043f\u0440\u043e\u0435\u043a\u0442')));
-    setI18nTitle(emptyBtn, 'start.newEmptyTitle');
-
-    const openSqlBtn = document.createElement('button');
-    openSqlBtn.type = 'button';
-    openSqlBtn.className = 'secondary-action';
-    setI18nText(openSqlBtn, 'start.openFile');
-    openSqlBtn.addEventListener('click', () => sqliteInput.click());
-    grid.append(openSqlBtn, emptyBtn);
+    if (st.canUseFolderApi) {
+      const openSqlBtn = document.createElement('button');
+      openSqlBtn.type = 'button';
+      openSqlBtn.className = 'secondary-action';
+      setI18nText(openSqlBtn, 'start.openFile');
+      openSqlBtn.addEventListener('click', () => sqliteInput.click());
+      grid.append(openSqlBtn);
+    }
 
     if (snap && !runtime.isReady) {
       const snapBtn = document.createElement('button');
@@ -398,7 +415,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     const settingsLabel = document.createElement('span'); settingsLabel.className = 'settings-label'; setI18nText(settingsLabel, 'settings.button');
     settingsBtn.append(settingsGlyph, settingsLabel);
     settingsBtn.addEventListener('click', () => document.getElementById('settings-open')?.click());
-    brand.append(logo, themes, languageButton(), settingsBtn, 'Portable');
+    brand.append(logo, themes, languageButton(), settingsBtn);
     wrap.append(brand, h2, lead, primary, grid, errP);
     const info = document.createElement('div');
     info.className = 'portable-storage-info';
@@ -426,21 +443,9 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       setI18nText(saveBtn, st.hasFolder ? 'start.saveFolderBtn' : 'start.downloadSqliteFull');
       saveBtn.addEventListener('click', saveCurrent);
 
-      const zipBtn = document.createElement('button');
-      zipBtn.type = 'button';
-      zipBtn.className = 'secondary-action';
-      setI18nText(zipBtn, 'start.downloadZip');
-      setI18nTitle(zipBtn, 'start.downloadZipTitle');
-      zipBtn.addEventListener('click', async () => {
-        zipBtn.disabled = true;
-        setI18nText(zipBtn, 'start.buildingZip');
-        try { await runtime.downloadBackupZip(); }
-        catch (error) { toaster?.show(t('start.backupFailed', { message: error.message })); }
-        finally {
-          zipBtn.disabled = false;
-          setI18nText(zipBtn, 'start.downloadZip');
-        }
-      });
+      const archive = backupButton('start.downloadZip', 'secondary-action');
+      dlg.addEventListener('close', () => exportButtons.delete(archive.update), { once: true });
+      const zipBtn = archive.button;
 
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';

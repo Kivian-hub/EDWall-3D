@@ -117,8 +117,11 @@ export function createModelHierarchy(ctx, actions) {
     scroll.append(body);
     view.section.replaceChildren(heading, scroll);
     update();
-    if (view.branch.size) appendPage(view, body, [...view.branch.values()]);
-    else setI18nText(body.appendChild(element('p', undefined, 'tree-empty')), 'modelTree.noMatches');
+    if (view.branch.size) {
+      if (view.filter) setI18nText(body.appendChild(element('p', undefined, 'tree-empty')),
+        'modelTree.matchCount', { count: geometryIn({ children: view.branch }).length });
+      appendPage(view, body, [...view.branch.values()]);
+    } else setI18nText(body.appendChild(element('p', undefined, 'tree-empty')), 'modelTree.noMatches');
   }
 
   function appendPage(view, container, nodes, offset = 0) {
@@ -176,7 +179,7 @@ export function createModelHierarchy(ctx, actions) {
     wrap.append(row, children);
     container.append(wrap);
     view.rows.set(node, { row, checkbox, eye });
-    if (list.length) expand(false);
+    if (list.length) expand(view.openPath.has(node));
   }
 
   function sync() {
@@ -218,7 +221,15 @@ export function createModelHierarchy(ctx, actions) {
       let view = views.get(key);
       if (!view || view.revision !== revision || view.filter !== filter || view.registry !== registry) {
         const branch = modelBranches(ctx.viewer.getAllElementsMeta(key), filter, id => ctx.tagByGuid.get(id));
-        view = { key, revision, filter, registry, branch, open: view?.open ?? true, rows: new Map(),
+        const openPath = new Set();
+        if (filter) {
+          let node = branch.values().next().value;
+          while (node && !node.guid && node.children.size) {
+            openPath.add(node);
+            node = node.children.values().next().value;
+          }
+        }
+        view = { key, revision, filter, registry, branch, openPath, open: Boolean(filter) || (view?.open ?? true), rows: new Map(),
           section: element('section', undefined, 'tree-group model-hierarchy nwd-section') };
         views.set(key, view);
         const model = ctx.availableModels.find(item => item.url === key);

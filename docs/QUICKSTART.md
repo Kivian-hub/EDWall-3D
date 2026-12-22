@@ -1,8 +1,8 @@
-# EDWall-3D 1.3.0-rc.5 · Quick start / Быстрый старт
+# EDWall-3D 1.3.0-rc.6 · Quick start / Быстрый старт
 
 ## English
 
-**Start with Portable.** Compare the archive's SHA-256 with the matching entry in [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/SHA256SUMS.txt) from the same release. Extract [EDWall-3D-1.3.0-rc.5-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/EDWall-3D-1.3.0-rc.5-Portable.zip) and open `EDWall-3D.html` in Edge or Chrome. The downloaded app works offline.
+**Start with Portable.** Compare the archive's SHA-256 with the matching entry in [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/SHA256SUMS.txt) from the same release. Extract [EDWall-3D-1.3.0-rc.6-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/EDWall-3D-1.3.0-rc.6-Portable.zip) and open `EDWall-3D.html` in Edge or Chrome. The downloaded app works offline.
 
 ### Check a valve
 
@@ -12,29 +12,29 @@
 
 ### Try your own files
 
-Start a **New project** for each exercise. Open **Model → Model files**. If the file picker shows only some extensions, use the button for the format you need.
+Start a **New empty project** for each exercise. Use **Import model** in the action bar. To choose a format-specific picker, open **Model files** from the workspace rail. If the file picker shows only some extensions, use the button for the format you need.
 
 | Button | Choose | Check the result |
 | --- | --- | --- |
-| **IFC** | `Demo-Project/models/plant-room.ifc` | Choose **Tag**, then **Import elements**. Use **Table → Import Excel** with `Demo-Project/registry/register-en.xlsx`. Choose **Register**, header row **2**, **Tag (B)**. Select a linked row. |
+| **IFC** | `Demo-Project/models/plant-room.ifc` | Choose **Tag**, then **Import elements**. Use **Import table** with `Demo-Project/registry/register-en.xlsx`. Choose **Register**, header row **2**, **Tag (B)**. Select a linked row. |
 | **NWD** | `Examples/valve.nwd` or a self-contained NWD/NWC DbCache file | Open the model tree. Enable the branch you need to load its geometry. Look for `V-101` in the example. Export NWF assemblies to NWD or IFC first. |
 | **RVM** | Select `Examples/unit-02.rvm` and `Examples/unit-02.att` together in one picker | Select `ATT.SPEC` and **Import elements**. Find `V-205` and check `/A150`. For your own models use the same base name for both files. |
 
 For a review exercise use `Examples/review.ifc` with `Examples/review.csv`. Inspect **Linked**, **Needs review** and **No 3D** before committing. Preserve case, spaces and leading zeros. Use text cells for codes.
 
-Open **Model** to browse each file's hierarchy. Choose an attribute above the tree and apply a value filter to keep the matching objects and their parent branches. For a custom property, enter the property name shown in the object card. Use the eye to show or hide geometry. In NWD, the eye loads the branch within the geometry memory budget. The tree warns you when some elements remain unloaded.
+Open the model tree from the workspace rail to browse each file's hierarchy. Choose an attribute above the tree and apply a value filter to keep the matching objects and their parent branches. For a custom property, enter the property name shown in the object card. Use the eye to show or hide geometry. In NWD, the eye loads the branch within the geometry memory budget. The tree warns you when some elements remain unloaded.
 
-**Keep your work.** In memory mode export **Project → Export .edwall.zip** before closing the tab. Reopen the backup in a separate project and check a known tag and document. The standalone HTML opened from disk does not offer origin-private browser storage.
+**Keep your work.** In memory mode click **Download backup** in the header before closing the tab. The .edwall.zip contains the database, models and attachments. Reopen the backup in a separate project and check a known tag and document. The standalone HTML opened from disk does not offer origin-private browser storage.
 
 ### Desktop on Windows x64
 
-Run [EDWall-3D-1.3.0-rc.5-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/EDWall-3D-1.3.0-rc.5-Setup.exe) for the current user or extract the full [EDWall-3D-1.3.0-rc.5-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/EDWall-3D-1.3.0-rc.5-Windows-x64.zip) to a new writable folder and run `EDWall-3D.exe`. The installer is unsigned. The local server defaults to `127.0.0.1:8775`. Use **Exit** in the tray to stop it.
+Run [EDWall-3D-1.3.0-rc.6-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/EDWall-3D-1.3.0-rc.6-Setup.exe) for the current user or extract the full [EDWall-3D-1.3.0-rc.6-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/EDWall-3D-1.3.0-rc.6-Windows-x64.zip) to a new writable folder and run `EDWall-3D.exe`. The installer is unsigned. The local server defaults to `127.0.0.1:8775`. Use **Exit** in the tray to stop it.
 
 Before upgrading, close Desktop and copy the complete data folder. The default is `%LOCALAPPDATA%\Tectum3D\data` for Setup or `data` beside the ZIP launcher. Keep your previous build. For rollback, pair it with the pre-upgrade copy. Use Portable on shared Windows hosts.
 
 ## Русский
 
-**Начните с Portable.** Сверьте SHA-256 архива со строкой в [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/SHA256SUMS.txt) того же выпуска. Распакуйте [EDWall-3D-1.3.0-rc.5-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/EDWall-3D-1.3.0-rc.5-Portable.zip) и откройте `EDWall-3D.html` в Edge или Chrome. Нажмите **RU**. Приложение работает без интернета.
+**Начните с Portable.** Сверьте SHA-256 архива со строкой в [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/SHA256SUMS.txt) того же выпуска. Распакуйте [EDWall-3D-1.3.0-rc.6-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/EDWall-3D-1.3.0-rc.6-Portable.zip) и откройте `EDWall-3D.html` в Edge или Chrome. Нажмите **RU**. Приложение работает без интернета.
 
 ### Проверьте клапан
 
@@ -44,11 +44,11 @@ Before upgrading, close Desktop and copy the complete data folder. The default i
 
 ### Загрузите свои файлы
 
-Для каждого упражнения создайте **Новый проект**. Откройте **Модель → Файлы моделей**. Если диалог выбора скрывает часть файлов, нажмите кнопку нужного формата.
+Для каждого упражнения создайте **Новый пустой проект**. Нажмите **Импорт модели** на панели команд. Для выбора отдельного формата откройте **Файлы моделей** на панели рабочего пространства.
 
 | Кнопка | Файлы | Ожидаемый результат |
 | --- | --- | --- |
-| **IFC** | `Demo-Project/models/plant-room.ifc` | Выберите **Tag** и нажмите **Импортировать элементы**. В **Таблица → Импорт Excel** откройте `Demo-Project/registry/register-en.xlsx`. Лист **Register**, заголовки в строке **2**, столбец **Tag (B)**. Выберите связанную строку. |
+| **IFC** | `Demo-Project/models/plant-room.ifc` | Выберите **Tag** и нажмите **Импортировать элементы**. Через **Импорт таблицы** откройте `Demo-Project/registry/register-en.xlsx`. Лист **Register**, заголовки в строке **2**, столбец **Tag (B)**. Выберите связанную строку. |
 | **NWD** | `Examples/valve.nwd` или самостоятельный NWD/NWC DbCache | В дереве включите нужную ветку для загрузки геометрии. Найдите `V-101`. Сборки NWF сначала экспортируйте в NWD или IFC. |
 | **RVM** | Выберите вместе `Examples/unit-02.rvm` и `Examples/unit-02.att` | Отметьте `ATT.SPEC` и нажмите **Импортировать элементы**. У `V-205` проверьте `/A150`. У своих файлов используйте одинаковое имя до расширения. |
 
@@ -56,10 +56,10 @@ Before upgrading, close Desktop and copy the complete data folder. The default i
 
 Откройте **Модель**, чтобы увидеть иерархию каждого файла. Фильтр над деревом оставляет подходящие объекты и ветки, ведущие к ним. Для произвольного свойства введите имя из карточки объекта. Кнопка с глазом показывает или скрывает геометрию. В NWD она загружает ветку в пределах лимита памяти. При неполной загрузке над деревом модели появляется предупреждение.
 
-**Сохраните работу.** В режиме работы в памяти до закрытия вкладки выберите **Проект → Экспортировать .edwall.zip**. Откройте копию отдельно и проверьте знакомый тег и документ. Хранилище OPFS при запуске HTML с диска недоступно.
+**Сохраните работу.** Перед закрытием вкладки нажмите **Скачать копию** в шапке. Архив .edwall.zip включает базу, модели и вложения. Откройте копию в отдельном проекте и проверьте знакомый тег и документ.
 
 ### Desktop на Windows x64
 
-Запустите [EDWall-3D-1.3.0-rc.5-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/EDWall-3D-1.3.0-rc.5-Setup.exe) для текущего пользователя или распакуйте [EDWall-3D-1.3.0-rc.5-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.5/EDWall-3D-1.3.0-rc.5-Windows-x64.zip) в новую папку с правом записи и запустите `EDWall-3D.exe`. Установщик без цифровой подписи. Локальный адрес по умолчанию — `127.0.0.1:8775`. Для остановки выйдите через значок в трее.
+Запустите [EDWall-3D-1.3.0-rc.6-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/EDWall-3D-1.3.0-rc.6-Setup.exe) для текущего пользователя или распакуйте [EDWall-3D-1.3.0-rc.6-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.6/EDWall-3D-1.3.0-rc.6-Windows-x64.zip) в новую папку с правом записи и запустите `EDWall-3D.exe`. Установщик без цифровой подписи. Локальный адрес по умолчанию — `127.0.0.1:8775`. Для остановки выйдите через значок в трее.
 
 До обновления закройте Desktop и скопируйте всю папку данных. По умолчанию это `%LOCALAPPDATA%\Tectum3D\data` для Setup или `data` рядом с программой для ZIP. Для отката используйте предыдущую сборку и копию данных до обновления. На общих терминальных серверах используйте Portable.

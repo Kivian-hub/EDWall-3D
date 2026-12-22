@@ -443,7 +443,7 @@ self.onmessage = async (event) => {
       nwTreeSearch = query || attribute ? { id, filter: nwSession.filterTree(query, extraIds, geometryOnly, attribute) } : null;
       self.postMessage({ id, ok: true, result: {
         filterId: nwTreeSearch?.id, count: nwTreeSearch?.filter.count ?? 0,
-        geometryCount: nwTreeSearch?.filter.geometryCount ?? 0
+        geometryCount: nwTreeSearch?.filter.geometryCount ?? 0, firstId: nwTreeSearch?.filter.firstId ?? null
       } });
       return;
     }

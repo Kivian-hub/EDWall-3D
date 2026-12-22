@@ -55,7 +55,7 @@ for (const edition of ['Desktop', 'Portable']) {
     await rvm.getByRole('button', { name: 'V-205', exact: true }).waitFor();
 
     await filter(page, 'property', '/A150', 'ATT.SPEC');
-    await rvm.getByRole('button', { name: 'Expand SITE-02', exact: true }).click();
+    await rvm.getByText('Matching objects: 1', { exact: true }).waitFor();
     await rvm.getByRole('button', { name: 'V-205', exact: true }).click();
     await page.waitForFunction(() => window.__TECTUM_SCENE_DIAGNOSTICS__?.picked > 0);
     assert.equal(await ifc.getByText('No matching objects.', { exact: true }).count(), 1);

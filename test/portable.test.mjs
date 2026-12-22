@@ -456,7 +456,7 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
     await page.getByText('Подсвечено 1 из 1').waitFor({ timeout: 10000 });
     assert.equal(await page.locator('#selection-panel').getByText('Массово изменить').count(), 0);
     await page.locator('#object-actions > summary').click();
-    await page.locator('.model-status').getByRole('button', {name: 'Скрыть выбранное', exact: true}).click();
+    await page.locator('#scene-quick-hide').click();
     await page.getByText('Подсвечено 0 из 1', {exact: true}).waitFor();
     await page.locator('#scene-tools-menu > summary').click();
     await page.locator('#show-hidden').click();
@@ -723,7 +723,7 @@ test('portable mode loads paired RVM + ATT files in Web Worker and imports ATT a
     assert.match(tag.geometryIds[0], /^RVM_[0-9A-Za-z_$]{18}$/);
     assert.equal(tag.attributes.IFC.Description, 'Задвижка байпаса');
     assert.equal(tag.attributes.IFC['ATT.SPEC'], '/A150');
-    await page.locator('#tree-models').click();
+    await page.locator('#catalog-toggle-model').click();
     assert.equal(await panel.locator('#audit-open').isVisible(),false);
     assert.equal(await panel.locator('#nwd-revisions-open').isVisible(),false);
     assert.equal(await panel.locator('#link-wizard-open').innerText(),'Связать с RVM');
@@ -734,7 +734,7 @@ test('portable mode loads paired RVM + ATT files in Web Worker and imports ATT a
     const mixed=page.getByRole('dialog',{name:'Импорт элементов IFC'});
     await mixed.waitFor({timeout:10000});
     await mixed.getByRole('button',{name:'Позже'}).click();
-    await page.locator('#tree-models').click();
+    await page.locator('#catalog-toggle-model').click();
     assert.equal(await panel.locator('#audit-open').isVisible(),true);
     assert.equal(await panel.locator('#link-wizard-open').innerText(),'Связать с IFC и RVM');
     await panel.locator('.model-fed-top input').first().uncheck();
@@ -884,7 +884,7 @@ test('portable выбирает NWD-объекты в основном дере�
     await leaf.click();
     await page.locator('#tag-card').getByRole('heading', { name: 'V-101', exact: true }).waitFor();
     assert.equal(await leaf.getAttribute('aria-current'), 'true');
-    await page.getByRole('button', { name: 'Только выбранное', exact: true }).click();
+    await page.locator('#scene-quick-isolate').click();
     assert.equal(await page.getByRole('button', { name: 'Вернуть остальные' }).getAttribute('aria-pressed'), 'true');
     await page.getByRole('button', { name: 'Выключить элемент V-101' }).click();
     await page.getByText('В кадре 0 объектов').waitFor();
@@ -1445,7 +1445,7 @@ test('Portable batches 101 RVM lines and picks, hides and restores the actual ce
   await page.waitForFunction(()=>document.querySelector('#selection-status').innerText.includes('Подсвечено 1'),null,{timeout:6000});
   await page.locator('#object-actions > summary').click();
   await page.evaluate(()=>{ window.lineCounts=[]; });
-  await page.locator('.model-status').getByRole('button',{name:'Скрыть выбранное',exact:true}).click();
+  await page.locator('#scene-quick-hide').click();
   await waitCount(200);
   assert.match(await page.locator('#shown-count').textContent(),/100/);
   await page.locator('#scene-tools-menu > summary').click();

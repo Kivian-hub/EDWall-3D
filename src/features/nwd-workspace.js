@@ -738,7 +738,7 @@ export function createNwdWorkspaceController(ctx) {
     const request = ctx.viewer.nwdSearch(view.session, results.query, results.extraIds, results.geometryOnly, results.attribute);
     view.searchRequest = request;
     try {
-      const { filterId, count, geometryCount } = await request;
+      const { filterId, count, geometryCount, firstId } = await request;
       if (!isCurrent()) return;
       results.filterId = filterId;
       results.count = count;
@@ -748,6 +748,10 @@ export function createNwdWorkspaceController(ctx) {
         ? t('nwdWorkspace.nwdMatches', { count: ctx.nwdNumber.format(count) })
         : t('nwdWorkspace.nwdNoMatches');
       if (count) await readNwdTreePage(view, results.root, 0, 0, undefined, results);
+      if (results.attribute && firstId !== null && isCurrent()) {
+        const { path } = await ctx.viewer.nwdSelection(view.session, firstId, true, filterId);
+        await revealNwdPath(view, path, ctx.selectionRevision, results, false);
+      }
     } catch (error) {
       if (!isCurrent()) return;
       results.geometryCount = 0;
@@ -792,7 +796,7 @@ export function createNwdWorkspaceController(ctx) {
         const tag = ctx.tagByGuid.get(node.guid);
         if (!results && tag && !view.rows.has(node.id) && !ctx.nwdTagLocations.has(tag.code)) foundTag = true;
         const entry = insertNwdRow(view, container, node, results);
-        if (results?.count === 1 && node.searchAncestor) void entry.expand(true);
+        if (!results?.attribute && results?.count === 1 && node.searchAncestor) void entry.expand(true);
       }
       if (foundTag) void syncNwdTagBindings();
       if (nextOffset != null) {
@@ -809,7 +813,7 @@ export function createNwdWorkspaceController(ctx) {
     }
   }
 
-  async function revealNwdPath(view, path, revision, results) {
+  async function revealNwdPath(view, path, revision, results, scrollToRow = true) {
     if (!isCurrentNwdTree(view, results)) return;
     view.setExpanded(true);
     let container = results?.root ?? view.root;
@@ -822,7 +826,7 @@ export function createNwdWorkspaceController(ctx) {
     }
     syncNwdSelection();
     await Promise.all(pending);
-    if (!entry || revision !== ctx.selectionRevision || !isCurrentNwdTree(view, results)) return;
+    if (!scrollToRow || !entry || revision !== ctx.selectionRevision || !isCurrentNwdTree(view, results)) return;
     if (view.searchResults && !results) return;
     const scroll = entry.wrap.closest('.catalog-scroll');
     if (!scroll?.clientHeight) return;

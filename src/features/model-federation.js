@@ -1,7 +1,7 @@
 import { formatBytes } from '../portal-ui.js';
 import { apiFetch, isPortableMode } from '../transport.js';
 import { button, downloadBlob, element, fileStem, modelFormatLabel } from './dom-helpers.js';
-import { t } from '../i18n.js';
+import { setI18nText, t } from '../i18n.js';
 import { formatNwdGeometryBudget, readNwdGeometryBudget } from '../nwd-geometry-budget.js';
 
 export function createModelFederationController(ctx) {
@@ -127,6 +127,11 @@ export function createModelFederationController(ctx) {
         }
       });
       lbl.append(cb, element('span', m.name));
+      if (m.builtin) {
+        const marker = element('small', undefined, 'muted');
+        setI18nText(marker, 'modelFederation.baseLayer');
+        lbl.append(marker);
+      }
       top.append(lbl);
       if (!m.builtin) {
         const del = button('×', 'mini-del-btn', async () => {

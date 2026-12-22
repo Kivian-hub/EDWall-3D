@@ -18,6 +18,9 @@ html.snapshot-report-mode, body.snapshot-report-mode {
   font-size: 11.5px; font-weight: 650; color: #a6f2e4; background: #163d44; border: 1px solid #4ccab3;
   white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
+.snapshot-report-tag-picker { flex: 1 1 100%; }
+.snapshot-report-tag-picker select { min-height: 40px; width: min(100%, 32rem); }
+.snapshot-report-actions [hidden] { display: none; }
 .snapshot-report-head p { margin: 0; color: #a9c0ca; font-size: 12px; overflow-wrap: anywhere; }
 .snapshot-report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .snapshot-report-actions button {
@@ -27,7 +30,7 @@ html.snapshot-report-mode, body.snapshot-report-mode {
 .snapshot-report-actions button:focus-visible,
 .snapshot-tools-panel summary:focus-visible,
 .snapshot-report-controls button:focus-visible,
-.snapshot-report-controls select:focus-visible,
+.snapshot-report-field select:focus-visible,
 .snapshot-report-controls input:focus-visible,
 .snapshot-docs-panel summary:focus-visible,
 .snapshot-report-footer button:focus-visible { outline: 2px solid #ffcf71; outline-offset: 2px; }

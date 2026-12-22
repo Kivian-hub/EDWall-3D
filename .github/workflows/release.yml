@@ -1,9 +1,9 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - 'v*'
+  # Dispatch on the release tag when using the hosted packaging and npm workflow.
+  # A tag may also identify a separately accepted local package without rebuilding it.
+  workflow_dispatch:
 
 permissions:
   contents: read

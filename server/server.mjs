@@ -629,7 +629,7 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
           const models = catalog.models.list().map(formatModelDto);
           if (hasDemo) models.unshift({
             id: 'default',
-            name: project.name + ' (базовая)',
+            name: project.name,
             format: 'ifc',
             hasAtt: false,
             attUrl: '',

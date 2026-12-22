@@ -700,7 +700,7 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   };
   await selectValves();
   await page.getByText('Подсвечено 8 из 8').waitFor();
-  await page.getByRole('button', { name: 'Только выбранное', exact: true }).click();
+  await page.locator('#scene-quick-isolate').click();
   await page.getByText('В кадре 8 объектов').waitFor();
 
   const canvas = page.locator('#viewer canvas');
@@ -736,7 +736,7 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
 
   await search.fill('');
   await selectValves();
-  const isolate = page.getByRole('button', { name: 'Только выбранное', exact: true });
+  const isolate = page.locator('#scene-quick-isolate');
   await isolate.click();
   await openSection('Поиск');
   await search.fill('NO-SUCH-TAG');
@@ -838,7 +838,7 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   await openSection('Поиск');
   await search.fill('V3_NE_HI');
   await page.getByRole('button', { name: 'Выбрать группу Клапаны' }).click();
-  await page.getByRole('button', { name: 'Только выбранное', exact: true }).click();
+  await page.locator('#scene-quick-isolate').click();
   await page.getByText('В кадре 1 объект', { exact: true }).waitFor();
   const single = await canvas.boundingBox();
   await page.mouse.click(single.x + single.width / 2, single.y + single.height / 2);
@@ -859,7 +859,7 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   await page.getByRole('button', { name: 'EL201', exact: true }).waitFor();
   await page.getByRole('button', { name: 'EL202', exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'NEW-007', exact: true }).count(), 0);
-  await page.getByRole('button', { name: 'Только выбранное', exact: true }).click();
+  await page.locator('#scene-quick-isolate').click();
   await page.getByText('В кадре 2 объекта', { exact: true }).waitFor();
   await aiSearch.fill('насосы в модуле 03');
   await aiSearch.press('Enter');
@@ -877,7 +877,7 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   const dynamicSet = page.getByRole('button', { name: 'Показать набор Клапаны по фильтру', exact: true });
   await openSection('Наборы');
   await dynamicSet.waitFor();
-  await page.getByRole('button', { name: 'Только выбранное', exact: true }).click();
+  await page.locator('#scene-quick-isolate').click();
   await page.getByText('В кадре 8 объектов').waitFor();
 
   async function saveView(name) {

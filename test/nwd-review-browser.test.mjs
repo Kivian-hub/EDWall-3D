@@ -225,7 +225,7 @@ test('uploaded NWD edition is compared, previewed, applied and reopened with its
   await page.goto(url);
   await page.locator('#catalog-content-tree .nwd-geometry[aria-pressed="false"] svg').first().waitFor();
   assert.equal(await page.locator('#connection').isVisible(), false);
-  await page.locator('#tree-models').click();
+  await page.locator('#catalog-toggle-model').click();
   const panel=page.locator('#catalog-pane-model');
   assert.equal(await panel.locator('#audit-open').isVisible(),false);
   assert.equal(await panel.locator('#ifc-import-open').isVisible(),false);
@@ -237,7 +237,7 @@ test('uploaded NWD edition is compared, previewed, applied and reopened with its
     buffer: nwdWithProperties({ extraLeaves: 2 }) });
   const newFile = await (await uploaded).json();
   assert.ok(newFile.filename, JSON.stringify(newFile));
-  await page.locator('#tree-models').click();
+  await page.locator('#catalog-toggle-model').click();
   const model = page.locator('#model-fed-list').getByText('Выпуск B.nwd', { exact: true });
   await model.waitFor();
   const revisions = page.locator('#nwd-revisions-dialog');
@@ -258,7 +258,7 @@ test('uploaded NWD edition is compared, previewed, applied and reopened with its
   await page.reload();
   await page.locator('#catalog-content-tree .nwd-geometry[aria-pressed="false"] svg').first().waitFor();
   assert.equal(await page.locator('#connection').isVisible(), false);
-  if (!await page.locator('#nwd-revisions-open').isVisible()) await page.locator('#tree-models').click();
+  if (!await page.locator('#nwd-revisions-open').isVisible()) await page.locator('#catalog-toggle-model').click();
   await page.locator('#nwd-revisions-open').click();
   await revisions.getByText('Проверить по исполнительной схеме', { exact: true }).waitFor();
   const persisted = await (await page.request.get(url + 'api/nwd-revisions')).json();

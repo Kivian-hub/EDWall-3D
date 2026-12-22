@@ -781,6 +781,7 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
     const leadsToMatch = 2;
     const flags = new Uint8Array(occ.parent.length);
     let count = 0;
+    let firstId = null;
     let geometryCount = 0;
     // Descendants follow their parents in the compact index.
     for (let id = flags.length - 1; id > 0; id--) {
@@ -790,6 +791,7 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
         : needle && (!geometryOnly || totalCount[id]) && occName(id).toLowerCase().includes(needle);
       if (extra.has(id) || textMatch) {
         flags[id] |= matched;
+        firstId = id;
         count++;
         if (totalCount[id]) geometryCount++;
       }
@@ -802,7 +804,7 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
       return false;
     }
     return {
-      count, geometryCount,
+      count, geometryCount, firstId,
       geometryPlan(maxTriangles = Infinity, extraElements = []) {
         const inside = new Uint8Array(flags.length);
         const extra = new Set(extraElements);

@@ -3349,7 +3349,8 @@ const {
   themeCtrl, isCatalogOpen, syncCatalogRail, openCatalogSection, isDetailOpen, openDetail,
   closeDetail, toggleDetail, setDrawer, syncDetailVisibility, setCollapsed, closeCatalog
 } = layout;
-if (!report && isPortableMode()) setupWorkflowNavigation({ openSection: openCatalogSection });
+if (!report) setupWorkflowNavigation({ openSection: openCatalogSection,
+  reportsAvailable: isPortableMode() && !window.__TECTUM_DEMO__ });
 
 // Compact / mobile overlay drawers & model-first layout
 

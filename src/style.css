@@ -1219,12 +1219,24 @@ html.compact-ui .detail-action { width: 100%; min-height: 40px; }
   padding-bottom: 18px; margin-bottom: 8px; border-bottom: 1px solid var(--line);
   color: var(--muted); font-weight: 600; font-size: 13px;
 }
-.portable-brand .edwall-logo { width: 165px; height: 33px; }
+.portable-brand .edwall-logo { width: min(165px, 42vw); height: 33px; margin-inline-end: auto; }
+.portable-brand button { min-height: 34px; color: var(--ink); background: var(--paper); border-color: var(--line); }
+.portable-brand .settings-label { display: none; }
+.portable-storage-status { padding: 4px; font-size: 12px; color: var(--on-graphite); }
+@media (max-width: 430px) {
+  html.compact-ui #portable-save-status { max-width: 5.4em; }
+  .nwd-row .nwd-geometry { min-width: 40px; min-height: 40px; }
+  .model-tree-filter :is(input, select) { min-height: 40px; font: inherit; }
+  .model-tree-filter-actions button { min-height: 40px; }
+}
 :root:not([data-theme="dark"]) .portable-brand .edwall-logo { background-image: url("./brand/edwall-light.svg?inline"); }
 .portable-dialog-body .form-note { margin: 0; }
 .portable-dialog-body h2 { font-size: 1.38rem; letter-spacing: -.015em; }
 .portable-actions-grid button { min-height: 42px; }
-@media (max-height: 440px) { .portable-brand { display:none; } }
+@media (max-height: 440px) {
+  .portable-brand { padding-bottom: 6px; margin-bottom: 0; }
+  .portable-dialog-body { gap: 6px; }
+}
 .portable-dialog-body { display: flex; flex-direction: column; gap: 10px; }
 .portable-actions-grid { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .portable-actions-grid button { width: 100%; justify-content: center; }
@@ -1606,11 +1618,11 @@ html:not(.compact-ui) .hdr-cmd-btn { padding:4px; }
 #first-file strong { font-size:22px; letter-spacing:-.015em; }
 @media (max-height: 540px) { #first-file .edwall-mark { display:none; } }
 #first-file > div { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
-#first-file button, #overview { font-weight:600; font-size:14px; padding:10px 16px; border:1px solid #a2c4d3; border-radius:8px; background:#152f3b; color:white; }
+#first-file button { font-weight:600; font-size:14px; padding:10px 16px; border:1px solid #a2c4d3; border-radius:8px; background:#152f3b; color:white; }
 #first-file #add-model { background:var(--mint); color:#0d343c; border-color:#80ece1; }
 #first-file button:hover, #overview:hover { border-color:white; filter:brightness(1.12); }
-#overview { grid-area:3/1; z-index:5; place-self:start end; margin:10px calc(10px + var(--detail-occlusion, 0px)) 0 0; height:40px; }
-.scene-help, .presenting #overview, .compact-ui #overview,
+.model-status :is(#isolate, #hide-selected) { display:none; }
+.scene-help, .presenting #overview,
 .model-panel:has(#first-file:not([hidden])) :is(.scene-tools-dock,.scene-tools-menu,.view-cube-wrap,#overview),
 .viewer:has(.scene-progress-wrap:not([hidden])) #first-file,
 .viewer.awaiting-geometry .view-cube-wrap { display:none; }
