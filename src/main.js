@@ -1803,6 +1803,7 @@ function showModel({ focus = false, overview = false, fullExtent = false } = {})
   if (quickIsolate) {
     quickIsolate.disabled = display.picked === 0;
     quickIsolate.setAttribute('aria-pressed', String(isolated));
+    setI18nText(quickIsolate, isolated ? 'main.showAll' : 'scene.isolate');
   }
   if (quickHide) quickHide.disabled = display.picked === 0;
   if (quickRestore) quickRestore.hidden = !hiddenTotalCount && !clearedLayers.size;
