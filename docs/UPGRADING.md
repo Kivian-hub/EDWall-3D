@@ -1,10 +1,10 @@
-# Upgrading to EDWall-3D 1.3.0-rc.8
+# Upgrading to EDWall-3D 1.3.0-rc.9
 
 Before opening a project in a new build, export your work and keep a copy of the previous installer. Stop Desktop from its tray icon and close any separate servers. Copy a complete data directory, including SQLite sidecars and attachments. Copying only a database file can lose recent edits.
 
 ## Windows Desktop
 
-Run [EDWall-3D-1.3.0-rc.8-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.8/EDWall-3D-1.3.0-rc.8-Setup.exe). The default installation is per user under `%LOCALAPPDATA%\Programs\EDWall-3D`. The wizard also offers an all-users installation. Choose a separate directory from Kladis. The program and its data have independent locations.
+Run [EDWall-3D-1.3.0-rc.9-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Setup.exe). The default installation is per user under `%LOCALAPPDATA%\Programs\EDWall-3D`. The wizard also offers an all-users installation. Choose a separate directory from Kladis. The program and its data have independent locations.
 
 Setup asks before stopping the EDWall-3D or legacy tray launcher. It signals the launcher's own stop event and waits for it to exit. Silent setup requests the same stop automatically. If a launcher fails to exit, stop it from the notification area and try again. The new launcher only shuts down the server it started.
 
@@ -23,7 +23,7 @@ Launch `EDWall-3D.exe` under the Windows account that owns the projects. Silent 
 
 Imports include `tags.sqlite`, its WAL and sidecars, nested `projects`, documents, custom models, settings and caches. Desktop compares the file contents, checks SQLite integrity on a staged copy and switches directories only after verification. Imports start in **Local only** mode with automatic LAN discovery disabled. Review LAN settings before re-enabling access. An existing Tectum installation keeps its settings.
 
-Look for `.tectum-installed-1.3.0-rc.8.json` in the active data directory. Its `backup` field points to a snapshot under `%LOCALAPPDATA%\Tectum3D\data-backups` or is `null` on a fresh installation. A repeated launch keeps the original backup. Open a known project, check recent changes and attachments, save a change and reopen it before retiring any previous installation.
+Look for `.tectum-installed-1.3.0-rc.9.json` in the active data directory. Its `backup` field points to a snapshot under `%LOCALAPPDATA%\Tectum3D\data-backups` or is `null` on a fresh installation. A repeated launch keeps the original backup. Open a known project, check recent changes and attachments, save a change and reopen it before retiring any previous installation.
 
 ### Selecting another source
 

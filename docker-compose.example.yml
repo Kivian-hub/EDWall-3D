@@ -1,14 +1,21 @@
-# EDWall-3D Server 0.2-beta — official server platform is Linux x86-64.
+# EDWall-3D Server — official server platform is Linux x86-64.
 # Copy this file to docker-compose.yml, then: docker compose up -d --build
-# Data persists in ./data (not in the container); remove the container freely.
+# Prepare ./data for the service UID/GID as described in docs/SERVER.md.
 name: edwall-server
 services:
   edwall-server:
-    image: edwall-server:0.2-beta
+    image: edwall-server:local
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: edwall-server
+    user: "${EDWALL_UID:-1000}:${EDWALL_GID:-1000}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
     # The server deliberately enforces direct Host/socket matching and binds loopback.
     # Host networking keeps that invariant for the Linux deployment while exposing 8775 locally.
     network_mode: host
@@ -22,11 +29,9 @@ services:
       TECTUM_SNAPSHOT_ACCESS_FILE: ${TECTUM_SNAPSHOT_ACCESS_FILE:-}
       TECTUM_MB_URL: ${TECTUM_MB_URL:-}
     volumes:
-      - ./data:/data
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: false
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8775/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s

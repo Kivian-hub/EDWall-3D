@@ -12,4 +12,11 @@ tests
 coverage
 *.log
 *.tmp
-.env
+.env*
+**/.env*
+dist-demo
+data/*
+!data/home-network.example.json
+!data/plant-room.ifc
+!data/scan-properties.json
+!data/tags.csv

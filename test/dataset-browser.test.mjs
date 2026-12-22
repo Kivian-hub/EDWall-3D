@@ -22,9 +22,19 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   catalog.close();
   const portal = await startPortal({ port: 0, dbPath });
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
-  t.after(async () => { await browser.close(); await portal.close(); await rm(folder, { recursive: true, force: true }); });
+  const refreshLinks = Promise.withResolvers();
+  t.after(async () => {
+    refreshLinks.resolve();
+    await browser.close();
+    await portal.close();
+    await rm(folder, { recursive: true, force: true });
+  });
   const page = await browser.newPage({ locale: 'ru-RU' });
   await page.addInitScript(() => { try { localStorage.setItem('tectum.language', 'ru'); } catch {} });
+  await page.route('**/api/nwd-tag-matches', async route => {
+    await refreshLinks.promise;
+    await route.continue();
+  }, { times: 1 });
   await page.goto(portal.url);
   await page.locator('#catalog-toggle-data').click();
   await page.locator('#excel-open').click();
@@ -33,7 +43,14 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   assert.match(await page.locator('#excel-summary').innerText(), /1/);
   await page.locator('#excel-import-mode').selectOption('table-source');
   await page.locator('#excel-tag-column').selectOption('0');
+  await page.waitForFunction(() => !document.querySelector('#excel-submit').disabled);
+  refreshLinks.resolve();
+  await page.locator('#connection[data-state="ready"]').waitFor({ state: 'attached' });
   await page.locator('#excel-submit').click();
+  await page.locator('#excel-dialog').waitFor({ state: 'hidden', timeout: 10_000 }).catch(async error => {
+    const message = await page.locator('#excel-error').textContent();
+    throw new Error(message || error.message, { cause: error });
+  });
   await page.locator('#excel-table-filter').fill('PV-001');
   await page.locator('#excel-save-set').click();
   await page.locator('#set-name').fill('База');

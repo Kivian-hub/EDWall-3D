@@ -4,16 +4,26 @@ Official server platform: Linux x86-64. The image uses Node.js 24 and binds loop
 
 ## Run
 
-1. Copy `docker-compose.example.yml` to `docker-compose.yml` and create `./data`.
+1. Copy `docker-compose.example.yml` to `docker-compose.yml`. For a new deployment, create the private data directory with the service account's UID and GID. The example defaults to `1000:1000`.
+
+   ~~~sh
+   sudo install -d -m 0750 -o 1000 -g 1000 ./data
+   ~~~
+
+   For a different non-root service account, set `EDWALL_UID` and `EDWALL_GID` in Compose's environment. The chosen account needs read and write access to existing database files, journals, and their directories. When using a named Docker volume directly with the image, keep the default image user or prepare the volume for the chosen account.
 2. `docker compose up -d --build` (the image is tagged `edwall-server:local`).
 3. Open `http://127.0.0.1:8775/`; `/api/health` answers JSON.
 4. Data survives container removal in the bind mount `./data:/data` (`TECTUM_DATA_DIR=/data`).
 
-The image is built from `Dockerfile`: a Node 24 build stage runs `npm ci` and `npm run build`, prunes dev dependencies, then copies the runtime (server/core/packages/scripts/dist/data/public/launcher). It has no auto-update or telemetry.
+The Dockerfile pins the Node 24 base by digest and disables dependency lifecycle scripts during install and prune. The application runs as the unprivileged `node` user by default. Compose drops all Linux capabilities, prohibits privilege escalation, mounts the image filesystem read-only, and provides writable `/data` and temporary `/tmp`. Only the tracked fixture files in `data/` enter the build context.
+
+### Upgrade an existing Compose deployment
+
+Stop the old stack from its original directory and make a backup of its bind-mounted `./data` before replacing the Compose file. Preserve your environment overrides, including the port. Check the ownership of `./data` and its contents. If the old root container created files that the new service account cannot write, change ownership within that deployment's data directory to the selected non-root UID and GID. Start the new stack, check `docker compose ps` and reopen a known project. This keeps the same data path and database.
 
 ## Health, data and recovery
 
-- Healthcheck: `GET /api/health` from inside the container (`fetch('http://127.0.0.1:8775/api/health')`), plus the matching Compose healthcheck. The route is also reachable without LAN auth, as before.
+- Healthcheck: `GET /api/health` on loopback inside the container. Set `TECTUM_PORT` in the Compose environment to change both the listening port and healthcheck target. The route is reachable without LAN auth.
 - Backups: the existing `GET /api/backup.zip` downloads a verified project archive; `./data` is the persistent store (SQLite database, snapshots, custom models, attachments).
 - Restore: stop the stack, restore an archive into a fresh folder with `node scripts/restore-project.mjs <backup.zip> <target-folder>` from the image or host, inspect the verified output, then put its contents in `./data` and start the stack again. Never restore over a running data volume.
 - The live workspace follows the single-owner boundary. Restrict any reverse proxy to the routes that its audience needs.
@@ -25,7 +35,13 @@ The image is built from `Dockerfile`: a Node 24 build stage runs `npm ci` and `n
 - `network_mode: host` is the supported Linux deployment. Docker Desktop on Windows/macOS is not the official target for this minimum (use the native Windows server/Desktop path).
 - No Caddy/TLS terminator is bundled for this server minimum; `metabase/` is the separate Metabase example stack.
 - Import of documents beyond the existing per-file limits, larger-model Desktop and scheduled connectors remain outside 0.2 server minimum.
-## Verification (2026-12-18)
+## Запуск и обновление Linux-сервера
+
+Скопируйте `docker-compose.example.yml` в `docker-compose.yml`. Для новой установки создайте `./data` командой `sudo install -d -m 0750 -o 1000 -g 1000 ./data`. Запустите `docker compose up -d --build` и откройте `http://127.0.0.1:8775/`. При изменении `TECTUM_PORT` проверка состояния также переключается на новый порт.
+
+При обновлении остановите старый стек из его каталога и сохраните копию `./data`. Перенесите настройки в новый Compose-файл. Контейнер теперь работает с UID/GID `1000:1000` по умолчанию. Если файлы созданы прежним контейнером от root, выдайте выбранному непривилегированному пользователю права на каталог данных и его содержимое. Для другой учётной записи задайте `EDWALL_UID` и `EDWALL_GID`. После запуска проверьте `docker compose ps` и откройте существующий проект.
+
+## Historical verification (2026-12-18)
 
 - `docker build -t edwall-server:local -f Dockerfile .` builds cleanly with BuildKit.
 - A container with a mounted data directory responds `200` on `/api/health` and `/`, reports `healthy`, and preserves state across restarts.
