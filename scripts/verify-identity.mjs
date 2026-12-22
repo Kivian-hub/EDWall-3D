@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkDownloads } from './verify-docs.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DISPLAY_NAME, PACKAGE_NAME, SEMVER, PUBLIC_VERSION, TAG, DESKTOP_EXE, PORTABLE_HTML, PORTABLE_DIR, ARTIFACT_BASENAME, ARTIFACTS, ASSEMBLY_VERSION } from './release-identity.mjs';
@@ -49,12 +50,8 @@ assert.match(read('scripts/release-windows.mjs'), /from '\.\/release-identity\.m
 assert.ok(!read('launcher/PortalLauncher.cs').includes('AssemblyVersion('), 'launcher must not hard-code the assembly version');
 assert.match(read('launcher/build-exe.ps1'), /package\.json/);
 assert.match(read('launcher/build-exe.ps1'), /VersionInfo\.g\.cs/);
-for (const doc of ['README.md', 'README.ru.md']) {
-  assert.ok(read(doc).includes(ARTIFACTS.setup), doc + ' must mention the current Desktop installer');
-  assert.ok(read(doc).includes(ARTIFACTS.portable), doc + ' must mention the current portable artifact');
-  assert.ok(read(doc).includes(ARTIFACTS.windows), doc + ' must mention the current desktop archive');
-  assert.ok(read(doc).includes(ARTIFACTS.viewer), doc + ' must mention the current Viewer archive');
-}
+for (const doc of ['README.md', 'README.ru.md']) checkDownloads(doc, read(doc));
+assert.equal(read('docs/RELEASE-NOTES.md').split(/\r?\n/)[0], `# ${DISPLAY_NAME} ${PUBLIC_VERSION}`);
 assert.ok(read('docs/QUICKSTART.md').includes(SEMVER), 'The bundled quick start must name the current version');
 assert.ok(read('docs/VIEWER-QUICKSTART.md').includes(ARTIFACTS.viewer), 'The Viewer quick start must name its package');
 assert.ok(read('index.html').includes('<title>' + DISPLAY_NAME + '</title>'), 'The application title must use the release name');

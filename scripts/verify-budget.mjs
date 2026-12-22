@@ -37,12 +37,14 @@ function percent(bytes, baseline) {
 export function inspectBudgets({ root = repo } = {}) {
   const main = resolve(root, 'dist', 'index.html');
   const demo = resolve(root, 'dist-demo', 'index.html');
+  const viewer = resolve(root, 'dist-report', 'report-model.html');
   const portable = resolve(root, 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   for (const [name, path, hint] of [['dist', main, 'npm run build:all'], ['dist-demo', demo, 'npm run build:demo'], ['Portable', portable, 'npm run build:all']]) {
     if (!existsSync(path)) throw new Error('Missing ' + name + ' artifact. Run ' + hint + '.');
   }
   const mainPayload = readWebPayload(main);
   const demoPayload = readWebPayload(demo);
+  const viewerPayload = readWebPayload(viewer);
   const portableBytes = statSync(portable).size;
   let portableRelative = relative(root, portable);
   const checks = [
@@ -53,13 +55,14 @@ export function inspectBudgets({ root = repo } = {}) {
     ['single-file Portable HTML', portableBytes, PLAN_BASELINE.portableHtml]
   ];
   const result = checks.map(([name, bytes, baseline]) => ({ name, bytes, baseline, ratio: bytes / baseline, ok: bytes <= baseline * BUDGET_RATIO }));
-  return { result, mainPayload, demoPayload, portableBytes, portablePath: portableRelative };
+  return { result, mainPayload, demoPayload, viewerPayload, portableBytes, portablePath: portableRelative };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { result, mainPayload, demoPayload, portableBytes, portablePath } = inspectBudgets();
+  const { result, mainPayload, demoPayload, viewerPayload, portableBytes, portablePath } = inspectBudgets();
   console.log('WP2 M-6 budget gate (baseline = plan edition 2 §11, limit = baseline +10%):');
   for (const check of result) console.log('  ' + (check.ok ? 'OK  ' : 'FAIL') + ' ' + check.name + ': ' + check.bytes + ' B, ' + percent(check.bytes, check.baseline) + ' vs baseline ' + check.baseline + ' B (limit ' + Math.round(check.baseline * BUDGET_RATIO) + ' B)');
   console.log('  measured: dist entry=' + mainPayload.entryBytes + ' B, dist HTML=' + mainPayload.htmlBytes + ' B, CSS=' + mainPayload.cssBytes + ' B; demo entry=' + demoPayload.entryBytes + ' B; Portable=' + portablePath + ' ' + portableBytes + ' B');
+  console.log('  measured Viewer: entry JS=' + viewerPayload.entryBytes + ' B; static shell=' + viewerPayload.totalBytes + ' B');
   if (result.some(check => !check.ok)) process.exitCode = 1;
 }

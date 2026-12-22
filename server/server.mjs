@@ -105,22 +105,30 @@ function json(response, value, status = 200, request = null) {
 }
 
 function apiError(response, status, error, code = httpErrorCode(status), request = null) {
+  if (status === 413) response.setHeader('Connection', 'close');
   return json(response, { code, error }, status, request);
+}
+
+async function readBoundedBody(request, limit, message) {
+  if (Number(request.headers['content-length']) > limit) throw new TagSetError(413, message);
+  const chunks = [];
+  let bytes = 0;
+  // Keep the response socket alive long enough to return 413 on an oversized upload.
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    bytes += chunk.length;
+    if (bytes > limit) throw new TagSetError(413, message);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, bytes);
 }
 
 async function readJson(request, limit = 256 * 1024) {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
     throw new TagSetError(415, 'Expected application/json payload.');
   }
-  const chunks = [];
-  let bytes = 0;
-  for await (const chunk of request) {
-    bytes += chunk.length;
-    if (bytes <= limit) chunks.push(chunk);
-  }
-  if (bytes > limit) throw new TagSetError(413, 'Request payload exceeds size limit.');
+  const body = await readBoundedBody(request, limit, 'Request payload exceeds size limit.');
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return JSON.parse(body.toString('utf8'));
   } catch {
     throw new TagSetError(400, 'Invalid JSON payload.');
   }
@@ -194,15 +202,8 @@ function sendBinary(response, bytes, contentType, filename, inline = false) {
   response.end(bytes);
 }
 
-async function readBinary(request, limit = 50 * 1024 * 1024) {
-  const chunks = [];
-  let bytes = 0;
-  for await (const chunk of request) {
-    bytes += chunk.length;
-    if (bytes <= limit) chunks.push(chunk);
-  }
-  if (bytes > limit) throw new TagSetError(413, 'File exceeds maximum allowed size.');
-  return Buffer.concat(chunks);
+function readBinary(request, limit = 50 * 1024 * 1024) {
+  return readBoundedBody(request, limit, 'File exceeds maximum allowed size.');
 }
 
 async function streamUploadToFile(request, destPath, { maxBytes, validateFirstChunk } = {}) {

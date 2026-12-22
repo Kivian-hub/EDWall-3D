@@ -1,0 +1,259 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
+import { test } from 'node:test';
+import JSZip from 'jszip';
+import { chromium } from 'playwright-core';
+import { nwdWithProperties } from './nwd-properties-fixture.mjs';
+import { openCatalog } from '../core/catalog/catalog.mjs';
+import { startPortal } from '../server/server.mjs';
+import { somaCsv } from '../src/soma-input.js';
+
+const fixture=await JSZip.loadAsync(readFileSync(new URL('./fixtures/published-standard.zip',import.meta.url)));
+const expected=JSON.parse(await fixture.file('expected.json').async('string'));
+const packageName=revision=>'EDWall-3D-'+revision+'-1.1.0';
+const codes=Object.keys(expected.samples.R2);
+const primary=codes[0], alternate=codes[1];
+const legacyName='Synapse-R1-1.0.0';
+const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
+const languages={
+  en:{apply:'Apply',close:'Close',activate:'Activate saved edition',history:'Saved editions',
+    className:'Standard class',yes:'Compliant',no:'Non-compliant',rules:/^Designation rules?$/,
+    repeat:'This edition is already saved',damage:'publication checksum does not match',open:/Open project\.sqlite/},
+  ru:{apply:'Применить',close:'Закрыть',activate:'Активировать сохранённую редакцию',history:'Сохранённые редакции',
+    className:'Класс стандарта',yes:'Соответствует',no:'Не соответствует',rules:/^Правил(?:о|а) обозначения$/,
+    repeat:'Эта редакция уже сохранена',damage:'контрольная сумма публикации не совпадает',open:/Открыть файл project\.sqlite/},
+};
+
+async function stagePackage(root,name){
+  const csv=join(root,name);
+  const xlsx=join(root,name+'.xlsx');
+  mkdirSync(csv);
+  const zip=await JSZip.loadAsync(await fixture.file(name+'-CSV.zip').async('nodebuffer'));
+  for(const entry of Object.values(zip.files)){
+    if(!entry.dir) writeFileSync(join(csv,entry.name.split('/').at(-1)),await entry.async('nodebuffer'));
+  }
+  writeFileSync(xlsx,await fixture.file(name+'.xlsx').async('nodebuffer'));
+  return {csv,xlsx};
+}
+
+function seed(root,portable){
+  const project=join(root,'projects','exchange');
+  mkdirSync(project,{recursive:true});
+  writeFileSync(join(project,'project.json'),JSON.stringify({name:'Synthetic exchange'}));
+  const database=join(project,portable?'project.sqlite':'tags.sqlite');
+  const model=nwdWithProperties({pdmsId:primary,extraProperties:[['Synapse_flow',125]]});
+  const catalog=openCatalog(database,{seedDemo:false});
+  try{
+    catalog.importExcel({name:'Register',source:'register.csv',sheet:'CSV',tagColumn:0,headerRow:1,
+      headers:['Tag','Class','Synapse_flow'],mapping:{1:'category',2:'extra'},
+      rows:codes.map(code=>[code,expected.pumpMapping,125])});
+    assert.deepEqual(catalog.tags().map(tag=>tag.code).sort(),[...codes].sort());
+    if(!portable){
+      const target=join(project,'custom-models','plant.nwd');
+      mkdirSync(dirname(target));
+      writeFileSync(target,model);
+      catalog.models.add('plant.nwd','plant.nwd',model.length);
+    }
+    catalog.nwdTagMatches.propose([{code:primary,selected:0,count:1,candidates:[{
+      model:portable?'mem/plant.nwd':'plant.nwd',size:model.length,id:2,name:'V-101',path:'TestPlant › V-101',
+      property:{group:'PDMS',name:'ID',value:primary},geometry:1,revision:sha256(model),
+    }]}]);
+  } finally { catalog.close(); }
+  return {database,model};
+}
+
+for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
+  const edition=portable?'Portable':'Desktop';
+  const language=kind==='xlsx'?'en':'ru';
+  const tr=languages[language];
+  test(`Published standard 1.1.0 in ${edition} via ${kind.toUpperCase()} (${language})`,{timeout:120000},async t=>{
+    const root=mkdtempSync(join(tmpdir(),'published-standard-'));
+    const packages=new Map();
+    for(const name of [packageName('R1'),packageName('R2'),legacyName]) packages.set(name,await stagePackage(root,name));
+    const broken=join(root,'damaged');
+    mkdirSync(broken);
+    const r2Csv=packages.get(packageName('R2')).csv;
+    for(const table of Object.keys(expected.packages[packageName('R2')].rows)){
+      const filename=table+'.csv';
+      const bytes=readFileSync(join(r2Csv,filename));
+      if(table==='StandardSnapshot'){
+        const rows=somaCsv(bytes.toString('utf8').replace(/^\uFEFF/,''),filename);
+        rows.at(-1)[rows[0].indexOf('payload')]+=' ';
+        const corrupted=rows.map(row=>row.map(cell=>'"'+cell.replaceAll('"','""')+'"').join(',')).join('\r\n');
+        writeFileSync(join(broken,filename),corrupted);
+      }else writeFileSync(join(broken,filename),bytes);
+    }
+
+    const {database,model}=seed(root,portable);
+    const portal=portable?null:await startPortal({port:0,host:'127.0.0.1',dbPath:join(root,'tags.sqlite')});
+    t.after(()=>portal?.close());
+    const context=await chromium.launchPersistentContext(join(root,'profile'),{
+      channel:process.env.IFC_BROWSER||'msedge',offline:portable,serviceWorkers:'block',
+      viewport:{width:1470,height:990},args:['--disable-background-networking','--disable-component-update',
+        '--disable-sync','--disable-quic','--proxy-server=http://127.0.0.1:9','--proxy-bypass-list=127.0.0.1;localhost',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1','--enable-unsafe-swiftshader'],
+    });
+    t.after(()=>context.close());
+    const page=context.pages()[0];
+    const origin=portal?.url;
+    const external=[],errors=[];
+    await context.route(/^https?:/,route=>{
+      if(!portable&&new URL(route.request().url()).origin===origin) return route.continue();
+      external.push(route.request().url());
+      return route.abort();
+    });
+    page.on('pageerror',error=>errors.push(error.message));
+    page.setDefaultTimeout(12000);
+    const launch=page.locator('#soma-open');
+    const dialog=page.locator('.soma-dialog');
+    const card=page.locator('#tag-card .soma-card');
+    const action=name=>dialog.getByRole('button',{name,exact:true});
+    const waitText=(area,query)=>area.getByText(query,{exact:false}).first().waitFor();
+    const state=()=>portable?page.evaluate(()=>window.__TECTUM_RUNTIME__.getCatalog().soma.state())
+      :page.evaluate(async()=>await (await fetch('api/soma')).json());
+    const open=async()=>{
+      if(portable){
+        await page.locator('#workflow-nav .workflow-advanced > summary').click();
+        await page.locator('#workflow-nav .workflow-advanced-menu').getByRole('button',{name:'EDWall-Standard',exact:true}).click();
+      }else{
+        if(!await launch.isVisible()) await page.locator('#catalog-toggle-data').click();
+        await launch.click();
+      }
+      await dialog.waitFor();
+    };
+    const choose=name=>dialog.locator(kind==='csv'?'input[webkitdirectory]':'input[accept=".xlsx"]').setInputFiles(packages.get(name)[kind]);
+    const apply=async name=>{
+      await open();
+      await choose(name);
+      const spec=expected.packages[name];
+      await waitText(dialog.locator('.soma-preview'),name===legacyName?'1.0.0':'1.1.0');
+      const counts=await dialog.locator('tbody tr').evaluateAll(rows=>Object.fromEntries(
+        rows.map(row=>[row.cells[0].textContent,Number(row.cells[2].textContent)])));
+      assert.deepEqual(counts,spec.rows);
+      await action(tr.apply).click();
+      await dialog.waitFor({state:'hidden'});
+      assert.equal((await state()).active,spec.packageId);
+    };
+    const openPortable=async(file,button)=>{
+      const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:button}).click()]);
+      await picker.setFiles(file);
+      await page.locator('#portable-project-dialog').waitFor({state:'hidden'});
+      await page.waitForFunction(()=>window.__TECTUM_RUNTIME__?.isReady);
+    };
+    const selectTag=async code=>{
+      if(!await page.locator('#search').isVisible()) await page.locator('#catalog-toggle-search').click();
+      await page.locator('#search').fill(code.trim());
+      const value=code.replaceAll('\n','\\a ');
+      await page.locator('button.tag-button[data-soma-tag="'+value+'"]:visible').first().click();
+      await page.waitForFunction(tag=>window.__TECTUM_SCENE_DIAGNOSTICS__?.activeTag===tag,code);
+      await card.waitFor();
+    };
+    const maskStatus=text=>page.waitForFunction(wanted=>
+      document.querySelector('#tag-card .soma-class + label + p')?.firstChild?.textContent===wanted,text);
+    const chooseChild=async()=>{
+      await card.getByLabel(tr.className,{exact:true}).selectOption(expected.child);
+      await card.locator('.soma-class').filter({hasText:expected.child}).waitFor();
+    };
+    const rules=async count=>{
+      const details=card.locator('details').filter({has:page.getByText(tr.rules)});
+      await details.locator('summary').click();
+      assert.equal(await details.locator('code').count(),count);
+      const origins=(await details.locator('p').allTextContents()).filter(text=>text.includes(expected.pump));
+      assert.equal(origins.length,count);
+      if(count===2) assert.ok(origins[1].startsWith(expected.alternate));
+    };
+    async function assertSnapshot(revision){
+      const current=await state();
+      const name=packageName(revision);
+      const bytes=Buffer.from(current.data.StandardSnapshot.map(chunk=>chunk.payload).join(''));
+      assert.equal(current.active,expected.packages[name].packageId);
+      assert.deepEqual(bytes,await fixture.file(name+'-snapshot.json').async('nodebuffer'));
+      return current;
+    }
+
+    await page.goto(portable?pathToFileURL(resolve('dist-portable/index.html')).href:origin+'/projects/exchange/');
+    if(portable){
+      await openPortable(database,languages.en.open);
+      await page.setInputFiles('#ifc-upload-input',{name:'plant.nwd',mimeType:'application/octet-stream',buffer:model});
+    }
+    await page.waitForFunction(()=>!document.getElementById('soma-open').disabled);
+    if(language==='ru') await page.locator('#header-utilities .language-switch').click();
+    assert.equal(await page.locator('html').getAttribute('lang'),language);
+
+    await apply(packageName('R1'));
+    await selectTag(primary);
+    await maskStatus(tr.yes);
+    await rules(1);
+    await page.waitForFunction(()=>window.__TECTUM_SCENE_DIAGNOSTICS__?.picked===1);
+    await chooseChild();
+    await maskStatus(tr.yes);
+    await rules(1);
+    await selectTag(alternate);
+    await maskStatus(tr.no);
+    await chooseChild();
+    await maskStatus(tr.no);
+
+    await apply(packageName('R2'));
+    if(portable){
+      const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#portable-backup-quick').click()]);
+      const backup=join(root,'R2.edwall.zip');
+      await download.saveAs(backup);
+      await page.reload();
+      await openPortable(backup,tr.open);
+    }else await page.reload();
+    await page.waitForFunction(()=>document.getElementById('soma-open').textContent.includes('R2'));
+    assert.equal(await page.locator('html').getAttribute('lang'),language);
+    const saved=await assertSnapshot('R2');
+
+    await selectTag(primary);
+    await maskStatus(tr.yes);
+    await rules(2);
+    await selectTag(alternate);
+    await maskStatus(tr.yes);
+    await rules(2);
+    await card.getByLabel(tr.className,{exact:true}).selectOption('');
+    await card.locator('.soma-class').filter({hasText:expected.pump}).waitFor();
+    await maskStatus(tr.yes);
+    await rules(2);
+    for(const code of codes.slice(2)){
+      await selectTag(code);
+      await maskStatus(tr.no);
+    }
+
+    const beforeRepeat=await state();
+    await open();
+    await choose(packageName('R2'));
+    await waitText(dialog.locator('[role=status]'),tr.repeat);
+    assert.equal(await action(tr.apply).isDisabled(),true);
+    await action(tr.close).click();
+    assert.deepEqual(await state(),beforeRepeat);
+
+    await open();
+    await dialog.locator('input[webkitdirectory]').setInputFiles(broken);
+    await waitText(dialog.locator('[role=status]'),tr.damage);
+    assert.equal(await action(tr.apply).isDisabled(),true);
+    await action(tr.close).click();
+    assert.deepEqual(await state(),beforeRepeat);
+
+    await open();
+    await dialog.getByLabel(tr.history,{exact:true}).selectOption(expected.packages[packageName('R1')].packageId);
+    await action(tr.activate).click();
+    await dialog.waitFor({state:'hidden'});
+    const restored=await assertSnapshot('R1');
+    assert.deepEqual(restored.editions,saved.editions);
+    assert.equal(restored.history.length,3);
+    await selectTag(alternate);
+    await maskStatus(tr.no);
+    await selectTag(primary);
+    await maskStatus(tr.yes);
+    await page.waitForFunction(()=>window.__TECTUM_SCENE_DIAGNOSTICS__?.picked===1);
+    await apply(legacyName);
+    assert.equal((await state()).data.StandardSnapshot,undefined);
+    assert.deepEqual(external,[]);
+    assert.deepEqual(errors,[]);
+  });
+}

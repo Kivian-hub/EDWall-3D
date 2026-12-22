@@ -46,6 +46,7 @@
   "test/nwd-table-navigation.test.mjs",
   "test/nwcio-convert.test.mjs",
   "test/navisworks-worker.test.mjs",
+  "test/nwcio-install.test.mjs",
   "test/navisworks-api.test.mjs",
   "test/api.test.mjs",
   "test/upgrades-api.test.mjs",
