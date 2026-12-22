@@ -216,7 +216,26 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
       await rules(1);
       await selectTag(alternate);
       await maskStatus(tr.no);
-      await chooseChild();
+      if(portable&&kind==='xlsx'){
+        // Keep a legitimate project save in progress while the user assigns the next class.
+        await page.evaluate(()=>{
+          const runtime=window.__TECTUM_RUNTIME__;
+          const original=runtime.store.flushSave;
+          const entered=Promise.withResolvers();
+          const resume=Promise.withResolvers();
+          runtime.store.flushSave=(...args)=>{
+            runtime.store.flushSave=original;
+            entered.resolve();
+            return resume.promise.then(()=>original(...args));
+          };
+          const save=runtime.saveNow();
+          window.finishFixtureSave=()=>{resume.resolve();return save;};
+          return entered.promise;
+        });
+        try { await card.getByLabel(tr.className,{exact:true}).selectOption(expected.child); }
+        finally { await page.evaluate(()=>window.finishFixtureSave()); }
+        await card.locator('.soma-class').filter({hasText:expected.child}).waitFor();
+      }else await chooseChild();
       await maskStatus(tr.no);
     }
 
