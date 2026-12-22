@@ -63,7 +63,14 @@ test('check.yml covers identity, audit, Node 24 parser packages and declarations
   assert.match(packages, /test-packages-isolated\.mjs/);
   assert.match(packages, /typecheck:packages/);
   assert.deepEqual(permissionsOf(packages), { contents: 'read' });
-  for (const name of ['windows', 'linux']) assert.deepEqual(permissionsOf(jobBlock(text, name)), { contents: 'read' });
+  for (const name of ['windows', 'linux']) {
+    const job = jobBlock(text, name);
+    assert.deepEqual(permissionsOf(job), { contents: 'read' });
+    const populateCache = job.indexOf('npm ci --ignore-scripts --no-audit --no-fund');
+    const reinstallOffline = job.indexOf('npm ci --offline --ignore-scripts --no-audit --no-fund');
+    assert.ok(populateCache >= 0 && reinstallOffline > populateCache, name + ' must replay npm ci from the cache');
+    assert.ok(job.indexOf('npm run verify:public') > reinstallOffline, name + ' must verify the offline install');
+  }
   assert.match(text, /^permissions:\n  contents: read$/m);
 });
 

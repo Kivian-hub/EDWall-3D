@@ -34,6 +34,20 @@ npm run test:local
 
 Open `release/EDWall-3D-Portable/EDWall-3D.html` or run `npm start` for the local server. The web demo is in `dist-demo/`. `npm run verify:docs` checks the Git index's public paths, anchors, navigation and release references offline. Stage new documentation for this check. The optional extended suite needs [separate assets](COMPONENTS.md).
 
+### Repeat a clean install offline
+
+Keep an npm cache for the platform, architecture and Node version you plan to build on. Use a copy of a cache populated from this checkout's lockfile on that platform. The cache contains the locked tarballs and their integrity metadata.
+
+```sh
+npm cache verify --cache <npm-cache>
+npm ci --offline --ignore-scripts --no-audit --no-fund --cache <npm-cache>
+npm run build:all
+npm run build:demo
+npm run verify:budget
+```
+
+Run these commands in a clean checkout. Use a disposable cache copy because npm can update its metadata. Windows and Linux use different native packages. The Windows and Linux CI jobs populate the cache, then reinstall offline before running the full build and test suites.
+
 ## Standalone parsers
 
 From the repository root, pack both workspaces without installing any CAD software.
@@ -74,6 +88,6 @@ Use the output directory printed by the last command with `node scripts/verify-r
 
 ## Русский
 
-Для сборки нужна отдельная копия Git, Node.js 24+, npm и Edge или Chrome. [Команды проверки](#clean-checkout) выполняются из корня исходников. Для автономной установки подготовьте кэш npm. Результат Portable открывается из `release/EDWall-3D-Portable/EDWall-3D.html`. Для сервера выполните `npm start`.
+Для сборки нужна отдельная копия Git, Node.js 24+, npm и Edge или Chrome. [Команды проверки](#clean-checkout) выполняются из корня исходников. Для автономной установки используйте [копию кэша npm нужной платформы](#repeat-a-clean-install-offline). Проверьте кэш командой `npm cache verify`, затем выполните чистую установку `npm ci --offline --ignore-scripts --no-audit --no-fund` с тем же каталогом кэша. На Windows и Linux нужны соответствующие нативные пакеты. Результат Portable открывается из `release/EDWall-3D-Portable/EDWall-3D.html`. Для сервера выполните `npm start`.
 
 [Парсеры](#standalone-parsers) можно собрать без публикации в npm. Выполните команды `npm pack` в корне исходников, перенесите оба архива в папку своего приложения и запустите там команду `npm install`. Для [сборки Windows](#windows-packaging) нужны Inno Setup 6, браузер и лицензия используемой версии Node.js.
