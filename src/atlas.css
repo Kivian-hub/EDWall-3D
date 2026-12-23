@@ -187,6 +187,98 @@
   color: var(--muted);
 }
 
+[data-atlas] .scene-tools-dock {
+  --graphite: var(--atlas-surface);
+  --on-graphite: var(--ink);
+  --chrome-button: var(--atlas-surface);
+  --chrome-line: var(--line);
+  --chrome-hover: var(--tint);
+  --mint: var(--focus);
+  --tool-fill: var(--accent);
+  --tool-hover: var(--link);
+}
+
+[data-atlas] .scene-tools-menu > summary {
+  color: var(--on);
+  font-weight: 650;
+}
+
+html[data-atlas]:not(.compact-ui) .scene-tools-dock {
+  margin-block-start: 16px;
+  margin-inline-start: 16px;
+}
+
+[data-atlas] .scene-tools-popover {
+  border: 1px solid var(--rule);
+  border-top-width: 2px;
+  box-shadow: 0 6px 20px rgb(16 31 32 / 22%);
+  scrollbar-color: var(--rule) transparent;
+}
+
+[data-atlas] .scene-tools-tabs {
+  border-radius: 1px;
+  background: var(--wash);
+}
+
+[data-atlas] .scene-tools-popover .scene-tools-tab,
+[data-atlas] :is(.scene-tools-heading, .scene-tools-hint, .scene-sliders label, .scene-context-slider label) {
+  color: var(--muted);
+}
+
+[data-atlas] :is(.scene-tools-heading, .scene-tools-footer) {
+  border-color: var(--line);
+}
+
+[data-atlas] .scene-tools-heading::after {
+  background: var(--line);
+}
+
+[data-atlas] .scene-tools-dock button:is([aria-selected="true"], [aria-pressed="true"]) {
+  color: var(--on);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+[data-atlas] .scene-tools-dock button:enabled[aria-pressed="true"]:hover {
+  color: var(--ink);
+  background: var(--tint);
+}
+
+[data-atlas] .scene-tools-dock button[aria-pressed="true"] svg {
+  color: currentColor;
+}
+
+[data-atlas] .scene-tools-dock :is(.tools-badge, #scene-quick-restore) {
+  color: var(--active);
+  border-color: var(--rule);
+  background: var(--wash);
+}
+
+[data-atlas] .scene-tools-dock #clear-scene:enabled {
+  color: var(--bad);
+}
+
+[data-atlas] .scene-tools-popover input[type="range"] {
+  accent-color: var(--accent);
+}
+
+[data-atlas] #catalog-pane-search #search {
+  border: 1px solid var(--rule);
+  border-radius: 1px;
+  background: var(--atlas-surface);
+  color: var(--ink);
+}
+
+[data-atlas] #catalog-pane-search #search:focus-visible {
+  outline-color: var(--focus);
+}
+
+[data-atlas] #catalog-pane-search .search-mode-tab[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--rule);
+  background: var(--tint);
+}
+
 @media (max-width: 560px) {
   html[data-atlas].compact-ui #pin-detail {
     display: none !important;
@@ -195,6 +287,19 @@
   [data-atlas] .catalog-rail-button,
   [data-atlas] #mobile-more summary {
     overflow-wrap: anywhere;
+  }
+
+  html[data-atlas].compact-ui :is(.scene-tools-dock, .scene-tools-menu) {
+    --trigger-height: 44px;
+  }
+
+  html[data-atlas].compact-ui .scene-quick-bar button {
+    min-height: 40px;
+    white-space: normal;
+  }
+
+  [data-atlas] .scene-sliders input[type="range"] {
+    min-height: 28px;
   }
 }
 

@@ -165,7 +165,20 @@ test('desktop rail opens tag and selection together and retains pinning', {timeo
 
 test('phone keeps the pinned details available after switching layouts', {timeout:35000}, async t => {
   const {page, panel, cardTab} = await verifyPinnedDetails(t);
+  const atlas = await page.locator('html').getAttribute('data-atlas') !== null;
   await page.setViewportSize({ width: 390, height: 844 });
+  if (atlas) {
+    await panel.waitFor({ state: 'hidden' });
+    await cardTab.click();
+    await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
+    await page.getByRole('button', { name: '3D-сцена', exact: true }).click();
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.setViewportSize({ width: 1360, height: 860 });
+    await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
+    assert.equal(await panel.locator('#pin-detail').getAttribute('aria-pressed'), 'true');
+    return;
+  }
   await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
   await page.getByRole('button', { name: '3D-сцена', exact: true }).click();
   assert.ok(await panel.isVisible());
@@ -190,7 +203,8 @@ test('project search labels registry hits and bulk-selects the linked geometry',
       headers: ['Тег', 'Примечание'],
       rows: [['EQ4_RISER', 'Общий запрос'], ['V3_NE_HI', 'Общий запрос'],
         ['PROJECT-ONLY-DATA', 'Общий запрос'], ['', 'Общий запрос, строка без тега'],
-        ['1220-PV-001', 'Проверка точного кода'], ['1220-UP-001', 'Проверка похожего кода']]
+        ['1220-PV-001', 'Проверка точного кода'], ['1220-UP-001', 'Проверка похожего кода'],
+        ['P-001', 'Ведущий ноль'], ['P-01', 'Отдельный тег']]
     })
   });
   assert.equal(source.status, 201);
@@ -207,6 +221,12 @@ test('project search labels registry hits and bulk-selects the linked geometry',
   await search.fill('1220‑PV‑001');
   await pane.locator('.tag-row').filter({ hasText: '1220-PV-001' }).getByText('Тег · точный код').waitFor();
   assert.equal(await pane.locator('.tag-row').count(), 1);
+  for (const code of ['P-001', 'P-01']) {
+    await search.fill(code);
+    const hit = pane.locator('.tag-row').filter({ has: page.getByRole('button', { name: code, exact: true }) });
+    await hit.getByText('Тег · точный код').waitFor();
+    assert.equal(await pane.getByText('Тег · точный код', { exact: true }).count(), 1);
+  }
   await search.fill('1120-UP-001');
   await pane.locator('#project-similar-search-results').getByRole('button', { name: /1220-UP-001/ }).first().waitFor();
   assert.equal(await pane.locator('.tag-row').count(), 0);
