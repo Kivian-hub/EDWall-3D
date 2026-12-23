@@ -346,7 +346,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     newPrimary.type = 'button'; newPrimary.className = 'primary-action';
     setI18nText(newPrimary, 'start.newEmpty');
     setI18nTitle(newPrimary, 'start.newEmptyTitle');
-    newPrimary.addEventListener('click', () => void runAction(() => runtime.openEmptyProject('\u041d\u043e\u0432\u044b\u0439 \u043f\u0440\u043e\u0435\u043a\u0442')));
+    newPrimary.addEventListener('click', () => void runAction(() => runtime.openEmptyProject(t('start.newProjectDefault'))));
     const demoPrimary = document.createElement('button');
     demoPrimary.type = 'button'; demoPrimary.className = 'secondary-action';
     setI18nText(demoPrimary, 'start.demoPrimary');

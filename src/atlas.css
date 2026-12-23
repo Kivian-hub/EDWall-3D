@@ -89,6 +89,115 @@
   outline-offset: 2px;
 }
 
+[data-atlas] :is(.portal-header, .catalog-rail, .mobile-bar) {
+  --graphite: var(--wash);
+  --rail-surface: var(--paper);
+  --rail-active: var(--tint);
+  --on-graphite: var(--ink);
+  --chrome-button: var(--atlas-surface);
+  --chrome-line: var(--line);
+  --chrome-hover: var(--tint);
+  --mint: var(--link);
+  color: var(--ink);
+}
+
+[data-atlas] .portal-header {
+  gap: 8px;
+  padding-inline: 8px;
+  background: var(--wash);
+  border: 0;
+  border-bottom: 2px solid var(--rule);
+}
+
+[data-atlas] .portal-title {
+  gap: 8px;
+}
+
+[data-atlas] :is(.portal-title #model-name, .portal-tools .connection, .portal-tools .portable-storage-status) {
+  color: var(--muted);
+}
+
+[data-atlas] :is(.portal-title .revision-badge, .portal-title .active-project) {
+  border-radius: 1px;
+  color: var(--ink);
+}
+
+[data-atlas] .portal-title .revision-badge {
+  font-family: Consolas, "Courier New", monospace;
+  background: var(--tint);
+}
+
+[data-atlas] .portal-brand .edwall-logo {
+  background-image: url("./brand/edwall-light.svg?inline");
+}
+
+[data-atlas][data-theme="dark"] .portal-brand .edwall-logo {
+  background-image: url("./brand/edwall-dark.svg?inline");
+}
+
+[data-atlas] :is(.portal-header .hdr-icon-btn, .catalog-rail .catalog-rail-button, .mobile-bar button, #mobile-more summary) {
+  color: var(--ink);
+}
+
+[data-atlas] .expanded-rail #project-rail .catalog-rail-button {
+  min-height: 44px;
+  gap: 4px;
+  border-radius: 1px;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+[data-atlas] .workspace.expanded-rail {
+  --catalog-rail-w: 64px;
+  --catalog-w: 272px;
+}
+
+[data-atlas] :is(.catalog, .detail) {
+  border-color: var(--line);
+}
+
+[data-atlas] :is(.catalog-heading, .detail-heading) {
+  border-bottom: 2px solid var(--rule);
+}
+
+[data-atlas] :is(.catalog-heading h2, .detail-heading h2, .portable-dialog-body h2) {
+  font: 23px/1.2 Georgia, "Times New Roman", serif;
+}
+
+[data-atlas] .workflow-nav {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+[data-atlas] :is(.workflow-tab, .workflow-advanced-menu, .workflow-advanced-menu button) {
+  border-radius: 1px;
+}
+
+[data-atlas] .portable-dialog {
+  border-color: var(--rule);
+  background: var(--atlas-surface);
+}
+
+[data-atlas] .portable-brand {
+  border-bottom: 2px solid var(--rule);
+}
+
+[data-atlas] .portable-dialog-body .form-note {
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  html[data-atlas].compact-ui #pin-detail {
+    display: none !important;
+  }
+
+  [data-atlas] .catalog-rail-button,
+  [data-atlas] #mobile-more summary {
+    overflow-wrap: anywhere;
+  }
+}
+
 :root[data-atlas]:is([data-theme="light"], [data-theme="dark"]) {
   background: var(--paper);
   color: var(--ink);

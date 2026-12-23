@@ -14,8 +14,12 @@ export function createLayoutController(ctx) {
   const networkAvailable = !isPortableMode();
   get('catalog-toggle-network').hidden = !networkAvailable;
 
+  const atlasPhone = () => document.documentElement.hasAttribute('data-atlas') && window.innerWidth <= 560;
+  const catalogPinned = () => ctx.catalogPinned && !atlasPhone();
+  const detailPinned = () => ctx.detailPinned && !atlasPhone();
+
   function isCatalogOpen() {
-    return ctx.compactMode ? ctx.catalogPinned || ctx.activeDrawer === 'catalog' : !workspaceEl.classList.contains('collapse-catalog');
+    return ctx.compactMode ? catalogPinned() || ctx.activeDrawer === 'catalog' : !workspaceEl.classList.contains('collapse-catalog');
   }
 
   function syncCatalogRail() {
@@ -155,7 +159,7 @@ export function createLayoutController(ctx) {
   const detailToggle = get('expand-detail');
 
   function isDetailOpen() {
-    return ctx.compactMode ? ctx.detailPinned || ctx.activeDrawer === 'detail' : !workspaceEl.classList.contains('collapse-detail');
+    return ctx.compactMode ? detailPinned() || ctx.activeDrawer === 'detail' : !workspaceEl.classList.contains('collapse-detail');
   }
 
   function syncDetailRail() {
@@ -176,7 +180,7 @@ export function createLayoutController(ctx) {
   }
 
   function closeDetail() {
-    ctx.detailPinned = false;
+    if (!atlasPhone()) ctx.detailPinned = false;
     if (ctx.compactMode) setDrawer('none');
     else setCollapsed('detail', true);
     syncDetailVisibility();
@@ -204,12 +208,12 @@ export function createLayoutController(ctx) {
     ctx.catalogPinned = saved.pinned;
   }
   function syncPinButton() {
-    pinCatalogBtn.setAttribute('aria-pressed', String(ctx.catalogPinned));
-    const label = ctx.catalogPinned ? t('layoutCtl.unpinCatalog') : t('layoutCtl.pinCatalog');
+    pinCatalogBtn.setAttribute('aria-pressed', String(catalogPinned()));
+    const label = catalogPinned() ? t('layoutCtl.unpinCatalog') : t('layoutCtl.pinCatalog');
     pinCatalogBtn.title = label;
     pinCatalogBtn.setAttribute('aria-label', label);
-    const detailLabel = ctx.detailPinned ? t('layoutCtl.unpinDetail') : t('layoutCtl.pinDetail');
-    pinDetailBtn.setAttribute('aria-pressed', String(ctx.detailPinned));
+    const detailLabel = detailPinned() ? t('layoutCtl.unpinDetail') : t('layoutCtl.pinDetail');
+    pinDetailBtn.setAttribute('aria-pressed', String(detailPinned()));
     pinDetailBtn.title = detailLabel;
     pinDetailBtn.setAttribute('aria-label', detailLabel);
   }
@@ -220,6 +224,11 @@ export function createLayoutController(ctx) {
   }
 
   let drawerReturnFocus = null;
+  function focusDrawerTrigger(trigger) {
+    const more = atlasPhone() && trigger?.closest('#mobile-more:not([open])');
+    (more ? more.querySelector('summary') : trigger)?.focus({ preventScroll: true });
+  }
+
   function setDrawer(next) {
     const prev = ctx.activeDrawer;
     ctx.activeDrawer = next;
@@ -227,14 +236,14 @@ export function createLayoutController(ctx) {
     const catalogPanel = get('catalog-panel');
     const detailPanel = get('detail-panel');
     if (ctx.compactMode) {
-      if (ctx.catalogPinned && ctx.activeDrawer === 'catalog') ctx.activeDrawer = 'none';
-      if (ctx.detailPinned && ctx.activeDrawer === 'detail') ctx.activeDrawer = 'none';
+      if (catalogPinned() && ctx.activeDrawer === 'catalog') ctx.activeDrawer = 'none';
+      if (detailPinned() && ctx.activeDrawer === 'detail') ctx.activeDrawer = 'none';
       if (prev === 'none' && ctx.activeDrawer !== 'none') {
         drawerReturnFocus = document.activeElement;
       }
       workspaceEl.dataset.drawer = ctx.activeDrawer;
-      workspaceEl.classList.toggle('pin-catalog', ctx.catalogPinned);
-      applyCompactCatalogW(!ctx.catalogPinned);
+      workspaceEl.classList.toggle('pin-catalog', catalogPinned());
+      applyCompactCatalogW(!catalogPinned());
       if (drawerBackdrop) drawerBackdrop.hidden = ctx.activeDrawer === 'none';
       const mb = get('mobile-bar');
       if (mb) {
@@ -259,7 +268,7 @@ export function createLayoutController(ctx) {
       } else if (ctx.activeDrawer === 'detail') {
         get('toggle-detail')?.focus({ preventScroll: true });
       } else if (prev !== 'none' && drawerReturnFocus?.focus) {
-        drawerReturnFocus.focus({ preventScroll: true });
+        focusDrawerTrigger(drawerReturnFocus);
         drawerReturnFocus = null;
       }
     } else {
@@ -276,7 +285,14 @@ export function createLayoutController(ctx) {
   }
 
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab' || !ctx.compactMode || ctx.activeDrawer === 'none' || document.querySelector('dialog[open]')) return;
+    if (!ctx.compactMode || ctx.activeDrawer === 'none' || document.querySelector('dialog[open]')) return;
+    if (event.key === 'Escape' && atlasPhone()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setDrawer('none');
+      return;
+    }
+    if (event.key !== 'Tab') return;
     const panel = get(ctx.activeDrawer === 'catalog' ? 'catalog-panel' : 'detail-panel');
     if (!panel) return;
     const panelControls = [...panel.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]')];
@@ -371,7 +387,7 @@ export function createLayoutController(ctx) {
   }
 
   pinCatalogBtn?.addEventListener('click', () => {
-    if (!ctx.compactMode) return;
+    if (!ctx.compactMode || atlasPhone()) return;
     if (ctx.catalogPinned) {
       ctx.catalogPinned = false;
       setDrawer('catalog');
@@ -384,6 +400,7 @@ export function createLayoutController(ctx) {
   });
 
   pinDetailBtn.addEventListener('click', () => {
+    if (atlasPhone()) return;
     ctx.detailPinned = !ctx.detailPinned;
     ctx.detailCollapsedPreference = false;
     if (ctx.compactMode) setDrawer(ctx.detailPinned ? 'none' : 'detail');
@@ -486,8 +503,8 @@ export function createLayoutController(ctx) {
   }
 
   function syncDetailVisibility() {
-    const collapsed = !ctx.detailPinned && (ctx.detailCollapsedPreference ?? (ctx.selectionPanel.hidden && !ctx.activeNwd && !ctx.activeTag));
-    workspaceEl.classList.toggle('pin-detail', ctx.detailPinned);
+    const collapsed = !detailPinned() && (ctx.detailCollapsedPreference ?? (ctx.selectionPanel.hidden && !ctx.activeNwd && !ctx.activeTag));
+    workspaceEl.classList.toggle('pin-detail', detailPinned());
     workspaceEl.classList.toggle('collapse-detail', collapsed);
     syncPinButton();
     syncDetailRail();
@@ -501,7 +518,7 @@ export function createLayoutController(ctx) {
   }
   function closeCatalog() {
     if (ctx.compactMode) {
-      if (ctx.catalogPinned) {
+      if (catalogPinned()) {
         ctx.catalogPinned = false;
         saveCompactLayout();
       }
@@ -510,7 +527,7 @@ export function createLayoutController(ctx) {
       setCollapsed('catalog', true);
     }
     const trigger = get('catalog-toggle-' + ctx.catalogSection);
-    trigger.focus({ preventScroll: true });
+    focusDrawerTrigger(trigger);
   }
   document.querySelectorAll('[data-close-catalog]').forEach((control) => {
     control.addEventListener('click', closeCatalog);
