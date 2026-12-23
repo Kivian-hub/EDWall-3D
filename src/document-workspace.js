@@ -311,7 +311,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
             void loadPdfTextLayer(item, textHolder, textSummary);
           }
         });
-        previewBody.append(frame, textLayer);
+        previewBody.append(textLayer, frame);
       } else {
         const { locations } = await read('/api/documents/' + item.id + '/locations');
         const xlsx = /\.xlsx$/i.test(item.name);

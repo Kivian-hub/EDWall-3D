@@ -15,8 +15,13 @@
   --focus: #126f9c;
   --sheet: #f6f7ee;
   --tone: #dce6da;
-  --bad: #8e3026;
-  --warn: #755517;
+  --bad: #a93633;
+  --badbg: #ffebe8;
+  --warn: #935607;
+  --warnbg: #fff0cf;
+  --good: #126953;
+  --goodbg: #dff5eb;
+  --bluebg: #e4f3fc;
   --glass-base: var(--paper);
   --glass-wallpaper: var(--paper);
   --glass-surface: var(--atlas-surface);
@@ -80,8 +85,13 @@
   --focus: #86d1f7;
   --sheet: #14292b;
   --tone: #244443;
-  --bad: #ffc1b9;
-  --warn: #f4d28d;
+  --bad: #ffb19b;
+  --badbg: #512f2a;
+  --warn: #ffcf87;
+  --warnbg: #49371e;
+  --good: #94dfbd;
+  --goodbg: #204139;
+  --bluebg: #183d53;
 }
 
 [data-atlas] :focus-visible {
@@ -277,6 +287,104 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
   color: var(--ink);
   border-color: var(--rule);
   background: var(--tint);
+}
+
+[data-atlas] :is(.set-dialog, .quality-dialog, .link-wizard-dialog, .presentation-dialog) {
+  background: var(--atlas-surface);
+  color: var(--ink);
+  border-color: var(--rule);
+  border-radius: 1px;
+}
+
+[data-atlas] :is(.dataset-dialog, .soma-dialog, .excel-dialog, .quality-dialog, .audit-dialog, .presentation-dialog,
+  .rule-dialog, .tag-edit-dialog, .link-wizard-dialog, #view-dialog, #set-dialog) h2 {
+  font: 24px/1.2 Georgia, "Times New Roman", serif;
+}
+
+[data-atlas] :is(.dataset-dialog > .dataset-head, .soma-dialog .soma-actions:first-child, .excel-tables-head) {
+  border-bottom: 2px solid var(--rule);
+}
+
+[data-atlas] :is(.excel-dock, .dataset-dialog, .soma-dialog, .quality-body, .tag-history-list,
+  .document-preview-xlsx, .value-origin-field, .presentation-player) {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-atlas] :is(.excel-sheet-table, .dataset-dialog table, .soma-scroll table, .document-preview-xlsx table) thead th {
+  color: var(--ink);
+  background: var(--wash);
+  border-color: var(--line);
+}
+
+[data-atlas] .document-pdf-text {
+  margin: 0 0 8px;
+  border-top: 1px solid var(--line);
+}
+
+[data-atlas] .document-pdf-text summary {
+  color: var(--link);
+}
+
+[data-atlas] :is(.soma-warning, .soma-flag) {
+  color: var(--warn);
+  background: var(--warnbg);
+  border-radius: 1px;
+}
+
+[data-atlas] .quality-kpi {
+  border: 1px solid var(--line);
+  border-radius: 1px;
+}
+
+[data-atlas] .quality-kpi.ok {
+  background: var(--goodbg);
+}
+
+[data-atlas] .quality-kpi.warn {
+  background: var(--warnbg);
+}
+
+[data-atlas] .quality-kpi.ok strong {
+  color: var(--good);
+}
+
+[data-atlas] .quality-kpi.warn strong {
+  color: var(--warn);
+}
+
+[data-atlas] .quality-bar-fill {
+  background: var(--good);
+}
+
+[data-atlas] .soma-card {
+  border: 0;
+  border-top: 2px solid var(--rule);
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+[data-atlas] .origin-cell {
+  color: var(--link);
+}
+
+[data-atlas] .origin-conflict {
+  color: var(--bad);
+}
+
+[data-atlas] .presentation-player {
+  --graphite: var(--wash);
+  --on-graphite: var(--ink);
+  --chrome-line: var(--line);
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+[data-atlas] .presentation-player .presentation-title :is(p, h2) {
+  color: var(--ink);
+}
+
+[data-atlas] .presentation-player .presentation-title h2 {
+  font: 24px/1.2 Georgia, "Times New Roman", serif;
 }
 
 @media (max-width: 560px) {
