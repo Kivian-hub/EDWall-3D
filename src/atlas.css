@@ -272,6 +272,33 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
   accent-color: var(--accent);
 }
 
+[data-atlas] :is(.view-cube-mobile-btn, .viewer-context-menu, .viewer-tooltip, .model-status) {
+  color: var(--ink);
+  background: var(--atlas-surface);
+  border-color: var(--line);
+  border-radius: 1px;
+}
+
+[data-atlas] :is(.viewer-tooltip strong, .model-status span:first-child) {
+  color: var(--active);
+}
+
+[data-atlas] .viewer-tooltip span {
+  color: var(--muted);
+}
+
+[data-atlas] :is(.view-cube-mobile-btn:hover, .model-status #catalog-return-source, .model-status #excel-return-row) {
+  color: var(--ink);
+  background: var(--tint);
+}
+
+[data-atlas] .model-status {
+  --on-graphite: var(--ink);
+  --chrome-button: var(--atlas-surface);
+  --chrome-hover: var(--tint);
+  --chrome-line: var(--line);
+}
+
 [data-atlas] #catalog-pane-search #search {
   border: 1px solid var(--rule);
   border-radius: 1px;
@@ -388,6 +415,12 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
 }
 
 @media (max-width: 560px) {
+  html[data-atlas][data-theme] .portal-brand .edwall-logo {
+    width: 25px;
+    height: 25px;
+    background-image: var(--edwall-mark);
+  }
+
   html[data-atlas].compact-ui #pin-detail {
     display: none !important;
   }
