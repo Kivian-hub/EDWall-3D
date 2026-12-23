@@ -1,5 +1,6 @@
 import { onLanguageChange, setI18nAriaLabel, setI18nText, setI18nTitle, t } from './i18n.js';
 import { themePreview } from './theme-preview.js';
+import { initAtlasTheme } from './atlas-theme.js';
 
 const key = '3d-portal-theme';
 const optionsKey = '3d-portal-appearance';
@@ -70,6 +71,7 @@ export function initTheme(mount, { fallback = 'light' } = {}) {
     ]
   }), triggerLabel);
   mount.append(trigger);
+  if (import.meta.env.VITE_EDWALL_ATLAS === '1') return initAtlasTheme(trigger, system);
 
   function readAppearance() {
     let id = fallback;

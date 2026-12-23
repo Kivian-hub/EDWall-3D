@@ -3,6 +3,7 @@
   "test/documentation.test.mjs",
   "test/demo.test.mjs",
   "test/i18n.test.mjs",
+  "test/atlas-appearance.test.mjs",
   "test/td02-ui-i18n.test.mjs",
   "test/package-language.test.mjs",
   "test/sha256.test.mjs",

@@ -1,0 +1,170 @@
+:root[data-atlas] {
+  color-scheme: light;
+  --paper: #f8f7ef;
+  --atlas-surface: #fdfcf6;
+  --ink: #173b34;
+  --muted: #51685f;
+  --rule: #647d72;
+  --line: #c9d1c6;
+  --wash: #edf1e9;
+  --tint: #e3eee4;
+  --accent: #124f43;
+  --on: #fff;
+  --link: #095b4f;
+  --active: #a14021;
+  --focus: #126f9c;
+  --sheet: #f6f7ee;
+  --tone: #dce6da;
+  --bad: #8e3026;
+  --warn: #755517;
+  --glass-base: var(--paper);
+  --glass-wallpaper: var(--paper);
+  --glass-surface: var(--atlas-surface);
+  --glass-sheen: var(--atlas-surface);
+  --glass-ink: var(--ink);
+  --glass-muted: var(--muted);
+  --glass-rim: var(--rule);
+  --glass-line: var(--line);
+  --glass-accent: var(--accent);
+  --glass-shadow: none;
+  --surface-strong: var(--atlas-surface);
+  --surface-soft: var(--wash);
+  --surface-input: var(--atlas-surface);
+  --surface-control: var(--atlas-surface);
+  --surface-hover: var(--tint);
+  --border-control: var(--rule);
+  --chosen-bg: var(--tint);
+  --chosen-ink: var(--ink);
+  --cta-bg: var(--accent);
+  --cta-hover: var(--link);
+  --cta-ink: var(--on);
+  --table-head-bg: var(--wash);
+  --table-stripe-bg: var(--atlas-surface);
+  --table-current-bg: var(--tint);
+  --menu-bg: var(--atlas-surface);
+  --menu-hover: var(--tint);
+  --kbd-bg: var(--wash);
+  --kbd-border: var(--line);
+  --ai-btn-bg: var(--wash);
+  --ai-btn-hover: var(--tint);
+  --ai-btn-ink: var(--link);
+  --ai-btn-border: var(--line);
+  --danger-ink: var(--bad);
+  --warn-ink: var(--warn);
+  --bar: var(--wash);
+  --text: var(--ink);
+  --action: var(--accent);
+  --signal: var(--link);
+  --scene-center: var(--sheet);
+  --scene-edge: var(--tone);
+  --r-sm: 1px;
+  --r-md: 1px;
+  --r-lg: 1px;
+  accent-color: var(--accent);
+}
+
+:root[data-atlas][data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #101f20;
+  --atlas-surface: #162829;
+  --ink: #e1eee5;
+  --muted: #abc1b8;
+  --rule: #7a9a92;
+  --line: #394f4e;
+  --wash: #1a3131;
+  --tint: #22433f;
+  --accent: #a7ddc4;
+  --on: #102b25;
+  --link: #a6dfcb;
+  --active: #ffb685;
+  --focus: #86d1f7;
+  --sheet: #14292b;
+  --tone: #244443;
+  --bad: #ffc1b9;
+  --warn: #f4d28d;
+}
+
+[data-atlas] :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:root[data-atlas]:is([data-theme="light"], [data-theme="dark"]) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:root[data-atlas] .report-page :is(header, footer, #workspace nav, #tools-panel, #sets-dialog) {
+  background: var(--wash);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+:root[data-atlas] .report-page #workspace {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:root[data-atlas] .report-page :is(button, select):not(#themes *) {
+  background: var(--atlas-surface);
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+:root[data-atlas] .report-page button[aria-pressed="true"]:not(#themes *) {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+
+:root[data-atlas][data-theme] .report-page :is(#status, #distance) {
+  color: var(--link);
+}
+
+:root[data-atlas] .report-page #tools-panel summary {
+  background: var(--accent);
+  color: var(--on);
+}
+
+[data-atlas] #themes.atlas-appearance {
+  --tp-line: var(--rule);
+  --tp-tint: var(--tint);
+  --tp-button: var(--accent);
+  --tp-on: var(--on);
+  inset: 0;
+  margin: auto;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 1px;
+  background: var(--atlas-surface);
+  color: var(--ink);
+  overflow: auto;
+}
+
+[data-atlas] #themes.atlas-appearance h2 {
+  margin: 0 0 16px;
+  border-bottom: 2px solid var(--rule);
+  padding-bottom: 8px;
+  font: 24px/1.2 Georgia, serif;
+}
+
+[data-atlas] #themes.atlas-appearance button {
+  border-radius: 1px;
+}
+
+.atlas-appearance label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.atlas-appearance select {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid var(--rule);
+  border-radius: 1px;
+  background: var(--atlas-surface);
+  color: var(--ink);
+}
