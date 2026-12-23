@@ -23,8 +23,8 @@ test('EN and RU locale dictionaries have 100% key and placeholder parity without
     assert.doesNotMatch(LOCALES.en[key], /[А-ЯЁа-яё]/, 'Cyrillic leak in EN locale: ' + key);
   }
 
-  assert.equal(formatTranslation('themes.name.special', 'en', { label: 'Fallout', tone: 'dark' }), 'Fallout · dark');
-  assert.equal(formatTranslation('themes.name.special', 'ru', { label: 'Fallout', tone: 'тёмная' }), 'Fallout · тёмная');
+  assert.equal(formatTranslation('themes.tooltipWithName', 'en', { name: 'Dark' }), 'Themes · Dark');
+  assert.equal(formatTranslation('themes.tooltipWithName', 'ru', { name: 'Тёмная' }), 'Темы оформления · Тёмная');
   assert.equal(formatTranslation('quality.without3dHeading', 'en', { count: 7 }), 'Tags without 3D link (7)');
   assert.equal(formatTranslation('quality.without3dHeading', 'ru', { count: 7 }), 'Теги без привязки к 3D (7)');
 

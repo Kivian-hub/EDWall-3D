@@ -447,20 +447,52 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
   color: var(--on);
 }
 
-[data-atlas] #themes.atlas-appearance {
-  --tp-line: var(--rule);
-  --tp-tint: var(--tint);
-  --tp-button: var(--accent);
-  --tp-on: var(--on);
+.theme-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.portable-brand .theme-trigger {
+  margin-inline-start: auto;
+  color: var(--ink);
+  background: var(--surface-control);
+  border-color: var(--line);
+}
+
+.report-page .report-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:is(.portable-brand, .report-actions) .theme-trigger span {
+  display: none;
+}
+
+@media (max-width: 1140px) {
+  .theme-trigger span { display: none; }
+}
+
+#themes.atlas-appearance {
+  position: fixed;
   inset: 0;
   margin: auto;
   width: min(360px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  height: fit-content;
   padding: 16px;
   border: 1px solid var(--rule);
   border-radius: 1px;
   background: var(--atlas-surface);
   color: var(--ink);
   overflow: auto;
+  box-shadow: 0 6px 24px rgb(16 31 32 / 22%);
+  font: 14px/1.4 "Segoe UI", Arial, sans-serif;
+}
+
+#themes.atlas-appearance::backdrop {
+  background: rgb(16 31 32 / 30%);
 }
 
 [data-atlas] #themes.atlas-appearance h2 {
@@ -471,7 +503,25 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
 }
 
 [data-atlas] #themes.atlas-appearance button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
   border-radius: 1px;
+  color: var(--ink);
+  background: var(--atlas-surface);
+}
+
+#themes.atlas-appearance .theme-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+[data-atlas] #themes.atlas-appearance [data-save] {
+  background: var(--accent);
+  color: var(--on);
 }
 
 .atlas-appearance label {

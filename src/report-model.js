@@ -6,13 +6,7 @@ import { setupNetworkModeSettings } from './network-settings.js';
 import { viewerRegistry, applyViewerSelect, parseViewerHash, serializeViewerHash } from '../core/snapshot/viewer-state.mjs';
 
 import { initTheme } from './themes.js';
-import themeStyles from './themes.css?inline';
-
-// The local report host only serves HTML, JS and the IFC runtime.
-const style = document.createElement('style');
-style.textContent = themeStyles;
-document.head.append(style);
-initTheme(document.querySelector('.report-actions'), { fallback: 'dark' });
+initTheme(document.querySelector('.report-actions'));
 
 const el = (id) => document.getElementById(id);
 const isNwd = ['nwd'].includes(new URLSearchParams(location.search).get('model'));

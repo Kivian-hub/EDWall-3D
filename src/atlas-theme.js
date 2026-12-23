@@ -30,7 +30,6 @@ export function initAtlasTheme(trigger, system) {
     root.dataset.themeMode = preference.mode;
     root.dataset.theme = preference.mode === 'auto' ? (system.matches ? 'dark' : 'light') : preference.mode;
     root.dataset.sceneBackground = preference.background ? 'theme' : 'plain';
-    delete root.dataset.palette;
     meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--paper').trim());
     updateTitle();
     window.dispatchEvent(new Event('tectum:theme'));

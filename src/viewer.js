@@ -14,7 +14,6 @@ import { createNwdBranchCache, NWD_BRANCH_ALGORITHM, NWD_BRANCH_DESCRIPTOR_VERSI
 import { INDEX_VERSION } from './nwd-session-cache.js';
 import { createSpatialRenderer } from './spatial-pages.js';
 import { buildMotionDetail, renderMotion } from './motion-detail.js';
-import { paintBackdrop } from './theme-backdrop.js';
 import { computeCoordinationAlignment, decodeMeshStream, pullNwdGeometry, loadPreprocessedMesh } from './mesh-loader.js';
 import { getCachedMesh, putCachedMesh } from './mesh-cache.js';
 import { fingerprintBuffer, parseIfcInWorker, createNwdSessionWorker } from './ifc-worker-client.js';
@@ -76,24 +75,19 @@ function sceneBackdrop(texture) {
   const center = palette.getPropertyValue("--scene-center").trim();
   const edge = palette.getPropertyValue("--scene-edge").trim();
   const image = texture?.image || document.createElement('canvas');
-  const { palette: id, theme, sceneBackground } = document.documentElement.dataset;
+  const { theme, sceneBackground } = document.documentElement.dataset;
   const plain = sceneBackground === 'plain';
-  const illustrated = !plain && ['matrix', 'fallout', 'pixel8', 'pixel16', 'xp', 'macos', 'ipados'].includes(id);
-  const resized = image.width !== (illustrated ? 1024 : 256);
-  image.width = illustrated ? 1024 : 256;
-  image.height = illustrated ? 768 : 256;
+  if (!texture) {
+    image.width = 256;
+    image.height = 256;
+  }
   const context = image.getContext('2d');
-  context.scale(image.width / 256, image.height / 256);
   const gradient = context.createRadialGradient(108, 78, 12, 119, 105, 199);
   gradient.addColorStop(0, center || '#345361');
   if (!center) gradient.addColorStop(.58, '#213d4a');
   gradient.addColorStop(1, edge || '#132a35');
   context.fillStyle = plain ? (theme === 'dark' ? '#14232e' : '#e0e7eb') : gradient;
   context.fillRect(0, 0, 256, 256);
-  context.resetTransform();
-  if (illustrated) paintBackdrop(context, id, theme);
-  // Three.js allocates immutable texture storage for a given size.
-  if (texture && resized) texture.dispose();
   texture ??= new CanvasTexture(image);
   texture.colorSpace = SRGBColorSpace;
   texture.needsUpdate = true;

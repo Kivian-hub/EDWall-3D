@@ -15,8 +15,6 @@ import { createCatalogNavigation } from './catalog-navigation.js';
 import { setupServerProjects } from './desktop-projects.js';
 import { isPortalPath } from '../server/local-policy.mjs';
 import './style.css';
-import './themes.css';
-import { initTheme } from './themes.js';
 import { createViewer } from './viewer.js';
 import { createViewerHud } from './viewer-hud.js';
 import { setupExcelImport } from './excel-dialog.js';
