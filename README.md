@@ -63,7 +63,7 @@ Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://gith
 
 ## For developers
 
-The standalone ESM readers [@edwall-3d/nwd-parser](packages/nwd-parser/README.md) and [@edwall-3d/rvm-parser](packages/rvm-parser/README.md) include TypeScript definitions and have no runtime dependencies. [Pack and use them locally](docs/DEVELOPMENT.md#standalone-parsers) without a public npm package.
+The standalone ESM readers [@edwall-3d/nwd-parser](packages/nwd-parser/README.md) and [@edwall-3d/rvm-parser](packages/rvm-parser/README.md) include TypeScript definitions and have no runtime dependencies. [Pack and use them locally](docs/DEVELOPMENT.md#standalone-parsers) without a public npm package. · [Collaboration access](docs/COLLABORATION-ACCESS.md) · [EW-07 candidate notes](docs/EW07-RELEASE-NOTES.md)
 
 From a clean Git checkout with Node.js 24+ and npm, use the locked dependencies.
 

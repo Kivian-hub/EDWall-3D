@@ -63,7 +63,7 @@ EDWall-3D связывает модели IFC, Navisworks и AVEVA с реест
 
 ## Разработчикам
 
-Самостоятельные ESM-библиотеки [@edwall-3d/nwd-parser](packages/nwd-parser/README.md) и [@edwall-3d/rvm-parser](packages/rvm-parser/README.md) содержат объявления типов TypeScript и работают без внешних зависимостей. [Сборка и установка из исходников](docs/DEVELOPMENT.md#standalone-parsers) доступны без публикации пакетов в npm.
+Самостоятельные ESM-библиотеки [@edwall-3d/nwd-parser](packages/nwd-parser/README.md) и [@edwall-3d/rvm-parser](packages/rvm-parser/README.md) содержат объявления типов TypeScript и работают без внешних зависимостей. [Сборка и установка из исходников](docs/DEVELOPMENT.md#standalone-parsers) доступны без публикации пакетов в npm. · [Collaboration access](docs/COLLABORATION-ACCESS.md) · [EW-07 candidate notes](docs/EW07-RELEASE-NOTES.md)
 
 Для сборки из чистой копии Git нужны Node.js 24+ и npm.
 
