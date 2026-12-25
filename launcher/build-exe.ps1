@@ -15,7 +15,7 @@ New-Item -ItemType Directory -Force -Path (Split-Path -Parent $outExe) | Out-Nul
 
 # The assembly version is generated from package.json; do not duplicate it in the C# source.
 $pkgVersion = (Get-Content -LiteralPath (Join-Path $portalDir 'package.json') -Raw | ConvertFrom-Json).version
-if ($pkgVersion -notmatch '^(\d+)\.(\d+)\.(\d+)-[0-9A-Za-z.-]+$') { throw "package.json version must be prerelease semver: $pkgVersion" }
+if ($pkgVersion -notmatch '^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$') { throw "package.json version must be semver: $pkgVersion" }
 $assemblyVersion = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
 $generatedDir = Join-Path $portalDir '.local\build'
 New-Item -ItemType Directory -Force -Path $generatedDir | Out-Null

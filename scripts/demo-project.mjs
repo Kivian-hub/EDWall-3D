@@ -5,8 +5,11 @@ import readXlsxFile from 'read-excel-file/node';
 import { parse } from 'csv-parse/sync';
 import PDFDocument from 'pdfkit';
 import { openSqlJsDatabase } from '../core/db/sqljs-db.mjs';
+import { installSqlClock } from '../core/db/sql-clock.mjs';
 import { createCatalog } from '../core/catalog/catalog-core.mjs';
 import { loadDemoSeedData } from '../core/catalog/seed-demo.mjs';
+
+const DEMO_TIMESTAMP_MS = Date.parse('2026-01-01T00:00:00Z');
 
 const passportName = 'pump-station-valve-passport.pdf';
 const passportPages = [
@@ -35,7 +38,7 @@ const passportPages = [
 async function buildPumpPassport() {
   const doc = new PDFDocument({
     size: 'A4', margin: 56, autoFirstPage: false,
-    info: { Title: 'Pump station valve passport', Author: 'EDWall-3D demo', CreationDate: new Date('2026-01-01T00:00:00Z') }
+    info: { Title: 'Pump station valve passport', Author: 'EDWall-3D demo', CreationDate: new Date(DEMO_TIMESTAMP_MS) }
   });
   const bytes = new Promise((resolve, reject) => {
     const chunks = [];
@@ -72,6 +75,7 @@ async function buildPumpPassport() {
 export async function buildDemoProject(root) {
   const SQL = await initSqlJs();
   const db = openSqlJsDatabase(SQL);
+  installSqlClock(db).set(DEMO_TIMESTAMP_MS);
   const catalog = createCatalog(db, { seedData: loadDemoSeedData() });
   try {
     const workbook = await readXlsxFile(join(root, 'examples', 'register-en.xlsx'));
@@ -100,6 +104,7 @@ export async function buildDemoProject(root) {
     });
     const passport = await buildPumpPassport();
     catalog.documents.addBytes(passport);
+    db.prepare('UPDATE project_documents SET imported_at = ?').run(new Date(DEMO_TIMESTAMP_MS).toISOString());
     return { database: catalog.exportBytes(), passport };
   } finally {
     catalog.close();
@@ -110,6 +115,7 @@ export async function buildDemoProject(root) {
 export async function buildReviewDemoProject(root) {
   const SQL = await initSqlJs();
   const db = openSqlJsDatabase(SQL);
+  installSqlClock(db).set(DEMO_TIMESTAMP_MS);
   const catalog = createCatalog(db, { seedData: null });
   try {
     const csv = parse(readFileSync(join(root, 'examples', 'review.csv'), 'utf8'), { bom: true, skip_empty_lines: true });

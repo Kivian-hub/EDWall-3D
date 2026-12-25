@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '../core/sha256.mjs';
 
 /** Stable optimistic-concurrency token for an editable JSON resource. */
 export function editVersion(value) {
-  return createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  return sha256Hex(JSON.stringify(value));
 }
 
 function ifMatchTokens(value) {

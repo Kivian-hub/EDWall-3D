@@ -213,6 +213,9 @@ function readBinary(request, limit = 50 * 1024 * 1024) {
 }
 
 async function streamUploadToFile(request, destPath, { maxBytes, validateFirstChunk } = {}) {
+  if (maxBytes && Number(request.headers['content-length']) > maxBytes) {
+    throw new TagSetError(413, `File exceeds upload limit (${Math.round(maxBytes / (1024 * 1024))} MB).`);
+  }
   await mkdir(dirname(destPath), { recursive: true });
   const out = createWriteStream(destPath);
   let bytes = 0;
@@ -241,6 +244,9 @@ async function streamUploadToFile(request, destPath, { maxBytes, validateFirstCh
       if (!bytes) throw new TagSetError(400, 'Uploaded file is empty.');
       validateFirstChunk(headBuf);
     }
+    // Re-read the collaboration policy after the last read await and before committing the file.
+    const current = request.tectumRevalidateActor?.();
+    if (current && !current.allowed) throw new TagSetError(current.status, current.error, current.code);
     out.end();
     await once(out, 'finish');
     return bytes;
@@ -459,7 +465,11 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
     storage.ifcBytes += defaultModelStats.sizeBytes || 0;
     storage.meshBytes += defaultModelStats.meshSizeBytes || 0;
     return {
-      ...connectionInfo(prefix, { includeToken: request ? isLoopbackRequest(request) : false }),
+      ...connectionInfo(prefix, {
+        includeToken: request
+          ? isLoopbackRequest(request) && (!request.tectumActor || request.tectumActor.role === 'approver')
+          : false
+      }),
       ai: queryModel.status(),
       storage
     };
@@ -508,7 +518,7 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
         return json(response, networkSnapshot(request), 200, request);
       }
       if (pathname === '/api/network-config' && request.method === 'POST') {
-        if (!isLoopbackRequest(request)) {
+        if (!isLoopbackRequest(request) || (request.tectumActor && request.tectumActor.role !== 'approver')) {
           return apiError(response, 403, 'LAN settings can only be changed from the host PC.');
         }
         requireLocalOrigin(request);

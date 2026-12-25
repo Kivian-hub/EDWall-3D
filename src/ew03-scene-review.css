@@ -20,4 +20,9 @@
 #ew03-finding-view { white-space:pre-wrap; font-size:12px; max-height:220px; overflow:auto; background:#ecf6ff; border-left:3px solid #1565c0; padding:6px; }
 #ew03-status { min-height:22px; margin:0; color:#035e35; font-weight:600; }
 #ew03-status.ew03-error { color:#a10f24; }
+[data-theme="dark"] .ew03-element[data-color] { color:#132a35; }
+[data-theme="dark"] .ew03-element[data-color] .form-note { color:#243b46; }
+[data-theme="dark"] #ew03-finding-view { background:#142b38; color:#e1eee5; border-left-color:#63a4ff; }
+[data-theme="dark"] #ew03-status { color:#7ee2b8; }
+[data-theme="dark"] #ew03-status.ew03-error { color:#ff99a8; }
 @media (max-width: 760px) { .ew03-grid { grid-template-columns:1fr; } }

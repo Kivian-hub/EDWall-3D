@@ -124,6 +124,16 @@ export function createViewer(container, onPick, {
   setI18nAriaLabel(renderer.domElement, 'viewer.canvasAria');
   renderer.domElement.tabIndex = 0;
   container.prepend(renderer.domElement);
+  const onContextLost = (event) => {
+    event.preventDefault();
+    cancelAnimationFrame(drawFrame);
+    pendingFrame = false;
+  };
+  const onContextRestored = () => {
+    if (!disposed) draw();
+  };
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+  renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
   const selectionRectangle = document.createElement('div');
   selectionRectangle.className = 'scene-selection-rectangle';
   selectionRectangle.hidden = true;
@@ -1974,6 +1984,8 @@ export function createViewer(container, onPick, {
       for (const material of [...materials.values(), ...paintMaterials.values(), ...translucentMaterials.values(), selectedMaterial, dimmedMaterial, xrayOccluderMaterial]) {
         material.dispose();
       }
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       window.removeEventListener('tectum:theme', updateBackdrop);
       backdrop.dispose();
       renderer.dispose();

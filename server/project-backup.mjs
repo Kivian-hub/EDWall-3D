@@ -2,6 +2,44 @@ import JSZip from 'jszip';
 import { contentSha256 } from '../src/nwd-content-hash.js';
 
 export const archiveLimit = 1024 * 1024 * 1024;
+const manifestLimit = 16 * 1024 * 1024;
+
+function readEntryBounded(entry, maxBytes, errorMessage) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let received = 0;
+    let settled = false;
+    const stream = entry.internalStream('uint8array');
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      try { stream.pause(); } catch {}
+      reject(err);
+    };
+    stream.on('data', (chunk) => {
+      if (settled) return;
+      received += chunk.byteLength;
+      if (received > maxBytes) {
+        fail(new Error(errorMessage));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    stream.on('error', (err) => fail(err));
+    stream.on('end', () => {
+      if (settled) return;
+      settled = true;
+      const out = new Uint8Array(received);
+      let offset = 0;
+      for (const chunk of chunks) {
+        out.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      resolve(out);
+    });
+    stream.resume();
+  });
+}
 function validPath(path) {
   return typeof path === 'string' && /^(?:project\.sqlite|tags\.sqlite|project\.json|plant-room\.ifc|role-policy\.json|document-blobs\/[0-9a-f]{64}|(?:models|custom-models|registry|attachments)\/[^/\\:\0]+)$/.test(path)
     && !/\/\.{1,2}$/.test(path);
@@ -11,7 +49,7 @@ function validPath(path) {
 export async function archiveGeneration(files) {
   const canonical = files.map(({ path, size, sha256 }) => ({ path, size, sha256 }))
     .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-  const digest = await contentSha256(Buffer.from(JSON.stringify({ schema: 'ew05-3d-backup-generation-v1', files: canonical })));
+  const digest = await contentSha256(new TextEncoder().encode(JSON.stringify({ schema: 'ew05-3d-backup-generation-v1', files: canonical })));
   return { algorithm: 'ew05-3d-sha256-files-v1', id: 'g1-' + digest };
 }
 
@@ -33,7 +71,11 @@ export async function buildArchive(entries, info) {
 
 export async function readArchive(bytes, portable) {
   const zip = await JSZip.loadAsync(bytes);
-  const manifest = JSON.parse(await zip.file('backup-info.json')?.async('string') || 'null');
+  const manifestEntry = zip.file('backup-info.json');
+  const manifestText = manifestEntry
+    ? new TextDecoder('utf-8').decode(await readEntryBounded(manifestEntry, manifestLimit, 'Неверный состав копии: backup-info.json'))
+    : 'null';
+  const manifest = JSON.parse(manifestText);
   if (!manifest || manifest.version !== 1 || manifest.portable !== portable || !Array.isArray(manifest.files))
     throw new Error('Выберите полную копию проекта ' + (portable ? 'Portable' : 'Desktop'));
   const entries = new Map();
@@ -43,7 +85,7 @@ export async function readArchive(bytes, portable) {
     if (!validPath(path) || entries.has(path) || !entry || entry.unsafeOriginalName !== path ||
         !Number.isSafeInteger(size) || size < 0 || (total += size) > archiveLimit)
       throw new Error('Неверный состав копии: ' + path);
-    const data = await entry.async('uint8array');
+    const data = await readEntryBounded(entry, size, 'Повреждён файл: ' + path);
     if (data.length !== size || await contentSha256(data) !== sha256) throw new Error('Повреждён файл: ' + path);
     entries.set(path, { data, original });
   }

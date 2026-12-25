@@ -87,3 +87,19 @@ test('EW-03 scene slice exportState/restoreState roundtrips revision, colors and
   copy.setRevision('R2'); assert.equal(copy.colors()['G-05'], 'orange');
   assert.throws(() => copy.restoreState({ ...stored, revision: 'R9' }), error => error.code === 'STATE_REVISION_UNKNOWN');
 });
+
+test('EW-03 scene slice throws clean error when opening a finding absent in the active revision', () => {
+  const scene = createEw03SceneReview({
+    projectId: 'PS-01',
+    revisions,
+    elementsByRevision: {
+      R1: elementsByRevision.R1,
+      R2: [{ elementId: 'G-02', tag: 'P-102', objectId: 'pos-p102', classId: 'CFIHOS-30000521' }],
+    },
+    findings,
+  });
+  scene.setRevision('R2');
+  assert.throws(() => scene.openFinding('AU8-E15-01'), error => error.code === 'FINDING_SUBJECT_NOT_IN_REVISION');
+  assert.equal(scene.activeFinding(), null);
+  assert.equal(scene.openedCount, 0);
+});

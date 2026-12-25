@@ -96,15 +96,16 @@ export function createEw03SceneReview({ projectId, revisions, elementsByRevision
   function findingById(id) { const row = findingRows.find(item => item.findingId === id); if (!row) fail('UNKNOWN_FINDING', id); return row; }
   function viewFor(row) {
     const subject = currentElements().find(item => item.objectId === row.subjectId);
+    if (!subject) fail('FINDING_SUBJECT_NOT_IN_REVISION', row.findingId + ' (' + row.subjectId + ' @ ' + currentRevision + ')');
     return { ...savedViews.get(row.findingId), findingId: row.findingId, subjectId: row.subjectId,
       objectId: subject.objectId, elementId: subject.elementId, revision: savedViews.get(row.findingId)?.revision ?? currentRevision,
       status: row.status ?? null, actorId: row.actorId ?? null, reason: row.reason ?? null };
   }
   function openFinding(id) {
     const row = findingById(id);
+    const view = { ...viewFor(row), revision: currentRevision };
     activeFindingId = id;
     openedCount += 1;
-    const view = { ...viewFor(row), revision: currentRevision };
     savedViews.set(id, view);
     return { ...view };
   }

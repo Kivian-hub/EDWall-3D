@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { inspectWirePackage, summarizeWirePayload, WireAcceptanceError, WireReceiptLedger } from '../core/exchange/wire-acceptance.mjs';
+import { buildE17ModelReleasePayload, buildE31ConflictReviewPayload, inspectWirePackage, summarizeWirePayload, WireAcceptanceError, WireReceiptLedger } from '../core/exchange/wire-acceptance.mjs';
 
 const base = resolve(import.meta.dirname, 'fixtures/au8-wire');
 const PACKAGES = [
@@ -270,4 +270,135 @@ test('E10 snapshot count mismatch and E15 empty reason are refused', () => {
   const bad15 = changedPayload('AU8-E15-01', payload => { payload.reason = ' '; });
   assert.throws(() => inspectWirePackage(bad15.manifestBytes, bad15.files, { projectId: 'PS-01', purpose: 'E15', training: true }),
     error => error instanceof WireAcceptanceError && error.code === 'INVALID_PACKAGE');
+});
+
+test('E14 rejects unknown link status and supersede enforces STALE_REVISION and E10 anchor', () => {
+  const badStatus = changedPayload('AU8-E14-01', payload => { payload.links[0].status = 'unknown'; });
+  assert.throws(() => inspectWirePackage(badStatus.manifestBytes, badStatus.files, { projectId: 'PS-01', purpose: 'E14', training: true }),
+    error => error instanceof WireAcceptanceError && error.code === 'INVALID_PACKAGE' && error.locator === 'payload.links[0].status');
+
+  const v2 = resolve(import.meta.dirname, 'fixtures/au8-wire-v2');
+  const ledger = new WireReceiptLedger();
+  const old11 = load('AU8-E11-01', v2);
+  const old12 = load('AU8-E12-01', v2);
+  ledger.accept(old11.manifestBytes, old11.files, { projectId: 'PS-01', purpose: 'E11', training: true });
+  ledger.accept(old12.manifestBytes, old12.files, { projectId: 'PS-01', purpose: 'E12', training: true });
+  const next12 = load('AU8-E12-01');
+  assert.throws(() => ledger.supersede(next12.manifestBytes, next12.files, { projectId: 'PS-01', purpose: 'E12', training: true }),
+    error => error instanceof WireAcceptanceError && error.code === 'STALE_REVISION');
+
+  const e10 = load('AU8-E10-01');
+  const e14 = load('AU8-E14-01');
+  const e14Ledger = new WireReceiptLedger();
+  e14Ledger.accept(e10.manifestBytes, e10.files, { projectId: 'PS-01', purpose: 'E10', training: true });
+  e14Ledger.accept(e14.manifestBytes, e14.files, { projectId: 'PS-01', purpose: 'E14', training: true });
+  const unanchored14 = changedPayload('AU8-E14-01', payload => { payload.snapshot.snapshotSha256 = '0'.repeat(64); });
+  assert.throws(() => e14Ledger.supersede(unanchored14.manifestBytes, unanchored14.files, { projectId: 'PS-01', purpose: 'E14', training: true }),
+    error => error instanceof WireAcceptanceError && error.code === 'REVISION_UNAVAILABLE' &&
+      error.locator === 'payload.snapshot.snapshotSha256');
+});
+
+test('buildE17ModelReleasePayload returns validated model-release shape and excludes non-confirmed bindings', () => {
+  const snapshotSha256 = 'a'.repeat(64);
+  const payload = buildE17ModelReleasePayload({
+    modelRevision: 'M-2',
+    snapshotSha256,
+    bindings: [
+      { objectId: 'pos-p101', elementId: 'el-101', status: 'confirmed', actorId: '3d-lead', reason: 'verified tag' },
+      { objectId: 'pos-p102', elementId: 'el-102', status: 'candidate', actorId: '3d-op', reason: 'pending review' },
+      { objectId: 'pos-p103', elementId: 'el-103', status: 'rejected', actorId: '3d-op', reason: 'wrong pump' },
+      { objectId: 'pos-p104', elementId: 'el-104', status: 'proposed' },
+      { objectId: 'pos-p105', elementId: 'el-105' },
+    ],
+    geometrySummary: { meshes: 42, triangles: 1200 },
+    discrepancies: [{ code: 'MISSING_GEOM', objectId: 'pos-p109', blocking: false }],
+  });
+
+  assert.deepEqual(Object.keys(payload).sort(), ['checks', 'modelRevision', 'objects', 'snapshot']);
+  assert.equal(payload.modelRevision, 'M-2');
+  assert.deepEqual(payload.snapshot, {
+    modelRevision: 'M-2',
+    snapshotSha256,
+    elementCount: 1,
+    geometrySummary: { meshes: 42, triangles: 1200 },
+  });
+  assert.deepEqual(payload.objects, [
+    { objectId: 'pos-p101', elementId: 'el-101', status: 'confirmed', actorId: '3d-lead', reason: 'verified tag' },
+  ]);
+  assert.deepEqual(payload.checks, [{ code: 'MISSING_GEOM', objectId: 'pos-p109', blocking: false }]);
+
+  assert.throws(() => buildE17ModelReleasePayload({ modelRevision: 'bad id!', snapshotSha256 }),
+    error => error instanceof WireAcceptanceError && error.locator === 'modelRelease.modelRevision');
+  assert.throws(() => buildE17ModelReleasePayload({ modelRevision: 'M-2', snapshotSha256: 'not-a-sha' }),
+    error => error instanceof WireAcceptanceError && error.locator === 'modelRelease.snapshotSha256');
+  assert.throws(() => buildE17ModelReleasePayload({
+    modelRevision: 'M-2',
+    snapshotSha256,
+    bindings: [{ objectId: 'bad id', elementId: 'el-1', status: 'confirmed' }],
+  }), error => error instanceof WireAcceptanceError && error.locator === 'modelRelease.bindings[0].objectId');
+});
+
+test('buildE31ConflictReviewPayload returns draft training-only conflict-review payload and preserves provenance', () => {
+  const payload = buildE31ConflictReviewPayload({
+    reviewedInputs: [{ packageId: 'AU8-E11-01', revision: 'R1' }],
+    observations: [
+      { id: 'obs-1', originRoot: 'audit-e11', derivedFromAudit: true, countedIndependent: false },
+      { id: 'obs-2', originRoot: 'model-3d', derivedFromAudit: false, countedIndependent: true },
+    ],
+    checks: [
+      { id: 'chk-1', adjudicated: false, state: 'unresolved', note: 'manual Audit decision required' },
+    ],
+    unreturned: [{ field: 'flowRate' }],
+    limitations: ['simulated training-only'],
+  });
+
+  assert.equal(payload.purpose, 'E31');
+  assert.equal(payload.synthetic, true);
+  assert.equal(payload.roleSimulated, true);
+  assert.deepEqual(payload.reviewedInputs, [{ packageId: 'AU8-E11-01', revision: 'R1' }]);
+  assert.deepEqual(payload.observations, [
+    { id: 'obs-1', originRoot: 'audit-e11', derivedFromAudit: true, countedIndependent: false },
+    { id: 'obs-2', originRoot: 'model-3d', derivedFromAudit: false, countedIndependent: true },
+  ]);
+  assert.deepEqual(payload.checks, [
+    { id: 'chk-1', adjudicated: false, state: 'unresolved', note: 'manual Audit decision required' },
+  ]);
+  assert.deepEqual(payload.unreturned, [{ field: 'flowRate' }]);
+  assert.deepEqual(payload.limitations, ['simulated training-only']);
+});
+
+test('buildE31ConflictReviewPayload rejects non-synthetic, non-simulated, adjudicated, agreed, and independent derived observations', () => {
+  const baseInput = {
+    reviewedInputs: [{ packageId: 'AU8-E11-01', revision: 'R1' }],
+  };
+
+  assert.throws(
+    () => buildE31ConflictReviewPayload({ ...baseInput, synthetic: false }),
+    error => error instanceof WireAcceptanceError && error.code === 'ACCESS_DENIED' && error.locator === 'conflictReview.synthetic',
+  );
+  assert.throws(
+    () => buildE31ConflictReviewPayload({ ...baseInput, roleSimulated: false }),
+    error => error instanceof WireAcceptanceError && error.code === 'ACCESS_DENIED' && error.locator === 'conflictReview.roleSimulated',
+  );
+  assert.throws(
+    () => buildE31ConflictReviewPayload({
+      ...baseInput,
+      checks: [{ id: 'chk-1', adjudicated: true, state: 'unresolved' }],
+    }),
+    error => error instanceof WireAcceptanceError && error.locator === 'conflictReview.checks[0].adjudicated',
+  );
+  assert.throws(
+    () => buildE31ConflictReviewPayload({
+      ...baseInput,
+      checks: [{ id: 'chk-1', adjudicated: false, state: 'agreed' }],
+    }),
+    error => error instanceof WireAcceptanceError && error.locator === 'conflictReview.checks[0].state',
+  );
+  assert.throws(
+    () => buildE31ConflictReviewPayload({
+      ...baseInput,
+      observations: [{ id: 'obs-1', originRoot: 'audit-e11', derivedFromAudit: true, countedIndependent: true }],
+    }),
+    error => error instanceof WireAcceptanceError && error.locator === 'conflictReview.observations[0].countedIndependent',
+  );
 });

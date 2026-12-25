@@ -39,7 +39,7 @@ def check_path(p):
 
 
 def checked(root, *parts):
-    path = Path(root).absolute().joinpath(*parts)
+    path = Path(root).resolve().joinpath(*parts)
     if path.resolve() != path or path.is_symlink():
         raise PublishError("UNSAFE_LINK", str(path))
     return str(path)

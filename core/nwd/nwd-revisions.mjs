@@ -88,7 +88,7 @@ export function createNwdRevisionService(catalog, resolveEdition, inspect, token
         const [freshA, freshB] = await editions(body);
         if (freshA.sha256 !== a.sha256 || freshB.sha256 !== b.sha256 || JSON.stringify(source()) !== basis)
           throw new TagSetError(409, 'Файлы или реестр изменились во время сравнения.');
-        for (const row of [...oldRows, ...nextRows]) for (const ref of row.refs) remember(ref, ref.revision);
+        for (const row of [...oldRows, ...nextRows]) for (const ref of row.refs) remember(ref, ref.revision, row.code);
         const rows = classifyRevision(before, after, oldRows, nextRows);
         const comparisonId = token();
         const report = { before, after, rows, counts: revisionCounts(rows), comparisonId };

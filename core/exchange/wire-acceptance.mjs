@@ -136,6 +136,8 @@ function checkModelFacts(data) {
   }
 }
 
+const LINK_STATUSES = new Set(['candidate', 'confirmed', 'rejected']);
+
 function checkLinksPayload(data) {
   assert(isObject(data.snapshot), 'payload.snapshot', 'object');
   assert(Array.isArray(data.links), 'payload.links', 'array');
@@ -149,7 +151,7 @@ function checkLinksPayload(data) {
     assert(isObject(row), at, 'object');
     assert(typeof row.objectId === 'string' && ID.test(row.objectId), at + '.objectId', 'identifier');
     assert(typeof row.elementId === 'string' && ID.test(row.elementId), at + '.elementId', 'identifier');
-    assert(text(row.status), at + '.status', 'non-empty text');
+    assert(LINK_STATUSES.has(row.status), at + '.status', 'candidate, confirmed, or rejected');
     assert(typeof row.actorId === 'string' && ID.test(row.actorId), at + '.actorId', 'identifier');
     assert(text(row.reason), at + '.reason', 'non-empty text');
   }
@@ -358,12 +360,19 @@ export class WireReceiptLedger {
     const known = this.state.receipts[key];
     if (!known) throw new WireAcceptanceError('REVISION_UNAVAILABLE', 'identity', 'accepted predecessor receipt');
     if (known.sha256 === checked.manifestSha256) return { outcome: 'replayed', receipt: known };
+    if (checked.purpose === 'E14') {
+      const source = Object.values(this.state.receipts).find(receipt =>
+        receipt.purpose === 'E10' && receipt.sha256 === checked.summary.snapshotSha256);
+      if (!source) throw new WireAcceptanceError('REVISION_UNAVAILABLE', 'payload.snapshot.snapshotSha256',
+        'accepted E10 model-facts manifest in the recipient ledger');
+    }
     const unresolvedInputs = [];
     const matchedInputs = [];
     const externallyResolvedInputs = [];
     for (const input of checked.inputs) {
       const prior = this.state.receipts[receiptIdentity(input)];
       if (prior && prior.sha256 === input.manifestSha256) { matchedInputs.push({ ...input }); continue; }
+      if (prior) throw new WireAcceptanceError('STALE_REVISION', 'package.inputs', 'accepted parent with pinned manifest SHA-256');
       const externallyResolved = resolvedReferences.some(reference =>
         reference.projectId === input.projectId && reference.packageId === input.packageId &&
         reference.revision === input.revision && reference.kind === input.kind &&
@@ -393,4 +402,98 @@ export class WireReceiptLedger {
     this.state.receipts[key] = receipt;
     return { outcome: 'superseded', receipt };
   }
+}
+
+export function buildE17ModelReleasePayload({
+  modelRevision,
+  snapshotSha256,
+  bindings = [],
+  geometrySummary,
+  discrepancies = [],
+} = {}) {
+  assert(typeof modelRevision === 'string' && ID.test(modelRevision), 'modelRelease.modelRevision', 'identifier');
+  assert(typeof snapshotSha256 === 'string' && SHA.test(snapshotSha256), 'modelRelease.snapshotSha256', 'SHA-256');
+  assert(Array.isArray(bindings), 'modelRelease.bindings', 'array');
+  assert(geometrySummary === undefined || isObject(geometrySummary), 'modelRelease.geometrySummary', 'object');
+  assert(Array.isArray(discrepancies), 'modelRelease.discrepancies', 'array');
+
+  const objects = [];
+  for (let index = 0; index < bindings.length; index++) {
+    const row = bindings[index];
+    if (!isObject(row) || row.status !== 'confirmed') continue;
+    const at = 'modelRelease.bindings[' + index + ']';
+    assert(typeof row.objectId === 'string' && ID.test(row.objectId), at + '.objectId', 'identifier');
+    assert(typeof row.elementId === 'string' && ID.test(row.elementId), at + '.elementId', 'identifier');
+    const entry = { objectId: row.objectId, elementId: row.elementId, status: 'confirmed' };
+    if (typeof row.actorId === 'string' && ID.test(row.actorId)) entry.actorId = row.actorId;
+    if (text(row.reason)) entry.reason = row.reason;
+    objects.push(entry);
+  }
+
+  const snapshot = {
+    modelRevision,
+    snapshotSha256,
+    elementCount: objects.length,
+    ...(geometrySummary !== undefined ? { geometrySummary: structuredClone(geometrySummary) } : {}),
+  };
+  const checks = discrepancies.map(item => (isObject(item) ? structuredClone(item) : item));
+
+  return { snapshot, modelRevision, objects, checks };
+}
+
+export function buildE31ConflictReviewPayload({
+  reviewedInputs,
+  observations = [],
+  checks = [],
+  unreturned = [],
+  limitations = [],
+  synthetic = true,
+  roleSimulated = true,
+} = {}) {
+  assert(synthetic === true, 'conflictReview.synthetic', 'true (E31 is draft/training-only)', 'ACCESS_DENIED');
+  assert(roleSimulated === true, 'conflictReview.roleSimulated', 'true (E31 is draft/training-only)', 'ACCESS_DENIED');
+  assert(Array.isArray(reviewedInputs) && reviewedInputs.length > 0, 'conflictReview.reviewedInputs', 'non-empty array');
+  assert(Array.isArray(observations), 'conflictReview.observations', 'array');
+  assert(Array.isArray(checks), 'conflictReview.checks', 'array');
+  assert(Array.isArray(unreturned), 'conflictReview.unreturned', 'array');
+  assert(Array.isArray(limitations), 'conflictReview.limitations', 'array');
+
+  const normalizedObservations = observations.map((obs, index) => {
+    const at = 'conflictReview.observations[' + index + ']';
+    assert(isObject(obs), at, 'object');
+    assert(text(obs.originRoot), at + '.originRoot', 'non-empty text');
+    assert(typeof obs.derivedFromAudit === 'boolean', at + '.derivedFromAudit', 'boolean');
+    assert(typeof obs.countedIndependent === 'boolean', at + '.countedIndependent', 'boolean');
+    assert(!(obs.derivedFromAudit === true && obs.countedIndependent === true),
+      at + '.countedIndependent', 'false when derivedFromAudit is true');
+    return {
+      ...structuredClone(obs),
+      originRoot: obs.originRoot,
+      derivedFromAudit: obs.derivedFromAudit,
+      countedIndependent: obs.countedIndependent,
+    };
+  });
+
+  const normalizedChecks = checks.map((check, index) => {
+    const at = 'conflictReview.checks[' + index + ']';
+    assert(isObject(check), at, 'object');
+    assert(check.adjudicated === false, at + '.adjudicated', 'false (E31 cannot adjudicate conflicts)');
+    assert(check.state === 'unresolved', at + '.state', "unresolved (E31 cannot mark conflicts agreed)");
+    return {
+      ...structuredClone(check),
+      adjudicated: false,
+      state: 'unresolved',
+    };
+  });
+
+  return {
+    purpose: 'E31',
+    synthetic: true,
+    roleSimulated: true,
+    reviewedInputs: reviewedInputs.map(item => (isObject(item) ? structuredClone(item) : item)),
+    observations: normalizedObservations,
+    checks: normalizedChecks,
+    unreturned: unreturned.map(item => (isObject(item) ? structuredClone(item) : item)),
+    limitations: limitations.map(item => (isObject(item) ? structuredClone(item) : item)),
+  };
 }

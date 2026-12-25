@@ -536,7 +536,11 @@ namespace PortalLauncher
                     string output = p.StandardOutput.ReadToEnd().Trim();
                     p.WaitForExit(2000);
                     version = output;
-                    return output.StartsWith("v24.", StringComparison.OrdinalIgnoreCase);
+                    if (!output.StartsWith("v", StringComparison.OrdinalIgnoreCase)) return false;
+                    int dot = output.IndexOf('.');
+                    if (dot <= 1) return false;
+                    int major;
+                    return int.TryParse(output.Substring(1, dot - 1), out major) && major >= 24;
                 }
             }
             catch { return false; }
@@ -1368,7 +1372,7 @@ namespace PortalLauncher
             };
 
             ToolStripMenuItem dataItem = new ToolStripMenuItem(Ui.Label("Открыть папку данных","Open data folder"));
-            dataItem.Click += delegate { try { Process.Start("explorer.exe", _dataDir); } catch { } };
+            dataItem.Click += delegate { try { Process.Start("explorer.exe", "\"" + _dataDir + "\""); } catch { } };
 
             ToolStripMenuItem exitItem = new ToolStripMenuItem(Ui.Label("Выход (остановить сервер)","Exit and stop server"));
             exitItem.Click += delegate { ShutdownAndExit(); };

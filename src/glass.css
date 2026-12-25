@@ -191,6 +191,10 @@
   font-size: 14.5px;
   color: var(--glass-ink);
 }
+.cmd-palette-top input:focus-visible {
+  outline: 2px solid var(--focus, var(--glass-accent));
+  outline-offset: 2px;
+}
 .cmd-palette-top kbd {
   font-size: 11px;
   padding: 2px 6px;

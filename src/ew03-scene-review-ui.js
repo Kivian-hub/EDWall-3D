@@ -1,5 +1,5 @@
 import { apiFetch } from './transport.js';
-import { t, onLanguageChange } from './i18n.js';
+import { bindDialogFocusReturn, t, onLanguageChange } from './i18n.js';
 import './ew03-scene-review.css';
 
 const byId = id => document.getElementById(id);
@@ -23,6 +23,7 @@ export function setupEw03SceneReview({ toaster } = {}) {
   const dlg = document.createElement('dialog');
   dlg.id = 'ew03-scene-dialog'; dlg.className = 'set-dialog ew03-scene-dialog';
   dlg.setAttribute('aria-modal', 'true');
+  bindDialogFocusReturn(dlg);
   const wrap = make('div', { className: 'ew03-wrap' });
   wrap.append(
     make('div', { className: 'ew03-head' }, make('h2', { id: 'ew03-title' }), make('button', { id: 'ew03-close', type: 'button', className: 'detail-action' })),
@@ -65,6 +66,10 @@ export function setupEw03SceneReview({ toaster } = {}) {
     byId('ew03-filter-color').options[0].textContent = t('ew03.anyColor');
     byId('ew03-filter-binding').options[0].textContent = t('ew03.anyBinding');
     byId('ew03-paint-element').setAttribute('aria-label', t('ew03.anyElement'));
+    byId('ew03-paint-color').setAttribute('aria-label', t('ew03.coloring'));
+    byId('ew03-filter-text').setAttribute('aria-label', t('ew03.filter'));
+    byId('ew03-filter-color').setAttribute('aria-label', t('ew03.anyColor'));
+    byId('ew03-filter-binding').setAttribute('aria-label', t('ew03.anyBinding'));
   }
   function setStatus(message, error = false) { const el = byId('ew03-status'); el.textContent = message || ''; el.classList.toggle('ew03-error', error); }
   function renderSceneList(shown) {

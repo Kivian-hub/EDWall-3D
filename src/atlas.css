@@ -299,6 +299,36 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
   --chrome-line: var(--line);
 }
 
+[data-atlas] .pane-expand-btn {
+  color: var(--link) !important;
+}
+
+[data-atlas] :is(.scene-tools-popover, .model-status) button:disabled {
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+[data-atlas] .status-legend {
+  background: var(--wash);
+  border-top-color: var(--line);
+}
+
+[data-atlas] .status-legend button {
+  color: var(--ink);
+  background: var(--atlas-surface);
+  border-color: var(--rule);
+}
+
+[data-atlas] .status-legend button:hover {
+  background: var(--tint);
+}
+
+[data-atlas] .status-legend button[aria-pressed="true"] {
+  border-color: var(--active);
+  background: var(--tint);
+  color: var(--ink);
+}
+
 [data-atlas] #catalog-pane-search #search {
   border: 1px solid var(--rule);
   border-radius: 1px;
