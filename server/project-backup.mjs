@@ -3,8 +3,16 @@ import { contentSha256 } from '../src/nwd-content-hash.js';
 
 export const archiveLimit = 1024 * 1024 * 1024;
 function validPath(path) {
-  return typeof path === 'string' && /^(?:project\.sqlite|tags\.sqlite|project\.json|plant-room\.ifc|document-blobs\/[0-9a-f]{64}|(?:models|custom-models|registry|attachments)\/[^/\\:\0]+)$/.test(path)
+  return typeof path === 'string' && /^(?:project\.sqlite|tags\.sqlite|project\.json|plant-room\.ifc|role-policy\.json|document-blobs\/[0-9a-f]{64}|(?:models|custom-models|registry|attachments)\/[^/\\:\0]+)$/.test(path)
     && !/\/\.{1,2}$/.test(path);
+}
+
+/** A stable content-addressed identifier for the exact files captured in a backup. */
+export async function archiveGeneration(files) {
+  const canonical = files.map(({ path, size, sha256 }) => ({ path, size, sha256 }))
+    .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+  const digest = await contentSha256(Buffer.from(JSON.stringify({ schema: 'ew05-3d-backup-generation-v1', files: canonical })));
+  return { algorithm: 'ew05-3d-sha256-files-v1', id: 'g1-' + digest };
 }
 
 export async function buildArchive(entries, info) {
@@ -19,7 +27,7 @@ export async function buildArchive(entries, info) {
     files.push({ path, original, size: bytes.byteLength, sha256: await contentSha256(bytes) });
     zip.file(path, bytes, { createFolders: false });
   }
-  zip.file('backup-info.json', JSON.stringify({ ...info, version: 1, createdAt: new Date().toISOString(), files }, null, 2));
+  zip.file('backup-info.json', JSON.stringify({ ...info, version: 1, createdAt: new Date().toISOString(), generation: await archiveGeneration(files), files }, null, 2));
   return zip.generateAsync({ type: 'uint8array', compression: 'STORE' });
 }
 
@@ -40,5 +48,10 @@ export async function readArchive(bytes, portable) {
     entries.set(path, { data, original });
   }
   if (!entries.has(portable ? 'project.sqlite' : 'tags.sqlite')) throw new Error('В копии нет базы проекта.');
+  if (manifest.generation !== undefined) {
+    const generation = await archiveGeneration(manifest.files);
+    if (!manifest.generation || manifest.generation.algorithm !== generation.algorithm || manifest.generation.id !== generation.id)
+      throw new Error('Incomplete project archive: generation id does not match the listed files.');
+  }
   return { manifest, entries };
 }

@@ -33,6 +33,8 @@ import { createServerNwdSearch } from '../core/nwd/nwd-search-server.mjs';
 import { createServerRevisionService } from '../core/nwd/nwd-revision-server.mjs';
 import { isReportModelPath } from '../core/snapshot/report-policy.mjs';
 import { createSnapshotAccessGuard } from './snapshot-access.mjs';
+import { authorizeCollaborationRequest, collaborationRolePolicyIssue, handleCollaborationApi, createCollaborationSessionStore, loginCollaborationActor, COLLAB_SESSION_COOKIE, actorCanAccessProject, actorCanCreateProject } from './collaboration.mjs';
+import { createDurableJobRuntime } from './collaboration-jobs.mjs';
 import { isAttBytes, isRvmBytes } from '@edwall-3d/rvm-parser';
 import { isNavisworksBytes, navisworksFormatFromName, NAVISWORKS_EXT_RE, NAVISWORKS_MESH_CACHE_VERSION } from '@edwall-3d/nwd-parser';
 
@@ -119,6 +121,10 @@ async function readBoundedBody(request, limit, message) {
     if (bytes > limit) throw new TagSetError(413, message);
     chunks.push(chunk);
   }
+  // A collaborative request may be revoked while its body is still in flight.
+  // Re-read the policy after the last await and before the route can dispatch/commit.
+  const current = request.tectumRevalidateActor?.();
+  if (current && !current.allowed) throw new TagSetError(current.status, current.error, current.code);
   return Buffer.concat(chunks, bytes);
 }
 
@@ -332,7 +338,7 @@ function normalizeSnapshotParentOrigins(value) {
 }
 
 async function openWorkspace({ dbPath, project, prefix = '', queryModel, connectionInfo, configureLan, assetRoot = assets, publicOrigin, biDirectory,
-  postgresByProject, snapshotParentOrigins = [], snapshotAccess }) {
+  postgresByProject, snapshotParentOrigins = [], snapshotAccess, rolePolicyFile = '', jobRuntimeOptions = {} }) {
   const hasDemo = !prefix;
   const baseDataDir = dirname(resolve(dbPath));
   const documentBlobStore = createNodeDocumentBlobStore(join(baseDataDir, 'document-blobs'));
@@ -484,8 +490,10 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
     queryStatus: () => queryModel.status(),
     queryWarmup: () => queryModel.warmup(),
     modelName: localModelName,
-    isPortable: false
+    isPortable: false,
+    strictEditPreconditions: Boolean(rolePolicyFile)
   });
+  const jobRuntime = createDurableJobRuntime({ catalog, ...jobRuntimeOptions });
 
   async function readOptionalJson(request, limit = excelLimits.body) {
     if (!['POST', 'PUT', 'PATCH'].includes(request.method)) return undefined;
@@ -535,6 +543,17 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
           if(/^[0-9a-f]{64}$/.test(row.checksum)) add('document-blobs',row.checksum,documentBlobStore.size(row.checksum));
         if (hasDemo) files.push({path:'plant-room.ifc',read:()=>readFile(defaultIfcPath)});
         else files.push({path:'project.json',read:()=>Buffer.from(JSON.stringify({name:project.name}))});
+        if (rolePolicyFile) {
+          let policyBytes;
+          try { policyBytes = await readFile(rolePolicyFile); }
+          catch { return apiError(response, 503, 'Role policy is unavailable.', 'ROLE_POLICY_UNAVAILABLE', request); }
+          let policy;
+          try { policy = JSON.parse(policyBytes.toString('utf8')); }
+          catch { return apiError(response, 503, 'Role policy is not valid JSON.', 'ROLE_POLICY_INVALID', request); }
+          const issue = collaborationRolePolicyIssue(policy);
+          if (issue) return apiError(response, 503, 'Role policy has an unsupported schema.', 'ROLE_POLICY_INVALID', request);
+          files.push({path:'role-policy.json',read:()=>policyBytes});
+        }
         const temporary = process.env.TECTUM_SCRATCH_DIR
           ? join(resolve(localFilePath(process.env.TECTUM_SCRATCH_DIR)), 'db-snapshots')
           : join(realBaseDataDir, '.tmp-snapshots');
@@ -832,7 +851,11 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
         const body = await readOptionalJson(request, limit);
         const portalUrl = pathname.endsWith('/publication') ? (publicOrigin && new URL((prefix || '') + '/', publicOrigin).href)
           : pathname.endsWith('/mart.sqlite') ? new URL((prefix || '') + '/', publicOrigin || 'http://' + request.socket.localAddress + ':' + request.socket.localPort).href : undefined;
-        const result = await handleSharedApi({ method: request.method, pathname, searchParams, body,portalUrl });
+        if (request.tectumActor) {
+          const collab = handleCollaborationApi({ catalog, method: request.method, pathname, body, actor: request.tectumActor, jobs: jobRuntime });
+          if (collab) return json(response, collab.json, collab.status, request);
+        }
+        const result = await handleSharedApi({ method: request.method, pathname, searchParams, body,portalUrl, ifMatch: request.headers['if-match'] || '' });
         if (result) {
           if (result.bytes) {
             return sendBinary(response, Buffer.from(result.bytes), result.contentType, result.filename);
@@ -909,7 +932,9 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
   }
   return {
     handleRequest,
+    jobs: jobRuntime,
     async close() {
+      await jobRuntime.close();
       await meshCache.close();
       nwdSearch.close();
       catalog.close();
@@ -922,7 +947,10 @@ const projectRoute = /^\/projects\/([a-z0-9-]{1,40})(?=\/|$)/;
 export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, lanConfigPath, lanToken,
   lanIdleMinutes, lanIdleMs, lanTls, tailscaleHost, tailscaleDns,
   assetRoot = assets, publicUrl, biDirectory, postgresByProject, networkPolicyPath, snapshotParentOrigins = process.env.TECTUM_VIEWER_PARENT_ORIGINS,
-  snapshotAccessFile, snapshotMetabaseUrl, snapshotAuthCacheSec: snapshotAuthCacheOption } = {}) {
+  snapshotAccessFile, snapshotMetabaseUrl, snapshotAuthCacheSec: snapshotAuthCacheOption, rolePolicyFile, jobRuntimeOptions = {},
+  collaborationSessionTtlMs = 8 * 60 * 60 * 1000 } = {}) {
+  const effectiveRolePolicyFile = rolePolicyFile || process.env.TECTUM_ROLE_POLICY_FILE || '';
+  const collaborationSessions = effectiveRolePolicyFile ? createCollaborationSessionStore({ ttlMs: collaborationSessionTtlMs }) : null;
   const publicOrigin = publicUrl == null ? undefined : localOrigin(publicUrl);
   const allowedSnapshotParentOrigins = normalizeSnapshotParentOrigins(snapshotParentOrigins);
   const configuredAccessFile = snapshotAccessFile ?? process.env.TECTUM_SNAPSHOT_ACCESS_FILE;
@@ -1083,7 +1111,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
   const activeRequests = new Map();
   const deleting = new Set();
   const primary = await openWorkspace({ dbPath, project: defaultProject, queryModel, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
-    postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess });
+    postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions });
 
   async function deleteProject(request, response) {
     requireLocalOrigin(request);
@@ -1092,6 +1120,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
     if (!match) return apiError(response, 400, 'Select a user project.');
     const [, id] = match;
     if (!projects.has(id)) return apiError(response, 404, 'Project not found.');
+    if (request.tectumActor && !actorCanAccessProject(request.tectumActor, id)) return apiError(response, 403, 'Actor has no access to project ' + id + '.', 'PROJECT_FORBIDDEN', request);
     if (deleting.has(id) || activeRequests.has(id)) {
       return apiError(response, 409, 'An operation is currently running on this project. Try again after it finishes.');
     }
@@ -1132,6 +1161,39 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       const isLoopback = isLoopbackRequest(request);
       let localOwnerEligible = isLoopback;
       const { pathname, searchParams } = new URL(request.url, 'http://127.0.0.1');
+      if (effectiveRolePolicyFile && pathname === '/api/auth/login') {
+        if (request.method !== 'POST') return apiError(response, 405, 'Method not allowed.', 'AUTH_METHOD_NOT_ALLOWED', request);
+        if (!isLoopbackRequest(request)) return apiError(response, 403, 'Named login is available only from the host PC.', 'AUTH_LOOPBACK_REQUIRED', request);
+        requireLocalOrigin(request);
+        const body = await readJson(request, 4096);
+        const login = loginCollaborationActor({ actorId: body?.actorId, credential: body?.token, policyFile: effectiveRolePolicyFile, sessions: collaborationSessions });
+        if (!login.allowed) return apiError(response, login.status, login.error, login.code, request);
+        response.setHeader('Set-Cookie', COLLAB_SESSION_COOKIE + '=' + login.session.token + '; Path=/; HttpOnly; SameSite=Strict');
+        return json(response, { authenticated: true, actor: login.actor, expiresAt: login.session.expiresAt }, 200, request);
+      }
+      // Docker HEALTHCHECK uses /api/health without credentials; it exposes only app/version/time.
+      if (effectiveRolePolicyFile && !(pathname === '/api/health' && ['GET', 'HEAD'].includes(request.method))) {
+        const gate = authorizeCollaborationRequest({ request, method: request.method, pathname, policyFile: effectiveRolePolicyFile, sessions: collaborationSessions });
+        if (!gate.allowed) return apiError(response, gate.status, gate.error, gate.code, request);
+        request.tectumActor = gate.actor;
+        request.tectumAuthSession = gate.auth?.token || '';
+        request.tectumRevalidateActor = () => {
+          const next = authorizeCollaborationRequest({ request, method: request.method, pathname, policyFile: effectiveRolePolicyFile, sessions: collaborationSessions });
+          if (next.allowed) { request.tectumActor = next.actor; request.tectumAuthSession = next.auth?.token || ''; }
+          return next;
+        };
+      }
+      if (effectiveRolePolicyFile && pathname === '/api/auth/session' && request.method === 'GET') {
+        const session = request.tectumAuthSession ? collaborationSessions.get(request.tectumAuthSession) : null;
+        return json(response, { mode: session ? 'session' : 'bearer', actor: request.tectumActor, ...(session ? { session: { id: session.sessionId, createdAt: session.createdAt, expiresAt: session.expiresAt, lastSeenAt: session.lastSeenAt } } : {}) }, 200, request);
+      }
+      if (effectiveRolePolicyFile && pathname === '/api/auth/logout' && request.method === 'POST') {
+        requireLocalOrigin(request);
+        if (!request.tectumAuthSession) return apiError(response, 400, 'Named session cookie is required.', 'SESSION_REQUIRED', request);
+        collaborationSessions.revoke(request.tectumAuthSession);
+        response.setHeader('Set-Cookie', COLLAB_SESSION_COOKIE + '=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict');
+        return json(response, { loggedOut: true }, 200, request);
+      }
       const isHealth = pathname === '/api/health' && request.method === 'GET';
       if (!isLoopback && !isHealth) {
         const queryToken = searchParams.get('lan_token');
@@ -1167,7 +1229,8 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       request.tectumLocalOwner = localOwnerEligible;
       if (pathname === '/api/projects') {
         if (request.method === 'GET') {
-          return json(response, { projects: [{ name: defaultProject.name, path: '/' }, ...projects.values()] });
+          const listed = [{ name: defaultProject.name, path: '/' }, ...projects.values()];
+          return json(response, { projects: request.tectumActor ? listed.filter(project => actorCanAccessProject(request.tectumActor, project.path === '/' ? 'primary' : project.path.split('/').at(-1))) : listed });
         }
         if (request.method === 'DELETE') return await deleteProject(request, response);
         if (request.method === 'POST') {
@@ -1175,6 +1238,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
           const body = await readJson(request, 4096);
           const name = typeof body?.name === 'string' ? body.name.trim() : '';
           if (!name || name.length > 100) return apiError(response, 400, 'Enter a project name up to 100 characters.');
+          if (request.tectumActor && !actorCanCreateProject(request.tectumActor)) return apiError(response, 403, 'Actor cannot create new projects.', 'PROJECT_FORBIDDEN', request);
           const id = randomUUID();
           await mkdir(join(projectsDir, id), { recursive: true });
           await writeFile(join(projectsDir, id, 'project.json'), JSON.stringify({ name }), { flag: 'wx' });
@@ -1193,7 +1257,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       if (!workspaces.has(id)) {
         const opened = openWorkspace({
           dbPath: join(projectsDir, id, 'tags.sqlite'), project, prefix: project.path, queryModel, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
-          postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess
+          postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions
         }).catch((error) => {
           workspaces.delete(id);
           throw error;
@@ -1275,6 +1339,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
 
   return {
     url: 'http://127.0.0.1:' + boundPort,
+    jobs: primary.jobs,
     networkPolicy: serverNetworkPolicy,
     networkPolicyPath: serverPolicyFile,
     get lanUrl() { return lanServer ? lanScheme + activeLanHost + ':' + boundPort : undefined; },

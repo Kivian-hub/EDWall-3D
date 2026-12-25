@@ -1,39 +1,18 @@
-name: Verify published Windows release
+# FROZEN during EW-07 local GitHub preparation. Do not re-enable before explicit lead approval.
+# Original workflow is preserved in EW-07 evidence (ew07-gh-3d/before).
+name: "Verify published Windows release [FROZEN EW-07]"
+
 on:
   workflow_dispatch:
-    inputs:
-      manifest_sha256:
-        description: SHA-256 of SHA256SUMS.txt from the independently accepted build
-        type: string
-        required: true
+
 permissions: {}
+
 jobs:
-  verify:
-    runs-on: windows-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
+  frozen:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    permissions: {}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 24
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Download and authenticate the published files
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EXPECTED: ${{ inputs.manifest_sha256 }}
-        run: |
-          if ($env:EXPECTED -notmatch '^[0-9a-f]{64}$') { throw 'Expected a SHA-256 digest' }
-          $tag = node --input-type=module -e "import {TAG} from './scripts/release-identity.mjs'; console.log(TAG)"
-          if ($LASTEXITCODE) { exit 1 }
-          gh release view $tag -R $env:GITHUB_REPOSITORY --json isDraft,isPrerelease,tagName,assets > metadata.json
-          if ($LASTEXITCODE) { exit 1 }
-          gh release download $tag -R $env:GITHUB_REPOSITORY -D published
-          if ($LASTEXITCODE) { exit 1 }
-          if ((Get-FileHash published/SHA256SUMS.txt -Algorithm SHA256).Hash -ne $env:EXPECTED) { throw 'Unexpected release manifest' }
-          node scripts/verify-release-assets.mjs published --published-json metadata.json
-      - name: Exercise all three ZIPs, installation, update and uninstall
-        run: node scripts/smoke-release-windows.mjs --artifacts published
+      - name: Disabled publication workflow
+        run: echo "Frozen during EW-07; publication is not authorized."
+# Reason: workflow_dispatch downloads a published GitHub release and uses gh network access

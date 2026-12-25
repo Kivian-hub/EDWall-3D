@@ -2,8 +2,24 @@ import { TagSetError } from '../core/catalog/tag-sets.mjs';
 import { PUBLIC_VERSION } from '../scripts/release-identity.mjs';
 import { fuzzySearchTags, tryFastInterpret } from '../core/dataset/query-rules.mjs';
 import { createDatasetApi } from '../core/dataset/dataset-api.mjs';
+import { createEw03SceneApi } from './ew03-scene-api.mjs';
+import { checkEditPrecondition, editVersion } from './edit-conflict.mjs';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+// Compact live read used by Hub to compare a receipt with the 3D active revision.
+// It exposes only the active edition identity; it does not verify receipts or mutate state.
+export function activeRevisionProjection(state) {
+  const manifest = state?.data?.Manifest?.[0] ?? null;
+  const active = state?.active ?? null;
+  const edition = active ? (state?.editions ?? []).find(item => item.id === active) ?? null : null;
+  return { active: Boolean(active), activeRevision: manifest?.revision ?? null, activePackageId: active,
+    activeDataDigest: edition?.digest ?? null, activeProjectId: manifest?.project_id ?? null,
+    activeProfile: manifest?.profile ?? null, activeProfileVersion: manifest?.profile_version ?? null,
+    activeSchemaVersion: manifest?.schema_version ?? null, activeFormat: edition?.format ?? null,
+    stateVersion: state?.version ?? null, historyLength: state?.history?.length ?? 0,
+    historyHead: state?.history?.[0]?.id ?? null };
+}
 
 export function createApiRouter({
   catalog,
@@ -19,9 +35,11 @@ export function createApiRouter({
   queryStatus = () => ({ model: 'rules+fuzzy', loaded: true, warming: false, cachedQueries: 0 }),
   queryWarmup = () => ({ model: 'rules+fuzzy', loaded: true, warming: false }),
   modelName = 'rules+fuzzy',
-  isPortable = false
+  isPortable = false,
+  strictEditPreconditions = false
 }) {
   const datasetApi = createDatasetApi({evaluateSoma,catalog,nwdSearch,getDatasetSql,publisher, sheetCoverage});
+  const ew03SceneApi = createEw03SceneApi({catalog});
   function registryValues() {
     const tags = catalog.tags();
     const statuses = new Set();
@@ -55,7 +73,10 @@ export function createApiRouter({
     return { status: 200, bytes, contentType, filename };
   }
 
-  return async function handleApi({ method, pathname, searchParams = new URLSearchParams(), body = undefined, portalUrl }) {
+  return async function handleApi({ method, pathname, searchParams = new URLSearchParams(), body = undefined, portalUrl, ifMatch = '' }) {
+    const ew03Scene = ew03SceneApi.handle(method, pathname, body || {}, { ifMatch, requirePrecondition: strictEditPreconditions });
+    if (ew03Scene) return ew03Scene;
+    if (pathname === '/api/soma/active-revision' && method === 'GET') return ok(activeRevisionProjection(catalog.soma.state()));
     if (pathname === '/api/soma' && method==='GET') return ok({...catalog.soma.state(),project:getProject().name});
     if (pathname === '/api/soma/spellings' && method==='GET') return ok({variants:catalog.soma.spellings()});
     if (pathname === '/api/soma/fields' && method==='GET') return ok({fields:catalog.soma.cells(searchParams.get('code'))});
@@ -394,10 +415,17 @@ export function createApiRouter({
       const code = decodeURIComponent(tagMatch[1]);
       if (['GET', 'HEAD'].includes(method)) {
         const info = catalog.tag(code);
-        return info ? ok(info) : ok({ error: 'Запись не найдена' }, 404);
+        return info ? ok({ ...info, version: editVersion(info) }) : ok({ error: 'Запись не найдена' }, 404);
       }
       if (method === 'PATCH') {
-        return ok(catalog.updateTag(code, body));
+        if (strictEditPreconditions || String(ifMatch || '').trim()) {
+          const before = catalog.tag(code);
+          if (!before) return ok({ error: 'Запись не найдена' }, 404);
+          const conflict = checkEditPrecondition({ ifMatch, version: editVersion(before), required: strictEditPreconditions });
+          if (conflict) return conflict;
+        }
+        const updated = catalog.updateTag(code, body);
+        return ok({ ...updated, version: editVersion(updated) });
       }
     }
 

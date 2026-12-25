@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readArchive } from '../server/project-backup.mjs';
 import { contentSha256 } from '../src/nwd-content-hash.js';
+import { collaborationRolePolicyIssue } from '../server/collaboration.mjs';
 
 export async function restoreDesktop(bytes, destination, progress = () => {}) {
   const { manifest, entries } = await readArchive(bytes, false);
@@ -30,9 +31,18 @@ export async function restoreDesktop(bytes, destination, progress = () => {}) {
     const item = entries.get(path);
     if (!item || (size && size !== item.data.length)) throw new Error('Incomplete project archive. Check '+path);
   }
-  if (entries.size !== files.size+1) throw new Error('Archive contains unregistered files.');
+  const hasRolePolicy = entries.has('role-policy.json');
+  if (hasRolePolicy) {
+    let policy;
+    try { policy = JSON.parse(Buffer.from(entries.get('role-policy.json').data).toString('utf8')); }
+    catch { throw new Error('Invalid role-policy.json in backup archive.'); }
+    const issue = collaborationRolePolicyIssue(policy);
+    if (issue) throw new Error('Invalid role-policy.json in backup archive: ' + issue);
+  }
+  if (entries.size !== files.size+1+(hasRolePolicy?1:0)) throw new Error('Archive contains unregistered files.');
   for (const dir of ['custom-models','attachments','document-blobs']) await mkdir(join(folder,dir));
   for (const path of files.keys()) await save(path,join(folder,path));
+  if (hasRolePolicy) await save('role-policy.json',join(folder,'role-policy.json'));
   for (const suffix of ['-wal','-shm']) await unlink(temporary+suffix).catch(()=>{});
   await rename(temporary,join(folder,'tags.sqlite'));
   return folder;

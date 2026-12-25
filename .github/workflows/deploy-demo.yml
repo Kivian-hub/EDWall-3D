@@ -1,48 +1,18 @@
-name: Deploy Live Demo
+# FROZEN during EW-07 local GitHub preparation. Do not re-enable before explicit lead approval.
+# Original workflow is preserved in EW-07 evidence (ew07-gh-3d/before).
+name: "Deploy Live Demo [FROZEN EW-07]"
 
 on:
-  push:
-    branches: [master, main]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions: {}
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
-  build:
+  frozen:
+    if: ${{ false }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
+    permissions: {}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 24
-          cache: npm
-      - name: Install locked dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Build static client-only demo
-        run: npm run build:demo
-      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
-        with:
-          path: dist-demo
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+      - name: Disabled publication workflow
+        run: echo "Frozen during EW-07; publication is not authorized."
+# Reason: automatic push/tag deployment to GitHub Pages and pages:write/id-token permissions

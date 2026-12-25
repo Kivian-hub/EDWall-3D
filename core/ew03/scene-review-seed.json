@@ -1,0 +1,130 @@
+{
+  "projectId": "PS-01",
+  "revisions": [
+    {
+      "revision": "R1",
+      "documentId": "PS-01-R1",
+      "documentSha256": "803d105ba16f1337890b2a85fc544591bb4bf3bc9880a3488e8e3e9823452255",
+      "modelRevision": "M-1",
+      "modelSnapshotSha256": "133e4ffac2120cfc1bad8d25ad432b781a739aa92a5119fd3d8df06f764dfceb",
+      "registrySnapshotSha256": "1638c7ec4dd33abb8455af284f2eece384cd572f5113fc896872bb1bf83b6e98"
+    },
+    {
+      "revision": "R2",
+      "documentId": "PS-01-R2",
+      "documentSha256": "5f9972ad1cdf8fb2214b062463735ca58b9d2dd743dbfcb92079e4cbd9ad76d3",
+      "modelRevision": "M-2",
+      "modelSnapshotSha256": "5b18b3060be24fd4dba6802157fd0726b0a5097c1df206b40a77a4441cd20262",
+      "registrySnapshotSha256": "74a472667ce7e1542838b540cde3b39bf3c2b30ccc1c0fa69c4c4f48ac2d1a78"
+    }
+  ],
+  "elementsByRevision": {
+    "R1": [
+      {
+        "elementId": "G-01",
+        "tag": "P-101",
+        "objectId": "pos-p101",
+        "objectRevision": "R1",
+        "classId": "CFIHOS-30000521",
+        "value": "110",
+        "modelRevision": "M-1",
+        "confirmedPositionId": "pos-p101",
+        "bindingStatus": "confirmed-training",
+        "bindingDecisionId": "EW03-AUDIT-LINK-01",
+        "authority": "Audit EW03 training slice; not 3D UI confirmation"
+      },
+      {
+        "elementId": "G-02",
+        "tag": "P-102",
+        "objectId": null,
+        "objectRevision": "R1",
+        "classId": "CFIHOS-30000521",
+        "value": "160",
+        "modelRevision": "M-1",
+        "bindingStatus": "unresolved-candidate"
+      }
+    ],
+    "R2": [
+      {
+        "elementId": "G-01",
+        "tag": "P-101",
+        "objectId": "pos-p101",
+        "objectRevision": "R2",
+        "classId": "CFIHOS-30000521",
+        "value": "90",
+        "modelRevision": "M-2",
+        "confirmedPositionId": "pos-p101",
+        "bindingStatus": "confirmed-training",
+        "bindingDecisionId": "EW03-AUDIT-LINK-01",
+        "authority": "Audit EW03 training slice; not 3D UI confirmation"
+      },
+      {
+        "elementId": "G-02",
+        "tag": "P-102",
+        "objectId": null,
+        "objectRevision": "R2",
+        "classId": "CFIHOS-30000521",
+        "value": "160",
+        "modelRevision": "M-2",
+        "bindingStatus": "candidate",
+        "candidateRecordIds": [
+          "EW03-CAND-P102-G02"
+        ],
+        "candidatePositionIds": [
+          "pos-p102"
+        ]
+      },
+      {
+        "elementId": "G-05",
+        "tag": "P-102",
+        "objectId": null,
+        "objectRevision": "R2",
+        "classId": "CFIHOS-30000521",
+        "value": null,
+        "modelRevision": "M-2",
+        "geometryOnly": true,
+        "confirmedPositionId": null,
+        "bindingStatus": "candidate",
+        "candidateRecordIds": [
+          "EW03-CAND-P102-G05"
+        ],
+        "candidatePositionIds": [
+          "pos-p102"
+        ]
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "candidateId": "EW03-CAND-P102-G02",
+      "kind": "position-element-link",
+      "revision": "R2",
+      "positionId": "pos-p102",
+      "elementId": "G-02",
+      "status": "candidate",
+      "confirmed": false,
+      "basis": "E10 model-facts G-02 tag P-102 equals registry pos-p102 name P-102",
+      "sourceKind": "existing E10 tag match"
+    },
+    {
+      "candidateId": "EW03-CAND-P102-G05",
+      "kind": "position-element-link",
+      "revision": "R2",
+      "positionId": "pos-p102",
+      "elementId": "G-05",
+      "status": "candidate",
+      "confirmed": false,
+      "basis": "synthetic R2 model geometry G-05 tag P-102; unpositioned geometry candidate",
+      "sourceKind": "ew03 synthetic training input"
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "AU8-E15-01",
+      "subjectId": "pos-p101",
+      "actorId": "3d-operator",
+      "reason": "synthetic scene finding",
+      "status": "candidate"
+    }
+  ]
+}

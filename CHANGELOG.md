@@ -2,6 +2,12 @@
 
 All notable user-facing changes to EDWall-3D are documented in this file.
 
+## EW-07 local production-candidate (not published)
+
+- Local GitHub-preparation candidate on top of the current training worktree; not product acceptance and not a hosted release. Publication-capable workflows are frozen.
+- Adds the EW-03 scene review API/UI, EW-05 role-policy collaboration primitives (conflict control, durable jobs, in-flight revoke), backup role-policy/generation preservation, EW-06 named login sessions and project-scoped ACL, role-specific publication/export checks, and AU8 wire acceptance fixtures/tests. Portable/Server evidence and detailed limits are recorded in the local EW-07 evidence, outside this tracked tree.
+- Training-structural only: sessions are in-memory TTL 8h, no SSO/password reset/durable session store/per-object ACL; the accepted Windows rc9 baseline does not include these later source changes. The accepted EW-06 release archive is unchanged.
+
 ## 1.3.0-rc.9
 
 - Run the Linux Docker server with an unprivileged UID, a read-only root filesystem in Compose, and a healthcheck that uses the configured port.

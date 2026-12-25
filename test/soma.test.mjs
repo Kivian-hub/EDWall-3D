@@ -13,6 +13,7 @@ import {somaModel,fullPattern,checkDesignations} from '../core/soma/soma-model.m
 import {checkSnapshot} from '../core/soma/soma-snapshot.mjs';
 import {evaluateSoma} from '../core/soma/soma-mask-node.mjs';
 import {createDatasetMart} from '../core/dataset/dataset-mart.mjs';
+import {activeRevisionProjection} from '../server/api-routes.mjs';
 
 const SQL=await initSqlJs();
 const kit=await JSZip.loadAsync(readFileSync(new URL('./fixtures/soma-demo.zip',import.meta.url)));
@@ -367,4 +368,13 @@ test('A known match wins over an unavailable alternative in the card and BI',asy
   assert.deepEqual(tags.map(tag=>tag.matches),[true,null,null,null]);
   assert.deepEqual(await checkDesignations([{rules,codes:['ALT-001','ALT-001\n']}],evaluateSoma),[null]);
   assert.deepEqual(await checkDesignations([{rules:rules.slice(0,1),codes:['ALT-001']}],()=>[]),[null]);
+});
+test('active-revision projection exposes the live active identity in the Hub verification field names', () => {
+  const state = { active: 'pkg-R1', data: { Manifest: [{ revision: 'R1', project_id: 'PRJ', profile: 'EDWall-3D', profile_version: '1', schema_version: '1.1.0' }] },
+    editions: [{ id: 'pkg-R1', revision: 'R1', digest: 'a'.repeat(64), format: 'XLSX' }], history: [{ seq: 3, id: 'pkg-R1' }], version: 'state-v' };
+  assert.deepEqual(activeRevisionProjection(state), { active: true, activeRevision: 'R1', activePackageId: 'pkg-R1',
+    activeDataDigest: 'a'.repeat(64), activeProjectId: 'PRJ', activeProfile: 'EDWall-3D', activeProfileVersion: '1',
+    activeSchemaVersion: '1.1.0', activeFormat: 'XLSX', stateVersion: 'state-v', historyLength: 1, historyHead: 'pkg-R1' });
+  const empty = activeRevisionProjection({ active: null, data: null, editions: [], history: [], version: 'empty-v' });
+  assert.equal(empty.active, false); assert.equal(empty.activeRevision, null); assert.equal(empty.activePackageId, null); assert.equal(empty.activeDataDigest, null);
 });

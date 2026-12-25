@@ -7,6 +7,9 @@
 
 # От тега оборудования до модели и исходной записи
 
+
+> **Локальная подготовка production-кандидата EW-07 (25.12.2026).** Это только локальный кандидат: продуктовая приёмка и публикация не заявлены. Публикующие GitHub workflows заморожены; не отправляйте их и не запускайте без разрешения lead. См. [docs/EW07-GITHUB-PREP.md](docs/EW07-GITHUB-PREP.md).
+
 EDWall-3D связывает модели IFC, Navisworks и AVEVA с реестрами Excel и CSV, документами и дашбордами. Выберите тег, чтобы увидеть объект в 3D, сравнить значения в исходных ячейках и открыть нужную страницу паспорта. Для автономной работы достаточно одного HTML-файла или приложения для Windows.
 
 **[Открыть демо](https://kivian-hub.github.io/EDWall-3D/)** · **[Скачать Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Portable.zip)** · **[Все файлы](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.9)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)

@@ -7,6 +7,9 @@
 
 # Find the equipment. Check the evidence.
 
+
+> **EW-07 local production-candidate preparation (25.12.2026).** This tree is a local candidate only: not product-accepted and not published. GitHub publication workflows are frozen; do not push or dispatch them without lead approval. See [docs/EW07-GITHUB-PREP.md](docs/EW07-GITHUB-PREP.md).
+
 EDWall-3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, engineering documents and dashboards. Select a tag to see the object in 3D, compare source cells and open the relevant PDF page. Work offline with a single HTML file or use the Windows desktop app.
 
 **[Try the live demo](https://kivian-hub.github.io/EDWall-3D/)** · **[Download Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Portable.zip)** · **[All downloads](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.9)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)

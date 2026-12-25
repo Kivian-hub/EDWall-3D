@@ -38,6 +38,7 @@ import { setupIfcAudit } from './ifc-audit.js';
 import { setupIfcImport } from './ifc-import.js';
 import { setupLinkWizard } from './link-wizard.js';
 import { setupQualityDialog } from './quality-dialog.js';
+import { setupEw03SceneReview } from './ew03-scene-review-ui.js';
 import { autoLinkTagsToElements } from '../core/catalog/tag-linker.mjs';
 import { exportNwdWorkbookBytes } from '../core/excel/excel-export.mjs';
 import { matchesExportedNode, modelsForNwdRow } from '../core/excel/excel-nwd-workbook.mjs';
@@ -2768,6 +2769,7 @@ async function initializeProject() {
     setNwdMatches(nwd.matches);
     if (get('link-wizard-open')) get('link-wizard-open').disabled = false;
     if (get('quality-open')) get('quality-open').disabled = false;
+    if (get('ew03-scene-open')) get('ew03-scene-open').disabled = false;
     ifcAudit.start();
     aiSubmit.disabled = false;
     renderTree();
@@ -3637,6 +3639,11 @@ const qualityDialog = setupQualityDialog({
 });
 get('quality-open')?.addEventListener('click', () => {
   void qualityDialog.open();
+});
+
+const ew03SceneReview = setupEw03SceneReview({ toaster });
+get('ew03-scene-open')?.addEventListener('click', () => {
+  void ew03SceneReview.open();
 });
 
 const nwdTreeViews = new Map();
