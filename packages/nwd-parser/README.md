@@ -181,5 +181,5 @@ These exports are part of the public runtime API for consumers that need record-
 
 ## Attribution & License
 
-- **MIT License** — see [`LICENSE`](LICENSE).
+- **Apache License 2.0** — see [`LICENSE`](LICENSE).
 - NWD/NWC DbCache binary format research informed by [NwcIO](https://github.com/IOExtend/NwcIO) (MIT, `NOTICE`). Extracted from [EDWall-3D](https://github.com/Kivian-hub/EDWall-3D).

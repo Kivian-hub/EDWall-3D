@@ -18,7 +18,7 @@
     "bom",
     "edwall"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "workspaces": [

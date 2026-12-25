@@ -300,7 +300,11 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
 }
 
 [data-atlas] .pane-expand-btn {
-  color: var(--link) !important;
+  color: var(--link);
+}
+
+[data-atlas] :is(.scene-tools-popover, #unload-tools, #unload-tools > summary) {
+  color: var(--ink);
 }
 
 [data-atlas] :is(.scene-tools-popover, .model-status) button:disabled {
@@ -602,4 +606,30 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
   border-radius: 1px;
   background: var(--atlas-surface);
   color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  :root, :root[data-atlas], :root[data-atlas][data-theme="dark"] {
+    color-scheme: light;
+    --paper: #fff;
+    --atlas-surface: #fff;
+    --sheet: #fff;
+    --ink: #132c28;
+    --muted: #3e534b;
+    --rule: #476059;
+    --line: #aabeb4;
+    --wash: #edf1ec;
+    --accent: #124f43;
+    --active: #8a3118;
+  }
+  body { background: #fff; color: #132c28; }
+  .skip-link, .scene-tools-dock, .cmd-palette-backdrop { display: none; }
 }

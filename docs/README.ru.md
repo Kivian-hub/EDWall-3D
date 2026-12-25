@@ -28,6 +28,6 @@
 - [Сетевые режимы](NETWORK-MODES.ru.md) · [Телефон и локальная сеть](LOCAL_NETWORK.ru.md) · [Сервер Linux](SERVER.md) · [Локальный ИИ](LOCAL_AI.ru.md)
 - [Архитектура](CONCEPT.ru.md) · [Принципы проектирования](DESIGN_PRINCIPLES.ru.md) · [Ветки NWD](NWD-BRANCH-ADOPT.md) · [Кэш геометрии](GEOMETRY-PAGE-CACHE.md)
 - [Измерения](BENCHMARK.md) · [Компоненты и лицензии](COMPONENTS.ru.md) · [Описание выпуска](RELEASE-NOTES.md#русский) · [История изменений](../CHANGELOG.md)
-- [Участие в разработке](../CONTRIBUTING.md) · [Правила общения](../CODE_OF_CONDUCT.md) · [Лицензия MIT](../LICENSE)
+- [Участие в разработке](../CONTRIBUTING.md) · [Правила общения](../CODE_OF_CONDUCT.md) · [Лицензия Apache-2.0](../LICENSE)
 
 Подробные технические спецификации и справочники API доступны на английском языке.

@@ -150,7 +150,7 @@ test('Live Demo subpath stays within the initial JS and payload budget, shows li
   const notices = await page.locator('#component-notices').evaluate(node => node.content.textContent);
   assert.match(notices, /web-ifc 0\.0\.81/);
   assert.match(notices, /Mozilla Public License/);
-  assert.match(notices, /MIT License/);
+  assert.match(notices, /Apache License/);
   await page.locator('#portable-project-btn').click();
   const dialog = page.locator('#portable-project-dialog');
   await dialog.waitFor({ state: 'visible', timeout: 10000 });

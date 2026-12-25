@@ -149,7 +149,7 @@ html:not(.compact-ui) body:not(.presenting) .workspace:not(.pin-detail):not(.col
   padding: 0; font-size: .9rem; line-height: 1;
 }
 .panel-collapse-btn:hover { background: var(--chosen-bg); color: var(--chosen-ink); }
-.pane-expand-btn { font-size: .86rem; font-weight: 600; color: #a7f0e3 !important; }
+.pane-expand-btn { font-size: .86rem; font-weight: 600; color: #a7f0e3; }
 .catalog, .detail {
   min-height: 0; min-width: 0; overflow: hidden;
   background: var(--glass-sheen); border: 1px solid var(--glass-rim); border-radius: var(--r-lg); box-shadow: var(--glass-shadow);

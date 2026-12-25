@@ -177,4 +177,4 @@ With `deferFacets = true`, binary facet-group parameters are returned as a thunk
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). Includes the ISC-licensed Earcut implementation in `earcut.mjs` (see [`NOTICE`](NOTICE)). Extracted from [EDWall-3D](https://github.com/Kivian-hub/EDWall-3D).
+Apache-2.0 — see [`LICENSE`](LICENSE). Includes the ISC-licensed Earcut implementation in `earcut.mjs` (see [`NOTICE`](NOTICE)). Extracted from [EDWall-3D](https://github.com/Kivian-hub/EDWall-3D).

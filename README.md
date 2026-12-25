@@ -15,7 +15,7 @@ EDWall-3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, 
 **[Try the live demo](https://kivian-hub.github.io/EDWall-3D/)** · **[Download Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Portable.zip)** · **[All downloads](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.9)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
 
 [![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-236872)](LICENSE)
+[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-236872)](LICENSE)
 [![1.3.0-rc.9](https://img.shields.io/badge/1.3.0--rc.8-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
 ![Valve V3_NE_HI and its conflicting status in Excel cell A3 and CSV cells B2 and B3](docs/images/valve-en.png)
@@ -78,8 +78,8 @@ npm run build:all
 
 ## Help and contributions
 
-Start with [troubleshooting](docs/README.md#troubleshooting) or [open an issue](https://github.com/Kivian-hub/EDWall-3D/issues/new/choose) with synthetic data. For sensitive reports, follow the [security policy](SECURITY.md). EDWall-3D contributors maintain the project under the [MIT license](LICENSE). Dependencies retain their [own licenses](docs/COMPONENTS.md).
+Start with [troubleshooting](docs/README.md#troubleshooting) or [open an issue](https://github.com/Kivian-hub/EDWall-3D/issues/new/choose) with synthetic data. For sensitive reports, follow the [security policy](SECURITY.md). EDWall-3D contributors maintain the project under the [Apache License 2.0](LICENSE). Dependencies retain their [own licenses](docs/COMPONENTS.md).
 
-[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Known limits](docs/LIMITS.md)
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Notice](NOTICE) · [Known limits](docs/LIMITS.md)
 
 EDWall-3D is independent of Autodesk, AVEVA, Microsoft and the dashboard vendors.

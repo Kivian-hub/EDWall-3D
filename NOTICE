@@ -1,0 +1,9 @@
+EDWall-3D
+Copyright (c) 2026 Ilya
+
+Licensed under the Apache License, Version 2.0; see LICENSE for details.
+
+Third-party components and corresponding license notices are listed in
+docs/COMPONENTS.md, docs/COMPONENTS.ru.md and the licenses/ directory.
+Portable and Desktop builds also embed generated third-party notices via
+scripts/notices.mjs.

@@ -2,7 +2,7 @@
 
 # Distribution inventory
 
-The EDWall-3D source is MIT licensed. Component licenses retain their original terms. `scripts/notices.mjs` assembles the license texts from the locked package tree and `licenses/`. The Windows packages and ZIPs include them; Portable also embeds them in the HTML under **Component licenses**.
+The EDWall-3D source is Apache-2.0 licensed. Component licenses retain their original terms. `scripts/notices.mjs` assembles the license texts from the locked package tree and `licenses/`. The Windows packages and ZIPs include them; Portable also embeds them in the HTML under **Component licenses**.
 
 | Material | Origin and scope |
 | --- | --- |

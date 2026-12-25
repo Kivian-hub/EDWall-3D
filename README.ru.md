@@ -15,7 +15,7 @@ EDWall-3D связывает модели IFC, Navisworks и AVEVA с реест
 **[Открыть демо](https://kivian-hub.github.io/EDWall-3D/)** · **[Скачать Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Portable.zip)** · **[Все файлы](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.9)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
 
 [![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-236872)](LICENSE)
+[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-236872)](LICENSE)
 [![1.3.0-rc.9](https://img.shields.io/badge/1.3.0--rc.8-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
 ![Клапан V3_NE_HI и разные значения статуса в ячейке A3 Excel и ячейках B2 и B3 CSV](docs/images/valve-ru.png)
@@ -78,8 +78,8 @@ npm run build:all
 
 ## Помощь и участие
 
-Начните с [решения частых проблем](docs/README.ru.md#частые-проблемы) или [создайте обращение](https://github.com/Kivian-hub/EDWall-3D/issues/new/choose) с синтетическим примером. Для конфиденциальных сообщений используйте [правила безопасности](SECURITY.md). Участники EDWall-3D развивают проект под [лицензией MIT](LICENSE). У сторонних компонентов [собственные лицензии](docs/COMPONENTS.ru.md).
+Начните с [решения частых проблем](docs/README.ru.md#частые-проблемы) или [создайте обращение](https://github.com/Kivian-hub/EDWall-3D/issues/new/choose) с синтетическим примером. Для конфиденциальных сообщений используйте [правила безопасности](SECURITY.md). Участники EDWall-3D развивают проект под [лицензией Apache 2.0](LICENSE). У сторонних компонентов [собственные лицензии](docs/COMPONENTS.ru.md).
 
-[Участие в разработке](CONTRIBUTING.md) · [Правила общения](CODE_OF_CONDUCT.md) · [Известные ограничения](docs/LIMITS.md)
+[Участие в разработке](CONTRIBUTING.md) · [Правила общения](CODE_OF_CONDUCT.md) · [Поддержка](SUPPORT.md) · [Уведомления](NOTICE) · [Известные ограничения](docs/LIMITS.md)
 
 EDWall-3D — независимый проект без аффилированности с Autodesk, AVEVA, Microsoft или поставщиками BI-систем.
