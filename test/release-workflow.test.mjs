@@ -5,8 +5,8 @@ import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (name) => readFileSync(join(root, name), 'utf8');
-const workflows = ['check.yml', 'deploy-demo.yml', 'release.yml', 'verify-published.yml'];
 const readWorkflow = (name) => read('.github/workflows/' + name);
+const frozen = ['deploy-demo.yml', 'release.yml', 'verify-published.yml'];
 
 function jobBlock(workflow, name) {
   const lines = workflow.split(/\r?\n/);
@@ -31,22 +31,18 @@ function permissionsOf(block) {
   return result;
 }
 
-test('every workflow action is pinned to a full commit SHA with a version comment', () => {
-  for (const name of workflows) {
-    const text = readWorkflow(name);
-    let count = 0;
-    for (const line of text.split(/\r?\n/)) {
-      const match = /^\s*(?:-\s+)?uses:\s*(\S+)(?:\s+#\s*(\S+))?\s*$/.exec(line);
-      if (!match) continue;
-      count++;
-      assert.match(match[1], /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/, name + ': ' + line);
-      assert.match(match[2] || '', /^v\d/, name + ' must document the action version: ' + line);
-    }
-    assert.ok(count > 0, 'No action pins found in ' + name);
-    assert.doesNotMatch(text, /permissions:\s*write-all/);
-    assert.doesNotMatch(text, /pull_request_target/);
-    assert.doesNotMatch(text, /\bsecrets\./);
+test('check.yml actions are pinned to full commit SHAs and read-only; no publication workflow actions remain', () => {
+  const text = readWorkflow('check.yml');
+  let count = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^\s*(?:-\s+)?uses:\s*(\S+)(?:\s+#\s*(\S+))?\s*$/.exec(line);
+    if (!match) continue;
+    count++;
+    assert.match(match[1], /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/, 'check.yml: ' + line);
+    assert.match(match[2] || '', /^v\d/, 'check.yml must document action version: ' + line);
   }
+  assert.ok(count > 0, 'No action pins found in check.yml');
+  assert.doesNotMatch(text, /permissions:\s*write-all|pull_request_target|\bsecrets\./);
 });
 
 test('check.yml covers identity, audit, Node 24 parser packages and declarations', () => {
@@ -67,72 +63,19 @@ test('check.yml covers identity, audit, Node 24 parser packages and declarations
   assert.match(text, /^permissions:\n  contents: read$/m);
 });
 
-test('deploy-demo keeps Pages and OIDC write permissions only on the deploy job', () => {
-  const text = readWorkflow('deploy-demo.yml');
-  assert.match(text, /^permissions: \{\}$/m);
-  assert.deepEqual(permissionsOf(jobBlock(text, 'build')), { contents: 'read', pages: 'write' });
-  assert.deepEqual(permissionsOf(jobBlock(text, 'deploy')), { pages: 'write', 'id-token': 'write' });
-  assert.match(jobBlock(text, 'deploy'), /name: github-pages/);
-  assert.match(text, /actions\/configure-pages@/);
-  assert.match(text, /actions\/upload-pages-artifact@/);
-  assert.match(text, /actions\/deploy-pages@/);
-});
-
-test('release build and smoke jobs have no write permissions or publish secrets', () => {
-  const text = readWorkflow('release.yml');
-  assert.match(text, /^on:\n(?:  # [^\n]*\n)*  workflow_dispatch:$/m);
-  assert.match(text, /^permissions:\n  contents: read$/m);
-  const build = jobBlock(text, 'build');
-  const smoke = jobBlock(text, 'smoke');
-  assert.deepEqual(permissionsOf(build), { contents: 'read' });
-  assert.deepEqual(permissionsOf(smoke), { contents: 'read' });
-  assert.match(build, /needs: validate/);
-  assert.match(smoke, /needs: \[validate, build\]/);
-  for (const block of [build, smoke]) {
-    assert.doesNotMatch(block, /^\s+environment:/m);
-    assert.doesNotMatch(block, /id-token: write|attestations: write|contents: write/);
+test('publication-capable workflows are frozen: manual-only, no permissions, unreachable jobs, no actions', () => {
+  for (const name of frozen) {
+    const text = readWorkflow(name);
+    assert.match(text, /^on:\s*\n\s*workflow_dispatch:\s*$/m, name + ' must be manual-dispatch only');
+    assert.doesNotMatch(text, /^\s+(?:push|pull_request|tags|branches):/m, name + ' must not auto-run');
+    assert.match(text, /^permissions: \{\}$/m, name + ' must have no top-level permissions');
+    assert.match(text, /^    permissions: \{\}$/m, name + ' frozen job must have no permissions');
+    assert.match(text, /^    if: \$\{\{ false \}\}$/m, name + ' frozen job must be unreachable');
+    assert.doesNotMatch(text, /^\s*-?\s*uses:/m, name + ' must not invoke actions');
+    const active = text.split(/\r?\n/).filter((line) => !/^\s*#/.test(line)).join('\n');
+    assert.doesNotMatch(active, /gh release|gh run|npm publish|publish-npm-release\.mjs\s+npm-release$|deploy-pages|upload-pages-artifact|configure-pages|attest-build-provenance|actions\/checkout/);
+    assert.doesNotMatch(text, /(?:contents|pages|id-token|attestations): write/);
   }
-  for (const token of ['npm ci --ignore-scripts --no-audit --no-fund', 'npm run verify:public', 'npm run verify:identity',
-    'npm run build:all', 'npm run build:exe', 'NODE_DISTRIBUTION_LICENSE', 'npm run release:windows',
-    'pack-npm-release.mjs', 'actions/upload-artifact@']) {
-    assert.ok(build.includes(token), 'release build is missing: ' + token);
-  }
-  assert.match(smoke, /scripts\/smoke-release-windows\.mjs/);
-  assert.match(smoke, /actions\/download-artifact@/);
-});
-
-test('release validation checks tag, main ancestry and a successful check.yml run', () => {
-  const validate = jobBlock(readWorkflow('release.yml'), 'validate');
-  assert.deepEqual(permissionsOf(validate), { contents: 'read', actions: 'read' });
-  for (const token of ['release-identity.mjs', 'GITHUB_REF_NAME', 'expected_tag', 'merge-base --is-ancestor',
-    'origin/main', 'gh run list', '--workflow check.yml', '--event push', '--branch main', '--status success']) {
-    assert.ok(validate.includes(token), 'release validation is missing ' + token);
-  }
-});
-
-test('release publication is gated by environment and downstream of smoke and npm', () => {
-  const text = readWorkflow('release.yml');
-  const draft = jobBlock(text, 'draft-release');
-  const npm = jobBlock(text, 'publish-npm');
-  const final = jobBlock(text, 'publish-release');
-  assert.match(draft, /^    environment: release$/m);
-  assert.match(npm, /^    environment: release$/m);
-  assert.match(final, /^    environment: release$/m);
-  assert.match(draft, /needs: \[validate, build, smoke\]/);
-  assert.match(npm, /needs: \[validate, build, smoke, draft-release\]/);
-  assert.match(final, /needs: \[validate, draft-release, publish-npm\]/);
-  assert.deepEqual(permissionsOf(draft), { contents: 'write', 'id-token': 'write', attestations: 'write' });
-  assert.deepEqual(permissionsOf(npm), { contents: 'read', 'id-token': 'write' });
-  assert.deepEqual(permissionsOf(final), { contents: 'write' });
-  assert.match(draft, /actions\/attest-build-provenance@/);
-  assert.match(draft, /gh release create .*--draft.*--prerelease.*--verify-tag.*--notes-file docs\/RELEASE-NOTES\.md/);
-  assert.match(read('scripts/smoke-release-windows.mjs'), /checkViewerExample\(files\['Demo\.html'\]/);
-  assert.match(draft, /verify-release-assets\.mjs release-assets --draft-json/);
-  assert.match(final, /--draft=false --prerelease/);
-  assert.match(draft, /--json isDraft,isPrerelease,tagName,assets/);
-  assert.match(final, /\.isPrerelease == true/);
-  assert.doesNotMatch(text, /NPM_TOKEN/);
-  assert.match(npm, /publish-npm-release\.mjs npm-release --verify-only/);
 });
 
 test('npm release scripts keep versions and checksums aligned with release identity', () => {
@@ -152,16 +95,4 @@ test('optional transformers tests skip rather than fail with 503', () => {
   assert.match(api, /import\.meta\.resolve\('@huggingface\/transformers'\)/);
   assert.match(api, /t\.skip\('Optional @huggingface\/transformers not staged'\)/);
   assert.match(api, /tryFastInterpret\(query\) === null/);
-});
-
-test('published binaries are pinned and checked before smoke testing with read-only access', () => {
-  const workflow = readWorkflow('verify-published.yml');
-  assert.match(workflow, /workflow_dispatch:/);
-  const job = jobBlock(workflow, 'verify');
-  assert.deepEqual(permissionsOf(job), { contents: 'read' });
-  const check = job.indexOf('Get-FileHash');
-  const verify = job.indexOf('scripts/verify-release-assets.mjs');
-  assert.ok(check > 0 && verify > check && job.indexOf('scripts/smoke-release-windows.mjs') > verify);
-  assert.match(job, /--published-json/);
-  assert.doesNotMatch(job, /npm publish|gh release (create|upload|edit)/);
 });
