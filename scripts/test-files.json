@@ -63,5 +63,13 @@
   "test/document-versioning.test.mjs",
   "test/ew03-scene-review.test.mjs",
   "test/ew03-scene-api.test.mjs",
-  "test/wire-acceptance.test.mjs"
+  "test/wire-acceptance.test.mjs",
+  "test/ew05-col-conflict.test.mjs",
+  "test/ew05-col-durable-jobs.test.mjs",
+  "test/ew05-col-inflight-revoke.test.mjs",
+  "test/ew05-collaboration-access.test.mjs",
+  "test/ew05-resilience-backup-policy.test.mjs",
+  "test/ew06-d3-1-server-scope.test.mjs",
+  "test/ew06-d3-1-sessions-acl.test.mjs",
+  "test/ew06-d3-1-roles-publish-export-recover.test.mjs"
 ]
