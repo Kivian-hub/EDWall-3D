@@ -71,5 +71,6 @@
   "test/ew05-resilience-backup-policy.test.mjs",
   "test/ew06-d3-1-server-scope.test.mjs",
   "test/ew06-d3-1-sessions-acl.test.mjs",
-  "test/ew06-d3-1-roles-publish-export-recover.test.mjs"
+  "test/ew06-d3-1-roles-publish-export-recover.test.mjs",
+  "test/ew08-security-web.test.mjs"
 ]
