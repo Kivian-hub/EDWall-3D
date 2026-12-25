@@ -8,7 +8,7 @@
 # Find the equipment. Check the evidence.
 
 
-> **EW-07 local production-candidate preparation (25.12.2026).** This tree is a local candidate only: not product-accepted and not published. GitHub publication workflows are frozen; do not push or dispatch them without lead approval. See [docs/EW07-GITHUB-PREP.md](docs/EW07-GITHUB-PREP.md).
+> **Private release candidate (25.12.2026).** Unified under **Apache License 2.0** with Atlas UI contrast, print stylesheet and `prefers-reduced-motion` support. GitHub publication workflows remain frozen until explicitly enabled. See [docs/EW07-GITHUB-PREP.md](docs/EW07-GITHUB-PREP.md).
 
 EDWall-3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, engineering documents and dashboards. Select a tag to see the object in 3D, compare source cells and open the relevant PDF page. Work offline with a single HTML file or use the Windows desktop app.
 
@@ -16,7 +16,7 @@ EDWall-3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, 
 
 [![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-236872)](LICENSE)
-[![1.3.0-rc.9](https://img.shields.io/badge/1.3.0--rc.8-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
+[![1.3.0-rc.9](https://img.shields.io/badge/1.3.0--rc.9-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
 ![Valve V3_NE_HI and its conflicting status in Excel cell A3 and CSV cells B2 and B3](docs/images/valve-en.png)
 

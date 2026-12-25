@@ -8,7 +8,7 @@
 # От тега оборудования до модели и исходной записи
 
 
-> **Локальная подготовка production-кандидата EW-07 (25.12.2026).** Это только локальный кандидат: продуктовая приёмка и публикация не заявлены. Публикующие GitHub workflows заморожены; не отправляйте их и не запускайте без разрешения lead. См. [docs/EW07-GITHUB-PREP.md](docs/EW07-GITHUB-PREP.md).
+> **Приватный релиз-кандидат (25.12.2026).** Унифицирован под **Apache License 2.0**, добавлены светлый лист печати, `prefers-reduced-motion` и исправлен контраст `Unload model`. Публикующие GitHub workflows остаются замороженными. См. [docs/EW07-GITHUB-PREP.md](docs/EW07-GITHUB-PREP.md).
 
 EDWall-3D связывает модели IFC, Navisworks и AVEVA с реестрами Excel и CSV, документами и дашбордами. Выберите тег, чтобы увидеть объект в 3D, сравнить значения в исходных ячейках и открыть нужную страницу паспорта. Для автономной работы достаточно одного HTML-файла или приложения для Windows.
 
@@ -16,7 +16,7 @@ EDWall-3D связывает модели IFC, Navisworks и AVEVA с реест
 
 [![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-236872)](LICENSE)
-[![1.3.0-rc.9](https://img.shields.io/badge/1.3.0--rc.8-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
+[![1.3.0-rc.9](https://img.shields.io/badge/1.3.0--rc.9-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
 ![Клапан V3_NE_HI и разные значения статуса в ячейке A3 Excel и ячейках B2 и B3 CSV](docs/images/valve-ru.png)
 
