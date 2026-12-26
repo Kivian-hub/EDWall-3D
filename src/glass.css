@@ -520,13 +520,6 @@
   border: 1px solid var(--glass-line);
 }
 
-/* Unified search mode toggle */
-.unified-search-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
 /* Mobile Bottom Sheet navigation (active on narrow mobile field viewports) */
 .mobile-bar {
   display: none;

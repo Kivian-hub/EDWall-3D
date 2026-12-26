@@ -65,6 +65,8 @@ for (const portable of [false, true]) {
       await page.locator('#catalog-toggle-search').click();
       assert.equal(await page.locator('[data-search-mode], #ai-search-form').count(), 0);
       await page.getByRole('searchbox', { name: 'Search', exact: true }).waitFor();
+      const header = page.locator('#catalog-pane-search .catalog-heading');
+      assert.equal(await header.getByText('Search', { exact: true }).count(), 1);
       await page.locator('#search').fill('V3_NE_HI');
       await page.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
       await page.getByText('Highlighted 1 of 1', { exact: true }).waitFor();

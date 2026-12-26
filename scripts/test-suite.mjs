@@ -21,5 +21,6 @@ const build=resolve(temp,'web');
 run(['node_modules/vite/bin/vite.js','build','--outDir',build]);
 process.env.TECTUM_WEB_ROOT=build;
 const files = read('test-files.json');
-if (extended) files.push('test/local-network.test.mjs', 'test/local-browser.test.mjs');
+// Local network coverage is already in the base list.
+if (extended) files.push('test/local-browser.test.mjs');
 run(['--test','--test-concurrency=2',...files]);
