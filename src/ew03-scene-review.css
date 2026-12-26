@@ -2,19 +2,23 @@
 .ew03-wrap { display: flex; flex-direction: column; gap: 10px; }
 .ew03-head { display:flex; justify-content:space-between; align-items:center; gap: 10px; }
 .ew03-head h2 { margin:0; }
-.ew03-head .detail-action { width: auto; margin-top: 0; }
-.ew03-scene-dialog button { min-height: 36px; }
+#ew03-close { width: auto; min-height: 44px; margin-top: 0; flex: none; }
+.ew03-scene-dialog :is(button, input, select) { min-height: 36px; min-width: 0; max-width: 100%; }
+.ew03-scene-dialog :is(.ew03-panel, aside) { min-width: 0; overflow-wrap: anywhere; }
+@media (pointer: coarse), (max-width: 760px) {
+  .ew03-scene-dialog :is(button, input, select, summary) { min-height: 44px; }
+}
 .ew03-finding-details summary { cursor: pointer; font-size: 13px; color: var(--link); margin-top: 6px; }
 .ew03-toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .ew03-toolbar button { padding:4px 12px; }
-.ew03-toolbar button.active { outline: 3px solid var(--focus); font-weight: 700; }
+.ew03-toolbar button[aria-pressed="true"] { outline: 3px solid var(--focus); font-weight: 700; }
 .ew03-grid { display: grid; grid-template-columns: minmax(0,2fr) minmax(280px,1fr); gap: 14px; }
 .ew03-panel { border: 1px solid var(--line); border-radius: var(--radius, 1px); padding: 10px; margin-block: 0 10px; }
 .ew03-panel h3 { margin: 0 0 8px; font-size: 16px; }
 .ew03-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; align-items: center; }
 .ew03-row input, .ew03-row select, .ew03-row button { padding: 4px 8px; }
 #ew03-scene-list { display: flex; flex-wrap: wrap; gap: 10px; }
-.ew03-element { border: 2px solid var(--rule); border-radius: var(--radius, 1px); padding: 10px; min-width: 170px; }
+.ew03-element { flex: 1 0 170px; border: 2px solid var(--rule); border-radius: var(--radius, 1px); padding: 10px; min-width: 170px; }
 .ew03-element[data-color="orange"] { background: var(--warnbg); border-color: var(--active); color: var(--ink); }
 .ew03-element[data-color="green"] { background: var(--goodbg); border-color: var(--good); color: var(--ink); }
 .ew03-element[data-color="gray"] { background: var(--wash); border-color: var(--rule); color: var(--ink); }

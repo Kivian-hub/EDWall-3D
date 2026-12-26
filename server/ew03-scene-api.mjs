@@ -33,6 +33,7 @@ export function createEw03SceneApi({ catalog }) {
     try {
       if (!pathname.startsWith(EW03_SCENE_ROUTE)) return null;
       const rest = pathname.slice(EW03_SCENE_ROUTE.length);
+      if (rest === '/exercise' && method === 'GET') return { status: 200, json: load().exportState() };
       if (rest !== '' && !['/reset', '/revision', '/paint', '/clear-color', '/filter', '/finding/open', '/finding/close', '/finding/reopen'].includes(rest)) return null;
       if (rest === '' && method === 'GET') return response(load());
       if (method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED', 'Use GET for the snapshot or POST for an action.');

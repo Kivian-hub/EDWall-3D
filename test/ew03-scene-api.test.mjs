@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startPortal } from '../server/server.mjs';
+import { createEw03SceneApi, EW03_SCENE_SETTING_KEY } from '../server/ew03-scene-api.mjs';
 
 function request(portal) {
   return async (path, body) => fetch(portal.url + path, body === undefined ? {} : {
@@ -49,6 +50,13 @@ test('EW-03 scene-review API is available in the standard 3D server and persists
   assert.equal(persisted.state.activeFindingId, 'AU8-E15-01');
   assert.equal(persisted.state.savedFindingViews[0].revision, 'R2');
 
+  const saved = await (await req('/api/ew03/scene/exercise')).json();
+  const settings = new Map([[EW03_SCENE_SETTING_KEY, saved]]);
+  const temporary = createEw03SceneApi({ catalog: { settings } });
+  assert.equal(temporary.load().snapshot().elements.find(x => x.elementId === 'G-05').color, 'orange');
+  assert.equal(temporary.handle('POST', '/api/ew03/scene/revision', { revision: 'R1' }).status, 200);
+  assert.equal(temporary.exportState().revision, 'R1');
+  assert.deepEqual(await (await req('/api/ew03/scene/exercise')).json(), saved);
   body = await (await req('/api/ew03/scene/finding/close', {})).json();
   assert.equal(body.state.activeFindingId, null);
   body = await (await req('/api/ew03/scene/finding/reopen', { findingId: 'AU8-E15-01' })).json();

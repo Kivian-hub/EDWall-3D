@@ -168,7 +168,7 @@ const app = {
   get hud() { return hud; }, set hud(value) { hud = value; },
   get importedNwdMatches() { return importedNwdMatches; }, set importedNwdMatches(value) { importedNwdMatches = value; },
   get indexingNwdLinks() { return indexingNwdLinks; }, set indexingNwdLinks(value) { indexingNwdLinks = value; },
-  get isolateButton() { return isolateButton; },
+  toggleIsolation,
   get isolated() { return isolated; }, set isolated(value) { isolated = value; },
   get linkingTagCode() { return linkingTagCode; }, set linkingTagCode(value) { linkingTagCode = value; },
   get measureActive() { return measureActive; }, set measureActive(value) { measureActive = value; },
@@ -493,7 +493,7 @@ const documentWorkspace = setupDocumentWorkspace({
 window.__TECTUM_DOCUMENT_WORKSPACE__ = documentWorkspace;
 window.__TECTUM_ACTIVE_TAG__ = () => activeTag;
 get('postgres-open').hidden = isPortableMode();
-setupPostgresWorkspace({ read, write, onImported: showImportedRegistry });
+if (!isPortableMode()) setupPostgresWorkspace({ read, write, onImported: showImportedRegistry });
 
 function tagLink(code) {
   if (isPortableMode()) {
@@ -1181,10 +1181,10 @@ function showModel({ focus = false, overview = false, fullExtent = false } = {})
     if (connection.dataset.state === 'ready' && modelReady && !openingModel) {
       connection.hidden = waitingForPart;
     }
-    isolateButton.textContent = isolated ? t('main.showAll') : t('main.isolateSelection');
   }
   tagMetrics.render({ chosen, linked, missing, enabled: selectionActive });
-  isolateButton.disabled = display.picked === 0;
+  sceneTools.setSelectionEnabled(display.picked > 0);
+  isolateButton.textContent = isolated ? t(report ? 'main.restoreContext' : 'main.showAll') : t('main.isolateSelection');
   const sceneLabel = get('scene-selected-object');
   const objectName = activeNwd?.node.name || activeTag?.displayName || activeTag?.ifcName?.replace(/\s+unknown$/i, '').trim();
   sceneLabel.textContent = [...new Set([activeTag?.code, objectName].filter(Boolean))].join(' · ');
@@ -1200,43 +1200,24 @@ function showModel({ focus = false, overview = false, fullExtent = false } = {})
   around.setAttribute('aria-pressed', String(Boolean(localCube && !isolated)));
   isolateButton.setAttribute('aria-pressed', String(isolated));
   if (report) {
-    isolateButton.textContent = isolated ? t('main.restoreContext') : t('main.isolateSelection');
     get('report-side').disabled = !display.picked;
     get('report-transparency').disabled = !region;
     get('report-load-all').disabled = !display.picked || isolated || cubeBusy;
     get('report-transparency').value = String(100 - Math.round(dimOpacity * 100));
     get('report-percent').textContent = get('report-transparency').value + '%';
   }
-  const hideBtn = get('hide-selected');
   const showHiddenBtn = get('show-hidden');
   get('box-selection').disabled = Boolean(report) || clearingScene || !display.visible;
   get('clear-scene-selection').disabled = !hasSceneSelection();
   get('clear-scene').disabled = Boolean(report) || clearingScene ||
     (!hasSceneSelection() && !viewer.getLoadedModels().some(layer => layer.elements && !clearedLayers.has(layer.key)));
-  if (hideBtn) hideBtn.hidden = hideBtn.disabled = display.picked === 0;
-  if (showHiddenBtn) {
-    const count = hiddenCodes.size + hiddenGeometry.size + hiddenNwdCount();
-    showHiddenBtn.hidden = !count && !clearedLayers.size;
-    showHiddenBtn.textContent = clearedLayers.size ? t('main.showHidden') : t('main.showHiddenCount', { count });
-  }
-  const hiddenTotalCount = hiddenCodes.size + hiddenGeometry.size + hiddenNwdCount();
-  const quickFit = get('scene-fit-selection');
+  const count = hiddenCodes.size + hiddenGeometry.size + hiddenNwdCount();
+  showHiddenBtn.hidden = get('scene-quick-restore').hidden = !count && !clearedLayers.size;
+  showHiddenBtn.textContent = clearedLayers.size ? t('main.showHidden') : t('main.showHiddenCount', { count });
   const quickIsolate = get('scene-quick-isolate');
-  const quickHide = get('scene-quick-hide');
-  const quickRestore = get('scene-quick-restore');
-  const quickMeasure = get('scene-quick-measure');
-  if (quickFit) quickFit.disabled = display.picked === 0;
-  if (quickIsolate) {
-    quickIsolate.disabled = display.picked === 0;
-    quickIsolate.setAttribute('aria-pressed', String(isolated));
-    setI18nText(quickIsolate, isolated ? 'main.showAll' : 'scene.isolate');
-  }
-  if (quickHide) quickHide.disabled = display.picked === 0;
-  if (quickRestore) quickRestore.hidden = !hiddenTotalCount && !clearedLayers.size;
-  if (quickMeasure) {
-    quickMeasure.disabled = Boolean(report) || !modelReady;
-    quickMeasure.setAttribute('aria-pressed', String(Boolean(measureActive)));
-  }
+  quickIsolate.setAttribute('aria-pressed', String(isolated));
+  setI18nText(quickIsolate, isolated ? 'main.showAll' : 'scene.isolate');
+  get('scene-quick-measure').disabled = Boolean(report) || !modelReady;
   window.__TECTUM_SCENE_DIAGNOSTICS__ = {
     visible: display.visible,
     picked: display.picked,
@@ -1555,7 +1536,8 @@ function applyQueryResult(result, source) {
 
 }
 
-isolateButton.addEventListener('click', () => {
+function toggleIsolation() {
+  if (!modelReady || isolateButton.disabled) return;
   isolated = !isolated;
   if (isolated) neighborhood = undefined;
   if (report) {
@@ -1563,7 +1545,9 @@ isolateButton.addEventListener('click', () => {
     report.setContext({ mode: isolated ? 'isolate' : 'context' });
   }
   showModel({ focus: isolated || Boolean(report) });
-});
+}
+isolateButton.addEventListener('click', toggleIsolation);
+get('scene-quick-isolate').addEventListener('click', toggleIsolation);
 
 if (report) {
   get('report-cube').hidden = false;
@@ -1852,7 +1836,7 @@ async function initializeProject() {
           }
           const hiddenCount = hiddenCodes.size + hiddenNwdCount();
           if (hiddenCount) {
-            items.push({ separator: true }, { label: t('main.showHiddenCount', { count: hiddenCount }), action: () => get('show-hidden').click() });
+            items.push({ separator: true }, { label: t('main.showHiddenCount', { count: hiddenCount }), action: sceneTools.restoreVisibility });
           }
           hud.showContextMenu({ clientX, clientY, header: tag?.code || (nwd && viewer.getElementMeta(guid)?.name) || t('main.scene3d'), items });
         },
@@ -2359,17 +2343,16 @@ document.addEventListener('keydown', (event) => {
     toggleDetail();
   } else if ((key === 'f' || key === '\u0430') && modelReady) {
     event.preventDefault();
-    const ids = selectedGeometryIds();
-    viewer.fit(ids, { animate: true });
+    sceneTools.fitSelection({ allowOverview: true });
   } else if ((key === 'r' || key === '\u043a') && modelReady) {
     event.preventDefault();
     resetSelection({ overview: true });
   } else if ((key === 'i' || key === '\u0448') && !isolateButton.disabled) {
     event.preventDefault();
-    isolateButton.click();
-  } else if ((key === 'h' || key === '\u0440') && modelReady && selectedGeometryIds().length) {
+    toggleIsolation();
+  } else if ((key === 'h' || key === '\u0440') && modelReady && !get('hide-selected').disabled) {
     event.preventDefault();
-    get('hide-selected')?.click();
+    sceneTools.hideSelection();
   } else if ((key === 'm' || key === '\u044c') && modelReady) {
     event.preventDefault();
     setMeasure(!measureActive);
@@ -2565,7 +2548,7 @@ get('quality-open')?.addEventListener('click', () => {
 
 const ew03SceneReview = setupEw03SceneReview({ toaster });
 get('ew03-scene-open')?.addEventListener('click', () => {
-  void ew03SceneReview.open();
+  void ew03SceneReview.open(true);
 });
 
 const nwdTreeViews = new Map();
@@ -2599,6 +2582,7 @@ if (isPortableMode()) {
     runtime: localRuntime,
     mountHeaderEl: get('header-utilities'),
     openThemes: themeCtrl.open,
+    openExercise: () => ew03SceneReview.open(false),
     toaster,
     onProjectOpened: () => {
       searchPanel.changeProject();

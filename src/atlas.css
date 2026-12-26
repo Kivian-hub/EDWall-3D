@@ -823,7 +823,6 @@ html[data-atlas] .portable-dialog-body :is(button, .hdr-icon-btn, .dialog-view, 
 [data-atlas] .portable-dialog-body .component-licenses summary { padding-block: 12px; }
 [data-atlas] .portable-brand .edwall-logo { min-width: 0; flex-shrink: 1; }
 [data-atlas] .portable-brand button { flex-shrink: 0; }
-[data-atlas] .portable-start-primary { grid-template-columns: 1fr; }
 [data-atlas] .portable-dialog-body .form-note { font-size: .9375rem; line-height: 1.45; }
 
 @media (min-width: 370px) {

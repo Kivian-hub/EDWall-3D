@@ -2,6 +2,12 @@
 
 All notable user-facing changes to EDWall-3D are documented in this file.
 
+## 1.3.0-rc.14 · 2026-12-27
+
+- Open a folder, create a temporary project or restore SQLite and ZIP backups from the Portable start screen. Run EW-03 on a temporary copy without writing training changes to project settings.
+- Check NWD assembly bindings with an indexed code lookup. Use consistent hide, restore and isolate actions in the scene. Moving the transparency slider now updates the scene at most once per animation frame.
+- Send the full register to Audit 0.1.0rc8 in the Portable Suite.
+
 ## 1.3.0-rc.13 · 2026-12-26
 
 - Choose Atlas or EIMS in Themes. Preview either workspace in system, light or dark mode without losing model selections, sections or saved views.

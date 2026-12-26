@@ -333,7 +333,8 @@ export function createNwdWorkspaceController(ctx) {
         }
         const verified = selected.length ? view.session.worker.call('nwVerifySelections', { candidates: selected }) : [];
         const [byName, byRegistry, valid] = await Promise.all([view.nameMatches, view.registryMatches, verified]);
-        const groups = selected.filter(([code, ref]) => ref.parts && valid.includes(code))
+        const verifiedCodes = new Set(valid);
+        const groups = selected.filter(([code, ref]) => ref.parts && verifiedCodes.has(code))
           .map(([code, ref]) => ({ code, ids: ref.parts }));
         if (!groups.length) return [byName, byRegistry, valid];
         const picked = await view.session.worker.call('nwRevisionGeometry', { rows: groups });
@@ -345,7 +346,6 @@ export function createNwdWorkspaceController(ctx) {
       const registry = new Map();
       for (const [index, [, matches]] of results.entries()) {
         const view = views[index];
-        view.registryGuids = new Set(matches.flatMap(({ guids }) => guids));
         for (const { code, ids, guids } of matches) {
           if (!ids.length) continue;
           if (!registry.has(code)) registry.set(code, []);
@@ -367,7 +367,7 @@ export function createNwdWorkspaceController(ctx) {
         }
       }
       for (const view of views) {
-        view.registryGuids.clear();
+        view.registryGuids = new Set();
         view.registryTagByGuid = new Map();
       }
       for (const [code, entries] of registry) {

@@ -104,7 +104,7 @@ export function createLayoutController(ctx) {
     getItems() {
       const items = [
         { title: t('layoutCtl.overview'), subtitle: t('layoutCtl.overviewHint'), group: t('layoutCtl.commandGroup'), action: () => ctx.resetSelection({ overview: true }) },
-        { title: t('layoutCtl.isolate'), subtitle: t('layoutCtl.isolateHint'), group: t('layoutCtl.commandGroup'), action: () => { if (!ctx.isolateButton.disabled) ctx.isolateButton.click(); } },
+        { title: t('layoutCtl.isolate'), subtitle: t('layoutCtl.isolateHint'), group: t('layoutCtl.commandGroup'), action: ctx.toggleIsolation },
         { title: t('layoutCtl.measure'), subtitle: t('layoutCtl.measureHint'), group: t('layoutCtl.commandGroup'), action: () => { if (ctx.modelReady) ctx.setMeasure(!ctx.measureActive); } },
         { title: t('layoutCtl.ortho'), subtitle: t('layoutCtl.orthoHint'), group: t('layoutCtl.commandGroup'), action: () => get('ortho-toggle')?.click() },
         { title: t('layoutCtl.color'), subtitle: t('layoutCtl.colorHint'), group: t('layoutCtl.commandGroup'), action: () => { get('presentation-color-toggle').click(); } },

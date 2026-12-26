@@ -8,7 +8,8 @@ export function createSelectionPanelController(ctx) {
     ctx.get('scene-selection-actions').hidden = Boolean(ctx.report) || ctx.selectionPanel.hidden;
     ctx.get('clear-scene-selection').disabled = ctx.selectionPanel.hidden;
     if (!ctx.modelReady) {
-      ctx.isolateButton.hidden = true;
+      ctx.get('isolate').hidden = true;
+      ctx.setSelectionEnabled(false);
       ctx.get('scene-save-set').hidden = ctx.get('scene-neighborhood').hidden = true;
     }
     // Keep the active object and the checked set in the same scroll area.

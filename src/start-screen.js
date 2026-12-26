@@ -27,7 +27,7 @@ function readPortableDemo() {
     };
   } catch { return null; }
 }
-export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeaderEl, openThemes, toaster }) {
+export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeaderEl, openThemes, openExercise, toaster }) {
   const dlg = document.createElement('dialog');
   dlg.id = 'portable-project-dialog';
   dlg.className = 'set-dialog portable-dialog';
@@ -346,7 +346,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       else sqliteInput.click();
     });
     const newPrimary = document.createElement('button');
-    newPrimary.type = 'button'; newPrimary.className = 'primary-action';
+    newPrimary.type = 'button'; newPrimary.className = 'secondary-action';
     setI18nText(newPrimary, 'start.newEmpty');
     setI18nTitle(newPrimary, 'start.newEmptyTitle');
     newPrimary.addEventListener('click', () => void runAction(() => runtime.openEmptyProject(t('start.newProjectDefault'))));
@@ -361,7 +361,18 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       if (st.canUseFolderApi) void runAction(() => runtime.openFolder());
       else sqliteInput.click();
     });
-    primary.append(openPrimary, newPrimary, demoPrimary);
+    primary.append(openPrimary, newPrimary);
+    const examples = document.createElement('fieldset');
+    examples.className = 'start-examples';
+    const caption = document.createElement('legend');
+    setI18nText(caption, 'start.examples');
+    const exercise = document.createElement('button');
+    exercise.type = 'button';
+    exercise.id = 'portable-exercise';
+    exercise.className = 'secondary-action';
+    setI18nText(exercise, 'ew03.open');
+    exercise.addEventListener('click', openExercise);
+    examples.append(caption, exercise, demoPrimary);
 
     if (savedFolder && !st.hasFolder) {
       const btn = document.createElement('button');
@@ -388,7 +399,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       openSqlBtn.className = 'secondary-action';
       setI18nText(openSqlBtn, 'start.openFile');
       openSqlBtn.addEventListener('click', () => sqliteInput.click());
-      grid.append(openSqlBtn);
+      primary.append(openSqlBtn);
     }
 
     if (snap && !runtime.isReady) {
@@ -419,6 +430,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     settingsBtn.append(settingsGlyph, settingsLabel);
     settingsBtn.addEventListener('click', () => document.getElementById('settings-open')?.click());
     brand.append(logo, themes, languageButton(), settingsBtn);
+    primary.append(examples);
     wrap.append(brand, h2, lead, primary, grid, errP);
     const info = document.createElement('div');
     info.className = 'portable-storage-info';

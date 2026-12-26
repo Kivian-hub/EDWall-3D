@@ -125,6 +125,18 @@ test('Portable can switch Atlas to EIMS offline on the start screen when storage
   const url = process.env.IFC_PORTABLE_HTML ? pathToFileURL(process.env.IFC_PORTABLE_HTML)
     : new URL('../release/EDWall-3D-Portable/EDWall-3D.html', import.meta.url);
   await page.goto(url.href);
+  await page.locator('#portable-exercise').click();
+  await page.locator('#ew03-filter-binding').selectOption('unresolved-candidate');
+  await page.locator('#ew03-filter-submit').click();
+  assert.equal(await page.locator('#ew03-scene-list article').count(), 1);
+  assert.equal(await page.locator('#ew03-scene-list article').getAttribute('data-element-id'), 'G-02');
+  await page.locator('#ew03-revision-R2').click();
+  assert.equal(await page.locator('#ew03-revision-R2').getAttribute('aria-pressed'), 'true');
+  await page.locator('#ew03-close').click();
+  await page.locator('#portable-exercise').click();
+  assert.equal(await page.locator('#ew03-revision-R1').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#ew03-scene-list article').count(), 2);
+  await page.locator('#ew03-close').click();
   await page.locator('.portable-brand .theme-trigger').click();
   await eims(page);
   await choose(page, 'dark');

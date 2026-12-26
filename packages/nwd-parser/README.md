@@ -12,7 +12,7 @@ Pack the workspace from the RC13 source root. Install the resulting local file i
 npm pack ./packages/nwd-parser --offline --ignore-scripts
 
 # Copy the generated .tgz files to your application and run there
-npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-nwd-parser-1.3.0-rc.13.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-nwd-parser-1.3.0-rc.14.tgz
 ```
 
 ## Quick start

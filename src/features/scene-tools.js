@@ -228,13 +228,18 @@ export function createSceneToolsController(ctx) {
   });
 
   get('sec-reset')?.addEventListener('click', resetSections);
+  let opacityFrame;
   get('dim-opacity')?.addEventListener('input', (event) => {
     const val = Number(event.target.value);
     const out = get('dim-val');
     if (out) out.textContent = val + '%';
     ctx.dimOpacity = val / 100;
     if (ctx.report) ctx.report.setContext({ opacity: val });
-    ctx.showModel();
+    // Keep the final input immediately, but rebuild the scene only once per frame.
+    opacityFrame ??= requestAnimationFrame(() => {
+      opacityFrame = undefined;
+      ctx.showModel();
+    });
   });
 
   function setFrameSelection(enabled) {
@@ -274,16 +279,19 @@ export function createSceneToolsController(ctx) {
     }
   });
   get('clear-scene-selection')?.addEventListener('click', deselectScene);
-  get('scene-fit-selection')?.addEventListener('click', () => {
+  function setSelectionEnabled(enabled) {
+    for (const id of ['isolate', 'scene-quick-isolate', 'scene-fit-selection', 'scene-quick-hide', 'hide-selected']) {
+      get(id).disabled = !enabled;
+    }
+    get('hide-selected').hidden = !enabled;
+  }
+  function fitSelection({ allowOverview = false } = {}) {
     if (!ctx.viewer) return;
     const ids = ctx.selectedGeometryIds();
-    if (ids.length) ctx.viewer.fit(ids, { animate: true });
-  });
-  get('scene-quick-isolate')?.addEventListener('click', () => ctx.isolateButton?.click());
-  get('scene-quick-hide')?.addEventListener('click', () => get('hide-selected')?.click());
-  get('scene-quick-restore')?.addEventListener('click', () => get('show-hidden')?.click());
-  get('scene-quick-measure')?.addEventListener('click', () => setMeasure(!ctx.measureActive));
-  get('hide-selected')?.addEventListener('click', () => {
+    if (ids.length || allowOverview) ctx.viewer.fit(ids, { animate: true });
+  }
+  function hideSelection() {
+    if (!ctx.viewer || get('hide-selected').disabled) return;
     const added = ctx.selectedGeometryIds().filter((guid) => ctx.viewer.hasGeometry(guid) && !ctx.hiddenGeometry.has(guid));
     if (!added.length) return;
     for (const guid of added) ctx.hiddenGeometry.add(guid);
@@ -300,8 +308,8 @@ export function createSceneToolsController(ctx) {
         ctx.saveSessionContext();
       }
     });
-  });
-  get('show-hidden')?.addEventListener('click', () => {
+  }
+  function restoreVisibility() {
     ctx.toaster.dismiss('sceneTools.selectedHidden');
     ctx.hiddenCodes.clear();
     ctx.hiddenGeometry.clear();
@@ -311,7 +319,10 @@ export function createSceneToolsController(ctx) {
     ctx.showModel();
     updateSceneToolsBadge();
     ctx.saveSessionContext();
-  });
+  }
+  get('scene-fit-selection')?.addEventListener('click', () => fitSelection());
+  for (const id of ['hide-selected', 'scene-quick-hide']) get(id)?.addEventListener('click', hideSelection);
+  for (const id of ['show-hidden', 'scene-quick-restore']) get(id)?.addEventListener('click', restoreVisibility);
   get('clear-scene')?.addEventListener('click', async () => {
     if (!ctx.viewer || ctx.clearingScene) return;
     ctx.clearingScene = true;
@@ -389,7 +400,7 @@ export function createSceneToolsController(ctx) {
       if (ctx.measureActive) banner.textContent = t('sceneTools.measureHint');
     }
   }
-  get('measure-toggle')?.addEventListener('click', () => setMeasure(!ctx.measureActive));
+  for (const id of ['measure-toggle', 'scene-quick-measure']) get(id)?.addEventListener('click', () => setMeasure(!ctx.measureActive));
   get('measure-clear')?.addEventListener('click', () => {
     ctx.viewer?.clearMeasurements();
     ctx.hud?.updateCamera(ctx.viewer);
@@ -422,6 +433,7 @@ export function createSceneToolsController(ctx) {
 
   return {
     sceneToolsMenu,
+    setSelectionEnabled, fitSelection, hideSelection, restoreVisibility,
     syncSectionInputs,
     resetSections,
     captureView,
