@@ -1,8 +1,10 @@
-# EDWall-3D 1.3.0-rc.12 · Quick start / Быстрый старт
+# EDWall-3D 1.3.0-rc.13 · Quick start / Быстрый старт
 
 ## English
 
-**Start with Portable.** Compare the archive's SHA-256 with the matching entry in [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.12/SHA256SUMS.txt) from the same release. Extract [EDWall-3D-1.3.0-rc.12-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.12/EDWall-3D-1.3.0-rc.12-Portable.zip) and open `EDWall-3D.html` in Edge or Chrome. The downloaded app works offline.
+**Choose a workspace.** Open **Themes** on the start screen or in the model toolbar. Try **Atlas** for a document view or **EIMS** for compact panels with an engineering sidebar on wide screens. Select **Light**, **Dark** or **System** independently of the language. Use **Apply** to remember the setting or press **Esc** to leave the preview. If the browser blocks storage, the choice lasts for this tab. Switching layouts keeps the model, camera, selection, section and table open. On a phone or tablet, open **View** in the lower-right corner of the scene and choose one of seven camera directions.
+
+**Start with Portable.** Compare the archive's SHA-256 with the matching entry in [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.13/SHA256SUMS.txt) from the same release. Extract [EDWall-3D-1.3.0-rc.13-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.13/EDWall-3D-1.3.0-rc.13-Portable.zip) and open `EDWall-3D.html` in Edge or Chrome. The downloaded app works offline.
 
 ### Check a valve
 
@@ -10,7 +12,7 @@
 2. Open **Value sources**. Compare `Ready` in `register-en.xlsx` (Register, A3) with `In progress` in `site-update.csv` (B2 and B3). Follow a cell link back to its row.
 3. Open the linked valve passport. Page 2 names the valve. Find `NEW-007` to see a register row without geometry. The files under `Demo-Project` are synthetic.
 
-![RC12 Portable: the selected valve and its status sources in Excel and CSV](images/valve-en.png)
+![RC13 Portable: the selected valve and its status sources in Excel and CSV](images/valve-en.png)
 
 ### Try your own files
 
@@ -24,7 +26,7 @@ Start a **New empty project** for each exercise. Use **Import model** in the act
 
 For a review exercise use `Examples/review.ifc` with `Examples/review.csv`. Inspect **Linked**, **Needs review** and **No 3D** before committing. Preserve case, spaces and leading zeros. Use text cells for codes.
 
-![RC12 Portable: the import preview shows linked rows, candidates for review and rows without geometry](images/linking-review-en.png)
+![RC13 Portable: the import preview shows linked rows, candidates for review and rows without geometry](images/linking-review-en.png)
 
 Open the model tree from the workspace rail to browse each file's hierarchy. Choose an attribute above the tree and apply a value filter to keep the matching objects and their parent branches. For a custom property, enter the property name shown in the object card. Use the eye to show or hide geometry. In NWD, the eye loads the branch within the geometry memory budget. The tree warns you when some elements remain unloaded.
 
@@ -32,13 +34,15 @@ Open the model tree from the workspace rail to browse each file's hierarchy. Cho
 
 ### Desktop on Windows x64
 
-Run [EDWall-3D-1.3.0-rc.12-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.12/EDWall-3D-1.3.0-rc.12-Setup.exe) for the current user or extract the full [EDWall-3D-1.3.0-rc.12-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.12/EDWall-3D-1.3.0-rc.12-Windows-x64.zip) to a new writable folder and run `EDWall-3D.exe`. The installer is unsigned. The local server defaults to `127.0.0.1:8775`. Use **Exit** in the tray to stop it.
+Run [EDWall-3D-1.3.0-rc.13-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.13/EDWall-3D-1.3.0-rc.13-Setup.exe) for the current user or extract the full [EDWall-3D-1.3.0-rc.13-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.13/EDWall-3D-1.3.0-rc.13-Windows-x64.zip) to a new writable folder and run `EDWall-3D.exe`. The installer is unsigned. The local server defaults to `127.0.0.1:8775`. Use **Exit** in the tray to stop it.
 
 Before upgrading, close Desktop and copy the complete data folder. The default is `%LOCALAPPDATA%\Tectum3D\data` for Setup or `data` beside the ZIP launcher. Keep your previous build. For rollback, pair it with the pre-upgrade copy. Use Portable on shared Windows hosts.
 
 ## Русский
 
-**Начните с Portable.** Сверьте SHA-256 архива со строкой в [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.12/SHA256SUMS.txt) того же выпуска. Распакуйте [EDWall-3D-1.3.0-rc.12-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.12/EDWall-3D-1.3.0-rc.12-Portable.zip) и откройте `EDWall-3D.html` в Edge или Chrome. Нажмите **RU**. Приложение работает без интернета.
+**Настройте рабочее место.** Нажмите **Темы** на начальном экране или в панели модели. В **Atlas** заголовки напоминают оформление документов. В **EIMS** на широком экране рядом со значками видны названия разделов. Выберите светлую, тёмную или системную тему независимо от языка. Нажмите **Применить**, чтобы запомнить настройки, или **Esc**, чтобы отменить предпросмотр. Если браузер блокирует хранение настроек, выбор действует в текущей вкладке. При смене интерфейса сохраняются модель, ракурс, выделение, сечение и открытая таблица. На телефоне и планшете откройте меню **Ракурс** в правом нижнем углу сцены и выберите одно из семи направлений камеры.
+
+**Начните с Portable.** Сверьте SHA-256 архива со строкой в [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.13/SHA256SUMS.txt) того же выпуска. Распакуйте [EDWall-3D-1.3.0-rc.13-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.13/EDWall-3D-1.3.0-rc.13-Portable.zip) и откройте `EDWall-3D.html` в Edge или Chrome. Нажмите **RU**. Приложение работает без интернета.
 
 ### Проверьте клапан
 
@@ -46,7 +50,7 @@ Before upgrading, close Desktop and copy the complete data folder. The default i
 2. Раскройте **Источники значений**. Сравните `Ready` в `register-en.xlsx` (лист Register, A3) с `In progress` в `site-update.csv` (B2 и B3). Перейдите по ссылке к исходной строке.
 3. Откройте паспорт клапана на странице 2. Затем найдите `NEW-007`. Эта позиция есть в реестре, но у неё нет геометрии. В `Demo-Project` лежат синтетические данные.
 
-![RC12 Portable: выбранный клапан и источники статуса в Excel и CSV](images/valve-ru.png)
+![RC13 Portable: выбранный клапан и источники статуса в Excel и CSV](images/valve-ru.png)
 
 ### Загрузите свои файлы
 
@@ -66,6 +70,6 @@ Before upgrading, close Desktop and copy the complete data folder. The default i
 
 ### Desktop на Windows x64
 
-Запустите [EDWall-3D-1.3.0-rc.12-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.12/EDWall-3D-1.3.0-rc.12-Setup.exe) для текущего пользователя или распакуйте [EDWall-3D-1.3.0-rc.12-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.12/EDWall-3D-1.3.0-rc.12-Windows-x64.zip) в новую папку с правом записи и запустите `EDWall-3D.exe`. Установщик без цифровой подписи. Локальный адрес по умолчанию — `127.0.0.1:8775`. Для остановки выйдите через значок в трее.
+Запустите [EDWall-3D-1.3.0-rc.13-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.13/EDWall-3D-1.3.0-rc.13-Setup.exe) для текущего пользователя или распакуйте [EDWall-3D-1.3.0-rc.13-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.13/EDWall-3D-1.3.0-rc.13-Windows-x64.zip) в новую папку с правом записи и запустите `EDWall-3D.exe`. Установщик без цифровой подписи. Локальный адрес по умолчанию — `127.0.0.1:8775`. Для остановки выйдите через значок в трее.
 
 До обновления закройте Desktop и скопируйте всю папку данных. По умолчанию это `%LOCALAPPDATA%\Tectum3D\data` для Setup или `data` рядом с программой для ZIP. Для отката используйте предыдущую сборку и копию данных до обновления. На общих терминальных серверах используйте Portable.

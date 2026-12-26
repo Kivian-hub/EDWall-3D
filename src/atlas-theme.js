@@ -1,5 +1,5 @@
 import { bindDialogFocusReturn, onLanguageChange, setI18nText, setI18nTitle, t } from './i18n.js';
-import { appearanceKey, loadAppearance, modes, saveAppearance } from './atlas-appearance.js';
+import { appearanceKey, interfaceKey, interfaces, loadAppearance, modes, readInterface, saveAppearance, saveInterface } from './atlas-appearance.js';
 
 import { launchOption } from './portable-launch.js';
 
@@ -12,20 +12,27 @@ export function initAtlasTheme(trigger, system) {
   let storage;
   try { storage = window.localStorage; } catch { /* Session-only preferences. */ }
   const initial = loadAppearance(storage);
-  const launchMode = launchOption('theme', ['light', 'dark']);
-  let committed = launchMode ? { ...initial.preference, mode: launchMode } : initial.preference;
+  const launchMode = launchOption('theme', modes);
+  const family = launchOption('ui', interfaces) ?? readInterface(storage, null);
+  root.toggleAttribute('data-interface-chosen', Boolean(family));
+  let committed = {
+    ...initial.preference,
+    mode: launchMode ?? initial.preference.mode,
+    family: family ?? 'atlas'
+  };
   let current = committed;
   let sessionOnly = false;
   let dialog;
 
   function updateTitle() {
-    trigger.title = t('themes.tooltipWithName', { name: t(labels[current.mode]) }) +
+    trigger.title = t('themes.tooltipWithName', { name: t(labels[current.mode]) }) + ' · ' + t('themes.' + current.family) +
       (sessionOnly ? ' · ' + t('themes.sessionOnly') : '');
   }
 
   function apply(preference) {
     current = preference;
     root.dataset.atlas = '';
+    root.dataset.interface = preference.family;
     root.dataset.themeMode = preference.mode;
     root.dataset.theme = preference.mode === 'auto' ? (system.matches ? 'dark' : 'light') : preference.mode;
     root.dataset.sceneBackground = preference.background ? 'theme' : 'plain';
@@ -42,6 +49,25 @@ export function initAtlasTheme(trigger, system) {
     const title = document.createElement('h2');
     title.id = 'atlas-appearance-title';
     setI18nText(title, 'themes.heading');
+
+    const familyGroup = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    setI18nText(legend, 'themes.family');
+    familyGroup.append(legend);
+    const radios = interfaces.map(family => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'interface';
+      input.value = family;
+      const name = document.createElement('strong');
+      setI18nText(name, 'themes.' + family);
+      const hint = document.createElement('small');
+      setI18nText(hint, 'themes.' + family + 'Hint');
+      label.append(input, name, hint);
+      familyGroup.append(label);
+      return input;
+    });
 
     const themeLabel = document.createElement('label');
     const themeText = document.createElement('span');
@@ -75,7 +101,7 @@ export function initAtlasTheme(trigger, system) {
     save.dataset.save = '';
     setI18nText(save, 'common.apply');
     actions.append(cancel, save);
-    modal.append(title, themeLabel, backgroundLabel, actions);
+    modal.append(title, familyGroup, themeLabel, backgroundLabel, actions);
     bindDialogFocusReturn(modal);
     document.body.append(modal);
 
@@ -83,22 +109,29 @@ export function initAtlasTheme(trigger, system) {
       apply(committed);
       modal.close();
     }
-    modal.addEventListener('change', () => apply({ mode: choice.value, background: background.checked }));
+    modal.addEventListener('change', () => apply({
+      family: radios.find(input => input.checked).value,
+      mode: choice.value, background: background.checked
+    }));
     modal.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
     modal.addEventListener('keydown', event => event.stopPropagation());
     cancel.addEventListener('click', dismiss);
     save.addEventListener('click', () => {
       committed = current;
-      sessionOnly = !saveAppearance(storage, committed);
+      root.toggleAttribute('data-interface-chosen', true);
+      const { family, ...appearance } = committed;
+      const savedFamily = saveInterface(storage, family);
+      sessionOnly = !saveAppearance(storage, appearance) || !savedFamily;
       updateTitle();
       modal.close();
     });
-    return { modal, choice, background };
+    return { modal, radios, choice, background };
   }
 
   function open() {
     dialog ??= buildDialog();
     if (dialog.modal.open) return;
+    for (const radio of dialog.radios) radio.checked = radio.value === committed.family;
     dialog.choice.value = committed.mode;
     dialog.background.checked = committed.background;
     dialog.modal.showModal();
@@ -111,13 +144,18 @@ export function initAtlasTheme(trigger, system) {
     if (current.mode === 'auto') apply(current);
   });
   window.addEventListener('storage', event => {
-    if (event.storageArea !== storage || (event.key !== appearanceKey && event.key !== null)) return;
-    committed = loadAppearance(storage).preference;
+    if (event.storageArea !== storage || ![interfaceKey, appearanceKey, null].includes(event.key)) return;
+    if (event.key !== interfaceKey) committed = { ...committed, ...loadAppearance(storage).preference };
+    if (event.key !== appearanceKey) {
+      const saved = readInterface(storage, null);
+      root.toggleAttribute('data-interface-chosen', Boolean(saved));
+      committed = { ...committed, family: saved ?? 'atlas' };
+    }
     if (!dialog?.modal.open) apply(committed);
   });
   apply(committed);
   if (initial.needsSave && !launchMode) {
-    sessionOnly = !saveAppearance(storage, committed);
+    sessionOnly = !saveAppearance(storage, initial.preference);
     updateTitle();
   }
   return { open };

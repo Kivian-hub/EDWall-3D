@@ -42,8 +42,10 @@ function receiveStandard(sender, nonce, accept) {
 // invitation to the one window opened here and transfer only on its private port.
 function connectAudit(nonce) {
   const suite = /\/Apps\/3D\/[^/]+$/i.test(location.pathname);
-  const target = new URL(suite ? '../Audit/EDWall-Audit-Portable-0.1.0rc6/Audit-Portable.html' : 'Audit-Portable.html', location.href);
+  const target = new URL(suite ? '../Audit/EDWall-Audit-Portable-0.1.0rc7/Audit-Portable.html' : 'Audit-Portable.html', location.href);
   target.search = new URLSearchParams({ lang: currentLanguage(), theme: document.documentElement.dataset.theme || 'light' });
+  const root = document.documentElement;
+  if (root.hasAttribute('data-interface-chosen')) target.searchParams.set('ui', root.dataset.interface);
   target.hash = 'edwall-3d=' + nonce;
   const child = window.open(target.href, '_blank');
   if (!child) throw new Error(t('exchange.blocked'));

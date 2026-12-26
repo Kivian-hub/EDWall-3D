@@ -55,10 +55,23 @@ export function createViewerHud(container, { onPreset }) {
     presetBar.append(btn);
     presetButtons.push({ btn, id, shortKey, labelKey });
   }
-  let mobilePresetIdx = 0;
-  const mobilePresetBtn = document.createElement('button');
-  mobilePresetBtn.type = 'button';
-  mobilePresetBtn.className = 'view-cube-mobile-btn';
+  // A native menu exposes every orientation without asking touch users to hit a rotated face.
+  const mobilePresets = document.createElement('select');
+  mobilePresets.className = 'view-cube-mobile-btn';
+  const mobileOptions = [
+    ['', 'viewer.viewMenu'],
+    ...presetDefs.map(([id, , key]) => [id, key]),
+    ['back', 'viewer.presetBack'],
+    ['left', 'viewer.presetLeft'],
+    ['bottom', 'viewer.presetBottom']
+  ].map(([id, key]) => {
+    const option = document.createElement('option');
+    option.value = id;
+    option.disabled = !id;
+    mobilePresets.append(option);
+    return { option, key };
+  });
+  mobilePresets.value = '';
 
   function updateHudLabels() {
     cubeWrap.setAttribute('aria-label', t('viewer.cameraOrientation'));
@@ -74,22 +87,19 @@ export function createViewerHud(container, { onPreset }) {
       btn.title = label;
       btn.setAttribute('aria-label', label);
     }
-    const activePreset = presetDefs[mobilePresetIdx];
-    mobilePresetBtn.textContent = t(activePreset[1]);
-    mobilePresetBtn.title = t('viewer.switchCamera');
-    mobilePresetBtn.setAttribute('aria-label', t('viewer.switchCameraAria', { label: t(activePreset[2]) }));
+    mobilePresets.setAttribute('aria-label', t('viewer.cameraOrientation'));
+    for (const { option, key } of mobileOptions) option.textContent = t(key);
   }
 
-  mobilePresetBtn.addEventListener('click', () => {
-    mobilePresetIdx = (mobilePresetIdx + 1) % presetDefs.length;
-    const [id, shortKey, labelKey] = presetDefs[mobilePresetIdx];
-    mobilePresetBtn.textContent = t(shortKey);
-    mobilePresetBtn.setAttribute('aria-label', t('viewer.switchCameraAria', { label: t(labelKey) }));
-    onPreset?.(id);
+  mobilePresets.addEventListener('change', () => {
+    const id = mobilePresets.value;
+    if (id) onPreset?.(id);
+    // Keep the same view selectable after manual camera movement.
+    mobilePresets.value = '';
   });
   updateHudLabels();
   const stopLang = onLanguageChange(updateHudLabels);
-  cubeWrap.append(cubeStage, presetBar, mobilePresetBtn);
+  cubeWrap.append(cubeStage, presetBar, mobilePresets);
 
   const menu = document.createElement('div');
   menu.className = 'viewer-context-menu';

@@ -199,7 +199,7 @@
 }
 .view-cube-mobile-btn:hover { background: #2563eb; color: #fff; }
 
-@media (max-width: 600px) {
+@media (pointer: coarse), (max-width: 768px) {
   .view-cube-wrap { top: 6px; right: 6px; padding: 0; gap: 0; border: 0; background: transparent; backdrop-filter: none; }
   .view-cube-stage, .view-presets { display: none; }
   .view-cube-mobile-btn { display: inline-grid; place-items: center; }
@@ -217,7 +217,7 @@ html.compact-ui .view-cube-stage {
 html.compact-ui .view-presets {
   display: none;
 }
-@media (max-width: 600px) {
+@media (pointer: coarse), (max-width: 768px) {
   html.compact-ui .view-cube-wrap {
     padding: 0; border: 0; background: transparent; backdrop-filter: none;
   }

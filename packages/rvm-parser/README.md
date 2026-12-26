@@ -6,13 +6,13 @@ Requires Node.js 24 or newer when run on Node.js (the package is ESM only).
 
 ## Installation
 
-Pack the workspace from the RC12 source root. Install the resulting local file in your application. This does not require a public npm registry entry.
+Pack the workspace from the RC13 source root. Install the resulting local file in your application. This does not require a public npm registry entry.
 
 ```sh
 npm pack ./packages/rvm-parser --offline --ignore-scripts
 
 # Copy the generated .tgz files to your application and run there
-npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-rvm-parser-1.3.0-rc.12.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./edwall-3d-rvm-parser-1.3.0-rc.13.tgz
 ```
 
 ## Quick start (`.rvm` + `.att`)

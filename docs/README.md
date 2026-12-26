@@ -29,3 +29,5 @@ For further help, [report a reproducible problem](https://github.com/Kivian-hub/
 - [Product architecture](CONCEPT.md) · [Design principles](DESIGN_PRINCIPLES.md) · [NWD branch adoption](NWD-BRANCH-ADOPT.md) · [Geometry page cache](GEOMETRY-PAGE-CACHE.md)
 - [Benchmarks](BENCHMARK.md) · [Components and licenses](COMPONENTS.md) · [Release notes](RELEASE-NOTES.md) · [Changelog](../CHANGELOG.md)
 - [Contributor guide](../CONTRIBUTING.md) · [Code of conduct](../CODE_OF_CONDUCT.md) · [Apache-2.0 license](../LICENSE)
+
+[Archive of the earlier GitHub preparation review](EW07-GITHUB-PREP.md)

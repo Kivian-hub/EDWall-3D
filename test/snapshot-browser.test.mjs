@@ -146,8 +146,10 @@ test('Portable exposes direct import, documents and reports at desktop and 390px
   assert.ok((await appearance.getAttribute('aria-label'))?.trim());
   await appearance.focus();
   await page.keyboard.press('Enter');
+  await page.locator('#themes input[value="eims"]').press('Space');
   await page.locator('#themes select').selectOption('dark');
   await page.locator('#themes [data-save]').press('Enter');
+  assert.equal(await page.locator('html').getAttribute('data-interface'), 'eims');
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
   await page.waitForFunction(() => document.activeElement?.id === 'theme-open');
   assert.equal(await page.locator('#soma-open').isVisible(), false);

@@ -2,6 +2,12 @@
 
 All notable user-facing changes to EDWall-3D are documented in this file.
 
+## 1.3.0-rc.13 · 2026-12-26
+
+- Choose Atlas or EIMS in Themes. Preview either workspace in system, light or dark mode without losing model selections, sections or saved views.
+- Use larger touch controls on the Portable start screen and choose any of seven camera views on touch screens. Change interfaces in Desktop, Server, Portable and the Dashboard Viewer.
+- Carry EIMS from Standard through 3D to Audit in the Portable Suite.
+
 ## 1.3.0-rc.12 · 2026-12-26
 
 - Receive a published Standard 1.1 workbook directly into the Portable preview. Check project, revision and digest before enabling Apply.

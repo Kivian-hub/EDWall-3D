@@ -72,7 +72,9 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       : 'M8 3H3v5m18 0V3h-5M3 16v5h5m8 0h5v-5');
     setI18nAriaLabel(dialogFullscreen, keyName);
     setI18nTitle(dialogFullscreen, keyName);
-    dialogFullscreen.replaceChildren(fullscreenButton.querySelector('svg').cloneNode(true));
+    const caption = document.createElement('span');
+    setI18nText(caption, keyName);
+    dialogFullscreen.replaceChildren(fullscreenButton.querySelector('svg').cloneNode(true), caption);
   }
   async function toggleFullscreen() {
     try {
@@ -487,7 +489,12 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     }
     dlg.append(wrap);
     syncDialogStorageNotes();
-    if (document.fullscreenEnabled) h2.before(dialogFullscreen);
+    if (document.fullscreenEnabled) {
+      const heading = document.createElement('div');
+      heading.className = 'portable-dialog-heading';
+      h2.replaceWith(heading);
+      heading.append(h2, dialogFullscreen);
+    }
     if (!dlg.open) dlg.showModal();
   }
 

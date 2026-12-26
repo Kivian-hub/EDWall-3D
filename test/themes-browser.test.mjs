@@ -13,6 +13,8 @@ const appearance = page => page.evaluate(() => {
   return [themeMode, theme, sceneBackground];
 });
 const preference = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), appearanceKey);
+const family = page => page.locator('html').getAttribute('data-interface');
+const eims = page => page.locator('#themes input[value="eims"]').check();
 const apply = page => page.locator('#themes [data-save]').click();
 const choose = (page, mode) => page.locator('#themes select').selectOption(mode);
 
@@ -37,7 +39,7 @@ async function saveView(page, name) {
   if (await menu.evaluate(node => node.open)) await menu.locator(':scope > summary').click();
 }
 
-test('Desktop migrates appearance and keeps the scene state when Atlas changes', { timeout: 45000 }, async t => {
+test('Desktop migrates appearance and keeps the scene state when switching from Atlas to EIMS', { timeout: 45000 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), 'edwall-atlas-'));
   const portal = await startPortal({ port: 0, dbPath: join(dir, 'tags.sqlite') });
   const browser = await launch();
@@ -72,13 +74,19 @@ test('Desktop migrates appearance and keeps the scene state when Atlas changes',
   const trigger = page.locator('#theme-open');
   await trigger.click();
   assert.deepEqual(await page.locator('#themes option').evaluateAll(options => options.map(option => option.value)), ['auto', 'light', 'dark']);
+  assert.equal(await family(page), 'atlas');
+  assert.equal(await page.locator('html').getAttribute('data-interface-chosen'), null);
+  await eims(page);
+  assert.equal(await family(page), 'eims');
   await choose(page, 'light');
   assert.deepEqual(await appearance(page), ['light', 'light', 'plain']);
   await page.keyboard.press('Escape');
+  assert.equal(await family(page), 'atlas');
   assert.deepEqual(await appearance(page), ['dark', 'dark', 'plain']);
   assert.equal(await trigger.evaluate(node => node === document.activeElement), true);
   await trigger.click();
   await choose(page, 'light');
+  await eims(page);
   await apply(page);
   await saveView(page, 'After Atlas');
   const { views } = await (await fetch(portal.url + '/api/views')).json();
@@ -90,6 +98,7 @@ test('Desktop migrates appearance and keeps the scene state when Atlas changes',
 
   await page.reload();
   await trigger.waitFor();
+  assert.equal(await family(page), 'eims');
   assert.deepEqual(await appearance(page), ['light', 'light', 'plain']);
   assert.equal(await page.evaluate(() => localStorage.getItem('3d-portal-theme')), 'macos');
   await trigger.click();
@@ -98,12 +107,13 @@ test('Desktop migrates appearance and keeps the scene state when Atlas changes',
   for (const colorScheme of ['dark', 'light']) {
     await page.emulateMedia({ colorScheme });
     await page.waitForFunction(tone => document.documentElement.dataset.theme === tone, colorScheme);
+    assert.equal(await family(page), 'eims');
     assert.deepEqual(await preference(page), { version: 1, mode: 'auto', background: false });
   }
   assert.deepEqual(external, []);
 });
 
-test('Portable can choose Atlas offline on the start screen when storage is denied', { timeout: 35000 }, async t => {
+test('Portable can switch Atlas to EIMS offline on the start screen when storage is denied', { timeout: 35000 }, async t => {
   const browser = await launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', colorScheme: 'light', offline: true, viewport: { width: 390, height: 844 } });
@@ -116,11 +126,68 @@ test('Portable can choose Atlas offline on the start screen when storage is deni
     : new URL('../release/EDWall-3D-Portable/EDWall-3D.html', import.meta.url);
   await page.goto(url.href);
   await page.locator('.portable-brand .theme-trigger').click();
+  await eims(page);
   await choose(page, 'dark');
   await page.locator('#themes input[name="background"]').uncheck();
   await apply(page);
   await page.getByRole('button', { name: 'New empty project (in browser memory)', exact: true }).click();
   await page.locator('#first-file').waitFor();
   assert.deepEqual(await appearance(page), ['dark', 'dark', 'plain']);
+  assert.equal(await family(page), 'eims');
+  await page.goto(url.href + '?ui=eims&theme=light&lang=ru');
+  await page.locator('.portable-brand').waitFor();
+  assert.equal(await family(page), 'eims');
+  assert.deepEqual(await appearance(page), ['light', 'light', 'theme']);
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+  for (const button of await page.locator('.portable-dialog button:visible').all()) {
+    const box = await button.boundingBox();
+    assert.ok(box.width >= 44 && box.height >= 44);
+  }
   assert.deepEqual(requests, []);
+});
+
+test('Portable keeps touch commands and all camera directions available after rotation', { timeout: 35000 }, async t => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: 'en-US', hasTouch: true, offline: true, viewport: { width: 720, height: 430 } });
+  const url = process.env.IFC_PORTABLE_HTML ? pathToFileURL(process.env.IFC_PORTABLE_HTML)
+    : new URL('../release/EDWall-3D-Portable/EDWall-3D.html', import.meta.url);
+  await page.goto(url.href + '?ui=eims&theme=dark&lang=en');
+  await page.locator('#portable-start-primary').getByRole('button', { name: 'Demo', exact: true }).click();
+  await page.getByText('Model loaded', { exact: true }).waitFor();
+  const view = page.getByRole('combobox', { name: 'Camera orientation' });
+  const options = await view.locator('option:enabled').evaluateAll(items => items.map(item => item.value));
+  assert.deepEqual(options.sort(), ['back', 'bottom', 'front', 'iso', 'left', 'right', 'top']);
+  await view.selectOption('back');
+  assert.equal(await view.inputValue(), '');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const checkTarget = async control => {
+    await control.waitFor();
+    const box = await control.boundingBox();
+    assert.ok(box.width >= 44 && box.height >= 44, control.toString());
+  };
+  await checkTarget(page.locator('#theme-open'));
+  await checkTarget(view);
+  await page.locator('.workflow-advanced > summary').click();
+  for (const button of await page.locator('.workflow-advanced-menu button:visible').all()) await checkTarget(button);
+  await page.locator('.workflow-advanced > summary').click();
+  await page.locator('#scene-tools-menu > summary').click();
+  await checkTarget(page.locator('#unload-tools > summary'));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.locator('#scene-tools-menu > summary').click();
+  await page.locator('#theme-open').click();
+  await page.locator('#themes input[value="atlas"]').check();
+  await apply(page);
+  const launchAudit = async () => {
+    await page.evaluate(() => {
+      window.open = target => { window.auditTarget = target; return null; };
+    });
+    await page.locator('#audit-send').click();
+    return page.evaluate(() => new URL(window.auditTarget).searchParams.get('ui'));
+  };
+  assert.equal(await launchAudit(), 'atlas');
+  await page.goto(url.href + '?ui=eims&theme=light');
+  await page.locator('#portable-start-primary').getByRole('button', { name: 'Demo', exact: true }).click();
+  await page.getByText('Model loaded', { exact: true }).waitFor();
+  assert.equal(await launchAudit(), 'eims');
 });

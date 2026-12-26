@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { appearanceKey, loadAppearance, saveAppearance } from '../src/atlas-appearance.js';
+import { appearanceKey, interfaceKey, loadAppearance, readInterface, saveAppearance, saveInterface } from '../src/atlas-appearance.js';
 
 const themeKey = '3d-portal-theme';
 const optionsKey = '3d-portal-appearance';
@@ -12,6 +12,18 @@ function memory(entries = []) {
     setItem: (key, value) => values.set(key, value)
   };
 }
+
+test('Workspace family is independent of tone and rejects invalid or unavailable storage', () => {
+  const storage = memory([[interfaceKey, 'invalid']]);
+  assert.equal(readInterface(storage), 'atlas');
+  assert.equal(saveInterface(storage, 'eims'), true);
+  assert.equal(saveAppearance(storage, { mode: 'auto', background: true }), true);
+  assert.equal(readInterface(storage), 'eims');
+  assert.equal(saveInterface(storage, 'other'), false);
+  assert.equal(readInterface(storage), 'eims');
+  assert.equal(saveInterface(undefined, 'eims'), false);
+  assert.equal(readInterface(undefined), 'atlas');
+});
 
 test('Atlas migrates all legacy IDs, including the two stored tones for special palettes', () => {
   const cases = [
