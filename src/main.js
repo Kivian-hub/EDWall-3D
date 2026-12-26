@@ -15,6 +15,7 @@ import { createExcelExportActions } from './features/excel-export-actions.js';
 import { bindScenePrint } from './scene-print.js';
 import { bindDialogFocusReturn, currentLanguage, onLanguageChange, setI18nText, setupLanguage, setupSettings, t } from './i18n.js';
 import { readNwdDetailLevel, maximumNwdGeometryEnabled } from './nwd-geometry-budget.js';
+import { startExchange } from './portable-exchange.js';
 import { setupSoma } from './soma-ui.js';
 
 import { createCatalogNavigation } from './catalog-navigation.js';
@@ -2698,7 +2699,18 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
     void startDemo();
   } else {
     if (!isPortableMode()) void setupServerProjects({get, write, toaster, confirmDialog, clearSessionContext}).catch((error) => toaster.show(error.message));
-    void initialize();
+    if (isPortableMode()) void startExchange({
+      soma, getTags: () => tags, initialize, notify: text => toaster.show(text),
+      open: async () => {
+        const previous = await localRuntime.store.loadIdbSnapshot();
+        if (previous && !await confirmDialog({
+          title: t('exchange.recoveryTitle'), message: t('exchange.recovery', { name: previous.name })
+        })) return false;
+        await localRuntime.openEmptyProject(t('start.newProjectDefault'));
+        return true;
+      }
+    });
+    else void initialize();
   }
 
   setupLanguage('#header-utilities');

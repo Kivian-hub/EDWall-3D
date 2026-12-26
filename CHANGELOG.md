@@ -2,6 +2,11 @@
 
 All notable user-facing changes to EDWall-3D are documented in this file.
 
+## 1.3.0-rc.12 · 2026-12-26
+
+- Receive a published Standard 1.1 workbook directly into the Portable preview. Check project, revision and digest before enabling Apply.
+- Send the complete tag register to Audit in a separate local tab. The receipt confirms reconciliation of the exact workbook. File imports and exports remain available.
+
 ## 1.3.0-rc.11 · 2026-12-26
 
 - Open large Standard workbooks when XML overhead exceeds the size of the original package. Keep the 32 MiB package and 100,000 row limits. Expansion is bounded at 32 MiB per XML part and 64 MiB overall.

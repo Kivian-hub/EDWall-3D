@@ -105,7 +105,8 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
     await checkTags(tags);
     if(ticket===version)refresh();
   }
-  launch.onclick=()=>{
+  launch.onclick=()=>open();
+  function open(incoming){
     const ticket=version;
     let operation=0;
     const title=node('h2',t('somaUi.standardTitle'));
@@ -126,7 +127,7 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
       message.textContent=t('somaUi.errorWithState', { message: e.message, current: current() });
       commit.disabled=true;
     }
-    async function inspect(load,label){
+    async function inspect(load,label,identity){
       const request=++operation;
       const active=()=>request===operation&&ticket===version&&dialog.open;
       message.className='form-note';message.textContent=t('somaUi.checking', { label });
@@ -136,6 +137,9 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
         if(!active())return;
         const p=await write('/api/soma/preview','POST',{...input,language:currentLanguage()});
         if(!active())return;
+        if(identity&&(identity.project!==p.project||identity.revision!==p.revision||p.changes.length!==23)){
+          throw new Error(t('exchange.invalid'));
+        }
         const count=p.changes.reduce((s,c)=>s+c.actual,0);
         preview.append(node('h3',[p.project,p.revision,p.format].join(' · ')),
           node('p',t('somaUi.schemaSummary', { schema: p.schemaVersion, profile: p.profile, version: p.profileVersion, tables: p.changes.length, rows: count })),
@@ -172,6 +176,7 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
           }catch(e){if(active()){error(e);message.prepend(t('somaUi.applyPrefix', { id: p.id }));}}
           finally{busy=false;tools.inert=false;close.disabled=false;}
         };
+        return true;
       }catch(e){if(active()){error(e);message.prepend(t('somaUi.checkPrefix', { label }));}}
     }
     for(const [name,folder] of [[t('somaUi.chooseXlsx'),false],[t('somaUi.csvFolder'),true]]){
@@ -190,8 +195,13 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
     }
     dialog.replaceChildren(head,info,note,tools,preview,message,commit);
     dialog.showModal();
-  };
-  return {init,reset,checkTags,mark,standardField:label=>Boolean(model?.mapping('Attributes',label)),get active(){return !!model;},
+    if(incoming)return inspect(()=>readSomaFiles([incoming.file]),'EDWall-Standard',incoming.standard);
+  }
+  function identity(){
+    const manifest=edition();
+    return manifest?{project:manifest.project_id,revision:manifest.revision}:null;
+  }
+  return {identity,receive:(file,standard)=>open({file,standard}),init,reset,checkTags,mark,standardField:label=>Boolean(model?.mapping('Attributes',label)),get active(){return !!model;},
     card(container,obj,fields){
       if(!model)return;
       const ref=model, ticket=version, activation=state.history[0]?.seq;

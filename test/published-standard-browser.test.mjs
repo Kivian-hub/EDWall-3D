@@ -299,3 +299,46 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
     assert.deepEqual(errors,[]);
   });
 }
+
+test('Portable receives a validated edition once and keeps activation explicit', {timeout:60000}, async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'portable-channel-'));
+  const file=process.env.IFC_PORTABLE_HTML || resolve('release','EDWall-3D-Portable','EDWall-3D.html');
+  const book=await fixture.file(packageName('R2')+'.xlsx').async('nodebuffer');
+  const sha256=createHash('sha256').update(book).digest('hex');
+  const sender=join(dir,'Standard.html');
+  writeFileSync(sender,'<!doctype html><button>Send</button>');
+  const browser=await chromium.launch({channel:process.env.IFC_BROWSER||'msedge',
+    args:['--disable-background-networking','--proxy-server=http://127.0.0.1:9','--host-resolver-rules=MAP * ~NOTFOUND']});
+  t.after(()=>browser.close());
+  const context=await browser.newContext({offline:true,serviceWorkers:'block'});
+  const page=await context.newPage();
+  await page.goto(pathToFileURL(sender).href);
+  for(const revision of ['R1','R2']){
+    await page.evaluate(({url,encoded,sha256,project,revision})=>{
+      window.receipt=null;
+      document.querySelector('button').onclick=()=>{
+        const nonce=crypto.randomUUID().replaceAll('-','');
+        const child=window.open(url+'?lang=en#edwall-standard='+nonce);
+        window.onmessage=e=>{
+          if(e.source!==child||e.data?.nonce!==nonce||e.data.receiver!=='3D')return;
+          const [port]=e.ports;
+          port.onmessage=({data})=>{window.receipt=data;port.close();};
+          const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer;
+          port.postMessage({type:'edwall.portable.send.v1',sender:'Standard',receiver:'3D',
+            nonce,bytes,sha256,standard:{project,revision},count:23},[bytes]);
+        };
+      };
+    },{url:pathToFileURL(file).href,encoded:book.toString('base64'),sha256,project:expected.project,revision});
+    const [child]=await Promise.all([context.waitForEvent('page'),page.click('button')]);
+    await page.waitForFunction(()=>window.receipt);
+    const receipt=await page.evaluate(()=>window.receipt);
+    assert.equal(receipt.status,revision==='R2'?'received':'rejected');
+    assert.equal(receipt.count,revision==='R2'?23:0);
+    assert.equal(receipt.sha256,sha256);
+    assert.equal(await child.evaluate(()=>window.opener),null);
+    assert.equal(new URL(child.url()).hash,'');
+    assert.ok(!await child.evaluate(()=>window.__TECTUM_RUNTIME__.getCatalog().soma.state().active));
+    assert.equal(await child.locator('.soma-dialog > button').isEnabled(),revision==='R2');
+    await child.close();
+  }
+});

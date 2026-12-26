@@ -1,6 +1,6 @@
 {
   "name": "edwall-3d",
-  "version": "1.3.0-rc.11",
+  "version": "1.3.0-rc.12",
   "description": "Offline 3D workspace for linking IFC, Navisworks and AVEVA models to equipment registers, PDF pages and dashboard snapshots",
   "author": "EDWall-3D contributors",
   "keywords": [

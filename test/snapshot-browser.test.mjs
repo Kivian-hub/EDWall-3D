@@ -140,7 +140,7 @@ test('Portable exposes direct import, documents and reports at desktop and 390px
   const nav = page.locator('#workflow-nav');
   await nav.waitFor({ timeout: 15000 });
   assert.deepEqual(await nav.locator('.workflow-tab').allTextContents(),
-    ['Import model', 'Import table', 'Documents', 'Reports', 'Advanced']);
+    ['Import model', 'Import table', 'Documents', 'Reports', 'Advanced', 'Send register to Audit']);
   const appearance = page.locator('#theme-open');
   assert.equal(await appearance.isVisible(), true);
   assert.ok((await appearance.getAttribute('aria-label'))?.trim());
