@@ -1,6 +1,9 @@
 html.snapshot-report-mode, body.snapshot-report-mode {
-  margin: 0; min-height: 100%; background: #0f1d33; color: #edf5f8; color-scheme: dark;
+  margin: 0; min-height: 100%; background: var(--paper, #f8f7ef); color: var(--ink, #173b34); color-scheme: light;
   font: 14px/1.45 system-ui, sans-serif; overflow-x: hidden;
+}
+html.snapshot-report-mode[data-theme="dark"], body.snapshot-report-mode[data-theme="dark"] {
+  color-scheme: dark;
 }
 #snapshot-report-root {
   min-height: 100dvh; display: grid; grid-template-rows: auto auto minmax(320px, 1fr) auto;
@@ -12,20 +15,20 @@ html.snapshot-report-mode, body.snapshot-report-mode {
 .snapshot-report-title-group {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0;
 }
-.snapshot-report-head h1 { margin: 0; font-size: 19px; }
+.snapshot-report-head h1 { margin: 0; font-size: 19px; color: var(--ink, #173b34); }
 .snapshot-report-badge {
   display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px;
-  font-size: 11.5px; font-weight: 650; color: #bfdbfe; background: #172d50; border: 1px solid #5379b4;
+  font-size: 11.5px; font-weight: 650; color: var(--link, #095b4f); background: var(--tint, #e3eee4); border: 1px solid var(--rule, #647d72);
   white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
 .snapshot-report-tag-picker { flex: 1 1 100%; }
 .snapshot-report-tag-picker select { min-height: 40px; width: min(100%, 32rem); }
 .snapshot-report-actions [hidden] { display: none; }
-.snapshot-report-head p { margin: 0; color: #a9c0ca; font-size: 12px; overflow-wrap: anywhere; }
+.snapshot-report-head p { margin: 0; color: var(--muted, #51685f); font-size: 12px; overflow-wrap: anywhere; }
 .snapshot-report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .snapshot-report-actions button {
-  font: inherit; font-size: 12.5px; color: inherit; background: #1b2f4f; border: 1px solid #50678d;
-  border-radius: 6px; padding: 4px 9px; min-height: 30px; cursor: pointer;
+  font: inherit; font-size: 12.5px; color: var(--ink, #173b34); background: var(--atlas-surface, #fdfcf6); border: 1px solid var(--rule, #647d72);
+  border-radius: 1px; padding: 4px 9px; min-height: 32px; cursor: pointer;
 }
 .snapshot-report-actions button:focus-visible,
 .snapshot-tools-panel summary:focus-visible,
@@ -33,51 +36,51 @@ html.snapshot-report-mode, body.snapshot-report-mode {
 .snapshot-report-field select:focus-visible,
 .snapshot-report-controls input:focus-visible,
 .snapshot-docs-panel summary:focus-visible,
-.snapshot-report-footer button:focus-visible { outline: 2px solid #ffcf71; outline-offset: 2px; }
+.snapshot-report-footer button:focus-visible { outline: 2px solid var(--focus, #126f9c); outline-offset: 2px; }
 .snapshot-tools-panel {
-  border: 1px solid #3a525d; border-radius: 10px; background: #152339; overflow: hidden;
+  border: 1px solid var(--rule, #647d72); border-radius: 1px; background: var(--atlas-surface, #fdfcf6); overflow: hidden;
 }
 .snapshot-tools-panel > summary {
   cursor: pointer; padding: 7px 12px; font-weight: 650; font-size: 13px;
-  color: #fff; background: #2563eb; user-select: none;
+  color: var(--on, #fff); background: var(--accent, #124f43); user-select: none;
 }
-.snapshot-tools-panel > summary:hover { background: #1d4ed8; }
+.snapshot-tools-panel > summary:hover { background: var(--link, #095b4f); }
 .snapshot-report-controls {
   display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; padding: 8px 10px;
 }
-.snapshot-report-field { display: grid; gap: 3px; font-size: 12px; font-weight: 600; min-width: 0; max-width: 100%; }
+.snapshot-report-field { display: grid; gap: 3px; font-size: 12px; font-weight: 600; min-width: 0; max-width: 100%; color: var(--ink, #173b34); }
 .snapshot-report-field select, .snapshot-report-field input {
-  accent-color: #2563eb; min-height: 30px; max-width: 100%; color: #edf5f8;
-  background: #1c3641; border: 1px solid #50678d; border-radius: 5px; padding: 3px 6px; font: inherit;
+  accent-color: var(--accent, #124f43); min-height: 32px; max-width: 100%; color: var(--ink, #173b34);
+  background: var(--atlas-surface, #fdfcf6); border: 1px solid var(--rule, #647d72); border-radius: 1px; padding: 3px 6px; font: inherit;
 }
 .snapshot-report-controls button, .snapshot-report-footer button, .snapshot-docs-body button {
-  font: inherit; font-size: 12.5px; color: #edf5f8; background: #1b2f4f; border: 1px solid #50678d;
-  border-radius: 6px; padding: 5px 9px; min-height: 30px; cursor: pointer; max-width: 100%;
+  font: inherit; font-size: 12.5px; color: var(--ink, #173b34); background: var(--atlas-surface, #fdfcf6); border: 1px solid var(--rule, #647d72);
+  border-radius: 1px; padding: 5px 9px; min-height: 32px; cursor: pointer; max-width: 100%;
 }
 .snapshot-report-controls button:disabled { opacity: .5; cursor: default; }
-.snapshot-docs-panel { border-top: 1px solid #2d4955; padding: 6px 10px; }
-.snapshot-docs-panel > summary { cursor: pointer; font-size: 12.5px; font-weight: 650; color: #bfdbfe; }
+.snapshot-docs-panel { border-top: 1px solid var(--line, #c9d1c6); padding: 6px 10px; }
+.snapshot-docs-panel > summary { cursor: pointer; font-size: 12.5px; font-weight: 650; color: var(--link, #095b4f); }
 .snapshot-docs-body { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
-.snapshot-doc-empty { margin: 0; font-size: 12px; color: #a9c0ca; }
+.snapshot-doc-empty { margin: 0; font-size: 12px; color: var(--muted, #51685f); }
 .snapshot-doc-preview {
-  width: 100%; display: grid; gap: 4px; padding: 8px; border-radius: 7px;
-  background: #0f222b; border: 1px solid #3a525d;
+  width: 100%; display: grid; gap: 4px; padding: 8px; border-radius: 1px;
+  background: var(--wash, #edf1e9); border: 1px solid var(--line, #c9d1c6);
 }
-.snapshot-doc-preview h3 { margin: 0; font-size: 13.5px; }
-.snapshot-doc-meta { margin: 0; font-size: 12px; color: #bfdbfe; }
-.snapshot-doc-tag { margin: 0; font-size: 12.5px; color: #dcebf2; overflow-wrap: anywhere; }
+.snapshot-doc-preview h3 { margin: 0; font-size: 13.5px; color: var(--ink, #173b34); }
+.snapshot-doc-meta { margin: 0; font-size: 12px; color: var(--link, #095b4f); }
+.snapshot-doc-tag { margin: 0; font-size: 12.5px; color: var(--ink, #173b34); overflow-wrap: anywhere; }
 .snapshot-report-scene {
-  min-height: 320px; border: 1px solid #3a525d; border-radius: 10px; overflow: hidden; background: #152339;
+  min-height: 320px; border: 1px solid var(--rule, #647d72); border-radius: 1px; overflow: hidden; background: var(--sheet, #f6f7ee);
 }
-.snapshot-report-scene canvas { display: block; width: 100%; height: 100%; }
+.snapshot-report-scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .snapshot-report-footer {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 28px;
 }
-.snapshot-report-status { margin: 0; min-height: 1.4em; color: #ffd790; overflow-wrap: anywhere; }
-#snapshot-report-opacity-value { min-width: 42px; font-size: 12px; color: #bfdbfe; }
+.snapshot-report-status { margin: 0; min-height: 1.4em; color: var(--warn, #935607); overflow-wrap: anywhere; }
+#snapshot-report-opacity-value { min-width: 42px; font-size: 12px; color: var(--link, #095b4f); }
 .snapshot-report-error-view {
   display: grid; align-content: center; justify-items: start; gap: 12px;
-  padding: 20px; border: 1px solid #3a525d; border-radius: 10px; background: #152339;
+  padding: 20px; border: 1px solid var(--rule, #647d72); border-radius: 1px; background: var(--atlas-surface, #fdfcf6);
 }
 .snapshot-report-error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 560px) {
@@ -85,4 +88,20 @@ html.snapshot-report-mode, body.snapshot-report-mode {
   .snapshot-report-head h1 { font-size: 16px; }
   .snapshot-report-controls { gap: 6px; padding: 8px; }
   .snapshot-report-field { flex: 1 1 130px; }
+}
+@media (pointer: coarse) {
+  .snapshot-report-actions button,
+  .snapshot-report-controls button,
+  .snapshot-report-footer button,
+  .snapshot-docs-body button,
+  .snapshot-report-field select,
+  .snapshot-tools-panel > summary { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+@media print {
+  .snapshot-report-actions, .snapshot-tools-panel, .snapshot-report-footer button { display: none !important; }
+  html.snapshot-report-mode, body.snapshot-report-mode { background: #fff; color: #132c28; }
+  .snapshot-report-scene { border-color: #aabeb4; height: 70vh; }
 }

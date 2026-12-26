@@ -1,6 +1,6 @@
 import { TagSetError } from '../core/catalog/tag-sets.mjs';
 import { PUBLIC_VERSION } from '../scripts/release-identity.mjs';
-import { fuzzySearchTags, tryFastInterpret } from '../core/dataset/query-rules.mjs';
+import { fuzzySearchTags } from '../core/dataset/query-rules.mjs';
 import { createDatasetApi } from '../core/dataset/dataset-api.mjs';
 import { createEw03SceneApi } from './ew03-scene-api.mjs';
 import { checkEditPrecondition, editVersion } from './edit-conflict.mjs';
@@ -31,27 +31,11 @@ export function createApiRouter({
   publisher,
   postgresSources,
   getProject = () => ({ name: 'Проект', modelUrl: '' }),
-  interpretQuery = null,
-  queryStatus = () => ({ model: 'rules+fuzzy', loaded: true, warming: false, cachedQueries: 0 }),
-  queryWarmup = () => ({ model: 'rules+fuzzy', loaded: true, warming: false }),
-  modelName = 'rules+fuzzy',
   isPortable = false,
   strictEditPreconditions = false
 }) {
   const datasetApi = createDatasetApi({evaluateSoma,catalog,nwdSearch,getDatasetSql,publisher, sheetCoverage});
   const ew03SceneApi = createEw03SceneApi({catalog});
-  function registryValues() {
-    const tags = catalog.tags();
-    const statuses = new Set();
-    const disciplines = new Set();
-    const modules = new Set();
-    for (const t of tags) {
-      if (t.status) statuses.add(t.status);
-      if (t.discipline) disciplines.add(t.discipline);
-      if (t.module) modules.add(t.module);
-    }
-    return { statuses: [...statuses], disciplines: [...disciplines], modules: [...modules] };
-  }
 
   async function geometrySnapshot() {
     const tags = catalog.tags();
@@ -132,55 +116,6 @@ export function createApiRouter({
     }
 
     if (pathname === '/api/nwd-search' && method === 'GET' && nwdSearch) return ok(await nwdSearch.search(searchParams));
-
-    // AI search
-    if (pathname === '/api/ai-search/status' && method === 'GET') {
-      return ok(queryStatus());
-    }
-    if (pathname === '/api/ai-search/warmup' && method === 'POST') {
-      void queryWarmup();
-      return ok(queryStatus(), 202);
-    }
-    if (pathname === '/api/ai-search' && method === 'POST') {
-      const query = typeof body?.query === 'string' ? body.query.trim() : '';
-      if (!query || query.length > 300) {
-        return ok({ error: 'Введите поисковый запрос длиной до 300 символов.' }, 400);
-      }
-      const customSynonyms = catalog.settings?.get('searchSynonyms', []) ?? [];
-      let interpretation;
-      let usedModel = modelName;
-
-      if (interpretQuery) {
-        try {
-          interpretation = await interpretQuery(query);
-        } catch (error) {
-          return ok({ error: 'Локальная модель поиска недоступна. Повторите запрос.' }, 503);
-        }
-      } else {
-        interpretation = tryFastInterpret(query, {
-          customSynonyms,
-          allowLeftoverText: true,
-          registryValues: registryValues()
-        });
-        usedModel = 'Правила + нечёткий поиск';
-      }
-
-      const resolved = catalog.search.resolve(query, interpretation || '{}');
-      // If strict rule/text match returned 0 results in portable/fallback mode, enhance with fuzzy search
-      if (!resolved.codes.length && !interpretQuery) {
-        const fuzzy = fuzzySearchTags(catalog.tags(), query, { limit: 150 });
-        if (fuzzy.length) {
-          return ok({
-            ...resolved,
-            codes: fuzzy.map((f) => f.code),
-            reasons: Object.fromEntries(fuzzy.map((f) => [f.code, { field: f.field, value: f.value, score: f.score }])),
-            fuzzy: true,
-            model: usedModel
-          });
-        }
-      }
-      return ok({ ...resolved, model: usedModel });
-    }
 
     // Excel import & tables
     if (pathname === '/api/nwd-revisions' && method === 'GET') return ok({report:catalog.nwdRevisions.latest()});
@@ -377,7 +312,7 @@ export function createApiRouter({
       return ok({ deleted: true });
     }
 
-    // Project settings (Phase 8 & 9: card template, search synonyms, etc.)
+    // Project settings
     if (pathname === '/api/settings') {
       if (method === 'GET') return ok({ settings: catalog.settings.getAll() });
       if (method === 'PUT') {

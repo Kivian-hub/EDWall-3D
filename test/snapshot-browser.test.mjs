@@ -141,7 +141,15 @@ test('Portable exposes direct import, documents and reports at desktop and 390px
   await nav.waitFor({ timeout: 15000 });
   assert.deepEqual(await nav.locator('.workflow-tab').allTextContents(),
     ['Import model', 'Import table', 'Documents', 'Reports', 'Advanced']);
-  assert.equal(await page.locator('#theme-open').isVisible(), false);
+  const appearance = page.locator('#theme-open');
+  assert.equal(await appearance.isVisible(), true);
+  assert.ok((await appearance.getAttribute('aria-label'))?.trim());
+  await appearance.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#themes select').selectOption('dark');
+  await page.locator('#themes [data-save]').press('Enter');
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  await page.waitForFunction(() => document.activeElement?.id === 'theme-open');
   assert.equal(await page.locator('#soma-open').isVisible(), false);
 
   // A delayed dialog-close handler must not take focus back from a new target.
@@ -178,10 +186,9 @@ test('Portable exposes direct import, documents and reports at desktop and 390px
   await page.locator('#catalog-toggle-search').click();
   await page.locator('#catalog-pane-search').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.workflow-advanced').evaluate(node => node.open), false);
-  assert.equal(await page.locator('#search-mode-ai').isVisible(), false);
+  assert.equal(await page.locator('#search-mode-ai, #ai-search-form').count(), 0);
   await nav.locator('summary.workflow-tab').click();
-  await page.locator('.workflow-advanced-menu').getByRole('button', { name: 'AI search', exact: true }).click();
-  await page.locator('#ai-search-form').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.workflow-advanced-menu').getByRole('button', {name:'AI search'}).count(), 0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
@@ -645,4 +652,39 @@ test('RVM snapshot report loads paired ATT and resolves a seeded RVM tag', { tim
   assert.match(await report.locator('#snapshot-report-status').innerText(), /V-205/);
   assert.deepEqual(errors, []);
   assert.deepEqual(reportErrors, []);
+});
+
+test('Portable keeps the Russian toolbar in view and prints the live view', { timeout: 60000 }, async t => {
+  const browser = await launchSnapshotBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
+  await page.goto(pathToFileURL(file).href);
+  await page.getByRole('button', { name: 'Demo', exact: true }).click();
+  await page.getByRole('button', { name: 'Hide EDWall-3D Lab' }).waitFor();
+  await page.getByRole('button', { name: 'Switch interface to Russian' }).click();
+  await page.waitForFunction(() => document.documentElement.lang === 'ru');
+  for (const width of [1281, 1180, 1100, 1024, 800, 760, 720, 700, 680, 641, 390, 320]) {
+    await page.setViewportSize({ width, height: 600 });
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const clipped = await page.evaluate(() => {
+      const selectors = ['#connection', '#model-name', '#portable-save-status'];
+      const issues = selectors.filter(selector => {
+        const el = document.querySelector(selector);
+        return el?.clientWidth && el.scrollWidth > el.clientWidth + 1;
+      });
+      if (document.documentElement.scrollWidth > window.innerWidth) issues.push('page');
+      const logo = document.querySelector('.portal-brand').getBoundingClientRect();
+      const language = document.querySelector('.header-utilities .language-switch').getBoundingClientRect();
+      if (logo.width && language.left < logo.right && language.top < logo.bottom) issues.push('logo');
+      return issues;
+    });
+    assert.deepEqual(clipped, [], 'Russian header at ' + width + 'px: ' + clipped.join(', '));
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  assert.match(await page.locator('.scene-print').textContent(), /Pump station/);
+  assert.equal(await page.locator('.scene-print canvas').count(), 1);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  assert.equal(await page.locator('.scene-print').count(), 0);
 });

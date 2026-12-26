@@ -79,7 +79,7 @@ export function createLayoutController(ctx) {
         openCatalogSection(name);
         if (name === 'search' && !ctx.compactMode) {
           get('catalog-content-search').scrollTop = 0;
-          (ctx.exactSearchPane.hidden ? ctx.aiInput : ctx.search).focus();
+          ctx.search.focus();
         }
       }
     });
@@ -115,7 +115,6 @@ export function createLayoutController(ctx) {
           title: t('layoutCtl.filters'), subtitle: t('layoutCtl.filtersHint'), group: t('layoutCtl.toolGroup'),
           action: () => {
             openCatalogSection('search');
-            ctx.setSearchMode('exact');
             get('search-conditions').click();
           }
         },
@@ -492,14 +491,6 @@ export function createLayoutController(ctx) {
       if (typeof saved.collapseDetail === 'boolean') ctx.detailCollapsedPreference = saved.collapseDetail;
       ctx.detailPinned = Boolean(saved.pinDetail);
     } catch {}
-  }
-
-  for (const chip of document.querySelectorAll('.ai-chip')) {
-    chip.addEventListener('click', () => {
-      if (ctx.aiSubmit.disabled) return;
-      ctx.aiInput.value = chip.dataset.query || '';
-      ctx.aiForm.requestSubmit();
-    });
   }
 
   function syncDetailVisibility() {

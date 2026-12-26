@@ -1,7 +1,0 @@
-{
-  "data/models/qwen3-0.6b/config.json": "8a04114ba59cc42b47d804d35d1d5c61d746ae4634f41f796768c6e302d39b9e",
-  "data/models/qwen3-0.6b/generation_config.json": "9e9e031ae8bca36eefcdcdd0b35d83c61baa01e31d68d5f5a961c9ca1a4b95bf",
-  "data/models/qwen3-0.6b/onnx/model_quantized.onnx": "ccf8734e59fdf7475b2dc0c117005e267a3a08342c1d951e0a79f0bce57bf62a",
-  "data/models/qwen3-0.6b/tokenizer.json": "e7a95fce95bf5b0946d0ddb3f9d7caa030b7e850bbe92b0edb26bcf563e9f3d5",
-  "data/models/qwen3-0.6b/tokenizer_config.json": "7c5194eecfd95a4dcbd6b4b502af785d2541fd65a388d1cae7ad43693c67b802"
-}

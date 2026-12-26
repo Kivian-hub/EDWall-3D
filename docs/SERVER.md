@@ -46,7 +46,7 @@ Stop the old stack from its original directory and make a backup of its bind-mou
 - `docker build -t edwall-server:local -f Dockerfile .` builds cleanly with BuildKit.
 - A container with a mounted data directory responds `200` on `/api/health` and `/`, reports `healthy`, and preserves state across restarts.
 - `docker compose -f docker-compose.example.yml config --quiet` exited 0. The temporary test container and data were removed afterwards; the image remains locally available.
-- `test/server-docker.test.mjs` guards the Dockerfile/compose/docs contract; base suite is 363 tests.
+- `test/server-docker.test.mjs` guards the Dockerfile/compose/docs contract; base suite was 363 tests at that date (451 tests as of 2026-12-26).
 
 ### AC-07 smoke on the D6 snapshot volume (rebuilt image `410a8110b462`, HEAD `5f4efd7`)
 

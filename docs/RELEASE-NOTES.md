@@ -21,7 +21,7 @@ Get-FileHash .\EDWall-3D-1.3.0-rc.9-* -Algorithm SHA256
 
 ## Included features
 
-- A simpler blue workspace follows the EDWall-Standard palette in the editor and both Viewer routes.
+- **Atlas Light** is the default appearance (replacing the previous blue palette and 16 legacy themes), with **Dark** and **System (Auto)** modes, print stylesheet, and `prefers-reduced-motion` / `prefers-reduced-transparency` support.
 
 - The header downloads a complete Portable project backup in one click. Import models and tables from the action bar and return to the overview from the scene toolbar.
 - Choose the language and theme before opening a Portable project, including in a short window. The Viewer puts the tag selector next to the revision.
@@ -39,7 +39,7 @@ Get-FileHash .\EDWall-3D-1.3.0-rc.9-* -Algorithm SHA256
 
 ## Русский
 
-- В редакторе и режимах Viewer используется более лаконичное оформление в синей палитре EDWall-Standard.
+- Оформление по умолчанию — **Atlas Light** (вместо прежней синей палитры и 16 устаревших тем), с поддержкой **Dark**, **Авто (ОС)**, печати, `prefers-reduced-motion` и `prefers-reduced-transparency`.
 
 - В шапке Portable можно скачать полную копию проекта в один клик. Импорт моделей и таблиц доступен с панели команд, общий вид — с панели сцены.
 - Язык и тему можно выбрать до входа в проект даже в низком окне. В Viewer тег выбирается рядом с ревизией.

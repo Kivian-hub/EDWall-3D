@@ -1,6 +1,6 @@
 import './network-settings.css';
 import { networkRuntime } from './network-runtime.js';
-import { onLanguageChange, t } from './i18n.js';
+import { bindDialogFocusReturn, onLanguageChange, t } from './i18n.js';
 import { createAllowlistEntry } from '../core/network/allowlist.mjs';
 
 const MODES = ['local', 'lan', 'internet'];
@@ -10,6 +10,45 @@ let indicator = null;
 let notice = null;
 let pendingFocus = null;
 let subscribed = false;
+let confirmHelper = null;
+let fallbackConfirmDlg = null;
+
+function askConfirm(message, title = t('portalUi.confirmTitle')) {
+  if (confirmHelper) {
+    return confirmHelper({ title, message, confirmLabel: t('common.apply'), danger: false });
+  }
+  if (!fallbackConfirmDlg) {
+    fallbackConfirmDlg = document.createElement('dialog');
+    fallbackConfirmDlg.className = 'set-dialog';
+    fallbackConfirmDlg.setAttribute('aria-labelledby', 'network-confirm-title');
+    bindDialogFocusReturn(fallbackConfirmDlg);
+    document.body.append(fallbackConfirmDlg);
+  }
+  return new Promise(resolve => {
+    const h2 = node('h2', '', title);
+    h2.id = 'network-confirm-title';
+    const p = node('p', '', message);
+    const actions = node('div', 'set-dialog-actions');
+    const cancel = node('button', 'secondary-action', t('common.cancel'));
+    cancel.type = 'button';
+    const ok = node('button', 'detail-action', t('common.apply'));
+    ok.type = 'button';
+    let settled = false;
+    const settle = value => {
+      if (settled) return;
+      settled = true;
+      if (fallbackConfirmDlg.open) fallbackConfirmDlg.close();
+      resolve(value);
+    };
+    cancel.addEventListener('click', () => settle(false));
+    ok.addEventListener('click', () => settle(true));
+    fallbackConfirmDlg.oncancel = event => { event.preventDefault(); settle(false); };
+    actions.append(cancel, ok);
+    fallbackConfirmDlg.replaceChildren(h2, p, actions);
+    fallbackConfirmDlg.showModal();
+    cancel.focus();
+  });
+}
 
 function isLocked() {
   return typeof window !== 'undefined' && window.__TECTUM_DEMO__ === true;
@@ -46,15 +85,15 @@ function updateIndicator() {
   indicator.setAttribute('aria-label', label);
 }
 
-function changeMode(mode) {
+async function changeMode(mode) {
   if (mode === networkRuntime.getMode()) return;
   if (isLocked()) { setNotice(t('networkMode.liveOnly'), true); renderSection(); return; }
-  if (mode !== 'local' && !window.confirm(t('networkMode.confirm.' + mode))) { renderSection(); return; }
+  if (mode !== 'local' && !await askConfirm(t('networkMode.confirm.' + mode))) { renderSection(); return; }
   setNotice(t('networkMode.changed', { mode: modeLabel(mode) }));
   try { networkRuntime.setMode(mode); } catch (error) { setNotice(networkErrorText(error), true); renderSection(); }
 }
 
-function addOriginFromForm(form) {
+async function addOriginFromForm(form) {
   const url = form.elements.namedItem('network-origin-url').value.trim();
   const consumer = form.elements.namedItem('network-origin-consumer').value.trim();
   const label = form.elements.namedItem('network-origin-label').value.trim();
@@ -65,7 +104,7 @@ function addOriginFromForm(form) {
   try {
     entry = createAllowlistEntry({ url, scope: mode, label, consumer, reason });
   } catch (error) { setNotice(networkErrorText(error), true); renderSection(); return; }
-  if (!window.confirm(t('networkMode.confirmOrigin', { origin: entry.origin, consumer: entry.consumer, scope: scopeLabel(entry.scope) }))) return;
+  if (!await askConfirm(t('networkMode.confirmOrigin', { origin: entry.origin, consumer: entry.consumer, scope: scopeLabel(entry.scope) }))) return;
   try {
     networkRuntime.addAllowlist(entry);
     setNotice(t('networkMode.approved', { origin: entry.origin }));
@@ -121,7 +160,7 @@ function buildAllowlist(entries, mode) {
   const add = node('button', 'secondary-action', t('networkMode.addOrigin'));
   add.type = 'submit';
   form.append(add);
-  form.addEventListener('submit', (event) => { event.preventDefault(); addOriginFromForm(form); });
+  form.addEventListener('submit', (event) => { event.preventDefault(); void addOriginFromForm(form); });
   block.append(form);
   return block;
 }
@@ -176,7 +215,7 @@ function renderSection() {
     input.checked = option === mode;
     input.disabled = isLocked() && option !== 'local';
     input.setAttribute('aria-describedby', 'network-mode-hint-' + option);
-    input.addEventListener('change', () => { if (input.checked) changeMode(option); });
+    input.addEventListener('change', () => { if (input.checked) void changeMode(option); });
     const copy = node('span', 'network-mode-copy');
     copy.append(node('strong', '', modeLabel(option)));
     const hint = node('span', 'settings-hint network-mode-hint', t('networkMode.hint.' + option));
@@ -207,7 +246,8 @@ function renderSection() {
   }
 }
 
-export function setupNetworkModeSettings(mountSelector = '#header-utilities') {
+export function setupNetworkModeSettings(mountSelector = '#header-utilities', { confirmAction } = {}) {
+  if (confirmAction) confirmHelper = confirmAction;
   if (subscribed) return;
   dialog = document.getElementById('settings-dialog');
   const mount = document.querySelector(mountSelector);

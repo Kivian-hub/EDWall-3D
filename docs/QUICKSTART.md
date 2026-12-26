@@ -10,7 +10,7 @@
 2. Open **Value sources**. Compare `Ready` in `register-en.xlsx` (Register, A3) with `In progress` in `site-update.csv` (B2 and B3). Follow a cell link back to its row.
 3. Open the linked valve passport. Page 2 names the valve. Find `NEW-007` to see a register row without geometry. The files under `Demo-Project` are synthetic.
 
-![RC6 Portable: the selected valve and its status sources in Excel and CSV](images/valve-en.png)
+![RC9 Portable: the selected valve and its status sources in Excel and CSV](images/valve-en.png)
 
 ### Try your own files
 
@@ -24,7 +24,7 @@ Start a **New empty project** for each exercise. Use **Import model** in the act
 
 For a review exercise use `Examples/review.ifc` with `Examples/review.csv`. Inspect **Linked**, **Needs review** and **No 3D** before committing. Preserve case, spaces and leading zeros. Use text cells for codes.
 
-![RC6 Portable: the import preview shows linked rows, candidates for review and rows without geometry](images/linking-review-en.png)
+![RC9 Portable: the import preview shows linked rows, candidates for review and rows without geometry](images/linking-review-en.png)
 
 Open the model tree from the workspace rail to browse each file's hierarchy. Choose an attribute above the tree and apply a value filter to keep the matching objects and their parent branches. For a custom property, enter the property name shown in the object card. Use the eye to show or hide geometry. In NWD, the eye loads the branch within the geometry memory budget. The tree warns you when some elements remain unloaded.
 
@@ -46,7 +46,7 @@ Before upgrading, close Desktop and copy the complete data folder. The default i
 2. Раскройте **Источники значений**. Сравните `Ready` в `register-en.xlsx` (лист Register, A3) с `In progress` в `site-update.csv` (B2 и B3). Перейдите по ссылке к исходной строке.
 3. Откройте паспорт клапана на странице 2. Затем найдите `NEW-007`. Эта позиция есть в реестре, но у неё нет геометрии. В `Demo-Project` лежат синтетические данные.
 
-![RC6 Portable: выбранный клапан и источники статуса в Excel и CSV](images/valve-ru.png)
+![RC9 Portable: выбранный клапан и источники статуса в Excel и CSV](images/valve-ru.png)
 
 ### Загрузите свои файлы
 

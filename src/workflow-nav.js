@@ -47,7 +47,6 @@ export function setupWorkflowNavigation({ openSection, reportsAvailable } = {}) 
   };
   addItem('workflow.themes', () => document.getElementById('theme-open')?.click());
   addItem('workflow.soma', () => document.getElementById('soma-open')?.click());
-  addItem('workflow.ai', () => { openSection('search'); document.getElementById('search-mode-ai')?.click(); });
   details.append(summary, menu);
   if (reportsAvailable) nav.append(details);
   header.after(nav);

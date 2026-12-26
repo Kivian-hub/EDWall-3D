@@ -2,13 +2,13 @@
 
 # Import an EDWall-Standard package
 
-Choose **Advanced → EDWall-Standard** to view a standard and its revision history. Keep the original export and the profile recorded in its manifest.
+In **Portable**, choose **Advanced → EDWall-Standard** (in **Desktop**, open **Tables & Data → Import EDWall-Standard**) to view a standard and its revision history. Keep the original export and the profile recorded in its manifest.
 
 EDWall-3D accepts schema **1.1.0** with profile **EDWall-3D**, profile version **1**, and existing schema **1.0.0** packages, including Synapse. The imported standard package and manual mapping decisions are stored locally inside the open project's SQLite database. No network connection to EDWall-Standard is required. Projects without an EDWall-Standard package continue using regular cards unchanged. Upgrading an older database (schema 1–24) happens automatically on open; the schema 23→24 Soma migration does not activate Soma by itself. Always back up your project before opening a newer schema.
 
 ## Importing an EDWall-Standard package
 
-1. Open your project and choose **Table → Import EDWall-Standard**.
+1. Open your project and choose **Tables & Data → Import EDWall-Standard** (Desktop) or **Advanced → EDWall-Standard** (Portable).
 2. Pick **Choose XLSX** for a single workbook or **CSV folder** for the complete CSV set (23 tables for 1.1.0, 22 for 1.0.0). All tables are required, including empty tables with headers. Do not use the regular register import for an EDWall-Standard package.
 3. Review the EDWall-Standard project ID, revision, row counts, additions, changes, removals, and objects without an unambiguous class. Detailed preview shows up to 80 changed records. Close the dialog to cancel before applying.
 4. Click **Apply**. Re-importing the same revision creates no duplicates. Once active, the button changes to **EDWall-Standard · …**, providing **Revision history** and **Activate saved revision**.

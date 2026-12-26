@@ -8,7 +8,8 @@ EDWall-3D links 3D models with tags and attributes from several sources so an en
 
 - **Desktop** for one engineer who assembles a project on a PC.
 - **Portable HTML** for a locked-down PC with only a browser.
-- **Metabase 3D Viewer** for reading a model next to dashboards and database records.
+- **Dashboard 3D Viewer** for reading a model next to dashboards and database records.
+- **Linux Docker Server** for self-hosted local/team deployments with mounted `/data` storage and optional EW-05/06 multi-actor collaboration (training-structural candidate).
 
 Given identical data and settings, tag membership, link decisions, counts and totals must match across editions. Limits are visible before an operation runs, and an unsupported file is never shown as an empty model.
 
@@ -34,7 +35,7 @@ EDWall-3D does not make internet requests. Desktop binds to loopback by default,
 
 ## 7. Simple by default, detailed on demand
 
-The model, search, table, and object card stay in focus. Source setup, complex queries, and publishing open when needed. Long operations report progress, partial results are marked, and dangerous actions show their impact before running. Tag work is single-user by design; shared analytics belong to Metabase.
+The model, search, table, and object card stay in focus. Source setup, complex queries, and publishing open when needed. Long operations report progress, partial results are marked, and dangerous actions show their impact before running. Tag work defaults to single-user local ownership; multi-actor sessions and role-policy controls exist in the Server EW-05/06 training-structural candidate, while shared analytics belong to BI dashboards.
 
 ## 8. Verification with control cases
 

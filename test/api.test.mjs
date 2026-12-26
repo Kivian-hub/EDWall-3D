@@ -9,7 +9,6 @@ import readXlsxFile, { readSheet } from 'read-excel-file/node';
 import { buildWorkbookBytes } from '../core/excel/excel-export.mjs';
 import { test } from 'node:test';
 import { startPortal } from '../server/server.mjs';
-import { tryFastInterpret } from '../core/dataset/query-rules.mjs';
 
 test('migration removes unrelated candidates and sends legacy normalized links for review', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'portal-migrate-nwd-codes-'));
@@ -814,7 +813,7 @@ test('canonical English NWD SQLite keys work alongside legacy Russian keys and A
   assert.equal((await wrongMedia.json()).code, 'UNSUPPORTED_MEDIA_TYPE');
 });
 
-test('SQLite returns exact tag codes and the local generator interprets equipment requests', { timeout: 150000 }, async (t) => {
+test('SQLite returns exact tag codes and applies explicit equipment filters', { timeout: 15000 }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'ifc-search-test-'));
   let portal;
   t.after(async () => {
@@ -848,38 +847,23 @@ test('SQLite returns exact tag codes and the local generator interprets equipmen
     assert.equal(response.status, 200);
     assert.deepEqual((await response.json()).codes, codes, q);
   }
-  const cases = [
-    ['покажи все насосы в модуле 03', ['P-031'], 0],
-    ['клапаны со статусом готов', ['V3_NE_HI'], 1],
-    ['клапаны со статусом не готов', ['V3_NE_LO'], 1],
-    ['щиты питания', ['EL201', 'EL202'], 2],
-    ['электрические щиты', ['EL201', 'EL202'], 2],
-    ['шкафы с автоматами для распределения электроэнергии', ['EL201', 'EL202'], 2],
-    ['оборудование для перекачки жидкости в модуле 03', ['P-031'], 0],
-    ['покажи насосы в модуле 77', [], 0]
-  ];
-  // The model-only part of this extended-test suite is optional. Fast rule queries run
-  // even without the package; queries that need @huggingface/transformers are skipped
-  // instead of turning its 503 into a failed test.
-  let optionalTransformers = true;
-  try { import.meta.resolve('@huggingface/transformers'); } catch { optionalTransformers = false; }
-  const skippedModelQueries = [];
-  for (const [query, codes, withGeometry] of cases) {
-    if (!optionalTransformers && tryFastInterpret(query) === null) {
-      skippedModelQueries.push(query);
-      continue;
-    }
-    const response = await request('/api/ai-search', { query });
+  for (const [criteria, codes, withGeometry] of [
+    [{ category: 'Насосы', module: '03' }, ['P-031'], 0],
+    [{ category: 'Клапаны', status: 'Готов' }, ['V3_NE_HI'], 1],
+    [{ category: 'Клапаны', status: 'Не готов' }, ['V3_NE_LO'], 1],
+    [{ category: 'Электрощиты' }, ['EL201', 'EL202'], 2],
+    [{ category: 'Насосы', module: '77' }, [], 0]
+  ]) {
+    const rules = Object.entries(criteria).map(([field, value]) => ({ field, value }));
+    const response = await request('/api/tag-query', { rules });
     const result = await response.json();
     assert.equal(response.status, 200, JSON.stringify(result));
-    assert.equal(result.model, 'Qwen3-0.6B');
-    assert.deepEqual(result.codes, codes, JSON.stringify({ query, result }));
-    assert.equal(result.withGeometry, withGeometry, query);
+    assert.deepEqual(result.codes, codes, JSON.stringify({ rules, result }));
+    assert.equal(result.withGeometry, withGeometry);
   }
-  if (!optionalTransformers) {
-    t.diagnostic('Skipped model-only queries: ' + skippedModelQueries.join(' | '));
-    t.skip('Optional @huggingface/transformers not staged');
-  }
+  for (const [path, body] of [
+    ['/api/ai-search/status'], ['/api/ai-search/warmup', {}], ['/api/ai-search', { query: 'P-031' }]
+  ]) assert.equal((await request(path, body)).status, body ? 405 : 404, path);
 });
 test('pinned /r snapshot viewer route serves only report assets with Portable CSP', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'portal-snapshot-route-'));

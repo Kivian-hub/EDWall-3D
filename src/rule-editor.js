@@ -40,7 +40,7 @@ export function setupRuleEditor({ onApply, getSuggestions }) {
     const makeChip = (val) => {
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = 'ai-chip';
+      chip.className = 'filter-chip';
       chip.textContent = val;
       chip.addEventListener('click', () => {
         if (!activeInput) return;
@@ -53,7 +53,7 @@ export function setupRuleEditor({ onApply, getSuggestions }) {
     if (values.length > maxVisible) {
       const moreBtn = document.createElement('button');
       moreBtn.type = 'button';
-      moreBtn.className = 'ai-chip';
+      moreBtn.className = 'filter-chip';
       moreBtn.textContent = t('rules.more', { count: values.length - maxVisible });
       moreBtn.addEventListener('click', () => {
         moreBtn.replaceWith(...values.slice(maxVisible, 20).map(makeChip));

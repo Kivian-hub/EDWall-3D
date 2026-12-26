@@ -10,7 +10,7 @@
 - **Storage.** Prefer Edge or Chrome. File access depends on browser policy. Save memory projects before closing. OPFS depends on the browser profile and origin. Clearing site data can remove projects. Keep an independent [backup](PORTABLE-PROJECT-ARCHIVE.md).
 - **Distribution.** Windows x64 Setup is unsigned. RC5 upgrade and rollback tests used silent per-user installation. The [RC7 release smoke test](https://github.com/Kivian-hub/EDWall-3D/actions/runs/51059976124) checked the published installer and archives on a disposable Windows runner. The interactive all-users wizard, physical phones and customer deployments are outside this test scope. The narrow layout was tested at 390 CSS pixels.
 - **Sharing.** [Offline reports](SNAPSHOT-REPORT.md) have a 24 MiB limit. Restrict access to the full model and review old hosted exports before sharing. See the [integration matrix](INTEGRATIONS.md) for role and platform limits.
-- **Optional tools.** NwcIO and local AI weights are separate. The base acceptance run excludes the real converter and model inference. See [components](COMPONENTS.md).
+- **Optional tools.** The native NwcIO test requires the separate converter. See [components](COMPONENTS.md).
 
 ## Русский
 
@@ -20,4 +20,4 @@
 - **Хранение.** В Edge и Chrome доступ к папке зависит от политик браузера. Проект в памяти сохраняйте до закрытия. Хранилище OPFS зависит от профиля и адреса сайта. Держите отдельную [резервную копию](PORTABLE-PROJECT-ARCHIVE.md).
 - **Поставка.** Установщик Windows x64 без подписи. Обновление и откат проверялись на RC5 при тихой установке для текущего пользователя. [Проверка RC7](https://github.com/Kivian-hub/EDWall-3D/actions/runs/51059976124) охватывает опубликованный установщик и архивы на отдельном Windows-раннере. Интерактивная установка для всех пользователей, физический телефон и внедрение у заказчика не проверялись. Узкий интерфейс проверялся при ширине 390 CSS-пикселей.
 - **Передача.** Предел автономного HTML-отчёта — 24 МиБ. Учитывайте доступ ко всей модели. Старые архивы Hosted проверяйте отдельно. [Ограничения интеграций](INTEGRATIONS.md#русский).
-- **Дополнительные компоненты.** Реальный конвертер NwcIO и генерация с локальной ИИ-моделью исключены из базовой приёмки. [Состав поставки](COMPONENTS.ru.md).
+- **Дополнительные компоненты.** Для нативного теста требуется отдельный конвертер NwcIO. [Состав поставки](COMPONENTS.ru.md).

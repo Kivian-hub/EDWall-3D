@@ -112,7 +112,7 @@ export function setupSearchPanel({ read, write, refresh, openRules, confirmDelet
         remove();
         const next = refinements.querySelector('button');
         (next ?? input).focus();
-      }, 'ai-chip');
+      }, 'filter-chip');
       chip.setAttribute('aria-label', label + ' ' + text);
       refinements.append(chip);
     }

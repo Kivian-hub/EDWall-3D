@@ -62,26 +62,9 @@ for (const portable of [false, true]) {
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('.cmd-palette-dialog[open]').count(), 0);
 
-      // AI Search quick-prompt chips must have English data-query and work without LLM weights
       await page.locator('#catalog-toggle-search').click();
-      await page.locator('#search-mode-ai').click();
-      const chipQueries = await page.locator('.ai-chip').evaluateAll(els => els.map(e => e.getAttribute('data-query')));
-      assert.deepEqual(chipQueries, ['valves', 'power panels', 'equipment with status ready']);
-      const aiValves = await page.evaluate(async () => {
-        const r = await fetch('/api/ai-search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: 'show all valves' }) });
-        return { status: r.status, body: await r.json() };
-      });
-      assert.equal(aiValves.status, 200);
-      assert.equal(aiValves.body.codes.length, 8);
-      const aiPanels = await page.evaluate(async () => {
-        const r = await fetch('/api/ai-search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: 'power panels' }) });
-        return { status: r.status, body: await r.json() };
-      });
-      assert.equal(aiPanels.status, 200);
-      assert.equal(aiPanels.body.codes.length, 2);
-
-      // Exact search + card English check (zero Cyrillic in built-in fields)
-      await page.locator('#search-mode-exact').click();
+      assert.equal(await page.locator('[data-search-mode], #ai-search-form').count(), 0);
+      await page.getByRole('searchbox', { name: 'Search', exact: true }).waitFor();
       await page.locator('#search').fill('V3_NE_HI');
       await page.getByRole('button', { name: 'V3_NE_HI', exact: true }).click();
       await page.getByText('Highlighted 1 of 1', { exact: true }).waitFor();

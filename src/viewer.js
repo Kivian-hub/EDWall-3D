@@ -1956,6 +1956,18 @@ export function createViewer(container, onPick, {
       canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL('image/jpeg', 0.82);
     },
+    // beforeprint is synchronous and WebGL may discard the previous frame.
+    printFrame() {
+      if (disposed || renderer.getContext().isContextLost()) return null;
+      renderScene(true);
+      if (incoming) return null;
+      const source = renderer.domElement;
+      const frame = document.createElement('canvas');
+      frame.width = source.width;
+      frame.height = source.height;
+      frame.getContext('2d').drawImage(source, 0, 0);
+      return frame;
+    },
     async snapshotPng() {
       await completeFrame();
       return renderer.domElement.toDataURL('image/png');

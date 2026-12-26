@@ -698,7 +698,7 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   assert.doesNotMatch(await header.textContent(), /Реестр IFC|Управление проектом|Проект EPC/);
   await openSection('Поиск');
   assert.equal(await search.isVisible(), true);
-  assert.equal(await page.getByRole('button', { name: 'ИИ', exact: true }).isVisible(), true);
+  assert.equal(await page.locator('#ai-search-form, [data-search-mode]').count(), 0);
   await openSection('Данные');
   assert.equal(await page.getByRole('button', { name: 'Импорт Excel', exact: true }).isVisible(), true);
   assert.equal(await page.getByRole('button', { name: 'Таблицы Excel', exact: true }).count(), 0);
@@ -869,27 +869,30 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
 
   await search.fill('В работе');
   await page.getByRole('button', { name: 'NEW-007', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'ИИ', exact: true }).click();
-  const aiSearch = page.getByRole('searchbox', { name: 'ИИ-поиск', exact: true });
-  assert.equal(await aiSearch.count(), 1, 'В портале должно быть поле ИИ-поиска в режиме ИИ.');
-  await aiSearch.fill('щиты питания');
-  await aiSearch.press('Enter');
-  await page.getByText('Подсвечено 2 из 2').waitFor({ timeout: 30000 });
-  await page.getByText('Найдено 2 · на модели 2', { exact: true }).waitFor();
+  await search.fill('');
+  const options = page.locator('.search-options');
+  if (!await options.evaluate(el => el.open)) await options.locator('summary').first().click();
+  await page.locator('#search-conditions').click();
+  const rules = page.getByRole('dialog', { name: 'Условия выборки', exact: true });
+  await rules.getByLabel('Поле условия 1').selectOption('category');
+  await rules.getByLabel('Значение условия 1').fill('Электрощиты');
+  await rules.getByRole('button', { name: 'Применить', exact: true }).click();
   await page.getByRole('button', { name: 'EL201', exact: true }).waitFor();
   await page.getByRole('button', { name: 'EL202', exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'NEW-007', exact: true }).count(), 0);
-  await page.locator('#scene-quick-isolate').click();
+  if (!await page.locator('#project-search-actions details').evaluate(node => node.open)) {
+    await page.locator('#project-search-actions summary').click();
+  }
+  await page.locator('#search-isolate-all').click();
   await page.getByText('В кадре 2 объекта', { exact: true }).waitFor();
-  await aiSearch.fill('насосы в модуле 03');
-  await aiSearch.press('Enter');
-  await page.getByText('По ИИ-поиску ничего не найдено', { exact: true }).waitFor({ timeout: 30000 });
-
-  await page.getByRole('button', { name: 'Изменить условия', exact: true }).click();
-  const rules = page.getByRole('dialog', { name: 'Условия выборки', exact: true });
-  await rules.getByRole('textbox', { name: 'Значение условия 1', exact: true }).fill('Клапаны');
-  await rules.getByRole('button', { name: 'Удалить условие 2', exact: true }).click();
+  await page.locator('#search-conditions').click();
+  await rules.getByLabel('Значение условия 1').fill('Клапаны');
   await rules.getByRole('button', { name: 'Применить', exact: true }).click();
+  await page.locator('#exact-search-status').filter({ hasText: /Теги: 8 из/ }).waitFor();
+  if (!await page.locator('#project-search-actions details').evaluate(node => node.open)) {
+    await page.locator('#project-search-actions summary').click();
+  }
+  await page.locator('#search-highlight-all').click();
   await page.getByText('Подсвечено 8 из 8').waitFor();
   await page.locator('#selection-panel').getByRole('button', { name: 'Сохранить в набор', exact: true }).click();
   await page.getByRole('textbox', { name: 'Название набора' }).fill('Клапаны по фильтру');

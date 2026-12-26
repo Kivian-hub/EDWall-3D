@@ -153,15 +153,12 @@ test('v2: P3DM mesh cache, gzip, batch edit, attachments, backup, local access &
     assert.equal(viewCreate.data.state.projection, 'ortho');
     assert.equal(viewCreate.data.state.section.minX, 10);
 
-    // 9. Fast deterministic AI search (<1s without loading Qwen)
-    const t0 = Date.now();
-    const fastAi = await req('/api/ai-search', {
+    const selection = await req('/api/tag-query', {
       method: 'POST',
-      body: JSON.stringify({ query: 'клапаны со статусом готов' })
+      body: JSON.stringify({ rules: [{field: 'category', value: 'Клапаны'}] })
     });
-    assert.equal(fastAi.status, 200);
-    assert.ok(Date.now() - t0 < 2000, 'fast pre-parser should avoid cold model delay');
-    assert.ok(fastAi.data.codes.includes('V3_NE_HI'));
+    assert.equal(selection.status, 200);
+    assert.ok(selection.data.codes.includes('V3_NE_HI'));
   } finally {
     await portal.close();
     await rm(dir, { recursive: true, force: true });

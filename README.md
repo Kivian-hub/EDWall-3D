@@ -8,7 +8,7 @@
 # Find the equipment. Check the evidence.
 
 
-> **Private release candidate (25.12.2026).** Unified under **Apache License 2.0** with Atlas UI contrast, print stylesheet and `prefers-reduced-motion` support. GitHub publication workflows remain frozen until explicitly enabled. See [docs/EW07-GITHUB-PREP.md](docs/EW07-GITHUB-PREP.md).
+> **Private pre-release / training-structural candidate (25.12.2026).** Unified under **Apache License 2.0** with **Atlas Light** default appearance (Dark and OS Auto supported), print stylesheet, and `prefers-reduced-motion` / `prefers-reduced-transparency` support. GitHub publication workflows remain frozen and the repositories remain private for now. See [docs/EW07-GITHUB-PREP.md](docs/EW07-GITHUB-PREP.md).
 
 EDWall-3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, engineering documents and dashboards. Select a tag to see the object in 3D, compare source cells and open the relevant PDF page. Work offline with a single HTML file or use the Windows desktop app.
 
@@ -20,21 +20,9 @@ EDWall-3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, 
 
 ![Valve V3_NE_HI and its conflicting status in Excel cell A3 and CSV cells B2 and B3](docs/images/valve-en.png)
 
-## Is the valve ready?
-
-The register says **Ready**. The site team reports **In progress**. Which entry would you use?
-
-1. In the demo, click **Show value conflict**. In Portable, open **Demo → Search** and select `V3_NE_HI`.
-2. Expand **Value sources** on the valve card. Follow the links to `register-en.xlsx` (Register, A3) and `site-update.csv` (B2 and B3). Both records remain available when you choose a value.
-3. Open the valve passport on page 2. Search for `NEW-007` to see how the register keeps equipment without geometry.
-
-![RC6 walkthrough: find V3_NE_HI, highlight it in the model, compare status sources and open the Excel row](docs/images/demo-walkthrough.gif)
-
-[Pump station](docs/images/overview-en.png) · [Review ambiguous links](docs/images/linking-review-en.png) · [PDF passport](docs/images/passport-pdf-en.png) · [Section box](docs/images/tools-dark-en.png) · [3D context](docs/images/dashboard-viewer-en.png)
-
 ## Choose your edition
 
-Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/SHA256SUMS.txt). These downloads are pinned to [the RC8 source tag](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.9). The live demo follows the main branch.
+Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/SHA256SUMS.txt). These downloads are pinned to [the RC9 source tag](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.9). The live demo follows the main branch.
 
 | I want to… | File for 1.3.0 RC9 | First step |
 | --- | --- | --- |
@@ -43,13 +31,36 @@ Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://gith
 | Run Desktop from a folder | [EDWall-3D-1.3.0-rc.9-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Windows-x64.zip) | Extract to a new writable folder and run `EDWall-3D.exe`. |
 | Review a snapshot or integrate a dashboard | [EDWall-3D-1.3.0-rc.9-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.9/EDWall-3D-1.3.0-rc.9-Dashboard-Viewer.zip) | Open `Demo.html` offline. [Connect a server](docs/VIEWER-QUICKSTART.md) for your own dashboard. |
 
-| Capability | Portable | Desktop | Dashboard 3D Viewer |
-| --- | --- | --- | --- |
-| Import models, registers and documents | Yes | Yes | View prepared data |
-| Match tags, inspect conflicts, edit the project | Yes | Yes | Read-only snapshot |
-| Storage | Folder, browser storage or memory | Local SQLite | Standalone report or pinned server revision |
-| PostgreSQL and optional phone access over LAN | — | Yes | — |
-| Create a snapshot for distribution | Yes | Open the project in Portable | Open an existing revision |
+| Capability | Portable | Desktop | Dashboard 3D Viewer | Linux Docker Server |
+| --- | --- | --- | --- | --- |
+| Import models, registers and documents | Yes | Yes | View prepared data | Yes |
+| Match tags, inspect conflicts, edit the project | Yes | Yes | Read-only snapshot | Yes |
+| Storage | Folder, browser storage or memory | Local SQLite | Standalone report or pinned server revision | Mounted `/data` SQLite |
+| PostgreSQL and optional phone access over LAN | — | Yes | — | Yes (local/host network) |
+| Multi-actor collaboration & role policy (EW-05/06 training) | Single-user | Local session | Read-only grant | Named sessions, project ACL, conflict control |
+| Create a snapshot for distribution | Yes | Open the project in Portable | Open an existing revision | Host verified `/r/` snapshots |
+
+## Is the valve ready?
+
+The register says **Ready**. The site team reports **In progress**. Which entry would you use?
+
+1. In the demo, click **Show value conflict**. In Portable, open **Demo → Search** and select `V3_NE_HI`.
+2. Expand **Value sources** on the valve card. Follow the links to `register-en.xlsx` (Register, A3) and `site-update.csv` (B2 and B3). Both records remain available when you choose a value.
+3. Open the valve passport on page 2. Search for `NEW-007` to see how the register keeps equipment without geometry.
+
+![RC9 walkthrough: find V3_NE_HI, highlight it in the model, compare status sources and open the Excel row](docs/images/demo-walkthrough.gif)
+
+[Pump station](docs/images/overview-en.png) · [Review ambiguous links](docs/images/linking-review-en.png) · [PDF passport](docs/images/passport-pdf-en.png) · [Section box](docs/images/tools-dark-en.png) · [3D context](docs/images/dashboard-viewer-en.png)
+
+## Why EDWall-3D?
+
+- **Exact tag identity & provenance.** Preserves case, spaces, punctuation and leading zeros; conflicting spreadsheet/CSV/DB values stay side-by-side with direct cell links instead of silently overwriting each other.
+- **Zero-dependency native parsers.** Pure JS/ESM readers for Navisworks `.nwd`/`.nwc` and AVEVA `.rvm`/`.att` alongside IFC2x3/IFC4 — no CAD seats or cloud upload required.
+- **Offline-first & inspectable.** Single-file Portable HTML runs with zero backend, and Docker Server runs unprivileged with a read-only root filesystem and strict loopback defaults.
+
+## EDWall ecosystem
+
+[Repository map and cross-module responsibilities](https://github.com/Kivian-hub/EDWall-System#edwall-ecosystem) · Access requires membership while private.
 
 ## What you can check
 
@@ -57,7 +68,7 @@ Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://gith
 - **Records.** Compare exact tag codes including case, separators, spaces and leading zeros. Review ambiguous matches, keep unlinked rows and trace values to sources. Find tag mentions in PDF, DOCX and XLSX. Import CSV as a table. [Data and storage](docs/CONCEPT.md)
 - **EDWall-Standard.** Import a published EDWall-3D 1.1.0 standard from all 23 CSV tables or one XLSX workbook. Revision history stores the complete snapshot, and tag checks use all effective masks. Unchanged Synapse 1.0.0 packages are also supported. [Exchange and revision history](docs/SOMA.md)
 - **Dashboards.** Embed a revision in Metabase or a trusted single-user Superset setup. Open scene links from Grafana or Power BI Desktop. Airflow publishes revisions. [Integration matrix and access boundaries](docs/INTEGRATIONS.md)
-- **Local operation.** The downloaded app defaults to **Local only**. The web demo needs its website to load. Optional [network access](docs/NETWORK-MODES.md) and [local AI search](docs/LOCAL_AI.md) have separate requirements.
+- **Local operation.** The downloaded app defaults to **Local only**. The web demo needs its website to load. See [network access](docs/NETWORK-MODES.md) for setup.
 
 > **Before sharing** A small view around one valve can still carry the entire model. Keep project backups private and review [report contents](docs/SNAPSHOT-REPORT.md). Use Portable on shared Windows hosts.
 

@@ -371,14 +371,20 @@ function nwdPropertyReader(input, entry, index) {
 
 // For project search only the directory, logical hierarchy, GUID and property
 // sections are relevant. Geometry records, transforms and fragments stay compressed.
-export function visitSearchableNwdMetadata(input,{node,property,progress}) {
+export function visitSearchableNwdMetadata(input,{node,property,progress,maxHierarchyBytes}) {
+  if (maxHierarchyBytes !== undefined && (!Number.isSafeInteger(maxHierarchyBytes) || maxHierarchyBytes < 1)) {
+    throw new RangeError('maxHierarchyBytes must be a positive integer');
+  }
   const directory=readNwdDirectory(input);
   if (!directory) throw new Error('Не найден каталог DbCache NWD.');
   const entries=new Map(directory.entries.map(e=>[e.name.split('\\').at(-1),e]));
   const section=key=>{
     const entry=entries.get(key);
     if (!entry) return null;
-    const {data,consumed}=inflateZlib(input,entry.offset);
+    // Only explicit, trusted local import jobs may override the hierarchy budget.
+    const opts = key === 'LcOpNwdLogicalHierarchy' && maxHierarchyBytes !== undefined
+      ? {maxOutputBytes: Math.min(maxHierarchyBytes, 1536 * 1024 * 1024)} : {};
+    const {data,consumed}=inflateZlib(input,entry.offset,opts);
     if (consumed!==entry.length) throw new Error('Некорректный размер секции '+key);
     return data;
   };

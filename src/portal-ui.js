@@ -1,5 +1,6 @@
 import { isLocalHttpUrl } from '../server/local-policy.mjs';
 import {
+  bindDialogFocusReturn,
   setI18nAriaLabel,
   setI18nPlaceholder,
   setI18nText,
@@ -72,6 +73,7 @@ export function setupCommandPalette({ getItems, mountEl }) {
   const dlg = document.createElement('dialog');
   dlg.className = 'cmd-palette-dialog';
   setI18nAriaLabel(dlg, 'palette.openLabel');
+  bindDialogFocusReturn(dlg);
   const box = document.createElement('div');
   box.className = 'cmd-palette-box';
   const top = document.createElement('div');
@@ -220,6 +222,7 @@ export function initNetworkDialog(mountEl, { panel } = {}) {
   if (!panel) {
     host.className = 'set-dialog net-dialog';
     setI18nAriaLabel(host, 'network.dialogLabel');
+    bindDialogFocusReturn(host);
     document.body.append(host);
   }
 
@@ -413,6 +416,8 @@ export function openTagQrDialog(tagCode, tagTitle) {
     dlg = document.createElement('dialog');
     dlg.id = 'tag-qr-dialog';
     dlg.className = 'set-dialog tag-qr-dialog';
+    dlg.setAttribute('aria-labelledby', 'tag-qr-title');
+    bindDialogFocusReturn(dlg);
     document.body.append(dlg);
   }
   let baseUrl = location.origin;
@@ -425,6 +430,7 @@ export function openTagQrDialog(tagCode, tagTitle) {
   const targetUrl = `${baseUrl}${projectPrefix || '/'}?tag=${encodeURIComponent(tagCode)}`;
   dlg.replaceChildren();
   const h2 = document.createElement('h2');
+  h2.id = 'tag-qr-title';
   h2.textContent = t('portalUi.qrTag', { code: tagCode });
   const note = document.createElement('p');
   note.className = 'form-note';

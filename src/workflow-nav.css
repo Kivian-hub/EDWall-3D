@@ -27,8 +27,8 @@
 .workflow-advanced-menu button:hover { background:color-mix(in srgb,currentColor 12%,transparent); }
 .workflow-advanced-menu button:focus-visible { background:color-mix(in srgb,currentColor 12%,transparent); outline:2px solid var(--focus, var(--glass-accent)); outline-offset:-2px; }
 @media (max-width: 560px) {
-  .workflow-nav { padding:3px 4px; gap:2px; font-size:10.5px; border-radius:var(--r-sm); justify-content:space-between; }
-  .workflow-tab { min-height:26px; padding:3px 4.5px; font-size:10.5px; letter-spacing:-0.01em; }
+  .workflow-nav { padding:3px 4px; gap:2px; font-size:11px; border-radius:var(--r-sm); justify-content:space-between; }
+  .workflow-tab { min-height:36px; padding:4px 6px; font-size:11px; letter-spacing:-0.01em; }
 }
 @media (max-width: 768px) {
   /* The popover opens towards the left, even if its tab wraps. */
@@ -45,7 +45,22 @@
   }
 }
 html[data-workflow-nav] :is(#tree-models, #snapshot-publish-open) { display:none; }
-/* Theme, exchange and AI settings are grouped under Advanced. */
-html[data-workflow-nav='portable'] #theme-open,
-html[data-workflow-nav='portable'] #soma-open,
-html[data-workflow-nav='portable'] #search-mode-ai { display:none !important; }
+/* Exchange settings are grouped under Advanced. */
+html[data-workflow-nav='portable'] #soma-open { display:none !important; }
+
+@media (pointer: coarse), (max-width: 768px) {
+  .workflow-tab, .workflow-advanced-menu button, #theme-open {
+    min-height: 44px; min-width: 44px; font-size: 13px;
+  }
+  .workflow-advanced-menu { max-height: 65dvh; overflow-y: auto; }
+}
+
+#model-filter-field, #model-filter-value, #dim-opacity { min-height: 26px; }
+@media (pointer: coarse), (max-width: 768px) {
+  #dim-opacity, #model-filter-field, #model-filter-value { min-height: 44px; }
+}
+html .nwd-row.model-hierarchy-row { grid-template-columns: 26px 26px minmax(0,1fr) auto; }
+html .model-hierarchy-row .tag-check input { width:24px; height:24px; }
+@media (pointer:coarse) {
+  html .nwd-row.model-hierarchy-row { grid-template-columns: 36px 36px minmax(0,1fr) auto; }
+}

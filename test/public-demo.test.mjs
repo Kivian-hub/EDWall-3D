@@ -6,7 +6,6 @@ import JSZip from 'jszip';
 import { IfcAPI } from 'web-ifc';
 import { readIfcModel } from '../core/ifc/ifc-model.mjs';
 import { autoLinkTagsToElements } from '../core/catalog/tag-linker.mjs';
-import { tryFastInterpret } from '../core/dataset/query-rules.mjs';
 import { exportTagsWorkbookBytes, exportNwdWorkbookBytes, exportAuditWorkbookBytes } from '../core/excel/excel-export.mjs';
 import { nwdSheetKind, nwdObjectHeadersEn, nwdPropertyHeadersEn } from '../core/excel/excel-nwd-workbook.mjs';
 
@@ -37,12 +36,6 @@ test('Public site-update.csv provides multi-source conflict and verifiable work-
   assert.equal(v3.reduce((s, r) => s + Number(r.Cost), 0), 300);
   assert.equal(v3[0].Status, 'In progress');
   assert.ok(rows.some(r => r.Tag === 'NEW-007'));
-});
-
-test('Rule-based search understands English natural queries without LLM weights', () => {
-  assert.deepEqual(JSON.parse(tryFastInterpret('show all valves')), { kind: 'valve' });
-  assert.deepEqual(JSON.parse(tryFastInterpret('find ready valves')), { kind: 'valve', status: 'готов' });
-  assert.deepEqual(JSON.parse(tryFastInterpret('pumps in module 03 not ready')), { kind: 'pump', module: '03', status: 'не готов' });
 });
 
 test('English Excel exports use English sheet names/headers and round-trip NWD workbooks', async () => {

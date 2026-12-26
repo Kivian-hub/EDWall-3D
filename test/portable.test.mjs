@@ -1307,7 +1307,7 @@ test('показ найденных веток включает геометри
   }
 });
 
-test('переход в точный поиск снимает условия ИИ-поиска', async () => {
+test('Portable exposes one search field and clears project matches offline', async () => {
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   try {
     const page = await browser.newPage({ locale: 'ru-RU' });
@@ -1316,16 +1316,12 @@ test('переход в точный поиск снимает условия И
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
     await page.getByRole('button', { name: 'Поиск', exact: true }).click();
-    await page.locator('#workflow-nav summary.workflow-tab').click();
-    await page.locator('#workflow-nav .workflow-advanced-menu').getByRole('button', { name: 'ИИ-поиск', exact: true }).click();
-    const ai = page.getByRole('searchbox', { name: 'ИИ-поиск', exact: true });
-    await ai.fill('Z9QX123');
-    await ai.press('Enter');
-    await page.getByText('Найдено 0 · на модели 0', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Точный', exact: true }).click();
-    assert.equal(await page.locator('#ai-search-status').isVisible(), false);
-    await page.getByRole('searchbox', { name: 'Поиск', exact: true }).fill('-EQU-');
-    assert.equal(await page.getByText('По ИИ-поиску ничего не найдено', { exact: true }).isVisible(), false);
+    assert.equal(await page.locator('#ai-search-form, [data-search-mode]').count(), 0);
+    const search = page.getByRole('searchbox', { name: 'Поиск', exact: true });
+    await search.fill('Z9QX123');
+    await page.locator('#exact-search-status').filter({ hasText: /Теги: 0 из/ }).waitFor();
+    await search.clear();
+    await page.locator('#exact-search-feedback').waitFor({ state: 'hidden' });
   } finally {
     await browser.close();
   }

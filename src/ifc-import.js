@@ -1,12 +1,13 @@
 import { exactTagKey } from '../core/catalog/tag-identity.mjs';
 import { extractIfcFieldValue, scanIfcCandidateKeys } from '../core/catalog/tag-linker.mjs';
-import { setI18nText, t } from './i18n.js';
+import { bindDialogFocusReturn, setI18nText, t } from './i18n.js';
 
 export function setupIfcImport({ write, onImported, toaster }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'ifc-import-dialog';
   dialog.className = 'set-dialog link-wizard-dialog';
   dialog.setAttribute('aria-labelledby', 'ifc-import-title');
+  bindDialogFocusReturn(dialog);
 
   const body = document.createElement('div');
   body.className = 'link-wizard-body';

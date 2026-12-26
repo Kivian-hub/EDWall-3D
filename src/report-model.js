@@ -5,8 +5,18 @@ import { apiFetch } from './transport.js';
 import { setupNetworkModeSettings } from './network-settings.js';
 import { viewerRegistry, applyViewerSelect, parseViewerHash, serializeViewerHash } from '../core/snapshot/viewer-state.mjs';
 
+import './atlas.css';
+import edwallLightLogo from './brand/edwall-light.svg?inline';
+import edwallDarkLogo from './brand/edwall-dark.svg?inline';
 import { initTheme } from './themes.js';
 initTheme(document.querySelector('.report-actions'));
+function syncReportBrandLogo() {
+  const logo = document.getElementById('report-brand-logo');
+  if (!logo) return;
+  logo.src = document.documentElement.dataset.theme === 'dark' ? edwallDarkLogo : edwallLightLogo;
+}
+syncReportBrandLogo();
+window.addEventListener('tectum:theme', syncReportBrandLogo);
 
 const el = (id) => document.getElementById(id);
 const isNwd = ['nwd'].includes(new URLSearchParams(location.search).get('model'));

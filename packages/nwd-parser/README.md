@@ -6,7 +6,7 @@ Requires Node.js 24 or newer when run on Node.js (the package is ESM only).
 
 ## Installation
 
-Pack the workspace from the RC6 source root. Install the resulting local file in your application. This does not require a public npm registry entry.
+Pack the workspace from the RC9 source root. Install the resulting local file in your application. This does not require a public npm registry entry.
 
 ```sh
 npm pack ./packages/nwd-parser --offline --ignore-scripts

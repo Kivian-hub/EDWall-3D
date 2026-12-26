@@ -46,9 +46,9 @@ test('Atlas uses a valid versioned preference before legacy storage', () => {
 });
 
 test('Atlas preserves readable settings and supports blocked storage', () => {
-  for (const id of [null, 'unknown', 'auto']) {
+  for (const [id, expected] of [[null, 'light'], ['unknown', 'light'], ['auto', 'auto']]) {
     const storage = memory([[themeKey, id], [optionsKey, '{"background":false,"tone":"dark"}']]);
-    assert.deepEqual(loadAppearance(storage), { preference: { mode: 'auto', background: false }, needsSave: true });
+    assert.deepEqual(loadAppearance(storage), { preference: { mode: expected, background: false }, needsSave: true });
   }
   const corrupt = memory([[appearanceKey, '{bad'], [themeKey, 'matrix'], [optionsKey, '{bad']]);
   assert.deepEqual(loadAppearance(corrupt), { preference: { mode: 'dark', background: true }, needsSave: true });
@@ -57,7 +57,7 @@ test('Atlas preserves readable settings and supports blocked storage', () => {
     setItem() { throw new Error('Denied'); }
   };
   for (const storage of [blocked, undefined]) {
-    assert.deepEqual(loadAppearance(storage), { preference: { mode: 'auto', background: true }, needsSave: true });
+    assert.deepEqual(loadAppearance(storage), { preference: { mode: 'light', background: true }, needsSave: true });
     assert.equal(saveAppearance(storage, { mode: 'light', background: true }), false);
   }
 });

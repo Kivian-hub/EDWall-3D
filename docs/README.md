@@ -25,7 +25,7 @@ For further help, [report a reproducible problem](https://github.com/Kivian-hub/
 
 ## Operations and design
 
-- [Network modes](NETWORK-MODES.md) · [Phone and local network](LOCAL_NETWORK.md) · [Linux server](SERVER.md) · [Optional local AI](LOCAL_AI.md)
+- [Network modes](NETWORK-MODES.md) · [Phone and local network](LOCAL_NETWORK.md) · [Linux server](SERVER.md)
 - [Product architecture](CONCEPT.md) · [Design principles](DESIGN_PRINCIPLES.md) · [NWD branch adoption](NWD-BRANCH-ADOPT.md) · [Geometry page cache](GEOMETRY-PAGE-CACHE.md)
 - [Benchmarks](BENCHMARK.md) · [Components and licenses](COMPONENTS.md) · [Release notes](RELEASE-NOTES.md) · [Changelog](../CHANGELOG.md)
 - [Contributor guide](../CONTRIBUTING.md) · [Code of conduct](../CODE_OF_CONDUCT.md) · [Apache-2.0 license](../LICENSE)

@@ -1,36 +1,43 @@
+import { createTagCardController } from './features/tag-card.js';
+import { createCatalogTreeController } from './features/catalog-tree.js';
+import { createSelectionPanelController } from './features/selection-panel.js';
+import { createSessionController } from './features/session.js';
+import { createProjectSearchController } from './features/project-search.js';
 import { setupTagEditor } from './features/tag-editor.js';
 import { enhanceFilePickers, setupNwdGeometryBudgetSettings } from './features/workspace-settings.js';
 import { createModelFederationController } from './features/model-federation.js';
 import { createNwdWorkspaceController } from './features/nwd-workspace.js';
-import { button, element, rows, percent, downloadBlob, fileStem, modelFormatLabel, nwdRefKey, nwdCheckState, countNwdRanges, groupNwdRanges } from './features/dom-helpers.js';
+import { button, element, downloadBlob, modelFormatLabel, nwdCheckState, countNwdRanges, groupNwdRanges } from './features/dom-helpers.js';
 import { createLayoutController } from './features/layout-controller.js';
 import { createSceneToolsController } from './features/scene-tools.js';
 import { createExcelExportActions } from './features/excel-export-actions.js';
-import {clampCompactCatalogW, readCatalogLayout, saveCatalogLayout} from './catalog-layout.js';
-import { bindDialogFocusReturn, currentLanguage, onLanguageChange, setI18nText, setI18nTitle, setupLanguage, setupSettings, t, translateText } from './i18n.js';
+
+import { bindScenePrint } from './scene-print.js';
+import { bindDialogFocusReturn, currentLanguage, onLanguageChange, setI18nText, setupLanguage, setupSettings, t } from './i18n.js';
 import { readNwdDetailLevel, maximumNwdGeometryEnabled } from './nwd-geometry-budget.js';
 import { setupSoma } from './soma-ui.js';
-import { tagFields, nwdFields } from './soma-card.js';
+
 import { createCatalogNavigation } from './catalog-navigation.js';
 import { setupServerProjects } from './desktop-projects.js';
-import { isPortalPath } from '../server/local-policy.mjs';
+
 import './style.css';
+import './atlas.css';
 import { createViewer } from './viewer.js';
 import { createViewerHud } from './viewer-hud.js';
 import { setupExcelImport } from './excel-dialog.js';
 import { setupExcelTables } from './excel-tables.js';
-import { valueOriginsPanel } from './value-origins.js';
+
 import { setupNwdMatchReview } from './nwd-match-review.js';
 import { setupRuleEditor } from './rule-editor.js';
 import { setupSearchPanel } from './search-panel.js';
-import { findModelMatches, resultBadge } from './project-search.js';
+
 import { createModelHierarchy, matchesTreeAttribute } from './features/model-hierarchy.js';
-import { searchToken } from '../core/dataset/project-query.mjs';
+
 import { setupSavedViews } from './saved-views.js';
 import { setupPresentations } from './presentations.js';
 import { setupModelColors } from './model-colors.js';
 import { setupDatasetWorkspace } from './dataset-workspace.js';
-import { mergeNwdTagMatches } from '../core/nwd/nwd-tag-matcher.mjs';
+
 import { setupDocumentWorkspace } from './document-workspace.js';
 import { setupPostgresWorkspace } from './postgres-workspace.js';
 import { setupTagMetrics } from './tag-metrics.js';
@@ -40,8 +47,7 @@ import { setupLinkWizard } from './link-wizard.js';
 import { setupQualityDialog } from './quality-dialog.js';
 import { setupEw03SceneReview } from './ew03-scene-review-ui.js';
 import { autoLinkTagsToElements } from '../core/catalog/tag-linker.mjs';
-import { exportNwdWorkbookBytes } from '../core/excel/excel-export.mjs';
-import { matchesExportedNode, modelsForNwdRow } from '../core/excel/excel-nwd-workbook.mjs';
+
 import { apiFetch, isPortableMode, projectPrefix } from './transport.js';
 import { netFetch } from './network-runtime.js';
 import { setupNetworkModeSettings } from './network-settings.js';
@@ -52,10 +58,7 @@ import { setupWorkflowNavigation } from './workflow-nav.js';
 import { startSnapshotReportViewer } from './snapshot-report-mode.js';
 import { setupDemoMode } from './demo-mode.js';
 import { ruleFields, ruleOperators } from '../core/dataset/rule-fields.mjs';
-import {
-  createConfirmDialog, createToaster, detectClientEnvironment, formatBytes, initNetworkDialog,
-  openTagQrDialog, registerPwa, setupCommandPalette
-} from './portal-ui.js';
+import { createConfirmDialog, createToaster, detectClientEnvironment, initNetworkDialog, registerPwa } from './portal-ui.js';
 
 const LAYOUT_KEY = '3d-portal-layout-v1';
 const report = location.pathname.endsWith('/expanded-portal.html') && parent !== window
@@ -72,16 +75,54 @@ const get = (id) => document.getElementById(id);
 const tree = get('tag-tree');
 const card = get('tag-card');
 const search = get('search');
-const aiForm = get('ai-search-form');
-const aiInput = get('ai-search');
-const aiSubmit = get('ai-search-submit');
-const aiStatus = get('ai-search-status');
-const aiReset = get('ai-search-reset');
 const isolateButton = get('isolate');
 let showShell = false;
 let catalogSection = 'tree';
 const resetButton = get('reset-view');
 const app = {
+  get SESSION_STATE_KEY() { return SESSION_STATE_KEY; },
+  get branches() { return branches; },
+  get bulkSearchGeometry() { return bulkSearchGeometry; }, set bulkSearchGeometry(value) { bulkSearchGeometry = value; },
+  get chooseGroup() { return chooseGroup; },
+  get describeRules() { return describeRules; },
+  get documentAnchorsCache() { return documentAnchorsCache; },
+  get documentCountCache() { return documentCountCache; },
+  get documentWorkspace() { return documentWorkspace; },
+  get exactFailure() { return exactFailure; },
+  get exactMatches() { return exactMatches; },
+  get exactPending() { return exactPending; },
+  get exactReasons() { return exactReasons; },
+  get exactRevision() { return exactRevision; },
+  get excelSearch() { return excelSearch; }, set excelSearch(value) { excelSearch = value; },
+  get excelSourceContext() { return excelSourceContext; },
+  get filteredTags() { return filteredTags; }, set filteredTags(value) { filteredTags = value; },
+  get hasSearchGeometry() { return hasSearchGeometry; },
+  get indexSearch() { return indexSearch; }, set indexSearch(value) { indexSearch = value; },
+  get indexSearchError() { return indexSearchError; }, set indexSearchError(value) { indexSearchError = value; },
+  get indexTimer() { return indexTimer; }, set indexTimer(value) { indexTimer = value; },
+  get modelHierarchy() { return modelHierarchy; },
+  get openRuleEditor() { return openRuleEditor; },
+  get openSearchHit() { return openSearchHit; },
+  get openSetDialog() { return openSetDialog; },
+  get openTagEdit() { return openTagEdit; },
+  get queryResult() { return queryResult; }, set queryResult(value) { queryResult = value; },
+  get rawModelMatches() { return rawModelMatches; }, set rawModelMatches(value) { rawModelMatches = value; },
+  get reasonFieldLabels() { return reasonFieldLabels; },
+  get renderNwdHierarchy() { return renderNwdHierarchy; },
+  get renderProjectSearch() { return renderProjectSearch; },
+  get scenePreviewGeneration() { return scenePreviewGeneration; }, set scenePreviewGeneration(value) { scenePreviewGeneration = value; },
+  get searchBranchesExpanded() { return searchBranchesExpanded; }, set searchBranchesExpanded(value) { searchBranchesExpanded = value; },
+  get searchBulkBusy() { return searchBulkBusy; }, set searchBulkBusy(value) { searchBulkBusy = value; },
+  get searchBulkMessage() { return searchBulkMessage; }, set searchBulkMessage(value) { searchBulkMessage = value; },
+  get searchGeometryKind() { return searchGeometryKind; },
+  get searchPanel() { return searchPanel; },
+  get searchScopeRevision() { return searchScopeRevision; },
+  get searchingOtherModels() { return searchingOtherModels; }, set searchingOtherModels(value) { searchingOtherModels = value; },
+  get setRegistry() { return setRegistry; },
+  get setsReady() { return setsReady; },
+  get similarResults() { return similarResults; },
+  get tagButtons() { return tagButtons; },
+  get toggleManualTag() { return toggleManualTag; },
   get activateSavedSet() { return activateSavedSet; },
   get activeDrawer() { return activeDrawer; }, set activeDrawer(value) { activeDrawer = value; },
   get activeGroup() { return activeGroup; }, set activeGroup(value) { activeGroup = value; },
@@ -90,9 +131,6 @@ const app = {
   get activeNwdRows() { return activeNwdRows; },
   get activeSetId() { return activeSetId; }, set activeSetId(value) { activeSetId = value; },
   get activeTag() { return activeTag; }, set activeTag(value) { activeTag = value; },
-  get aiForm() { return aiForm; },
-  get aiInput() { return aiInput; },
-  get aiSubmit() { return aiSubmit; },
   get availableModels() { return availableModels; }, set availableModels(value) { availableModels = value; },
   get bumpSearchRevisions() { return bumpSearchRevisions; },
   get cachedNavigationLayers() { return cachedNavigationLayers; },
@@ -120,7 +158,6 @@ const app = {
   get detailCollapsedPreference() { return detailCollapsedPreference; }, set detailCollapsedPreference(value) { detailCollapsedPreference = value; },
   get detailPinned() { return detailPinned; }, set detailPinned(value) { detailPinned = value; },
   get dimOpacity() { return dimOpacity; }, set dimOpacity(value) { dimOpacity = value; },
-  get exactSearchPane() { return exactSearchPane; },
   get excelTables() { return excelTables; },
   get federatedUrls() { return federatedUrls; }, set federatedUrls(value) { federatedUrls = value; },
   get finishManualSelection() { return finishManualSelection; },
@@ -175,7 +212,6 @@ const app = {
   get selectionStatus() { return selectionStatus; },
   get setList() { return setList; },
   get setSceneProgress() { return setSceneProgress; },
-  get setSearchMode() { return setSearchMode; },
   get showFileStart() { return showFileStart; },
   get showModel() { return showModel; },
   get showShell() { return showShell; }, set showShell(value) { showShell = value; },
@@ -196,6 +232,11 @@ const app = {
   get write() { return write; },
 };
 Object.assign(app, { get });
+const { renderCard } = createTagCardController(app);
+const { renderTree } = createCatalogTreeController(app);
+const { renderSelection } = createSelectionPanelController(app);
+const { saveSessionContext, clearSessionContext, restoreSessionContext } = createSessionController(app);
+const { fetchIndexedSearch, renderProjectSearch, updateProjectSearchActions, includeOtherSearchModels, commitProjectSelection, applyProjectSearch } = createProjectSearchController(app);
 
 function bumpSearchRevisions() { ++searchOpenRevision; ++searchScopeRevision; }
 function clearDatasetPaintState() { beforeDatasetPaint = datasetPaint = undefined; }
@@ -333,8 +374,8 @@ const reasonFieldLabels = {
 let exactTimer;
 let exactRevision = 0;
 let queryResult;
-let aiRevision = 0;
 let viewer;
+if (!report) bindScenePrint(() => viewer, currentLanguage);
 let hud;
 let modelReady = false;
 let openingModel = false;
@@ -478,230 +519,6 @@ function initialLinkedTag() {
   return null;
 }
 
-function renderTree() {
-  const restoreFocus = tree.contains(document.activeElement) ? document.activeElement : null;
-  tree.replaceChildren();
-  const open = new Set([...branches].filter(([, entry]) => !entry.children.hidden).map(([name]) => name));
-  branches.clear();
-  tagButtons.clear();
-  const exact = catalogSection === 'search' && !exactSearchPane.hidden;
-  const query = exact ? searchToken(search.value) : '';
-  const refined = exact && searchPanel.active();
-  const projectSearch = Boolean(query || refined || (catalogSection === 'search' && queryResult?.source === 'ai'));
-  const modelText = query && searchPanel.includesModelOnly();
-  const waiting = refined && searchPanel.waiting();
-  const treeResult = catalogSection === 'search' && !query && !refined ? queryResult : undefined;
-  get('catalog-search-results').hidden = !query && !treeResult && !refined;
-  get('nwd-branch-actions').hidden = !query || !nwdTreeViews.size || refined;
-  const modelMatches = findModelMatches(viewer, query);
-  const modelTags = new Set([...modelMatches.keys()].map(guid => tagByGuid.get(guid)?.code).filter(Boolean));
-  rawModelMatches = modelText ? [...modelMatches.values()].filter(({ guid }) => !tagByGuid.has(guid)) : [];
-  filteredTags = tags.filter((tag) => {
-    if (treeResult && !treeResult.codes.has(tag.code)) return false;
-    if (refined && !searchPanel.accepts(tag)) return false;
-    if (!query) return true;
-    if (modelTags.has(tag.code)) return true;
-    return exactMatches ? exactMatches.has(tag.code) :
-      [tag.code, tag.ifcName, tag.displayName].some(value => searchToken(value).includes(query));
-  });
-  const inModelTree = catalogSection === 'tree';
-  if (inModelTree && !report) {
-    get('tag-count').hidden = true;
-    modelHierarchy.render(tree, renderNwdHierarchy);
-    if (restoreFocus?.isConnected && document.activeElement === document.body) restoreFocus.focus({ preventScroll: true });
-    return;
-  }
-  const browseTags = inModelTree ? filteredTags.filter(tag => !tag.nwdBranch) : filteredTags;
-  const registryOnly = inModelTree && filteredTags.length > 0 && !browseTags.length;
-  if (inModelTree) {
-    const counter = get('tag-count');
-    counter.textContent = String(browseTags.length);
-    counter.hidden = registryOnly || nwdTreeViews.size > 0;
-  }
-  searchPanel.showResult({ searching: Boolean(query || refined), count: filteredTags.length,
-    total: tags.length, nwd: nwdTreeViews.size > 0 && !modelText });
-  for (const view of nwdTreeViews.values()) {
-    if (refined && !modelText) {
-      renderNwdSearch(view, '', []);
-      continue;
-    }
-    const ids = filteredTags.flatMap(({ code }) => {
-      const location = nwdTagLocations.get(code);
-      return location?.view === view ? [location.nodeId] : [];
-    });
-    renderNwdSearch(view, query, ids, Boolean(refined));
-    if (!query) tree.append(view.section);
-  }
-  const groups = new Map();
-  for (const tag of browseTags) {
-    if (!query && (!refined || modelText) && nwdTagLocations.has(tag.code)) continue;
-    const name = tag.category || t('main.noGroup');
-    if (!groups.has(name)) groups.set(name, []);
-    groups.get(name).push(tag);
-  }
-  if (!waiting && !exactPending && !groups.size && !rawModelMatches.length &&
-      (refined || !nwdTreeViews.size || (!query && treeResult))) {
-    const emptyBox = element('div', undefined, 'tree-empty');
-    emptyBox.append(element('p', registryOnly ? t('main.treeAfterModel') : t('main.noTagsFound')));
-    if (!exact && treeResult) {
-      emptyBox.append(button(t('main.clearSearch'), 'secondary-action', () => {
-        search.value = '';
-        aiInput.value = '';
-        clearExactResults();
-        clearQueryContext();
-        renderTree();
-        renderSelection();
-        showModel({ overview: true });
-        if (catalogSection === 'search') search.focus();
-      }));
-    }
-    tree.append(emptyBox);
-  }
-  const sorted = [...groups.keys()].sort((a, b) => {
-    if (query) {
-      const rank = group => Number(groups.get(group).some(tag => exactReasons[tag.code]?.kind === 'exactCode'));
-      if (rank(b) !== rank(a)) return rank(b) - rank(a);
-    }
-    if (a === '\u041a\u043b\u0430\u043f\u0430\u043d\u044b' || b === '\u041a\u043b\u0430\u043f\u0430\u043d\u044b') return a === '\u041a\u043b\u0430\u043f\u0430\u043d\u044b' ? -1 : 1;
-    return a.localeCompare(b, 'ru', { numeric: true });
-  });
-  if (query && groups.size) tree.append(element('h3', t('main.registryTagsCount', { count: filteredTags.length }), 'project-source-name'));
-
-  const tagRoot = !query && !refined && nwdTreeViews.size && groups.size ? element('details', undefined, 'tree-group') : tree;
-  if (tagRoot !== tree) {
-    tagRoot.open = true;
-    tagRoot.append(element('summary', t('main.tagsOutsideNwd'), 'nwd-tag-root'));
-    tree.append(tagRoot);
-  }
-  for (const [index, name] of sorted.entries()) {
-    const results = groups.get(name);
-    if (query) results.sort((a,b) => Number(exactReasons[b.code]?.kind === 'exactCode') - Number(exactReasons[a.code]?.kind === 'exactCode'));
-    const section = element('section', undefined, 'tree-group');
-    const header = element('div', undefined, 'tree-head');
-    const children = element('div', undefined, 'tree-children');
-    children.id = 'tag-branch-' + index;
-    const toggle = button(undefined, 'tree-toggle', () => {
-      setExpanded(children.hidden);
-      syncTree();
-    });
-    function setExpanded(expanded) {
-      children.hidden = !expanded;
-      if (expanded && !rendered) renderNextPage();
-      toggle.setAttribute('aria-expanded', String(expanded));
-      toggle.setAttribute('aria-label', t(expanded ? 'main.collapseLabel' : 'main.expandLabel') + name);
-    }
-    toggle.setAttribute('aria-controls', children.id);
-
-    const groupCheckWrap = element('label', undefined, 'tree-group-check');
-    const groupCheckbox = document.createElement('input');
-    groupCheckbox.type = 'checkbox';
-    groupCheckbox.setAttribute('aria-label', t('main.selectWholeGroupAria', { name }));
-    groupCheckbox.title = t('main.toggleWholeGroup');
-    groupCheckbox.addEventListener('change', () => {
-      selectionRevision++;
-      activeNwd = undefined;
-      const selectionResult = catalogSection === 'tree' && queryResult?.source !== 'ai' ? queryResult : treeResult;
-      if (selectionResult) {
-        if (selectionResult.source === 'set') activeSetId = undefined;
-        queryResult = { ...selectionResult, rules: [], source: 'manual' };
-      }
-      checkedSelection ??= new Set();
-      for (const tag of results) {
-        if (groupCheckbox.checked) checkedSelection.add(tag.code);
-        else checkedSelection.delete(tag.code);
-      }
-      if (!checkedSelection.size) checkedSelection = undefined;
-      activeGroup = undefined;
-      tagLink();
-      syncTree();
-      renderSelection({ activate: true });
-      renderCard();
-      showModel({ focus: Boolean(checkedSelection?.size) });
-      saveSessionContext();
-    });
-    groupCheckWrap.append(groupCheckbox);
-
-    const choose = button(undefined, 'group-button', () => {
-      setExpanded(true);
-      chooseGroup(name);
-    });
-    choose.setAttribute('aria-label', t('main.chooseGroupAria', { name }));
-    choose.append(element('span', name), element('span', String(results.length)));
-    header.append(toggle, groupCheckWrap, choose);
-
-    let rendered = 0;
-    const more = button(t('main.showMore'), 'secondary-action', () => {
-      renderNextPage();
-      syncTree();
-    });
-    children.append(more);
-    function renderNextPage() {
-      const page = results.slice(rendered, rendered + 150);
-      for (const tag of page) renderTagRow(tag);
-      rendered += page.length;
-      more.hidden = rendered >= results.length;
-    }
-    function renderTagRow(tag) {
-      if (tagButtons.has(tag.code)) return;
-      const row = button(tag.code, 'tag-button', event => {
-        if (projectSearch) openSearchHit(event.currentTarget, current => chooseTag(tag.code, true, false, undefined, current));
-        else void navigateFromCatalog(() => chooseTag(tag.code, true), { section: 'tree', trigger: event.currentTarget });
-      });
-      row.translate = false;
-      row.title = tag.displayName || tag.ifcName;
-      const wrapper = element('div', undefined, 'tag-row');
-      const label = element('label', undefined, 'tag-check');
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.setAttribute('aria-label', t('main.chooseTagAria', { code: tag.code }));
-      checkbox.addEventListener('change', () => toggleManualTag(tag.code, checkbox.checked));
-      label.append(checkbox);
-      const stateContainer = element('span', undefined, 'tree-row-states');
-      soma.mark(row,tag.code);
-      wrapper.append(label, row, stateContainer);
-      const searchMeta = projectSearch ? element('div', undefined, 'project-search-meta') : null;
-      if (searchMeta) {
-        searchMeta.append(resultBadge(searchGeometryKind(tag)));
-        wrapper.append(searchMeta);
-      }
-      const reason = (query ? exactReasons?.[tag.code] : null) || treeResult?.reasons?.[tag.code];
-      if (reason && (query || treeResult?.fuzzy)) {
-        const field = reasonFieldLabels[reason.field] || reason.field;
-        const badge = element('span', undefined, 'match-reason');
-        if (reason.kind === 'exactCode') {
-          setI18nText(badge, 'main.exactCodeTag');
-          setI18nTitle(badge, 'main.exactCodeTag');
-        } else {
-          const text = reason.kind ? t('main.tagMatchReason', { field, value: reason.value }) : '≈ ' + field;
-          badge.textContent = text.slice(0, 160);
-          badge.title = t('main.foundInField', { field, value: reason.value });
-        }
-        (searchMeta || wrapper).append(badge);
-      }
-      children.insertBefore(wrapper, more);
-      tagButtons.set(tag.code, { row, checkbox, wrapper, stateContainer, tag });
-    }
-    function reveal(tag) {
-      setExpanded(true);
-      renderTagRow(tag);
-    }
-    setExpanded(Boolean(query || refined) || name === '\u041a\u043b\u0430\u043f\u0430\u043d\u044b' || open.has(name) || groups.size === 1);
-    section.append(header, children);
-    tagRoot.append(section);
-    branches.set(name, { choose, children, groupCheckbox, reveal, codes: results.map((t) => t.code) });
-  }
-  if (query && nwdTreeViews.size && (!refined || modelText)) {
-    const details = element('details');
-    details.open = searchBranchesExpanded;
-    details.append(element('summary', t('main.matchTreeOpenNwd'), 'project-source-name'));
-    details.addEventListener('toggle', () => { if (details.isConnected) searchBranchesExpanded = details.open; });
-    for (const view of nwdTreeViews.values()) details.append(view.section);
-    tree.append(details);
-  }
-  syncTree();
-  renderProjectSearch(projectSearch, Boolean(query), refined);
-}
-
 function hasSearchGeometry(tag) {
   return Boolean(tag && (tag.geometryIds?.length || nwdTagLocations.has(tag.code) || nwdRegistryMatches.has(tag.code)));
 }
@@ -747,7 +564,6 @@ function captureNavigationScene() {
   const layers = new Map((viewer?.getLoadedModels() || []).map(layer => [layer.key, layer]));
   const originalUrls = new Set([...federatedUrls, ...pendingLayerLoads.keys()]);
   const hiddenNodes = new Map([...nwdTreeViews.values()].map(view => [view.session, new Set(view.hidden)]));
-  const ai = { input: aiInput.value, status: aiStatus.textContent, hidden: aiStatus.hidden, resetHidden: aiReset.hidden };
   const saved = { activeTag, activeNwd, activeGroup, activeSetId, queryResult, bulkSearchGeometry,
     isolated, showShell, neighborhood, checkedSelection: checkedSelection && new Set(checkedSelection),
     nodes: [...checkedNwd.values()], guids: [...checkedNwdGuids], hidden: new Set(hiddenCodes),
@@ -768,10 +584,6 @@ function captureNavigationScene() {
     for (const view of nwdTreeViews.values()) {
       if (hiddenNodes.has(view.session)) view.hidden = new Set(hiddenNodes.get(view.session));
     }
-    aiInput.value = ai.input;
-    aiStatus.textContent = ai.status;
-    aiStatus.hidden = ai.hidden;
-    aiReset.hidden = ai.resetHidden;
     ({ activeTag, activeGroup, activeSetId, queryResult, isolated, showShell, checkedSelection } = saved);
     activeNwd = saved.activeNwd && isCurrentNwdView(saved.activeNwd.view) ? saved.activeNwd : undefined;
     bulkSearchGeometry = saved.bulkSearchGeometry && { ...saved.bulkSearchGeometry, revision: selectionRevision };
@@ -798,300 +610,6 @@ const {navigateFromCatalog, reset:resetCatalogNavigation} = createCatalogNavigat
   get, report, activeSection: () => catalogSection, captureNavigationScene,
   openCatalogSection: section => openCatalogSection(section)
 });
-
-function renderIndexedSearch(withText, refined) {
-  const container = get('project-index-search-results');
-  const coverage = get('project-search-coverage');
-  const models = indexSearch?.models ?? [];
-  coverage.hidden = !withText;
-  if (withText) {
-    const sources = [t('main.registryTagsShort', { count: filteredTags.length }), t('main.tableRowsShort', { count: excelSearch?.total ?? (exactFailure ? t('main.unavailable') : '…') })];
-    const stateNames = { ready: t('main.indexReady'), queued: t('main.indexQueued'), building: t('main.indexBuilding'), error: t('main.indexError') };
-    if (indexSearchError) sources.push(t('main.nwdSearchUnavailable', { message: indexSearchError }));
-    else if (!indexSearch) sources.push(t('main.checkingNwdSources'));
-    else if (models.length) {
-      sources.push(t('main.nwdNodesShort', { count: indexSearch.total }) + (indexSearch.complete ? '' : t('main.incompleteIndexSuffix')));
-      for (const m of models) sources.push((m.modelName || m.model) + ' — ' + (stateNames[m.status] || m.status) +
-        (m.status === 'building' ? ' ' + Math.round(m.progress || 0) + '%' : '') +
-        (m.status === 'error' && m.error ? ' · ' + m.error : ''));
-    }
-    const otherModels = availableModels.filter(m => !['nwd','nwc','nwf'].includes(m.format));
-    if (otherModels.length) sources.push(t('main.otherModelsOpen', { open: otherModels.length - remainingSearchModels().length, total: otherModels.length }));
-    if (refined) sources.push(t('main.filtersApplied'));
-    const summary = sources.join(' · ');
-    if (coverage.textContent !== summary) coverage.textContent = summary;
-  }
-  container.replaceChildren();
-  const failures = models.some(m => m.status === 'error') || indexSearchError;
-  container.hidden = !withText || (!indexSearch?.items?.length && !failures && !models.length);
-  if (container.hidden) return;
-  const fields = [...new Set(models.flatMap(m => m.fields || []))];
-  if (fields.length) {
-    const details = element('details', undefined, 'project-row-context');
-    details.append(element('summary', t('main.nwdSearchFields')), element('p', [t('main.nodeName'), t('main.nodeId'), 'GUID NWD', ...fields].join(' · ')));
-    container.append(details);
-  }
-  if (failures) container.append(button(t('main.retryNwdSearch'), 'secondary-action', () =>
-    void fetchIndexedSearch(search.value.trim(), exactRevision, 0, true)));
-  if (!indexSearch?.items?.length || refined) return;
-  container.prepend(element('h3', t('main.nwdNodesAndProperties', { count: indexSearch.total }), 'project-source-name'));
-  for (const hit of indexSearch.items) {
-    const row = element('div', undefined, 'project-source-row');
-    const open = button(hit.name || '#' + hit.id, 'tag-button', event => openSearchHit(event.currentTarget,
-      current => showNwdSourceNode(hit.model, hit.id, current, (node, view) =>
-        hit.revision === view.session.contentHash && node?.name === hit.name && node.path === hit.path, { allowEmpty: true })));
-    open.dataset.nwdHit = hit.model + '#' + hit.id;
-    const value = String(hit.value ?? '').slice(0, 150);
-    open.append(element('span', [hit.modelName || hit.model, '#' + hit.id, hit.field, value].filter(Boolean).join(' · '), 'project-row-context'));
-    open.title = hit.path || '';
-    row.append(open);
-    container.append(row);
-  }
-  if (indexSearch.complete && indexSearch.items.length < indexSearch.total) container.append(button(t('main.showMoreNodes'), 'secondary-action',
-    event => { event.currentTarget.disabled = true; void fetchIndexedSearch(search.value.trim(), exactRevision, indexSearch.items.length); }));
-}
-
-async function fetchIndexedSearch(query, revision, offset = 0, retry = false) {
-  clearTimeout(indexTimer);
-  try {
-    const params = new URLSearchParams({ q: query, offset: String(offset), limit: '50' });
-    if (retry) params.set('retry', '1');
-    const page = await read('/api/nwd-search?' + params);
-    if (revision !== exactRevision) return;
-    indexSearchError = '';
-    indexSearch = offset ? { ...page, items: [...indexSearch.items, ...page.items] } : page;
-    if (!page.complete && page.models.some(m => m.status === 'queued' || m.status === 'building')) {
-      indexTimer = setTimeout(() => fetchIndexedSearch(query, revision), 1400);
-    }
-  } catch (error) {
-    if (revision !== exactRevision) return;
-    indexSearchError = error.message;
-  }
-  // Polling must preserve a focused hit in the other sources and the open tree.
-  renderIndexedSearch(catalogSection === 'search' && !exactSearchPane.hidden, searchPanel.active());
-  updateProjectSearchActions();
-}
-
-function renderProjectSearch(active, withText, refined) {
-  renderIndexedSearch(withText, refined);
-  const similar = get('project-similar-search-results');
-  similar.replaceChildren();
-  similar.hidden = !withText || refined || !similarResults.length;
-  if (!similar.hidden) {
-    similar.append(element('h3', t('main.similarTagsCount', { count: similarResults.length }), 'project-source-name'));
-    for (const hit of similarResults) {
-      const item = button(hit.code, 'tag-button', () => {
-        search.value = hit.code;
-        search.dispatchEvent(new Event('input'));
-        search.focus();
-      });
-      soma.mark(item,hit.code);
-      item.title = t('main.searchExactCode', { code: hit.code });
-      item.append(element('span', t('main.similarSpelling', { field: reasonFieldLabels[hit.field] || hit.field, value: hit.value }), 'project-row-context'));
-      similar.append(item);
-    }
-  }
-  const modelList = get('project-model-search-results');
-  modelList.replaceChildren();
-  modelList.hidden = !active || !rawModelMatches.length;
-  if (!modelList.hidden) {
-    modelList.append(element('h3', t('main.modelOnlyCount', { count: rawModelMatches.length }), 'project-source-name'));
-    let shown = 0;
-    const more = button(t('main.showMore'), 'secondary-action', append);
-    modelList.append(more);
-    function append() {
-      for (const { guid, key, name, field, value } of rawModelMatches.slice(shown, shown + 50)) {
-        const row = element('div', undefined, 'project-source-row');
-        const item = button(name, 'tag-button', event => openSearchHit(event.currentTarget, () => {
-          viewer.setModelVisibility(key, true);
-          commitProjectSelection([], [guid], false);
-        }));
-        item.append(element('span', field + ' · ' + value.slice(0, 140), 'project-row-context'));
-        row.append(item, resultBadge('model'));
-        modelList.insertBefore(row, more);
-      }
-      shown += 50;
-      more.hidden = shown >= rawModelMatches.length;
-    }
-    append();
-  }
-  const excelList = get('project-excel-search-results');
-  excelList.replaceChildren();
-  const rows = (excelSearch?.rows ?? []).filter(({ code }) =>
-    !refined || (tagsByCode.has(code) && searchPanel.accepts(tagsByCode.get(code))));
-  excelList.hidden = !withText || !(rows.length || excelSearch?.total && refined);
-  if (!excelList.hidden) {
-    const title = refined ? t('main.tableRows') : t('main.tableRowsCount', { count: excelSearch.total });
-    excelList.append(element('h3', title, 'project-source-name'));
-    for (const { tableId, name, source, rowNumber, sheet, column, letter, code, value } of rows) {
-      const row = element('div', undefined, 'project-source-row');
-      const open = button(t('main.nameRowNumber', { name, rowNumber }), 'tag-button', event => openSearchHit(event.currentTarget, () => {
-        if (compactMode && activeDrawer === 'catalog') setDrawer('none');
-        return excelTables.openRow(tableId, rowNumber);
-      }));
-      open.dataset.sourceRow = tableId + '/' + rowNumber;
-      const context = [source, sheet, letter ? letter + rowNumber : '', column, String(value ?? '').slice(0, 140)].filter(Boolean).join(' · ');
-      if (context) open.append(element('span', context, 'project-row-context'));
-      row.append(open);
-      if (code && tagsByCode.has(code)) row.append(resultBadge(searchGeometryKind(tagsByCode.get(code))));
-      excelList.append(row);
-    }
-    if (excelSearch.rows.length < excelSearch.total) {
-      excelList.append(button(t('main.showMoreRows'), 'secondary-action', () => void loadMoreSearchRows()));
-    }
-  }
-  get('project-search-actions').hidden = !active;
-  updateProjectSearchActions();
-}
-
-async function loadMoreSearchRows() {
-  const revision = exactRevision;
-  const page = excelSearch;
-  const more = get('project-excel-search-results').querySelector('.secondary-action');
-  more.disabled = true;
-  try {
-    const params = new URLSearchParams({ q: search.value.trim(), scope: 'project', excelOffset: page.rows.length });
-    const { excel } = await read('/api/search?' + params);
-    if (revision !== exactRevision || excelSearch !== page) return;
-    excelSearch = { ...excel, rows: [...page.rows, ...excel.rows] };
-    renderTree();
-    get('project-excel-search-results').querySelector('.secondary-action')?.focus();
-  } catch (error) {
-    if (revision === exactRevision) toaster.show(error.message);
-  } finally {
-    more.disabled = false;
-  }
-}
-
-function remainingSearchModels() {
-  const loaded = new Set(viewer?.getLoadedModels().map(({ key }) => key) ?? []);
-  return availableModels.filter(({ url, format }) => !loaded.has(url) && !['nwd', 'nwc', 'nwf'].includes(format));
-}
-
-function updateProjectSearchActions() {
-  const actions = get('project-search-actions');
-  const other = get('search-other-models');
-  const remaining = remainingSearchModels().length;
-  other.hidden = actions.hidden || exactSearchPane.hidden || !remaining || !modelReady;
-  other.disabled = searchingOtherModels || searchBulkBusy;
-  other.textContent = t('main.searchDisabledModels', { count: remaining });
-  const nwd = [...nwdTreeViews.values()].map(view => view.searchResults).filter(Boolean);
-  const waiting = openingModel || indexingNwdLinks || exactPending || nwd.some(result => result.geometryCount === undefined);
-  const canApply = Boolean(rawModelMatches.length || filteredTags.some(hasSearchGeometry) ||
-    nwd.some(result => result.geometryCount));
-  const disabled = actions.hidden || !modelReady || !canApply || waiting || searchBulkBusy || searchingOtherModels;
-  const save = get('search-save-set');
-  const includeIndex = !exactSearchPane.hidden && search.value.trim() && !searchPanel.active();
-  const indexed = includeIndex ? indexSearch?.total ?? 0 : 0;
-  const building = includeIndex && !indexSearchError && (!indexSearch ||
-    indexSearch.models.some(m => ['queued','building'].includes(m.status)));
-  save.hidden = Boolean(report);
-  save.disabled = actions.hidden || exactPending || Boolean(exactFailure) || searchPanel.waiting() ||
-    !setsReady || searchingOtherModels || building || !(filteredTags.length || rawModelMatches.length || indexed);
-  save.title = t('main.searchSaveTitle', { tags: filteredTags.length, untagged: rawModelMatches.length, nwd: indexed });
-  get('search-highlight-all').disabled = disabled;
-  get('search-isolate-all').disabled = disabled;
-  const message = searchBulkMessage || (searchBulkBusy ? t('main.preparingMatchedGeometry')
-    : searchingOtherModels ? t('main.openingRemainingModels')
-    : waiting ? t('main.searchingProject') : exactFailure ||
-      (!canApply ? (modelLinksUnavailable ? t('main.linkCheckUnavailable') : t('main.noGeometryForGroupSelection')) : ''));
-  const status = get('project-search-status');
-  status.hidden = actions.hidden || !message;
-  if (status.textContent !== message) status.textContent = message;
-}
-
-async function includeOtherSearchModels() {
-  if (searchingOtherModels) return;
-  searchingOtherModels = true;
-  updateProjectSearchActions();
-  try {
-    for (const model of remainingSearchModels()) {
-      if (!await addFederatedModel(model, { link: false })) break;
-    }
-  } finally {
-    searchingOtherModels = false;
-    renderTree();
-  }
-}
-
-function commitProjectSelection(codes, ids, isolate, { focus = true, source } = {}) {
-  for (const code of codes) hiddenCodes.delete(code);
-  for (const guid of ids) hiddenGeometry.delete(guid);
-  for (const view of nwdTreeViews.values()) {
-    for (const guid of ids) view.hidden.delete(guid);
-  }
-  selectionRevision++;
-  activeTag = activeGroup = activeNwd = activeSetId = undefined;
-  checkedSelection = new Set(codes);
-  setCheckedNwd();
-  bulkSearchGeometry = { revision: selectionRevision, ids, source };
-  isolated = isolate;
-  if (report) report.setContext({ mode: isolated ? 'isolate' : 'context' });
-  tagLink();
-  syncTree();
-  syncSavedSets();
-  renderSelection({ activate: true });
-  renderCard();
-  showModel({ focus });
-  if (compactMode && activeDrawer === 'catalog') setDrawer('none');
-}
-
-async function applyProjectSearch(isolate) {
-  if (searchBulkBusy) return;
-  const scope = searchScopeRevision;
-  const selection = selectionRevision;
-  const current = () => catalogSection === 'search' && scope === searchScopeRevision && selection === selectionRevision;
-  const linked = filteredTags.filter(hasSearchGeometry);
-  const codes = linked.map(({ code }) => code);
-  const ids = new Set(rawModelMatches.map(({ guid }) => guid));
-  searchBulkBusy = true;
-  searchBulkMessage = '';
-  updateProjectSearchActions();
-  try {
-    await releaseScenePreviews();
-    if (!current()) return;
-    const preview = report ? 0 : ++scenePreviewGeneration;
-    const plans = await Promise.all([...nwdTreeViews.values()].map(async view => {
-      const extra = codes.map(code => nwdTagLocations.get(code))
-        .filter(location => location?.view === view).map(({ nodeId }) => nodeId);
-      const elements = codes.flatMap(code => nwdRegistryMatches.get(code) ?? [])
-        .filter(match => match.view === view).flatMap(({ ids }) => ids);
-      const filterId = view.searchResults?.filterId;
-      if (!filterId && !extra.length && !elements.length) return null;
-      const plan = await viewer.nwdSearchGeometry(view.session, filterId, extra, elements);
-      if (plan.overLimit || view.session.loadedTriangles + plan.triangles > view.session.branchCap) {
-        throw new Error(t('main.searchGeometryLimit', { filename: view.filename }));
-      }
-      return { view, plan };
-    }));
-    if (!current()) return;
-    if (report && codes.length) await report.loadCodes(codes);
-    for (const entry of plans.filter(Boolean)) {
-      if (!current() || !isCurrentNwdView(entry.view)) return;
-      const { view, plan } = entry;
-      setNwdGeometryBusy(view, true);
-      try {
-        await viewer.loadNwdSearchGeometry(view.session, plan, current, preview);
-      } finally {
-        if (isCurrentNwdView(view)) setNwdGeometryBusy(view, false);
-      }
-      if (!current()) return;
-      await refreshNwdGeometryRows(view);
-      for (const guid of plan.guids) ids.add(guid);
-    }
-    if (!current()) return;
-    for (const tag of linked) {
-      for (const guid of tag.geometryIds) if (viewer.hasGeometry(guid)) ids.add(guid);
-    }
-    if (ids.size) commitProjectSelection(codes, [...ids], isolate);
-    else searchBulkMessage = t('main.foundTagsNotLinked');
-  } catch (error) {
-    if (current() && error.name !== 'AbortError') searchBulkMessage = error.message;
-  } finally {
-    searchBulkBusy = false;
-    updateProjectSearchActions();
-  }
-}
 
 function syncTree() {
   excelTables.syncTag(activeTag?.code);
@@ -1384,98 +902,6 @@ async function activateSavedSet(set) {
   } catch (error) {
     if (revision === selectionRevision) selectionStatus.textContent = error.message;
   }
-}
-
-function renderSelection({ activate = false } = {}) {
-  selectionPanel.replaceChildren();
-  selectionPanel.hidden = !checkedSelection && !checkedNwd.size && !activeGroup && !activeTag && !activeNwd;
-  get('scene-selection-actions').hidden = Boolean(report) || selectionPanel.hidden;
-  get('clear-scene-selection').disabled = selectionPanel.hidden;
-  if (!modelReady) {
-    isolateButton.hidden = true;
-    get('scene-save-set').hidden = get('scene-neighborhood').hidden = true;
-  }
-  // Keep the active object and the checked set in the same scroll area.
-  const grouped = Boolean(checkedSelection || checkedNwd.size || activeGroup);
-  const content = get('detail-content');
-  const first = grouped ? selectionPanel : card;
-  if (content.firstElementChild !== first) content.prepend(first);
-  selectionPanel.classList.toggle('single-object', !grouped);
-  if (activate) content.scrollTop = 0;
-  syncDetailVisibility();
-  if (selectionPanel.hidden) return;
-  const set = savedSets.find((item) => item.id === activeSetId);
-  const chosen = selectedTags();
-  const actions = element('div', undefined, 'selection-actions');
-  if (activeGroup) {
-    selectionPanel.append(element('h3', activeGroup), rows([
-      [t('main.tagsInSelection'), chosen.length], [t('main.withGeometry'), chosen.filter(hasSearchGeometry).length]
-    ]));
-  } else {
-    const bulk = bulkSearchGeometry?.revision === selectionRevision ? bulkSearchGeometry : null;
-    const title = bulk ? (bulk.source === 'frame' ? t('main.selectionIn3d') : t('main.searchResults')) : queryResult?.source === 'ai' ? t('main.aiSearchResults') :
-      queryResult ? t('main.conditionalSelection') : t('main.manualSelection');
-    const single = !checkedSelection && !checkedNwd.size && (activeNwd?.node.name || activeTag?.code);
-    if (!single || set) selectionPanel.append(element('h3', set?.name ?? title));
-    const chosenCodes = checkedNwd.size ? new Set(checkedSelection) : new Set(chosen.map(({ code }) => code));
-    const changed = set && (set.codes.length !== chosenCodes.size ||
-      set.codes.some((code) => !chosenCodes.has(code)) ||
-      (set.nwdNodes?.length ?? 0) !== checkedNwd.size ||
-      set.nwdNodes?.some((ref) => Boolean(checkedNwd.get(nwdRefKey(ref))?.excluded) !== Boolean(ref.excluded) ||
-        !checkedNwd.has(nwdRefKey(ref))));
-    const tagSuffix = chosen.length ? t('main.tagsCountSuffix', { count: chosen.length }) : '';
-    const count = single && activeNwd ? t('main.nwdNodesCount', { count: activeNwd.node.end - activeNwd.node.id + 1 }) : bulk ? t('main.objects3dCount', { count: bulk.ids.length }) + tagSuffix
-      : checkedNwd.size
-      ? t('main.nwdElementsAndBranches', { count: countNwdRanges(checkedNwdRanges) }) + tagSuffix
-      : t('main.tagsInSelectionCount', { count: chosen.length });
-    selectionPanel.append(element('p', count +
-      (changed ? t('main.selectionChangedSuffix') : ''), 'selection-count'));
-    const missing = chosen.filter((tag) => !hasSearchGeometry(tag)).length;
-    if (missing) selectionPanel.append(element('p', t('main.withoutGeometryDash', { count: missing }), 'selection-count'));
-  }
-  if (queryResult?.rules.length) {
-    if (queryResult.source !== 'ai') {
-      selectionPanel.append(element('p', describeRules(queryResult.rules), 'selection-count'));
-      actions.append(button(set?.rules ? t('main.editSetConditions') : t('main.editConditions'),
-        'secondary-action', () => openRuleEditor(queryResult.rules, set?.rules ? set : undefined)));
-    }
-  }
-  const hasObjects = bulkSearchGeometry?.revision === selectionRevision && bulkSearchGeometry.ids.length;
-  const saveNew = button(report ? t('main.saveSetInEDWall') : t('main.saveToSet'),
-    report ? 'secondary-action' : 'detail-action', () => openSetDialog('create'));
-  saveNew.disabled = !setsReady || (!chosen.length && !checkedNwd.size && !hasObjects && !activeNwd);
-  if (set && !set.rules) {
-    const update = button(t('main.saveChanges'), 'detail-action', () => openSetDialog('update', set));
-    update.disabled = !chosen.length && !checkedNwd.size && !hasObjects;
-    actions.append(update);
-  }
-  const nwdCount = countNwdRanges(checkedNwdRanges);
-  const paintCodes = (nwdCount ? chosen.filter(({ code }) => checkedSelection?.has(code)) : chosen).map(({ code }) => code);
-  const paint = button(t('main.colorSelection'), 'secondary-action', () => {
-    const nwdRanges = [...checkedNwdRanges].flatMap(([key, ranges]) => {
-      const [model, size] = JSON.parse(key);
-      return ranges.map((range) => ({ model, size, ...range }));
-    });
-    const label = [nwdCount ? t('main.nwdNodesCount', { count: nwdCount }) : '', paintCodes.length ? t('main.tagsCountLong', { count: paintCodes.length }) : '']
-      .filter(Boolean).join(' · ');
-    modelColors.open({ codes: paintCodes, nwdRanges }, label);
-  });
-  paint.disabled = !paintCodes.length && !nwdCount;
-  actions.append(paint);
-  const exportSelection = button(nwdExportPending ? t('main.exportingXlsx') : t('main.exportXlsx'), 'secondary-action', () => {
-    if (nwdCount) void exportNwdXlsx(chosen);
-    else void exportTagsXlsx(chosen.map(({ code }) => code));
-  });
-  exportSelection.disabled = nwdExportPending || (!chosen.length && !nwdCount);
-  actions.append(exportSelection);
-  if (report) actions.append(button(t('main.saveToMetabase'), 'detail-action', report.openSets));
-  if (!saveNew.disabled && (checkedSelection || checkedNwd.size || activeGroup || report || !modelReady)) {
-    saveNew.title = t('main.currentSelectionTooltip', { tags: chosen.length, nwd: nwdCount });
-    actions.prepend(saveNew);
-  }
-  if (report) actions.append(button(t('main.clearSelection'), 'secondary-action', resetSelection));
-  if (set) actions.append(button(t('main.deleteSet'), 'secondary-action danger-action', () => openSetDialog('delete', set)));
-  selectionPanel.append(actions);
 }
 
 function applySavedSet(set, preserveView = false, load = false) {
@@ -1821,7 +1247,7 @@ function showModel({ focus = false, overview = false, fullExtent = false } = {})
   };
   get('shown-count').textContent = t('main.inFrame', { count: display.visible, objects: objectCountLabel(display.visible) });
   selectionStatus.textContent = !activeNwd && queryResult && !queryResult.codes.size
-    ? (queryResult.source === 'ai' ? t('main.noAiResults') : t('main.noConditionResults'))
+    ? t('main.noConditionResults')
     : ids.length
     ? t('main.highlighted', { picked: display.picked, total: ids.length })
     : activeNwd ? (activeNwd.node.totalCount ? t('main.geometryDisabled') : t('main.nwdNodeNoGeometry'))
@@ -1864,387 +1290,6 @@ get('scene-neighborhood').addEventListener('click', async () => {
 });
 
 let excelSourceContext;
-function renderCard({ activate = false } = {}) {
-  card.replaceChildren();
-  if (activate) get('detail-content').scrollTop = 0;
-  syncDetailVisibility();
-  const hasSelection = Boolean(activeNwd || activeTag || activeGroup || checkedSelection?.size || checkedNwd.size);
-  if (selectionStatus) selectionStatus.classList.toggle('is-clickable', compactMode && hasSelection);
-  if (!activeTag) {
-    if(soma.active && bulkSearchGeometry?.revision===selectionRevision && bulkSearchGeometry.source==='frame' &&
-       bulkSearchGeometry.ids.length===1 && !activeNwd && !checkedSelection?.size){
-      const guid=bulkSearchGeometry.ids[0];
-      const meta=viewer?.getElementMeta(guid);
-      card.append(element('h3',meta?.name||guid));
-      standardCard({element:'geometry:'+guid,category:meta?.ifcClass},async()=>tagFields({},[{id:guid,meta}],[]));
-      return;
-    }
-    if (activeNwd) {
-      renderNwdCard(activeNwd);
-      return;
-    }
-    if (selectionPanel.hidden) card.append(element('p', t('main.selectObjectHint'), 'empty-card'));
-    return;
-  }
-  const tag = activeTag;
-  const registryGeometry = registryNwdGuids(tag.code);
-  const geometry = activeNwd?.guids ?? [...tag.geometryIds, ...registryGeometry];
-  const firstMeta = geometry[0] ? viewer?.getElementMeta?.(geometry[0]) : null;
-  const modelFormat = activeNwd || firstMeta?.nwdOccurrence != null ? 'NWD' : 'IFC';
-  const crumbs = activeNwd?.path.map(({ name }) => name) ?? [
-    tag.storey || firstMeta?.storey,
-    firstMeta?.system || tag.discipline,
-    tag.module,
-    tag.code
-  ].filter(Boolean);
-  let pathInfo;
-  if (crumbs.length > 1) {
-    const bc = element('nav', undefined, 'card-breadcrumbs');
-    bc.setAttribute('aria-label', t('main.objectPath'));
-    bc.textContent = crumbs.join(' › ');
-    pathInfo = bc;
-  }
-  const sourceRow = excelSourceContext?.code === tag.code ? excelSourceContext : null;
-  const sourceName = sourceRow?.fields.find(([field]) => /^\u043d\u0430\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u043d\u0438\u0435$/i.test(field.trim()));
-  const rawLabel = tag.displayName || tag.ifcName || '';
-  const cleanedIfcLabel = !tag.displayName && rawLabel
-    ? rawLabel.replace(/\s+unknown$/i, '').trim()
-    : rawLabel;
-  const label = cleanedIfcLabel && cleanedIfcLabel !== tag.code ? cleanedIfcLabel : '';
-  const show = button(t('main.showOnModel'), 'detail-action', () => {
-    if (isolated && (checkedSelection || checkedNwd.size) && !checkedSelection?.has(tag.code)) {
-      isolated = false;
-      showModel();
-    }
-    viewer.fit(geometry);
-  });
-  show.disabled = !modelReady || !geometry.length;
-  card.append(element('h3', tag.code));
-  soma.mark(card.lastElementChild,tag.code);
-  if (label && label !== sourceName?.[1]) card.append(element('p', label, 'ifc-name'));
-  const relation = searchGeometryKind(tag);
-  if (!geometry.length && !activeNwd && !report) {
-    const note = { data: t('main.no3d'), pending: t('main.checkingLink'), unavailable: t('main.linkNotChecked'), linked: t('main.partModelNotLoaded') };
-    card.append(element('p', note[relation], 'card-relation'));
-    if (relation === 'linked') {
-      card.append(button(t('main.loadAndShow'), 'detail-action', () => void chooseTag(tag.code, true, true)));
-    } else if (relation !== 'pending') {
-      card.append(button(t('main.checkLink'), 'secondary-action', () => openCatalogSection('links')));
-    }
-  }
-  if (!sourceRow && !soma.active) card.append(rows([
-    [t('main.statusLabel'), tag.excelSource ? undefined : tag.status], [t('main.classLabel'), tag.category, true], [t('main.moduleLabel'), tag.module, true]
-  ]));
-  if (sourceRow) {
-    const context = sourceRow;
-    const box = element('section', undefined, 'tag-links-box');
-    box.append(element('h4', t('main.sheetRowTitle', { sheet: context.sheet, row: context.row })));
-    if (sourceName) box.append(element('strong', sourceName[1], 'source-name'));
-    if(!soma.active)box.append(rows(context.fields.filter(entry => entry !== sourceName)));
-    box.title = context.source || context.sheet;
-    const steps = element('div', undefined, 'card-tool-row');
-    if (context.previous) steps.append(button(t('main.previousRow'), 'secondary-action', context.previous));
-    if (context.next) steps.append(button(t('main.nextRow'), 'secondary-action', context.next));
-    if (steps.children.length) box.append(steps);
-    card.append(box);
-  }
-  if (!show.disabled || report) {
-    if (!report) {
-      show.textContent = t('main.zoomIn');
-      show.className = 'secondary-action';
-    }
-    card.append(show);
-  }
-  const cachedDocumentCount = documentCountCache.get(tag.code);
-  const documentsButton = button(cachedDocumentCount > 0 ? t('main.documentsCount', { count: cachedDocumentCount }) : t('main.documents'), 'secondary-action', () => void documentWorkspace.show(tag.code));
-  if (cachedDocumentCount === undefined) {
-    void documentWorkspace.mentionedCount(tag.code).then(count => {
-      documentCountCache.set(tag.code, count);
-      if (documentsButton.isConnected) {
-        if (count > 0) documentsButton.textContent = t('main.documentsCount', { count });
-      } else if (activeTag?.code === tag.code) renderCard();
-    }).catch(() => {});
-  }
-  const anchorsBox = element('section', undefined, 'card-document-anchors');
-  anchorsBox.hidden = true;
-  const renderAnchorList = (anchors) => {
-    if (!anchors?.length) { anchorsBox.hidden = true; return; }
-    anchorsBox.replaceChildren(element('h4', t('viewer.linkedDocuments')));
-    for (const anchor of anchors.slice(0, 6)) {
-      const labelText = anchor.page != null
-        ? t('documents.openAnchor', { file: anchor.name, page: anchor.page })
-        : anchor.location
-          ? t('documents.openLocation', { file: anchor.name, location: anchor.location })
-          : anchor.name;
-      const btn = button(undefined, 'secondary-action card-document-anchor-btn', () => void documentWorkspace.openAnchor(tag.code, anchor));
-      btn.append(element('span', labelText));
-      anchorsBox.append(btn);
-    }
-    anchorsBox.hidden = false;
-  };
-  const cachedAnchors = documentAnchorsCache.get(tag.code);
-  if (cachedAnchors) {
-    renderAnchorList(cachedAnchors);
-  } else if (!report) {
-    void documentWorkspace.anchorsForTag(tag.code).then(anchors => {
-      documentAnchorsCache.set(tag.code, anchors);
-      if (anchorsBox.isConnected && activeTag?.code === tag.code) renderAnchorList(anchors);
-    }).catch(() => {});
-  }
-  card.append(anchorsBox);
-  const cardTools = element('div', undefined, 'card-tool-row');
-  cardTools.append(
-    button(t('main.colorTag'), 'secondary-action paint-tag-button', () =>
-      modelColors.open({ codes: [tag.code] }, t('main.tagLabel', { code: tag.code }))),
-    button(t('main.edit'), 'secondary-action', () => openTagEdit(tag)),
-    documentsButton,
-    button(t('main.qrLabel'), 'secondary-action', () => openTagQrDialog(tag.code, label))
-  );
-  if (!tag.geometryIds.length && !registryGeometry.length && !activeNwd && modelReady && !indexingNwdLinks) {
-    const linkBtn = button(linkingTagCode === tag.code ? t('main.cancelLinking') : t('main.linkTo3d'), 'secondary-action', () => {
-      linkingTagCode = linkingTagCode === tag.code ? null : tag.code;
-      selectionStatus.textContent = linkingTagCode
-        ? t('main.clickObjectToLink', { code: tag.code })
-        : t('main.linkingCanceled');
-      renderCard();
-    });
-    card.append(linkBtn);
-  }
-  const actions = element('details', undefined, 'card-options');
-  actions.append(element('summary', t('main.tagActions')), cardTools);
-  card.append(actions);
-  const hasExcelStatus = Boolean(tag.excelSource && tag.excelAttributes?.some(({ value }) => String(value ?? '').trim() === tag.status));
-  const storeyDisplay = tag.storey === 'Plant level' ? t('main.plantLevel') : tag.storey;
-  const mainRows = [
-    [t('main.classLabel'), sourceRow && tag.category || '', true], [t('main.formatClass', { format: modelFormat }), tag.ifcClass], [t('main.discipline'), tag.discipline, true],
-    [t('main.moduleLabel'), sourceRow && tag.module || '', true], ['PBS', tag.pbs, true], [t('main.level'), storeyDisplay, true],
-    [t('main.statusLabel'), hasExcelStatus || (!sourceRow && !tag.excelSource) ? '' : tag.status],
-    [t('main.nameInFormat', { format: modelFormat }), tag.displayName ? tag.ifcName : '']
-  ];
-  if (!tag.geometryIds.length && !activeNwd) {
-    const linkLabel = { pending: t('main.checkingModelLink'), unavailable: t('main.checkUnavailable'),
-      linked: t('main.byNwdBranch'), data: t('main.noLink') };
-    mainRows.push([t('main.link3d'), linkLabel[searchGeometryKind(tag)], true]);
-  }
-  const properties = element('details', undefined, 'card-options');
-  properties.append(element('summary', t('main.modelProperties')));
-  if (pathInfo) properties.append(pathInfo);
-  properties.append(rows(mainRows));
-  if(soma.active){
-    if(pathInfo)card.append(pathInfo);
-    const nwd=activeNwd;
-    standardCard(tag,async()=>[
-      ...tagFields(tag,[...new Set(geometry)].map(id=>({id,meta:viewer?.getElementMeta?.(id)})),mainRows),
-      ...(nwd?await nwdFields(nwd,viewer):[])
-    ]);
-  }else card.append(properties);
-  if (tag.geometryIds.length) {
-    const tech = element('details', undefined, 'tech-meta');
-    tech.append(element('summary', t('main.technicalData', { format: modelFormat })), rows([
-      ['GlobalId', tag.geometryIds.join(', ')]
-    ]));
-    properties.append(tech);
-  }
-
-  if (tag.links?.length) {
-    const linksBox = element('section', undefined, 'tag-links-box');
-    linksBox.append(element('h4', t('main.documentsAndLinks')));
-    const ul = element('ul', undefined, 'tag-links-list');
-    for (const item of tag.links) {
-      const li = element('li');
-      if (isPortableMode() || !isPortalPath(item.url)) {
-        li.textContent = item.label + t('main.linkDisabledSuffix');
-        ul.append(li);
-        continue;
-      }
-      const a = element('a', item.label);
-      a.href = item.url;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      li.append(a);
-      ul.append(li);
-    }
-    linksBox.append(ul);
-    card.append(linksBox);
-  }
-
-  // Local attachments (PDF / photos)
-  const attSection = element('details', undefined, 'card-options');
-  attSection.append(element('summary', t('main.filesAndPhotos')));
-  const attHead = element('div', undefined, 'attachments-head');
-  attHead.append(element('span', t('main.attachments')));
-  const attInput = document.createElement('input');
-  attInput.type = 'file';
-  attInput.accept = '.pdf,.png,.jpg,.jpeg,.webp,.svg,.txt,.csv,.xlsx,.docx';
-  attInput.hidden = true;
-  const attAddBtn = button(t('main.plusFile'), 'secondary-action', () => attInput.click());
-  attInput.addEventListener('change', async () => {
-    const file = attInput.files?.[0];
-    attInput.value = '';
-    if (!file) return;
-    attAddBtn.disabled = true;
-    try {
-      const res = await apiFetch('/api/attachments?entityType=tag&entityId=' + encodeURIComponent(tag.code), {
-        method: 'POST',
-        headers: {
-          'Content-Type': file.type || 'application/octet-stream',
-          'X-File-Name': encodeURIComponent(file.name)
-        },
-        body: file
-      });
-      const payload = await res.json();
-      if (!res.ok) throw new Error(payload.error || t('main.fileUploadFailed'));
-      toaster.show(t('main.fileAttached', { name: file.name }));
-      await chooseTag(tag.code, false, false);
-    } catch (error) {
-      toaster.show(error.message);
-    } finally {
-      attAddBtn.disabled = false;
-    }
-  });
-  attHead.append(attAddBtn, attInput);
-  attSection.append(attHead);
-  const attList = element('div', undefined, 'attachments-box');
-  const atts = tag.attachments || [];
-  if (!atts.length) {
-    attList.append(element('p', t('main.attachmentEmptyHint'), 'form-note'));
-  } else {
-    for (const att of atts) {
-      const row = element('div', undefined, 'attachment-row');
-      const fileUrl = '/api/attachments/' + att.id + '/file';
-      if (att.mimeType?.startsWith('image/')) {
-        const img = document.createElement('img');
-        img.alt = att.originalName;
-        img.className = 'attachment-thumb';
-        if (isPortableMode()) {
-          void apiFetch(fileUrl).then((r) => r.blob()).then((b) => { img.src = URL.createObjectURL(b); }).catch(() => {});
-        } else {
-          img.src = fileUrl;
-        }
-        row.append(img);
-      }
-      const a = element('a', `${att.originalName} (${formatBytes(att.sizeBytes)})`);
-      a.href = isPortableMode() ? '#' : fileUrl;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      if (isPortableMode()) {
-        a.addEventListener('click', async (ev) => {
-          ev.preventDefault();
-          try {
-            const r = await apiFetch(fileUrl);
-            const blob = await r.blob();
-            downloadBlob(blob, att.originalName);
-          } catch (err) { toaster.show(err.message); }
-        });
-      }
-      const del = button('×', 'mini-del-btn', async () => {
-        const ok = await confirmDialog({
-          title: t('main.deleteAttachment'),
-          message: t('main.deleteAttachmentConfirm', { name: att.originalName, code: tag.code }),
-          confirmLabel: t('main.delete'),
-          danger: true
-        });
-        if (!ok) return;
-        try {
-          await read('/api/attachments/' + att.id, { method: 'DELETE' });
-          toaster.show(t('main.fileDeleted', { name: att.originalName }));
-          await chooseTag(tag.code, false, false);
-        } catch (err) {
-          toaster.show(err.message);
-        }
-      });
-      del.title = t('main.deleteAttachment');
-      del.setAttribute('aria-label', t('main.deleteAttachmentAria', { name: att.originalName }));
-      row.append(a, del);
-      attList.append(row);
-    }
-  }
-  attSection.append(attList);
-  card.append(attSection);
-
-  // Live IFC PropertySets from loaded model (Source: IFC)
-  if (firstMeta && !soma.active) {
-    const psetRows = [
-      [t('main.ifcClass'), firstMeta.ifcClass],
-      ['IFC Name', firstMeta.name],
-      ['IFC Tag', firstMeta.tag],
-      ['ObjectType', firstMeta.objectType],
-      [t('main.floorIfc'), firstMeta.storey],
-      [t('main.systemIfc'), firstMeta.system],
-      [t('main.description'), firstMeta.description],
-      ...Object.entries(firstMeta.psets || {})
-    ].filter(([, v]) => v);
-    if (psetRows.length) {
-      const det = document.createElement('details');
-      det.className = 'card-extra-details';
-      const sum = document.createElement('summary');
-      sum.textContent = t('main.modelPropertiesCount', { format: modelFormat, count: psetRows.length });
-      det.append(sum, rows(psetRows));
-      card.append(det);
-    }
-  }
-
-  // Change history (Source: Audit log)
-  if (Array.isArray(tag.history) && tag.history.length) {
-    const det = document.createElement('details');
-    det.className = 'card-extra-details';
-    const sum = document.createElement('summary');
-    sum.textContent = t('main.changeHistoryCount', { count: tag.history.length });
-    const list = document.createElement('ul');
-    list.className = 'tag-history-list';
-    for (const h of tag.history.slice(0, 15)) {
-      const li = document.createElement('li');
-      li.textContent = `${h.changedAt.slice(0, 16)} · ${h.field}: «${h.oldValue || '—'}» → «${h.newValue || '—'}»`;
-      list.append(li);
-    }
-    det.append(sum, list);
-    card.append(det);
-  }
-
-  if (tag.excelSource) {
-    const section = element('section', undefined, 'excel-card');
-    section.append(element('h4', t('main.excelAttributes')), element('p', t('main.lastImport', { source: tag.excelSource }), 'excel-source'));
-    if (tag.excelAttributes?.length) {
-      section.append(rows(tag.excelAttributes.map(({ label, value }) => [label, value])));
-    }
-    if (sourceRow) {
-      const lastImport = element('details', undefined, 'card-options');
-      lastImport.append(element('summary', t('main.lastImportAttributes')), section);
-      if(!soma.active)card.append(lastImport);
-    } else if(!soma.active)card.append(section);
-    card.append(valueOriginsPanel(tag.code, read, (tableId, rowNumber) => {
-      if (compactMode) setDrawer('none');
-      void excelTables.openRow(tableId, rowNumber);
-    }, async choice=>{
-      const updated=await write('/api/tags/'+encodeURIComponent(tag.code)+'/value-origins','POST',choice);
-      const latest=await read('/api/tags');
-      setRegistry(latest.tags);
-      if (activeTag?.code===tag.code) {activeTag=updated;renderCard();}
-      renderTree();
-      toaster.show(t('main.valueSourceChosen', { code: tag.code }));
-    }));
-  }
-
-  if(soma.active)return;
-  if (activeNwd) renderNwdProperties(activeNwd);
-
-  const scan = tag.attributes;
-  const { IFC: importedIfc, ...scanAttributes } = scan || {};
-  if (importedIfc && Object.keys(importedIfc).length) {
-    const section = element('details', undefined, 'card-extra-details');
-    section.append(element('summary', t('main.attributesImportedIfc')), rows(Object.entries(importedIfc)));
-    card.append(section);
-  }
-  if (Object.keys(scanAttributes).length) {
-    const section = element('details', undefined, 'scan');
-    section.append(element('summary', t('main.scanProperties')), rows([
-      [t('main.scanObjectType'), scanAttributes.ScanType], [t('main.subtype'), scanAttributes.Subtype],
-      [t('main.observation'), scanAttributes.Status], [t('main.measuredFraction'), percent(scanAttributes.ObservedFraction)],
-      [t('main.confidenceScore'), percent(scanAttributes.Confidence)], [t('main.note'), scanAttributes.OcclusionNote]
-    ]));
-    card.append(section);
-  }
-}
 
 function chooseGroup(name) {
   selectionRevision++;
@@ -2429,28 +1474,6 @@ function clearExactResults() {
   return ++exactRevision;
 }
 
-// Unified search mode toggle (Exact | AI)
-const exactSearchPane = get('exact-search-pane');
-const searchModeLabel = get('search-mode-label');
-function setSearchMode(mode, { focus = false } = {}) {
-  const isAi = mode === 'ai';
-  if (exactSearchPane) exactSearchPane.hidden = isAi;
-  if (aiForm) aiForm.hidden = !isAi;
-  if (searchModeLabel) searchModeLabel.htmlFor = isAi ? 'ai-search' : 'search';
-  for (const tab of document.querySelectorAll('.search-mode-tab')) {
-    tab.setAttribute('aria-pressed', String(tab.dataset.searchMode === (isAi ? 'ai' : 'exact')));
-  }
-  if (!isAi && !aiStatus.hidden) {
-    if (queryResult?.source === 'ai' || queryResult?.source === 'manual') resetSelection({ overview: false });
-    else clearQueryContext();
-  }
-  refreshSearchTree();
-  if (focus) (isAi ? aiInput : search)?.focus();
-}
-for (const tab of document.querySelectorAll('.search-mode-tab')) {
-  tab.addEventListener('click', () => setSearchMode(tab.dataset.searchMode, { focus: true }));
-}
-
 // Keyboard arrow navigation inside #tag-tree
 tree?.addEventListener('keydown', (event) => {
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
@@ -2496,12 +1519,7 @@ search.addEventListener('input', () => {
 });
 
 function clearQueryContext() {
-  aiRevision++;
   queryResult = undefined;
-  aiInput.value = '';
-  aiStatus.hidden = true;
-  aiReset.hidden = true;
-  aiSubmit.disabled = false;
 }
 
 function describeRules(rules) {
@@ -2514,10 +1532,8 @@ function describeRules(rules) {
 function applyQueryResult(result, source) {
   selectionRevision++;
   activeNwd = undefined;
-  if (source !== 'ai') {
-    clearExactResults();
-    search.value = '';
-  }
+  clearExactResults();
+  search.value = '';
   queryResult = { source, codes: new Set(result.codes), rules: result.rules ?? [], reasons: result.reasons || {}, fuzzy: Boolean(result.fuzzy) };
   checkedSelection = new Set(result.codes);
   setCheckedNwd();
@@ -2537,52 +1553,6 @@ function applyQueryResult(result, source) {
   });
 
 }
-
-function applyAiResult(result) {
-  applyQueryResult(result, 'ai');
-  const count = element('span', t('main.aiFoundCount', { found: result.codes.length, onModel: result.withGeometry }));
-  aiStatus.replaceChildren(count);
-  if (result.filters.length) {
-    const filters = element('span', result.filters.map(({ label, value }) => label + ' — ' + value).join(' · '),
-      'ai-search-filters');
-    aiStatus.append(filters);
-  }
-  aiStatus.append(button(t('main.editConditions'), 'ai-search-reset', () => openRuleEditor(result.rules)));
-}
-
-aiForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const query = aiInput.value.trim();
-  if (!query || aiSubmit.disabled) return;
-  const revision = ++aiRevision;
-  aiSubmit.disabled = true;
-  aiStatus.hidden = false;
-  aiStatus.removeAttribute('data-error');
-  aiStatus.textContent = t('main.localModelParsing');
-  aiReset.hidden = false;
-  try {
-    const result = await read('/api/ai-search', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query })
-    });
-    if (revision === aiRevision) applyAiResult(result);
-  } catch (error) {
-    if (revision !== aiRevision) return;
-    aiStatus.dataset.error = 'true';
-    aiStatus.replaceChildren(
-      element('span', error.message + ' '),
-      button(t('main.exactSearch'), 'ai-search-reset', () => {
-        setSearchMode('exact', { focus: true });
-        search.value = query;
-        search.dispatchEvent(new Event('input'));
-      })
-    );
-  } finally {
-    if (revision === aiRevision) aiSubmit.disabled = false;
-  }
-});
-aiReset.addEventListener('click', resetSelection);
 
 isolateButton.addEventListener('click', () => {
   isolated = !isolated;
@@ -2771,7 +1741,6 @@ async function initializeProject() {
     if (get('quality-open')) get('quality-open').disabled = false;
     if (get('ew03-scene-open')) get('ew03-scene-open').disabled = false;
     ifcAudit.start();
-    aiSubmit.disabled = false;
     renderTree();
     void loadSavedSets();
     void savedViews.load();
@@ -2891,7 +1860,19 @@ async function initializeProject() {
       if (report) {
         reportViewerCallbacks = { ...callbacks, onPick: chooseGeometry };
         viewer = report.viewer;
-      } else viewer = createViewer(viewerBox, chooseGeometry, callbacks);
+      } else {
+        try {
+          viewer = createViewer(viewerBox, chooseGeometry, callbacks);
+        } catch (error) {
+          console.error(error);
+          const msg = t('reportModel.open3dFailed');
+          setSceneProgress(msg, 0);
+          connection.textContent = msg;
+          connection.dataset.state = 'error';
+          toaster.show(msg);
+          return;
+        }
+      }
     }
     if (!report) { viewer.clear(); syncNwdTree(); }
     promptedImportUrls = new Set();
@@ -3247,8 +2228,8 @@ get('search-save-set').onclick = async event => {
   const query = search.value.trim();
   const current = () => catalogSection === 'search' && revision === exactRevision && scope === searchScopeRevision;
   const result = { codes: filteredTags.map(t => t.code), geometryIds: rawModelMatches.map(m => m.guid),
-    name: exactSearchPane.hidden ? aiInput.value : query, nwdNodes: [] };
-  const first = !exactSearchPane.hidden && query && !searchPanel.active() && indexSearch;
+    name: query, nwdNodes: [] };
+  const first = query && !searchPanel.active() && indexSearch;
   if (!first?.total) {
     if (indexSearchError && !searchPanel.active()) result.partial = true;
     return saveResult(result);
@@ -3283,56 +2264,6 @@ get('search-isolate-all').addEventListener('click', () => void applyProjectSearc
 get('search-other-models').addEventListener('click', () => void includeOtherSearchModels());
 
 // Session context persistence (ephemeral work state across reloads)
-function saveSessionContext() {
-  try {
-    const sec = viewer?.getSections?.();
-    const hasSec = sec && (sec.x < 100 || sec.y < 100 || sec.z < 100 || sec.minX > 0 || sec.minY > 0 || sec.minZ > 0);
-    const payload = {
-      codes: checkedSelection?.size ? [...checkedSelection] : [],
-      nwdNodes: [...checkedNwd.values()],
-      hidden: hiddenCodes.size ? [...hiddenCodes] : [],
-      isolated: Boolean(isolated),
-      ...(hasSec ? { section: sec } : {})
-    };
-    if (!payload.codes.length && !payload.nwdNodes.length && !payload.hidden.length && !payload.section) {
-      sessionStorage.removeItem(SESSION_STATE_KEY);
-    } else {
-      sessionStorage.setItem(SESSION_STATE_KEY, JSON.stringify(payload));
-    }
-  } catch {}
-}
-function clearSessionContext() {
-  try { sessionStorage.removeItem(SESSION_STATE_KEY); } catch {}
-}
-function restoreSessionContext() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(SESSION_STATE_KEY) || 'null');
-    if (!saved) return;
-    if (Array.isArray(saved.hidden) && saved.hidden.length) {
-      hiddenCodes = new Set(saved.hidden.filter((c) => tagsByCode.has(c)));
-    }
-    if (saved.section && viewer) {
-      viewer.section(saved.section);
-      syncSectionInputs(saved.section);
-    }
-    const valid = Array.isArray(saved.codes) ? saved.codes.filter((code) => tagsByCode.has(code)) : [];
-    setCheckedNwd(Array.isArray(saved.nwdNodes) ? saved.nwdNodes : []);
-    if (valid.length || checkedNwd.size) {
-      const revision = selectionRevision;
-      checkedSelection = valid.length ? new Set(valid) : undefined;
-      isolated = Boolean(saved.isolated);
-      syncTree();
-      renderSelection({ activate: true });
-      renderCard();
-      void refreshCheckedNwd().then(() => {
-        if (selectionRevision === revision) {
-          isolated = Boolean(saved.isolated);
-          showModel();
-        }
-      });
-    }
-  } catch {}
-}
 
 // 3D Scene tools tabs & active indicator badge
 
@@ -3352,16 +2283,6 @@ const {
 } = layout;
 if (!report) setupWorkflowNavigation({ openSection: openCatalogSection,
   reportsAvailable: isPortableMode() && !window.__TECTUM_DEMO__ });
-
-// Compact / mobile overlay drawers & model-first layout
-
-// Mobile bottom bar quick navigation (kept wired for fallback)
-
-// Layout persistence (widths & collapsed state)
-
-// AI Search quick chips
-
-// Collapsible & resizable sidebars
 
 // Tag Edit Dialog
 const openTagEdit = setupTagEditor({
@@ -3427,7 +2348,7 @@ document.addEventListener('keydown', (event) => {
   else if (event.key === '/') {
     event.preventDefault();
     openCatalogSection('search');
-    setSearchMode('exact', { focus: true });
+    search.focus();
     search?.select();
   } else if ((event.key === '[' || key === '\u0445') && !compactMode) {
     event.preventDefault();
@@ -3754,14 +2675,15 @@ async function startDemo() {
     await openPumpDemo();
   } catch (error) {
     console.error(error);
-    connection.textContent = 'Live demo unavailable';
-    sceneMessage.textContent = 'Live demo could not start: ' + error.message;
+    const msg = t('demo.loadFailed', { message: error.message });
+    connection.textContent = msg;
+    sceneMessage.textContent = msg;
     get('overview').hidden = true;
     const pitch = document.querySelector('.demo-bar-pitch');
     if (pitch) {
       pitch.hidden = false;
       pitch.classList.add('demo-bar-error');
-      pitch.replaceChildren(document.createTextNode('Live demo could not start: ' + error.message));
+      pitch.replaceChildren(document.createTextNode(msg));
     }
   }
 }
@@ -3782,9 +2704,15 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
   setupLanguage('#header-utilities');
   setupSettings('#header-utilities');
   setupNwdGeometryBudgetSettings({ getViewer: () => viewer, loadModelList });
-  setupNetworkModeSettings('#header-utilities');
+  setupNetworkModeSettings('#header-utilities', { confirmAction: confirmDialog });
   enhanceFilePickers();
-  for (const dialogId of ['documents-dialog', 'shortcuts-dialog', 'project-create-dialog', 'excel-dialog', 'link-wizard-dialog', 'audit-dialog', 'quality-dialog', 'dataset-dialog', 'set-dialog', 'tag-edit-dialog']) {
+  for (const dialogId of [
+    'documents-dialog', 'shortcuts-dialog', 'project-create-dialog', 'excel-dialog',
+    'link-wizard-dialog', 'audit-dialog', 'quality-dialog', 'dataset-dialog', 'set-dialog',
+    'tag-edit-dialog', 'confirm-dialog', 'paint-dialog', 'metric-dialog', 'presentation-dialog',
+    'presentation-confirm-dialog', 'rule-dialog', 'save-search-dialog', 'view-dialog',
+    'excel-column-dialog', 'nwd-review-dialog', 'nwd-revisions-dialog', 'postgres-dialog'
+  ]) {
     bindDialogFocusReturn(document.getElementById(dialogId));
   }
   const updateRevisionBadge = () => {

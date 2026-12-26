@@ -1,5 +1,7 @@
+import './atlas.css';
 import './snapshot-report.css';
 import { onLanguageChange, setupLanguage, setupSettings, t } from './i18n.js';
+import { initTheme } from './themes.js';
 import { createViewer } from './viewer.js';
 import { apiFetch } from './transport.js';
 import { viewerRegistry, applyViewerSelect, normalizeViewerState, parseViewerHash, serializeViewerHash } from '../core/snapshot/viewer-state.mjs';
@@ -247,6 +249,7 @@ function buildChrome() {
   document.body.replaceChildren(root);
   setupLanguage('#snapshot-report-actions');
   setupSettings('#snapshot-report-actions');
+  initTheme(actions);
   return {
     heading, badge, meta, counts, back, toolsPanel, toolsSummary,
     tag, tagLabel: tagField.span, side, sideLabel: sideField.span,
@@ -286,6 +289,7 @@ function renderUnavailableRevision(revHint, error = null) {
   document.body.replaceChildren(root);
   setupLanguage('#snapshot-report-actions');
   setupSettings('#snapshot-report-actions');
+  initTheme(actions);
   onLanguageChange(() => {
     title.textContent = t('snapshotReport.title');
     main.setAttribute('aria-label', t('viewer.sceneAria'));

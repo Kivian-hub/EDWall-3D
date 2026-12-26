@@ -2,7 +2,7 @@ import {evaluate} from './soma-mask.js';
 import {readSomaFiles} from './soma-input.js';
 import {somaModel,checkDesignations} from '../core/soma/soma-model.mjs';
 import {renderSomaCard} from './soma-card.js';
-import { currentLanguage, setI18nText, setI18nTitle, t } from './i18n.js';
+import { bindDialogFocusReturn, currentLanguage, setI18nText, setI18nTitle, t } from './i18n.js';
 import './soma.css';
 
 function node(tag,text,css){
@@ -34,6 +34,7 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
   let queuedChoice=Promise.resolve();
   const dialog=node('dialog',null,'set-dialog soma-dialog');
   dialog.setAttribute('aria-label',t('somaUi.standardTitle'));
+  bindDialogFocusReturn(dialog);
   document.body.append(dialog);
   function reset(){
     spellings.clear();

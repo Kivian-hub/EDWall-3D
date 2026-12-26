@@ -1,20 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fuzzySearchTags, tryFastInterpret } from '../core/dataset/query-rules.mjs';
-
-test('tryFastInterpret supports dynamic registry values and custom project synonyms', () => {
-  const res = JSON.parse(tryFastInterpret('клапаны в работе', {
-    registryValues: { statuses: ['В работе', 'Смонтирован'], disciplines: ['Трубопроводы'], modules: ['Модуль 07'] }
-  }));
-  assert.equal(res.kind, 'valve');
-  assert.equal(res.status.toLowerCase(), 'в работе');
-
-  const syn = JSON.parse(tryFastInterpret('покажи агрегаты на площадке', {
-    customSynonyms: [{ words: ['агрегаты'], kind: 'pump' }],
-    allowLeftoverText: true
-  }));
-  assert.equal(syn.kind, 'pump');
-});
+import { fuzzySearchTags } from '../core/dataset/query-rules.mjs';
 
 test('fuzzySearchTags handles Cyrillic/Latin lookalikes, typos and transliteration', () => {
   const tags = [

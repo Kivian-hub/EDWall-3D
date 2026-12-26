@@ -90,9 +90,10 @@ test('npm release scripts keep versions and checksums aligned with release ident
   assert.doesNotMatch(read('.npmrc'), /audit\s*=\s*false/);
 });
 
-test('optional transformers tests skip rather than fail with 503', () => {
-  const api = read('test/api.test.mjs');
-  assert.match(api, /import\.meta\.resolve\('@huggingface\/transformers'\)/);
-  assert.match(api, /t\.skip\('Optional @huggingface\/transformers not staged'\)/);
-  assert.match(api, /tryFastInterpret\(query\) === null/);
+test('core search tests run without an optional model or a test skip pattern', () => {
+  assert.doesNotMatch(read('scripts/test-suite.mjs'), /--test-skip-pattern|local-assets\.json/);
+  assert.ok(JSON.parse(read('scripts/test-files.json')).includes('test/api.test.mjs'));
+  for (const file of ['index.html', 'src/main.js', 'src/local-api.js', 'server/server.mjs', 'server/api-routes.mjs']) {
+    assert.doesNotMatch(read(file), /ai-search|local-query-model|interpretQuery/i, file);
+  }
 });

@@ -13,11 +13,11 @@ The EDWall-3D source is Apache-2.0 licensed. Component licenses retain their ori
 | web-ifc | Unmodified 0.0.81 distributed under MPL 2.0. [Corresponding source](https://github.com/ThatOpen/engine_web-ifc/tree/43189a7d65cd6e471d3fb674939dd1844ee46ac6). |
 | Three.js | Includes Earcut and meshoptimizer. Refer to the notices in [licenses](../licenses). |
 | Excel handling | `.xlsx` workbooks are parsed via `read-excel-file` (MIT) and exported via `JSZip` (MIT/GPLv3) with zero external CDN dependencies. Legacy binary `.xls` (BIFF8) is not supported. |
-| Interface text | Russian source with a reviewed static English catalog (`src/en.json`). No translation runtime or models are present at execution time. |
+| Interface text | Static EN/RU dictionaries (`src/locales/{en,ru}.json`, packed via `npm run pack:locales` into `src/locales/packed.js`). No translation runtime or models are present at execution time. |
 | Node.js 24 | The Windows packages (Setup.exe and Windows-x64.zip) bundle the Windows x64 runtime and its matching upstream LICENSE. |
 
 ## Optional developer fixtures
 
-The default test run needs neither AI weights nor .NET. For extended tests stage the five files from [Qwen3-0.6B-ONNX](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX) in `data/models/qwen3-0.6b`. Check [the exact hashes](../scripts/local-assets.json). A changed upstream file is rejected. For the optional native conversion test use NwcIO 0.19.0 and a local .NET 8 runtime. Pass the original ZIP from [NwcIO](https://github.com/IOExtend/NwcIO/releases) to `node scripts/fetch-nwcio.mjs path-to-archive.zip`. The installer validates its SHA-256 locally.
+Run `npm test` for the core suite and `npm run test:extended` to include local network and browser tests. Search uses the project index, fuzzy suggestions and explicit field filters. No separate search packages are required.
 
-The Windows package supports rule-based queries. To enable optional local generative search, install `@huggingface/transformers@3.8.1` (`npm install --no-save @huggingface/transformers@3.8.1`) and stage the verified weights above. No fallback downloads are permitted.
+For the optional native conversion test use NwcIO 0.19.0 and a local .NET 8 runtime. Pass the original ZIP from [NwcIO](https://github.com/IOExtend/NwcIO/releases) to `node scripts/fetch-nwcio.mjs path-to-archive.zip`. The installer validates its SHA-256 locally.

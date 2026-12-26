@@ -1,44 +1,50 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="ru" data-atlas="" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f7ef">
 <title>EDWall-3D · Dashboard Viewer</title>
 <link rel="icon" href="/src/brand/mark.svg?inline" type="image/svg+xml">
 <style>
 .report-brand{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}.report-brand strong{overflow-wrap:anywhere}
-.report-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:650;color:#bfdbfe;background:#172d50;border:1px solid #5379b4}
+.report-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-size:11.5px;font-weight:650;color:var(--link,#095b4f);background:var(--tint,#e3eee4);border:1px solid var(--rule,#647d72)}
 .report-brand img{width:140px;height:28px;object-fit:cover;object-position:left;flex:none}
 @media(max-width:720px){.report-brand img{width:26px}}
 *{box-sizing:border-box}
-:root{color-scheme:dark;font:14px/1.4 system-ui,sans-serif;color:#eff7fa;background:#152339}
+:root{color-scheme:light;font:14px/1.4 system-ui,sans-serif;color:var(--ink,#173b34);background:var(--paper,#f8f7ef)}
 html,body{height:100%;margin:0;overflow-x:hidden}
 body{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 header,.toolrow,footer{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
-header{justify-content:space-between;background:#0f1d33;padding:7px 12px;border-bottom:1px solid #385967}
+header{justify-content:space-between;background:var(--wash,#edf1e9);padding:7px 12px;border-bottom:2px solid var(--rule,#647d72)}
 .toolrow{padding:0;margin:0;border:0;min-width:0}
-button,select{font:inherit;color:inherit;background:#1b2f4f;border:1px solid #50678d;border-radius:5px;padding:4px 8px;cursor:pointer;min-height:30px;max-width:100%}
-button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #ffcf71;outline-offset:2px}
-button[aria-pressed=true]{background:#1d4ed8;border-color:#2563eb}button:disabled,fieldset:disabled{opacity:.6}
+button,select{font:inherit;color:var(--ink,#173b34);background:var(--atlas-surface,#fdfcf6);border:1px solid var(--rule,#647d72);border-radius:1px;padding:4px 8px;cursor:pointer;min-height:32px;max-width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--focus,#126f9c);outline-offset:2px}
+button[aria-pressed=true]{background:var(--tint,#e3eee4);border-color:var(--accent,#124f43);color:var(--ink,#173b34)}button:disabled,fieldset:disabled{opacity:.6}
 main{position:relative;min-height:0;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}
-details{position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;background:#162e38f2;border:1px solid #56737f;border-radius:7px;z-index:1}
+details{position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;background:var(--atlas-surface,#fdfcf6);border:1px solid var(--rule,#647d72);border-radius:1px;z-index:1;color:var(--ink,#173b34)}
 #viewer-docs-panel{left:auto;right:8px}
 .viewer-docs-body{display:grid;gap:6px;padding:10px;max-width:22em}
 .viewer-doc-anchor{text-align:left;white-space:normal}
-.viewer-doc-excerpt{margin:0;font-size:12px;color:#b9d4df;overflow-wrap:anywhere}
-summary{cursor:pointer;padding:8px 12px;font-weight:650;color:#fff;background:#2563eb}summary:hover{background:#1d4ed8}
+.viewer-doc-excerpt{margin:0;font-size:12px;color:var(--muted,#51685f);overflow-wrap:anywhere}
+summary{cursor:pointer;padding:8px 12px;font-weight:650;color:var(--on,#fff);background:var(--accent,#124f43)}summary:hover{background:var(--link,#095b4f)}
+#viewer-docs-panel > summary{background:var(--wash,#edf1e9);color:var(--ink,#173b34);border-bottom:1px solid var(--line,#c9d1c6)}
+#viewer-docs-panel > summary:hover{background:var(--tint,#e3eee4)}
 .settings{display:grid;gap:8px;padding:10px;max-width:20em}
 label{display:flex;gap:8px;justify-content:space-between;align-items:center}
-input[type=range]{width:98px;accent-color:#62c8b3}
-footer{min-height:36px;background:#0f1d33;padding:7px 12px;overflow-wrap:anywhere}
-#status{color:#ffd790}#distance:empty{display:none}#distance{color:#bfdbfe}
-#workspace{position:fixed;inset:0;background:#152339;color:#eff7fa;z-index:5;display:grid;grid-template-rows:auto 1fr}
+input[type=range]{width:98px;accent-color:var(--accent,#124f43)}
+footer{min-height:36px;background:var(--wash,#edf1e9);border-top:1px solid var(--line,#c9d1c6);padding:7px 12px;overflow-wrap:anywhere}
+#status{color:var(--warn,#935607)}#distance:empty{display:none}#distance{color:var(--link,#095b4f)}
+#workspace{position:fixed;inset:0;background:var(--paper,#f8f7ef);color:var(--ink,#173b34);z-index:5;display:grid;grid-template-rows:auto 1fr}
 #workspace[hidden]{display:none}#workspace iframe{width:100%;height:100%;min-height:0;border:0}
-#workspace nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px;background:#0f1d33}
-#workspace-name{margin-right:auto}dialog{color:inherit;background:#162e38;border:1px solid #64818f;border-radius:8px;width:min(420px,94vw);max-height:85vh;overflow:auto}
-dialog::backdrop{background:#081822a8}dialog h2{margin:0;font-size:1.2rem}dialog h3{font-size:1rem;margin-bottom:4px}
-dialog label{display:grid;gap:4px;margin:8px 0}dialog input{width:100%;padding:7px;font:inherit}
-#set-list{display:grid;gap:5px}#set-list button{text-align:left}#sets-feedback{min-height:1.4em;color:#ffd790}
+#workspace nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px;background:var(--wash,#edf1e9);border-bottom:1px solid var(--line,#c9d1c6)}
+#workspace-name{margin-right:auto}dialog{color:var(--ink,#173b34);background:var(--atlas-surface,#fdfcf6);border:1px solid var(--rule,#647d72);border-radius:1px;width:min(420px,94vw);max-height:85vh;overflow:auto}
+dialog::backdrop{background:rgb(16 31 32 / 36%)}dialog h2{margin:0;font-size:1.2rem}dialog h3{font-size:1rem;margin-bottom:4px}
+dialog label{display:grid;gap:4px;margin:8px 0}dialog input{width:100%;padding:7px;font:inherit;color:var(--ink,#173b34);background:var(--atlas-surface,#fdfcf6);border:1px solid var(--rule,#647d72);border-radius:1px}
+#set-list{display:grid;gap:5px}#set-list button{text-align:left}#sets-feedback{min-height:1.4em;color:var(--warn,#935607)}
 @media(max-width:480px){header{padding:5px 8px;gap:4px}.toolrow{gap:4px}button,select{font-size:12px;padding:4px 6px}footer{font-size:12px;padding:5px 8px}#viewer-docs-panel{top:auto;bottom:8px;left:8px;right:8px}}
+@media(pointer:coarse){button,select,summary{min-height:40px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
+@media print{header .toolrow,.report-actions,#tools-panel,#viewer-docs-panel,#retry,#viewer-reset-overview{display:none!important}body{background:#fff;color:#132c28;display:block}main{height:75vh}footer{background:#fff;border-top:1px solid #aabeb4}}
 </style></head><body class="report-page">
-<header><div class="report-brand"><img src="/src/brand/edwall-dark.svg?inline" alt="EDWall-3D"><strong id="title">Модель отчёта</strong><span id="viewer-readonly-badge" class="report-badge" data-i18n="common.readOnly">Только чтение</span></div>
+<header><div class="report-brand"><img id="report-brand-logo" src="/src/brand/edwall-light.svg?inline" alt="EDWall-3D"><strong id="title">Модель отчёта</strong><span id="viewer-readonly-badge" class="report-badge" data-i18n="common.readOnly">Только чтение</span></div>
 <fieldset class="toolrow" id="modes" disabled aria-label="Область просмотра">
 <button data-mode="context">Окружение</button><button data-mode="isolate">Только объект</button><button data-mode="overview">Общий вид</button>
 </fieldset><div class="report-actions"><button id="viewer-back-report" type="button" data-i18n="viewer.backToReport" hidden>Вернуться к отчёту</button><button id="expand" disabled>Развернуть 3D</button></div></header>

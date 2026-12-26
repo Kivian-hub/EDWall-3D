@@ -20,7 +20,6 @@ import { excelLimits } from '../core/excel/excel-registry.mjs';
 import { documentLimits } from '../core/documents/document-limits.mjs';
 import { decodeDocumentBinary } from '../core/documents/document-binary.mjs';
 import { createNodeDocumentBlobStore } from '../core/documents/document-blob-store.mjs';
-import { localModelName, localQueryModel } from './local-query-model.mjs';
 import { createMeshCacheManager } from '../core/ifc/ifc-mesh-cache.mjs';
 import { detectNetworkInterfaces, isPrivateLanIpv4, loadNetworkConfig, saveNetworkConfig } from './network-config.mjs';
 import { loadServerNetworkPolicy, serverNetworkPolicyPath as serverNetworkPolicyFile } from './network-policy-file.mjs';
@@ -343,7 +342,7 @@ function normalizeSnapshotParentOrigins(value) {
   return origins;
 }
 
-async function openWorkspace({ dbPath, project, prefix = '', queryModel, connectionInfo, configureLan, assetRoot = assets, publicOrigin, biDirectory,
+async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, configureLan, assetRoot = assets, publicOrigin, biDirectory,
   postgresByProject, snapshotParentOrigins = [], snapshotAccess, rolePolicyFile = '', jobRuntimeOptions = {} }) {
   const hasDemo = !prefix;
   const baseDataDir = dirname(resolve(dbPath));
@@ -470,7 +469,6 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
           ? isLoopbackRequest(request) && (!request.tectumActor || request.tectumActor.role === 'approver')
           : false
       }),
-      ai: queryModel.status(),
       storage
     };
   }
@@ -496,10 +494,6 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
       const firstModel = catalog.models.list()[0];
       return { name: project.name, modelUrl: firstModel ? formatModelDto(firstModel).url : '' };
     },
-    interpretQuery: (q) => queryModel.interpret(q),
-    queryStatus: () => queryModel.status(),
-    queryWarmup: () => queryModel.warmup(),
-    modelName: localModelName,
     isPortable: false,
     strictEditPreconditions: Boolean(rolePolicyFile)
   });
@@ -854,10 +848,9 @@ async function openWorkspace({ dbPath, project, prefix = '', queryModel, connect
         if (!['GET', 'HEAD'].includes(request.method)) {
           requireLocalOrigin(request);
         }
-        const limit = pathname === '/api/ai-search' ? 4096
-          : pathname === '/api/tag-query' ? 8192
-            : pathname === '/api/documents' ? documentLimits.bodyBytes
-              : excelLimits.body;
+        const limit = pathname === '/api/tag-query' ? 8192
+          : pathname === '/api/documents' ? documentLimits.bodyBytes
+            : excelLimits.body;
         const body = await readOptionalJson(request, limit);
         const portalUrl = pathname.endsWith('/publication') ? (publicOrigin && new URL((prefix || '') + '/', publicOrigin).href)
           : pathname.endsWith('/mart.sqlite') ? new URL((prefix || '') + '/', publicOrigin || 'http://' + request.socket.localAddress + ':' + request.socket.localPort).href : undefined;
@@ -1116,11 +1109,10 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
     }
   }
 
-  const queryModel = localQueryModel();
   const workspaces = new Map();
   const activeRequests = new Map();
   const deleting = new Set();
-  const primary = await openWorkspace({ dbPath, project: defaultProject, queryModel, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
+  const primary = await openWorkspace({ dbPath, project: defaultProject, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
     postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions });
 
   async function deleteProject(request, response) {
@@ -1266,7 +1258,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       if (deleting.has(id)) return apiError(response, 409, 'Project deletion is in progress.');
       if (!workspaces.has(id)) {
         const opened = openWorkspace({
-          dbPath: join(projectsDir, id, 'tags.sqlite'), project, prefix: project.path, queryModel, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
+          dbPath: join(projectsDir, id, 'tags.sqlite'), project, prefix: project.path, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
           postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions
         }).catch((error) => {
           workspaces.delete(id);
@@ -1307,7 +1299,6 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
     else if (typeof listener.closeIdleConnections === 'function') listener.closeIdleConnections();
   });
   const closeData = async () => {
-    queryModel.close();
     await primary.close();
     for (const opened of await Promise.allSettled(workspaces.values())) {
       if (opened.status === 'fulfilled') await opened.value.close();

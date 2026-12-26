@@ -9,7 +9,7 @@
 
 ## Candidate content
 - Clean tree includes current EW-03/05/06 source, tests and documentation, and excludes `.local` evidence and temporary EW-05 diagnostic scripts (with local test passwords/absolute paths) from tracked files.
-- LICENSE is MIT (matches package.json). README EN/RU, CHANGELOG, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT and issue templates remain tracked.
+- LICENSE is Apache-2.0 (matches package.json). README EN/RU, CHANGELOG, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT and issue templates remain tracked.
 - Local candidate branch/tag and the exact clean-run evidence are recorded in `.local/codex/exchange/ew07-gh-3d`; they are not remote references.
 
 ## Limits

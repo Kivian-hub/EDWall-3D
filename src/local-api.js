@@ -257,8 +257,6 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
       nwdRevisions: revisions,
       publisher,
       getProject: currentProjectMeta,
-      interpretQuery: null,
-      modelName: t('localApi.modelName'),
       isPortable: true
     });
     await refreshModelsIndex();
@@ -287,7 +285,6 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
           status: 200,
           json: {
             portable: true,
-            ai: { model: t('localApi.modelName'), loaded: true, warming: false },
             storage: { count: models.length, ifcBytes, meshBytes: cacheBytes }
           }
         };
@@ -521,7 +518,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
       if (result) {
         if (!['GET', 'HEAD'].includes(method) && result.status >= 200 && result.status < 300) {
           // Don't trigger autosave on read-only POST queries
-          const readOnlyPosts = new Set(['/api/soma/preview','/api/tag-query', '/api/ai-search', '/api/ai-search/warmup', '/api/export/tags.xlsx', '/api/export/audit.xlsx','/api/nwd-revisions/compare','/api/datasets/preview','/api/ew03/scene/filter']);
+          const readOnlyPosts = new Set(['/api/soma/preview','/api/tag-query', '/api/export/tags.xlsx', '/api/export/audit.xlsx','/api/nwd-revisions/compare','/api/datasets/preview','/api/ew03/scene/filter']);
           if (!readOnlyPosts.has(pathname) && (body?.save || !/^\/api\/excel-tables\/\d+$/.test(pathname))) {
             triggerAutosave();
           }

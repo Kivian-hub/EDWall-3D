@@ -23,13 +23,14 @@ export function setupEw03SceneReview({ toaster } = {}) {
   const dlg = document.createElement('dialog');
   dlg.id = 'ew03-scene-dialog'; dlg.className = 'set-dialog ew03-scene-dialog';
   dlg.setAttribute('aria-modal', 'true');
+  dlg.setAttribute('aria-labelledby', 'ew03-title');
   bindDialogFocusReturn(dlg);
   const wrap = make('div', { className: 'ew03-wrap' });
   wrap.append(
     make('div', { className: 'ew03-head' }, make('h2', { id: 'ew03-title' }), make('button', { id: 'ew03-close', type: 'button', className: 'detail-action' })),
     make('p', { id: 'ew03-hint', className: 'form-note' }),
     make('div', { className: 'ew03-toolbar' }, make('strong', { id: 'ew03-revision-label' }),
-      make('button', { id: 'ew03-revision-R1', type: 'button', text: 'R1' }), make('button', { id: 'ew03-revision-R2', type: 'button', text: 'R2' }),
+      make('button', { id: 'ew03-revision-R1', type: 'button', 'aria-pressed': 'false', text: 'R1' }), make('button', { id: 'ew03-revision-R2', type: 'button', 'aria-pressed': 'false', text: 'R2' }),
       make('span', { id: 'ew03-counts', className: 'form-note' })),
     make('p', { id: 'ew03-status', role: 'status', 'aria-live': 'polite' }),
     make('div', { className: 'ew03-grid' },
@@ -48,7 +49,7 @@ export function setupEw03SceneReview({ toaster } = {}) {
         make('section', { className: 'ew03-panel' }, make('h3', { id: 'ew03-candidates-label' }), make('ul', { id: 'ew03-candidate-list' })),
         make('section', { className: 'ew03-panel' }, make('h3', { id: 'ew03-finding-label' }), make('button', { id: 'ew03-finding-open', type: 'button' }),
           make('div', { className: 'ew03-row' }, make('button', { id: 'ew03-finding-close', type: 'button' }), make('button', { id: 'ew03-finding-reopen', type: 'button' })),
-          make('pre', { id: 'ew03-finding-view' })))),
+          make('details', { className: 'ew03-finding-details' }, make('summary', { id: 'ew03-finding-raw-label' }), make('pre', { id: 'ew03-finding-view' }))))),
   );
   dlg.append(wrap);
   document.body.append(dlg);
@@ -60,16 +61,28 @@ export function setupEw03SceneReview({ toaster } = {}) {
       ['ew03-coloring-label', 'ew03.coloring'], ['ew03-filter-label', 'ew03.filter'], ['ew03-candidates-label', 'ew03.candidates'],
       ['ew03-finding-label', 'ew03.finding'], ['ew03-paint-submit', 'ew03.paint'], ['ew03-clear-color', 'ew03.clearColor'],
       ['ew03-filter-submit', 'ew03.show'], ['ew03-filter-clear', 'ew03.reset'], ['ew03-finding-open', 'ew03.openFinding'],
-      ['ew03-finding-close', 'ew03.closeView'], ['ew03-finding-reopen', 'ew03.reopen'], ['ew03-close', 'ew03.close']
+      ['ew03-finding-close', 'ew03.closeView'], ['ew03-finding-reopen', 'ew03.reopen'], ['ew03-close', 'ew03.close'],
+      ['ew03-finding-raw-label', 'ew03.rawData']
     ];
     for (const [id, key] of pairs) byId(id).textContent = t(key);
-    byId('ew03-filter-color').options[0].textContent = t('ew03.anyColor');
-    byId('ew03-filter-binding').options[0].textContent = t('ew03.anyBinding');
+    const paintColor = byId('ew03-paint-color');
+    paintColor.options[0].textContent = t('ew03.colorOrange');
+    paintColor.options[1].textContent = t('ew03.colorGreen');
+    paintColor.options[2].textContent = t('ew03.colorGray');
+    const filterColor = byId('ew03-filter-color');
+    filterColor.options[0].textContent = t('ew03.anyColor');
+    filterColor.options[1].textContent = t('ew03.colorOrange');
+    filterColor.options[2].textContent = t('ew03.colorGreen');
+    filterColor.options[3].textContent = t('ew03.colorGray');
+    const filterBinding = byId('ew03-filter-binding');
+    filterBinding.options[0].textContent = t('ew03.anyBinding');
+    filterBinding.options[1].textContent = t('ew03.bindingCandidate');
+    filterBinding.options[2].textContent = t('ew03.bindingConfirmed');
     byId('ew03-paint-element').setAttribute('aria-label', t('ew03.anyElement'));
-    byId('ew03-paint-color').setAttribute('aria-label', t('ew03.coloring'));
+    paintColor.setAttribute('aria-label', t('ew03.coloring'));
     byId('ew03-filter-text').setAttribute('aria-label', t('ew03.filter'));
-    byId('ew03-filter-color').setAttribute('aria-label', t('ew03.anyColor'));
-    byId('ew03-filter-binding').setAttribute('aria-label', t('ew03.anyBinding'));
+    filterColor.setAttribute('aria-label', t('ew03.anyColor'));
+    filterBinding.setAttribute('aria-label', t('ew03.anyBinding'));
   }
   function setStatus(message, error = false) { const el = byId('ew03-status'); el.textContent = message || ''; el.classList.toggle('ew03-error', error); }
   function renderSceneList(shown) {
@@ -77,18 +90,32 @@ export function setupEw03SceneReview({ toaster } = {}) {
     for (const e of shown) {
       const card = document.createElement('article'); card.className = 'ew03-element';
       card.dataset.elementId = e.elementId; card.dataset.color = e.color || '';
+      const lines = [
+        t('ew03.fieldRevision', { value: e.modelRevision }),
+        t('ew03.fieldObjectId', { value: e.objectId ?? '—' }),
+        t('ew03.fieldBinding', { value: e.bindingStatus ?? '—' }),
+        t('ew03.fieldPower', { value: e.value ?? '—' }),
+        ...(e.color ? [t('ew03.fieldColor', { value: e.color })] : [])
+      ];
       card.append(make('h3', { text: e.elementId + ' · ' + e.tag }),
-        make('div', { className: 'form-note', text: ['model: ' + e.modelRevision, 'objectId: ' + (e.objectId ?? '—'),
-          'binding: ' + (e.bindingStatus ?? '—'), 'power: ' + (e.value ?? '—'), ...(e.color ? ['color: ' + e.color] : [])].join('\n') }));
+        make('div', { className: 'form-note', text: lines.join('\n') }));
       list.append(card);
     }
   }
   function render() {
     if (!snap) return;
     byId('ew03-revision-label').textContent = snap.revision;
-    byId('ew03-revision-R1').classList.toggle('active', snap.revision === 'R1');
-    byId('ew03-revision-R2').classList.toggle('active', snap.revision === 'R2');
-    byId('ew03-counts').textContent = 'elements=' + snap.elements.length + ' · candidates=' + snap.candidates.length + ' · findings=' + snap.findings.length;
+    const isR1 = snap.revision === 'R1';
+    const isR2 = snap.revision === 'R2';
+    byId('ew03-revision-R1').classList.toggle('active', isR1);
+    byId('ew03-revision-R2').classList.toggle('active', isR2);
+    byId('ew03-revision-R1').setAttribute('aria-pressed', String(isR1));
+    byId('ew03-revision-R2').setAttribute('aria-pressed', String(isR2));
+    byId('ew03-counts').textContent = t('ew03.counts', {
+      elements: snap.elements.length,
+      candidates: snap.candidates.length,
+      findings: snap.findings.length
+    });
     const all = snap.elements; const shown = matches ? all.filter(e => matches.includes(e.elementId)) : all;
     renderSceneList(shown);
     const sel = byId('ew03-paint-element'); const previous = sel.value;
@@ -97,7 +124,12 @@ export function setupEw03SceneReview({ toaster } = {}) {
     const candidateList = byId('ew03-candidate-list'); candidateList.replaceChildren();
     for (const candidate of snap.candidates) {
       const item = document.createElement('li'); item.dataset.candidateId = candidate.candidateId;
-      item.textContent = candidate.candidateId + ' → ' + candidate.elementId + ' · ' + candidate.status + ' · confirmed=' + candidate.confirmed;
+      item.textContent = t('ew03.candidateItem', {
+        candidateId: candidate.candidateId,
+        elementId: candidate.elementId,
+        status: candidate.status,
+        confirmed: candidate.confirmed ? t('ew03.yes') : t('ew03.no')
+      });
       candidateList.append(item);
     }
     byId('ew03-finding-open').dataset.finding = snap.findings[0]?.findingId || '';
@@ -113,7 +145,7 @@ export function setupEw03SceneReview({ toaster } = {}) {
     return data;
   }
   async function load() { try { matches = null; accept(await send('', undefined)); setStatus(t('ew03.loaded')); render(); } catch (e) { setStatus(t('ew03.error', { message: e.message }), true); toaster?.show(e.message); } }
-  async function act(path, body) { try { const data = await send(path, body); matches = null; accept(data); setStatus('ok'); return data; } catch (e) { setStatus(t('ew03.error', { message: e.message }), true); toaster?.show(e.message); return null; } }
+  async function act(path, body) { try { const data = await send(path, body); matches = null; accept(data); setStatus(t('ew03.statusOk')); return data; } catch (e) { setStatus(t('ew03.error', { message: e.message }), true); toaster?.show(e.message); return null; } }
   byId('ew03-close').addEventListener('click', () => dlg.close());
   byId('ew03-revision-R1').addEventListener('click', () => act('/revision', { revision: 'R1' }));
   byId('ew03-revision-R2').addEventListener('click', () => act('/revision', { revision: 'R2' }));

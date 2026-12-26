@@ -17,7 +17,8 @@
 .soma-card :is(summary,button){cursor:pointer;font-size:.86rem;color:var(--teal);white-space:normal}
 .soma-attribute,.soma-other,.soma-value{padding:9px 0;border-top:1px solid var(--line)}
 .soma-value{gap:3px}
-.soma-card small.soma-warning,.soma-warning,.soma-flag {display:inline-block;font-size:12px;font-weight:600;color:#683600;background:#ffe4a4;padding:2px 6px;border-radius:5px;white-space:normal}
+.soma-warning,.soma-flag {display:inline-block;font-size:12px;font-weight:600;color:var(--warn,#683600);background:var(--warnbg,#ffe4a4);padding:2px 6px;border-radius:5px;white-space:normal}
+.soma-card small.soma-warning {display:inline-block;font-size:12px;font-weight:600;color:var(--warn,#683600);background:var(--warnbg,#ffe4a4);padding:2px 6px;border-radius:5px;white-space:normal}
 .soma-flag{margin-inline-start:6px;vertical-align:middle;white-space:nowrap}
 .soma-value strong {white-space:pre-wrap}
 .soma-other input{margin-top:.5rem}

@@ -1,5 +1,5 @@
 import { computeTagLinks, scanIfcCandidateKeys } from '../core/catalog/tag-linker.mjs';
-import { currentLanguage, t } from './i18n.js';
+import { bindDialogFocusReturn, currentLanguage, t } from './i18n.js';
 import { apiFetch } from './transport.js';
 
 export function setupLinkWizard({ getTags, getElementsMeta, getFormat, request, write, onLinked, toaster }) {
@@ -7,6 +7,7 @@ export function setupLinkWizard({ getTags, getElementsMeta, getFormat, request, 
   dlg.id = 'link-wizard-dialog';
   dlg.className = 'set-dialog link-wizard-dialog';
   dlg.setAttribute('aria-labelledby', 'link-wizard-title');
+  bindDialogFocusReturn(dlg);
   document.body.append(dlg);
 
   let lastResult = null;

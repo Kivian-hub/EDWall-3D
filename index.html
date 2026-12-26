@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru" data-atlas="" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f1d33">
+  <meta name="theme-color" content="#f8f7ef">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icon-192.png">
@@ -15,6 +16,7 @@
   <header class="portal-header">
     <div class="portal-title">
       <a class="portal-brand" href="/" aria-label="EDWall-3D" title="EDWall-3D"><span class="edwall-logo" aria-hidden="true"></span></a>
+      <h1 class="sr-only" data-i18n="exact">EDWall-3D</h1>
       <div class="portal-title-meta">
         <p id="model-name" data-i18n="exact"></p>
         <select id="active-project" class="active-project" aria-label="Проект" hidden></select>
@@ -102,11 +104,7 @@
         <header class="catalog-controls catalog-heading">
           <h2 id="catalog-title-search">Поиск</h2>
           <div class="unified-search-head">
-            <label hidden id="search-mode-label" for="search">Поиск</label>
-            <div class="search-mode-tabs" role="group" aria-label="Режим поиска">
-              <button type="button" id="search-mode-exact" class="search-mode-tab" aria-pressed="true" data-search-mode="exact">Точный</button>
-              <button type="button" id="search-mode-ai" class="search-mode-tab" aria-pressed="false" data-search-mode="ai">ИИ</button>
-            </div>
+            <label for="search">Поиск</label>
           </div>
           <div class="panel-heading-right">
             <button type="button" class="panel-collapse-btn" data-close-catalog title="Закрыть панель" aria-label="Закрыть панель">
@@ -145,19 +143,6 @@
                 <button id="search-clear" class="secondary-action" type="button">Сбросить</button>
               </div>
             </div>
-            <form id="ai-search-form" class="search-field ai-search-field" hidden>
-              <div class="ai-search-entry">
-                <input id="ai-search" type="search" aria-label="ИИ-поиск" placeholder="Например: щиты питания" maxlength="300" autocomplete="off" required>
-                <button id="ai-search-submit" type="submit" class="secondary-action" disabled>Найти</button>
-              </div>
-              <div class="ai-chips" aria-label="Примеры ИИ-запросов">
-                <button type="button" class="ai-chip" data-query="клапаны">Клапаны</button>
-                <button type="button" class="ai-chip" data-query="щиты питания">Щиты питания</button>
-                <button type="button" class="ai-chip" data-query="оборудование со статусом готов">Статус: готов</button>
-              </div>
-            </form>
-            <p id="ai-search-status" class="ai-search-status" role="status" hidden></p>
-            <button id="ai-search-reset" class="ai-search-reset" type="button" hidden>Сбросить ИИ-поиск</button>
           </div>
           <div id="project-search-actions" class="project-search-actions" hidden>
             <button id="search-save-set" class="secondary-action" type="button" disabled>Сохранить в набор</button>
@@ -228,7 +213,11 @@
       <section id="catalog-pane-links" class="catalog-pane" aria-labelledby="catalog-title-links" hidden>
         <header class="catalog-controls catalog-heading">
           <h2 id="catalog-title-links">Связи с моделью</h2>
-          <button type="button" class="panel-collapse-btn" data-close-catalog aria-label="Закрыть панель">×</button>
+          <div class="panel-heading-right">
+            <button type="button" class="panel-collapse-btn" data-close-catalog title="Закрыть панель" aria-label="Закрыть панель">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>
+            </button>
+          </div>
         </header>
         <div class="catalog-scroll">
           <div class="catalog-task-group" id="links-nwd">
@@ -316,10 +305,10 @@
           <div id="catalog-network"></div>
         </div>
       </section>
-      <div id="catalog-drawer-resize" class="drawer-resizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину реестра" tabindex="0"></div>
+      <div id="catalog-drawer-resize" class="drawer-resizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину реестра" aria-valuemin="180" aria-valuemax="560" aria-valuenow="260" tabindex="0"></div>
     </aside>
 
-    <div id="catalog-resize" class="pane-resizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину реестра" tabindex="0"></div>
+    <div id="catalog-resize" class="pane-resizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину реестра" aria-valuemin="180" aria-valuemax="560" aria-valuenow="248" tabindex="0"></div>
 
     <section class="model-panel" aria-label="3D-модель">
       <section id="presentation-player" class="presentation-player" aria-label="Текущий показ" hidden>
@@ -432,7 +421,7 @@
         </details>
         <div id="scene-progress-wrap" class="scene-progress-wrap">
           <p id="scene-message" role="status">Загрузка 3D-модели…</p>
-          <div class="scene-progress-bar" role="progressbar" aria-label="Загрузка модели" hidden><div id="scene-progress-fill" class="scene-progress-fill"></div></div>
+          <div class="scene-progress-bar" role="progressbar" aria-label="Загрузка модели" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div id="scene-progress-fill" class="scene-progress-fill"></div></div>
           <button id="scene-retry-btn" class="secondary-action mini-dark-btn" type="button" hidden>Повторить загрузку</button>
         </div>
         <div id="measure-banner" class="measure-banner" hidden></div>
@@ -458,7 +447,7 @@
       <section id="status-legend" class="status-legend" aria-label="Легенда статусов" hidden></section>
       <section id="dataset-scene-legend" class="status-legend" aria-label="Легенда набора" hidden></section>
       <section id="excel-tables-panel" class="excel-dock" aria-labelledby="excel-tables-title" hidden>
-        <div id="excel-dock-resize" class="dock-resizer" role="separator" aria-orientation="horizontal" aria-label="Изменить высоту таблицы" tabindex="0"></div>
+        <div id="excel-dock-resize" class="dock-resizer" role="separator" aria-orientation="horizontal" aria-label="Изменить высоту таблицы" aria-valuemin="160" aria-valuemax="700" aria-valuenow="300" tabindex="0"></div>
         <header class="excel-tables-header">
           <h2 id="excel-tables-title">Таблицы Excel</h2>
           <div class="excel-dock-actions">
@@ -509,7 +498,7 @@
       </section>
     </section>
 
-    <div id="detail-resize" class="pane-resizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину правой панели" tabindex="0"></div>
+    <div id="detail-resize" class="pane-resizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину правой панели" aria-valuemin="200" aria-valuemax="560" aria-valuenow="256" tabindex="0"></div>
 
     <aside class="detail" id="detail-panel" aria-labelledby="detail-title">
       <div class="detail-heading">

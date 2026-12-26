@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import { onLanguageChange, t } from './i18n.js';
 export function createViewerHud(container, { onPreset }) {
   const hud = document.createElement('div');
   hud.className = 'viewer-hud';
@@ -12,66 +12,83 @@ export function createViewerHud(container, { onPreset }) {
 
   const cubeWrap = document.createElement('div');
   cubeWrap.className = 'view-cube-wrap';
-  cubeWrap.setAttribute('aria-label', t('viewer.cameraOrientation'));
 
   // Interactive 3D CSS ViewCube
   const cubeStage = document.createElement('div');
   cubeStage.className = 'view-cube-stage';
   const cube3d = document.createElement('div');
   cube3d.className = 'view-cube-3d';
-  const faces = [
-    ['front', t('viewer.faceFrontShort'), t('viewer.faceFront')],
-    ['back', t('viewer.faceBackShort'), t('viewer.faceBack')],
-    ['right', t('viewer.faceRightShort'), t('viewer.faceRight')],
-    ['left', t('viewer.faceLeftShort'), t('viewer.faceLeft')],
-    ['top', t('viewer.faceTopShort'), t('viewer.faceTop')],
-    ['bottom', t('viewer.faceBottomShort'), t('viewer.faceBottom')]
+  const faceDefs = [
+    ['front', 'viewer.faceFrontShort', 'viewer.faceFront'],
+    ['back', 'viewer.faceBackShort', 'viewer.faceBack'],
+    ['right', 'viewer.faceRightShort', 'viewer.faceRight'],
+    ['left', 'viewer.faceLeftShort', 'viewer.faceLeft'],
+    ['top', 'viewer.faceTopShort', 'viewer.faceTop'],
+    ['bottom', 'viewer.faceBottomShort', 'viewer.faceBottom']
   ];
-  for (const [id, text, label] of faces) {
+  const faceButtons = [];
+  for (const [id, shortKey, labelKey] of faceDefs) {
     const face = document.createElement('button');
     face.type = 'button';
-    face.tabIndex = -1;
+    face.tabIndex = 0;
     face.className = 'vc-face vc-' + id;
-    face.textContent = text;
-    face.title = label;
-    face.setAttribute('aria-label', label);
     face.addEventListener('click', () => onPreset?.(id));
     cube3d.append(face);
+    faceButtons.push({ face, shortKey, labelKey });
   }
   cubeStage.append(cube3d);
 
-  const presets = [
-    ['iso', t('viewer.presetIsoShort'), t('viewer.presetIso')],
-    ['top', t('viewer.presetTopShort'), t('viewer.presetTop')],
-    ['front', t('viewer.presetFrontShort'), t('viewer.presetFront')],
-    ['right', t('viewer.presetRightShort'), t('viewer.presetRight')]
+  const presetDefs = [
+    ['iso', 'viewer.presetIsoShort', 'viewer.presetIso'],
+    ['top', 'viewer.presetTopShort', 'viewer.presetTop'],
+    ['front', 'viewer.presetFrontShort', 'viewer.presetFront'],
+    ['right', 'viewer.presetRightShort', 'viewer.presetRight']
   ];
   const presetBar = document.createElement('div');
   presetBar.className = 'view-presets';
-  for (const [id, short, label] of presets) {
+  const presetButtons = [];
+  for (const [id, shortKey, labelKey] of presetDefs) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'view-preset-btn';
-    btn.textContent = short;
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
     btn.addEventListener('click', () => onPreset?.(id));
     presetBar.append(btn);
+    presetButtons.push({ btn, id, shortKey, labelKey });
   }
   let mobilePresetIdx = 0;
   const mobilePresetBtn = document.createElement('button');
   mobilePresetBtn.type = 'button';
   mobilePresetBtn.className = 'view-cube-mobile-btn';
-  mobilePresetBtn.textContent = presets[0][1];
-  mobilePresetBtn.title = t('viewer.switchCamera');
-  mobilePresetBtn.setAttribute('aria-label', t('viewer.switchCameraAria', { label: presets[0][2] }));
+
+  function updateHudLabels() {
+    cubeWrap.setAttribute('aria-label', t('viewer.cameraOrientation'));
+    for (const { face, shortKey, labelKey } of faceButtons) {
+      const label = t(labelKey);
+      face.textContent = t(shortKey);
+      face.title = label;
+      face.setAttribute('aria-label', label);
+    }
+    for (const { btn, shortKey, labelKey } of presetButtons) {
+      const label = t(labelKey);
+      btn.textContent = t(shortKey);
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    }
+    const activePreset = presetDefs[mobilePresetIdx];
+    mobilePresetBtn.textContent = t(activePreset[1]);
+    mobilePresetBtn.title = t('viewer.switchCamera');
+    mobilePresetBtn.setAttribute('aria-label', t('viewer.switchCameraAria', { label: t(activePreset[2]) }));
+  }
+
   mobilePresetBtn.addEventListener('click', () => {
-    mobilePresetIdx = (mobilePresetIdx + 1) % presets.length;
-    const [id, short, label] = presets[mobilePresetIdx];
-    mobilePresetBtn.textContent = short;
-    mobilePresetBtn.setAttribute('aria-label', t('viewer.switchCameraAria', { label }));
+    mobilePresetIdx = (mobilePresetIdx + 1) % presetDefs.length;
+    const [id, shortKey, labelKey] = presetDefs[mobilePresetIdx];
+    mobilePresetBtn.textContent = t(shortKey);
+    mobilePresetBtn.setAttribute('aria-label', t('viewer.switchCameraAria', { label: t(labelKey) }));
     onPreset?.(id);
   });
+  updateHudLabels();
+  const stopLang = onLanguageChange(updateHudLabels);
   cubeWrap.append(cubeStage, presetBar, mobilePresetBtn);
 
   const menu = document.createElement('div');
@@ -84,6 +101,7 @@ export function createViewerHud(container, { onPreset }) {
   document.body.append(menu);
 
   let previousFocus = null;
+  let lastMeasureSig = '';
   function closeMenu({ restoreFocus = false } = {}) {
     if (menu.hidden) return;
     menu.hidden = true;
@@ -193,6 +211,16 @@ export function createViewerHud(container, { onPreset }) {
       const rotY = Math.round(-azimuth);
       cube3d.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
       const list = viewer.getMeasurements();
+      if (!list.length) {
+        if (lastMeasureSig) {
+          measureOverlay.replaceChildren();
+          lastMeasureSig = '';
+        }
+        return;
+      }
+      const sig = list.map(m => m.screen.visible ? `${m.distance.toFixed(2)}@${Math.round(m.screen.x)},${Math.round(m.screen.y)}` : 'h').join('|');
+      if (sig === lastMeasureSig) return;
+      lastMeasureSig = sig;
       measureOverlay.replaceChildren();
       for (const m of list) {
         if (!m.screen.visible) continue;
@@ -206,6 +234,7 @@ export function createViewerHud(container, { onPreset }) {
       }
     },
     dispose() {
+      stopLang?.();
       document.removeEventListener('pointerdown', onDocClick);
       document.removeEventListener('keydown', onDocKey);
       hud.remove();

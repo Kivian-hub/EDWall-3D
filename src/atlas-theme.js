@@ -1,15 +1,11 @@
-import { onLanguageChange, setI18nText, setI18nTitle, t } from './i18n.js';
+import { bindDialogFocusReturn, onLanguageChange, setI18nText, setI18nTitle, t } from './i18n.js';
 import { appearanceKey, loadAppearance, modes, saveAppearance } from './atlas-appearance.js';
-import styles from './atlas.css?inline';
 
 const labels = { auto: 'themes.system', light: 'themes.toneLight', dark: 'themes.toneDark' };
 
 export function initAtlasTheme(trigger, system) {
   const root = document.documentElement;
   const meta = document.querySelector('meta[name="theme-color"]');
-  const style = document.createElement('style');
-  style.textContent = styles;
-  document.head.append(style);
 
   let storage;
   try { storage = window.localStorage; } catch { /* Session-only preferences. */ }
@@ -77,6 +73,7 @@ export function initAtlasTheme(trigger, system) {
     setI18nText(save, 'common.apply');
     actions.append(cancel, save);
     modal.append(title, themeLabel, backgroundLabel, actions);
+    bindDialogFocusReturn(modal);
     document.body.append(modal);
 
     function dismiss() {

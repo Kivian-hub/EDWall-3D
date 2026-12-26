@@ -41,8 +41,8 @@ Replace the placeholder with the selected directory. The command asks for confir
 
 ### Rollback and uninstall
 
-1. Exit Desktop and preserve any edits made in RC6 in a separate copy. A rollback snapshot only contains data from before the upgrade.
-2. For Kladis, start the original `Kladis3D.exe` from its installation folder. For RC4, keep the RC6 directory aside, restore a **copy** of the entire pre-upgrade snapshot to the original data path, then reinstall the previous program before opening the project. Leave the backup itself untouched.
+1. Exit Desktop and preserve any edits made in RC9 (or the current release) in a separate copy. A rollback snapshot only contains data from before the upgrade.
+2. For Kladis, start the original `Kladis3D.exe` from its installation folder. For RC4, keep the newer directory aside, restore a **copy** of the entire pre-upgrade snapshot to the original data path, then reinstall the previous program before opening the project. Leave the backup itself untouched.
 3. Uninstall keeps local data by default. Answer **No** to the data deletion prompt. Silent uninstall also keeps it. **Yes** deletes the Tectum user data root, including its backups. Preserve another copy outside this root before choosing that option. Uninstalling EDWall-3D leaves the Kladis installation and its own data root in place.
 
 ## Environment variables

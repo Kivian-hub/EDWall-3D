@@ -313,6 +313,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
 
     const errP = document.createElement('p');
     errP.className = 'form-error';
+    errP.setAttribute('role', 'alert');
     errP.hidden = true;
 
     const grid = document.createElement('div');
@@ -486,7 +487,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     }
     dlg.append(wrap);
     syncDialogStorageNotes();
-    if (document.fullscreenEnabled) h2.prepend(dialogFullscreen);
+    if (document.fullscreenEnabled) h2.before(dialogFullscreen);
     if (!dlg.open) dlg.showModal();
   }
 

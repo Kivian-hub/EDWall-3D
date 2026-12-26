@@ -27,9 +27,6 @@ const ifcKinds = new Map(Object.entries(kinds).flatMap(([key, [, classes]]) =>
 ));
 const statusLabels = new Set(['статус', 'состояние', 'готовность', 'статус готовности', 'status', 'state']);
 const statusDisplay = { ready: 'Готов', 'not ready': 'Не готов', 'in progress': 'В работе' };
-const stopWords = new Set(['найди', 'покажи', 'отобрази', 'выбери', 'все', 'теги', 'оборудование',
-  'объекты', 'по', 'на', 'в', 'где', 'мне', 'для', 'которые', 'пожалуйста']);
-
 function knownKind(text) {
   const normalized = words(text);
   if (Object.hasOwn(kinds, normalized)) return normalized;
@@ -70,47 +67,10 @@ export function statusFromAttributes(attributes) {
   return statusDisplay[statusKey(found.value)] ?? String(found.value).trim();
 }
 
-function statusFromQuery(query) {
-  const normalized = words(query);
-  const literal = normalized.match(/(?:^| )(не готов\p{L}*|готов\p{L}*|в работе|not ready|ready|in progress)(?= |$)/u);
-  if (literal) return statusKey(literal[1]);
-  const named = normalized.match(/(?:^| )статус\p{L}* (.+?)(?= (?:в модул|по pbs)|$)/u);
-  return named ? statusKey(named[1]) : '';
-}
-
-function moduleFromQuery(query) {
-  const numbered = words(query).match(/(?:^| )(?:модул\p{L}*|module) (?:м |m )?(\d+[a-zа-я]?)(?= |$)/u);
-  if (numbered) return numbered[1];
-  const labeled = query.match(/(?:модул\p{L}*|module)\s+[«"]([^»"]+)[»"]/iu);
-  return labeled?.[1] ?? '';
-}
-
 function phraseIn(text, part) {
   const key = words(part);
   return Boolean(key) && (' ' + words(text) + ' ').includes(' ' + key + ' ');
 }
-
-function decodeModel(text) {
-  const first = text.indexOf('{');
-  const last = text.lastIndexOf('}');
-  if (first < 0 || last <= first) return {};
-  try {
-    const result = JSON.parse(text.slice(first, last + 1));
-    if (typeof result === 'object' && result !== null && !Array.isArray(result)) return result;
-  } catch { /* The deterministic parts of the request remain available. */ }
-  return {};
-}
-
-function modelValue(data, ...keys) {
-  for (const key of keys) {
-    const candidate = data[key];
-    if ((typeof candidate === 'string' || Number.isSafeInteger(candidate)) &&
-      String(candidate).trim().length <= 100 && String(candidate).trim()) return String(candidate).trim();
-  }
-  return '';
-}
-
-const sameLabel = (left, right) => words(left) === words(right);
 
 const classification = new Map(Object.entries(kinds).map(([key, [label]]) => [fold(label), key]));
 
@@ -195,59 +155,16 @@ function rulePredicate(rule) {
   return rule.op === 'neq' ? (tag) => !predicate(tag) : predicate;
 }
 
-function ruleMatches(records, rules, fallback = [], match = 'all') {
+function ruleMatches(records, rules, match = 'all') {
   const predicates = rules.map(rulePredicate);
   const anyMode = match === 'any';
-  const hits = records.filter((tag) => {
-    const ok = anyMode
-      ? predicates.some((predicate) => predicate(tag))
-      : predicates.every((predicate) => predicate(tag));
-    if (!ok) return false;
-    if (!fallback.length) return true;
-    const text = searchableText(tag);
-    return fallback.every((term) => text.includes(term));
-  });
+  const hits = records.filter(tag => anyMode
+    ? predicates.some(predicate => predicate(tag))
+    : predicates.every(predicate => predicate(tag)));
   return {
     codes: hits.map((tag) => tag.code),
     withGeometry: hits.filter((tag) => tag.withGeometry).length,
     rules
-  };
-}
-
-export function applyAiSearch(query, raw, records) {
-  const generated = decodeModel(raw);
-  const modelKind = knownKind(modelValue(generated, 'kind', 'type', 'k'));
-  const kind = knownKind(query) || describedKind(query) || modelKind;
-  const requestedModule = modelValue(generated, 'module', 'm');
-  const module = moduleFromQuery(query) || (
-    /(?:^| )(?:модул\p{L}*|module)(?= |$)/u.test(words(query)) ? requestedModule : ''
-  );
-  const requestedStatus = modelValue(generated, 'status', 's');
-  const status = statusFromQuery(query) || (
-    /(?:^| )(?:статус\p{L}*|состояни\p{L}*)(?= |$)/u.test(words(query)) ? statusKey(requestedStatus) : ''
-  );
-  const requestedPbs = modelValue(generated, 'pbs', 'p');
-  const pbs = /(?:^| )pbs(?= |$)/.test(words(query)) && phraseIn(query, requestedPbs) ? requestedPbs : '';
-  const disciplineValue = modelValue(generated, 'discipline', 'd');
-  const discipline = phraseIn(query, disciplineValue) ? disciplineValue : '';
-  const suggestedText = modelValue(generated, 'text', 'q');
-  const text = phraseIn(query, suggestedText) && !knownKind(suggestedText) &&
-    (!module || moduleNumber(suggestedText) !== moduleNumber(module)) &&
-    (!status || statusKey(suggestedText) !== status) &&
-    ![pbs, discipline].some((value) => value && sameLabel(value, suggestedText))
-    ? suggestedText : '';
-  const rules = Object.entries({ category: kind ? kinds[kind][0] : '', module,
-    status: statusDisplay[status] ?? status, pbs, discipline, text })
-    .filter(([, value]) => value).map(([field, value]) => ({ field, value }));
-  const explicitAll = /(?:^| )(?:все теги|все оборудование|all tags)(?= |$)/u.test(words(query));
-  const fallback = !rules.length && !explicitAll
-    ? words(query).split(' ').filter((token) => token && !stopWords.has(token))
-    : [];
-  const result = rules.length || fallback.length || explicitAll
-    ? ruleMatches(records, rules, fallback) : { codes: [], withGeometry: 0, rules };
-  return {
-    ...result,
-    filters: rules.map(({ field, value }) => ({ label: labels[field], value }))
   };
 }
 
@@ -307,7 +224,6 @@ export function tagSearchQueries(db) {
       const ids = exact.all(value);
       return (ids.length ? ids : literal.all({ query: value })).map(({ code }) => code);
     },
-    resolve: (query, raw) => applyAiSearch(query, raw, searchable()),
-    rules: (rules, match = 'all') => ruleMatches(searchable(), readRules(rules), [], match === 'any' ? 'any' : 'all')
+    rules: (rules, match = 'all') => ruleMatches(searchable(), readRules(rules), match === 'any' ? 'any' : 'all')
   };
 }

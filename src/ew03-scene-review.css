@@ -1,7 +1,10 @@
 .ew03-scene-dialog { width: min(1050px, 94vw); max-height: 90vh; }
 .ew03-wrap { display: flex; flex-direction: column; gap: 10px; }
-.ew03-head { display:flex; justify-content:space-between; align-items:center; }
+.ew03-head { display:flex; justify-content:space-between; align-items:center; gap: 10px; }
 .ew03-head h2 { margin:0; }
+.ew03-head .detail-action { width: auto; margin-top: 0; }
+.ew03-scene-dialog button { min-height: 36px; }
+.ew03-finding-details summary { cursor: pointer; font-size: 13px; color: var(--link); margin-top: 6px; }
 .ew03-toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .ew03-toolbar button { padding:4px 12px; }
 .ew03-toolbar button.active { outline: 3px solid var(--focus); font-weight: 700; }

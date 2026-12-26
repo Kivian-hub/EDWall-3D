@@ -1,4 +1,4 @@
-import { currentLanguage, setI18nAriaLabel, setI18nText, t } from './i18n.js';
+import { bindDialogFocusReturn, currentLanguage, setI18nAriaLabel, setI18nText, t } from './i18n.js';
 import { apiFetch } from './transport.js';
 
 export function setupQualityDialog({ request, onSelectTag, onOpenLinkWizard, getFormat, toaster }) {
@@ -6,6 +6,7 @@ export function setupQualityDialog({ request, onSelectTag, onOpenLinkWizard, get
   dlg.id = 'quality-dialog';
   dlg.className = 'set-dialog quality-dialog';
   setI18nAriaLabel(dlg, 'quality.dialogLabel');
+  bindDialogFocusReturn(dlg);
   document.body.append(dlg);
 
   async function open() {
