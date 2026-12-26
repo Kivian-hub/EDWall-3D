@@ -2,6 +2,13 @@
 
 All notable user-facing changes to EDWall-3D are documented in this file.
 
+## 1.3.0-rc.10 · 2026-12-26
+
+- Search by tag code or property, inspect similar matches and save manual filters. The local generative search option and its model files are no longer required or used.
+- The catalog tree, project search, selection, object card and session now have separate controllers. The search panel has one heading.
+- Improve keyboard focus, narrow-screen controls and printing of the current model view.
+- Back up project folders before upgrading. Use a copy for evaluation. The Windows installer is unsigned.
+
 ## EW-07 local production-candidate (not published)
 
 - Local GitHub-preparation candidate on top of the current training worktree; not product acceptance and not a hosted release. Publication-capable workflows are frozen.
