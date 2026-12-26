@@ -8,7 +8,7 @@ import {createCatalog} from '../core/catalog/catalog-core.mjs';
 import {openNodeDatabase} from '../core/db/node-db.mjs';
 import {openSqlJsDatabase} from '../core/db/sqljs-db.mjs';
 import {tables,validateSoma} from '../core/soma/soma-contract.mjs';
-import {somaCsv,readSomaFiles} from '../src/soma-input.js';
+import {somaCsv,readSomaFiles,checkXmlSize} from '../src/soma-input.js';
 import {somaModel,fullPattern,checkDesignations} from '../core/soma/soma-model.mjs';
 import {checkSnapshot} from '../core/soma/soma-snapshot.mjs';
 import {evaluateSoma} from '../core/soma/soma-mask-node.mjs';
@@ -377,4 +377,12 @@ test('active-revision projection exposes the live active identity in the Hub ver
     activeSchemaVersion: '1.1.0', activeFormat: 'XLSX', stateVersion: 'state-v', historyLength: 1, historyHead: 'pkg-R1' });
   const empty = activeRevisionProjection({ active: null, data: null, editions: [], history: [], version: 'empty-v' });
   assert.equal(empty.active, false); assert.equal(empty.activeRevision, null); assert.equal(empty.activePackageId, null); assert.equal(empty.activeDataDigest, null);
+});
+
+test('large Standard XLSX allows XML overhead but bounds individual parts and the aggregate', () => {
+  const MiB = 1024 * 1024;
+  checkXmlSize(13156141, 34057654);
+  checkXmlSize(32 * MiB, 64 * MiB);
+  assert.throws(() => checkXmlSize(32 * MiB + 1, 40 * MiB), /32.*64/);
+  assert.throws(() => checkXmlSize(1, 64 * MiB + 1), /32.*64/);
 });

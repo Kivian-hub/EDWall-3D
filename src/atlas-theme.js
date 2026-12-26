@@ -1,6 +1,8 @@
 import { bindDialogFocusReturn, onLanguageChange, setI18nText, setI18nTitle, t } from './i18n.js';
 import { appearanceKey, loadAppearance, modes, saveAppearance } from './atlas-appearance.js';
 
+import { launchOption } from './portable-launch.js';
+
 const labels = { auto: 'themes.system', light: 'themes.toneLight', dark: 'themes.toneDark' };
 
 export function initAtlasTheme(trigger, system) {
@@ -10,7 +12,8 @@ export function initAtlasTheme(trigger, system) {
   let storage;
   try { storage = window.localStorage; } catch { /* Session-only preferences. */ }
   const initial = loadAppearance(storage);
-  let committed = initial.preference;
+  const launchMode = launchOption('theme', ['light', 'dark']);
+  let committed = launchMode ? { ...initial.preference, mode: launchMode } : initial.preference;
   let current = committed;
   let sessionOnly = false;
   let dialog;
@@ -113,7 +116,7 @@ export function initAtlasTheme(trigger, system) {
     if (!dialog?.modal.open) apply(committed);
   });
   apply(committed);
-  if (initial.needsSave) {
+  if (initial.needsSave && !launchMode) {
     sessionOnly = !saveAppearance(storage, committed);
     updateTitle();
   }

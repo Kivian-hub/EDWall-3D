@@ -860,7 +860,7 @@
   "somaInput.csvQuotesRow": "{name} · строка {row} — проверьте кавычки CSV.",
   "somaInput.csvQuotesUnclosed": "{name} — не закрыты кавычки CSV.",
   "somaInput.missingInBook": "В книге отсутствует {file}.",
-  "somaInput.unzippedTooLarge": "Размер распакованной книги превышает 32 МиБ.",
+  "somaInput.unzippedTooLarge": "Объём XML превышает 32 МиБ в одной части или 64 МиБ во всей книге. Попробуйте папку CSV.",
   "somaInput.badXml": "Недопустимое описание XML.",
   "somaInput.readFailed": "Ошибка чтения {file}.",
   "somaInput.unknownSheet": "Неизвестный или повторный лист {name}.",

@@ -12,11 +12,11 @@
 
 EDWall-3D связывает модели IFC, Navisworks и AVEVA с реестрами Excel и CSV, документами и дашбордами. Выберите тег, чтобы увидеть объект в 3D, сравнить значения в исходных ячейках и открыть нужную страницу паспорта. Для автономной работы достаточно одного HTML-файла или приложения для Windows.
 
-**[Открыть демо](https://kivian-hub.github.io/EDWall-3D/)** · **[Скачать Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Portable.zip)** · **[Все файлы](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.10)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
+**[Открыть демо](https://kivian-hub.github.io/EDWall-3D/)** · **[Скачать Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Portable.zip)** · **[Все файлы](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.11)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
 
 [![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-236872)](LICENSE)
-[![1.3.0-rc.10](https://img.shields.io/badge/1.3.0--rc.10-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
+[![1.3.0-rc.11](https://img.shields.io/badge/1.3.0--rc.11-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
 ![Клапан V3_NE_HI и разные значения статуса в ячейке A3 Excel и ячейках B2 и B3 CSV](docs/images/valve-ru.png)
 
@@ -28,20 +28,20 @@ EDWall-3D связывает модели IFC, Navisworks и AVEVA с реест
 2. В карточке клапана раскройте **Источники значений**. Перейдите к `register-en.xlsx` (лист Register, A3) и `site-update.csv` (B2 и B3). После выбора значения обе версии остаются доступны.
 3. Откройте паспорт клапана на странице 2. Затем найдите `NEW-007`. Оборудование без геометрии сохраняется в реестре.
 
-![Демонстрация RC10: поиск V3_NE_HI, подсветка на модели, сравнение источников статуса и переход к строке Excel](docs/images/demo-walkthrough-ru.gif)
+![Демонстрация RC11: поиск V3_NE_HI, подсветка на модели, сравнение источников статуса и переход к строке Excel](docs/images/demo-walkthrough-ru.gif)
 
 [Насосная станция](docs/images/overview-ru.png) · [Спорные связи](docs/images/linking-review-en.png) · [Паспорт PDF](docs/images/passport-pdf-en.png) · [Сечение](docs/images/tools-dark-en.png) · [Окружение объекта](docs/images/dashboard-viewer-ru.png)
 
 ## Выбор редакции
 
-Скачайте нужный файл из таблицы и сверьте его SHA-256 с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/SHA256SUMS.txt). Файлы закреплены за [тегом исходников RC10](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.10). Демо собирается из ветки main.
+Скачайте нужный файл из таблицы и сверьте его SHA-256 с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/SHA256SUMS.txt). Файлы закреплены за [тегом исходников RC11](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.11). Демо собирается из ветки main.
 
-| Задача | Файл для 1.3.0 RC10 | Первый шаг |
+| Задача | Файл для 1.3.0 RC11 | Первый шаг |
 | --- | --- | --- |
-| Работать автономно без установки | [EDWall-3D-1.3.0-rc.10-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Portable.zip) | Распакуйте и откройте `EDWall-3D.html` в Edge или Chrome. |
-| Установить Desktop на Windows x64 | [EDWall-3D-1.3.0-rc.10-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Setup.exe) | По умолчанию для текущего пользователя. Подписи нет. [Резервирование перед обновлением](docs/UPGRADING.md). |
-| Запустить Desktop из папки | [EDWall-3D-1.3.0-rc.10-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Windows-x64.zip) | Распакуйте в новую папку с правом записи и запустите `EDWall-3D.exe`. |
-| Посмотреть снимок или подключить дашборд | [EDWall-3D-1.3.0-rc.10-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Dashboard-Viewer.zip) | Откройте `Demo.html` без сети. Для своего дашборда [настройте сервер](docs/VIEWER-QUICKSTART.md). |
+| Работать автономно без установки | [EDWall-3D-1.3.0-rc.11-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Portable.zip) | Распакуйте и откройте `EDWall-3D.html` в Edge или Chrome. |
+| Установить Desktop на Windows x64 | [EDWall-3D-1.3.0-rc.11-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Setup.exe) | По умолчанию для текущего пользователя. Подписи нет. [Резервирование перед обновлением](docs/UPGRADING.md). |
+| Запустить Desktop из папки | [EDWall-3D-1.3.0-rc.11-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Windows-x64.zip) | Распакуйте в новую папку с правом записи и запустите `EDWall-3D.exe`. |
+| Посмотреть снимок или подключить дашборд | [EDWall-3D-1.3.0-rc.11-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Dashboard-Viewer.zip) | Откройте `Demo.html` без сети. Для своего дашборда [настройте сервер](docs/VIEWER-QUICKSTART.md). |
 
 | Возможность | Portable | Desktop | Dashboard 3D Viewer | Linux Docker Server |
 | --- | --- | --- | --- | --- |

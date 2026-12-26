@@ -2,6 +2,11 @@
 
 All notable user-facing changes to EDWall-3D are documented in this file.
 
+## 1.3.0-rc.11 · 2026-12-26
+
+- Open large Standard workbooks when XML overhead exceeds the size of the original package. Keep the 32 MiB package and 100,000 row limits. Expansion is bounded at 32 MiB per XML part and 64 MiB overall.
+- Honor a temporary English or Russian language and light or dark theme when started from Hub Portable. The launch link does not change saved preferences.
+
 ## 1.3.0-rc.10 · 2026-12-26
 
 - Search by tag code or property, inspect similar matches and save manual filters. The local generative search option and its model files are no longer required or used.

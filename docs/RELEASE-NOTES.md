@@ -1,26 +1,30 @@
-# EDWall-3D 1.3.0-rc.10
+# EDWall-3D 1.3.0-rc.11
 
-RC10 keeps exact tag and property search, similar matches, field filters and saved sets. The local generative search service and its model dependency have been removed. The catalog and selection panels, keyboard navigation, narrow layouts and scene printing have been updated.
+RC11 accepts large Standard XLSX exports with up to 64 MiB of expanded XML and a maximum of 32 MiB per XML part. The input limit remains 32 MiB. For large files, the CSV folder is also supported. Hub Portable may open the local HTML with temporary language and theme options, for example ?lang=ru&theme=dark. This does not overwrite saved choices.
 
-В RC10 доступны поиск по тегам и свойствам, похожие совпадения, ручные фильтры и сохранённые наборы. Сервис генеративного поиска удалён. Обновлены панели каталога и выборки, навигация с клавиатуры, компоновка узких окон и печать текущего вида.
+В RC11 для больших книг Standard разрешено до 64 МиБ распакованных XML при ограничении в 32 МиБ на каждую часть. Сам файл по-прежнему ограничен 32 МиБ. Можно также открыть папку CSV. При запуске из Hub Portable параметры языка и темы действуют только на текущую страницу.
+
+RC11 keeps exact tag and property search, similar matches, field filters and saved sets. The local generative search service and its model dependency have been removed. The catalog and selection panels, keyboard navigation, narrow layouts and scene printing have been updated.
+
+В RC11 доступны поиск по тегам и свойствам, похожие совпадения, ручные фильтры и сохранённые наборы. Сервис генеративного поиска удалён. Обновлены панели каталога и выборки, навигация с клавиатуры, компоновка узких окон и печать текущего вида.
 
 The Linux Docker server now runs as an unprivileged user. The example Compose deployment uses a read-only root filesystem and keeps project data in the existing bind mount. Check the directory owner before upgrading. [Linux deployment and upgrade](SERVER.md) Published EDWall-3D 1.1.0 standards still import from XLSX or all 23 CSV tables, with full revision history and all effective class masks. Synapse 1.0.0 remains supported. Standalone table imports complete while model links refresh. [Import guide](SOMA.md)
 
 Docker-сервер под Linux теперь работает без прав root. В примере Compose корневая файловая система доступна только для чтения, а проекты остаются в прежнем каталоге данных. Перед обновлением проверьте права владельца каталога. [Запуск и обновление Linux-сервера](SERVER.md#запуск-и-обновление-linux-сервера) Поддерживается импорт опубликованного стандарта EDWall-3D 1.1.0 из XLSX или всех 23 CSV с полными снимками редакций и проверкой всех действующих масок класса. Пакеты Synapse 1.0.0 также принимаются. Импорт самостоятельной таблицы завершается при обновлении связей модели. [Руководство по импорту](SOMA.ru.md)
 
-**Release candidate for local evaluation.** Windows x64 Setup is unsigned. Back up existing projects before opening them. Check the downloaded file against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/SHA256SUMS.txt) from this version.
+**Release candidate for local evaluation.** Windows x64 Setup is unsigned. Back up existing projects before opening them. Check the downloaded file against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/SHA256SUMS.txt) from this version.
 
 ## Choose a download
 
 | Download | Start here |
 | --- | --- |
-| [EDWall-3D-1.3.0-rc.10-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. Select **Demo** and find `V3_NE_HI`. |
-| [EDWall-3D-1.3.0-rc.10-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Setup.exe) | Install Desktop for the current user. Stop any running copy first. |
-| [EDWall-3D-1.3.0-rc.10-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Windows-x64.zip) | Extract to a new writable folder and start `EDWall-3D.exe`. |
-| [EDWall-3D-1.3.0-rc.10-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Dashboard-Viewer.zip) | Open `Demo.html` offline. See `START.md` for the model service and hosted reports. |
+| [EDWall-3D-1.3.0-rc.11-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. Select **Demo** and find `V3_NE_HI`. |
+| [EDWall-3D-1.3.0-rc.11-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Setup.exe) | Install Desktop for the current user. Stop any running copy first. |
+| [EDWall-3D-1.3.0-rc.11-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Windows-x64.zip) | Extract to a new writable folder and start `EDWall-3D.exe`. |
+| [EDWall-3D-1.3.0-rc.11-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Dashboard-Viewer.zip) | Open `Demo.html` offline. See `START.md` for the model service and hosted reports. |
 
 ```powershell
-Get-FileHash .\EDWall-3D-1.3.0-rc.10-* -Algorithm SHA256
+Get-FileHash .\EDWall-3D-1.3.0-rc.11-* -Algorithm SHA256
 ```
 
 ## Included features
@@ -51,11 +55,11 @@ Get-FileHash .\EDWall-3D-1.3.0-rc.10-* -Algorithm SHA256
 
 Новое имя программы — **EDWall-3D**. Сохраняются прежние каталоги данных и ключи интеграций. Старый архив `.tectum.zip` можно открыть и сохранить копию в `.edwall.zip`.
 
-**Кандидат для локальной проверки.** Установщик Windows x64 без подписи. Сверьте загруженные файлы с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/SHA256SUMS.txt) этой версии. Перед обновлением закройте Desktop и сохраните всю папку данных с предыдущей сборкой для отката.
+**Кандидат для локальной проверки.** Установщик Windows x64 без подписи. Сверьте загруженные файлы с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/SHA256SUMS.txt) этой версии. Перед обновлением закройте Desktop и сохраните всю папку данных с предыдущей сборкой для отката.
 
-- **[Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Portable.zip)** — откройте `EDWall-3D.html` в Edge или Chrome, выберите **RU → Демо** и найдите `V3_NE_HI`. В `Examples` добавлены NWD и пара RVM/ATT.
-- **Desktop** — запустите [Setup для Windows](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Setup.exe) для текущего пользователя или распакуйте [Windows x64 ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Windows-x64.zip) в новую папку с правом записи и откройте `EDWall-3D.exe`.
-- **[Dashboard Viewer ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Dashboard-Viewer.zip)** — откройте `Demo.html` без сервера. Условия подключения своей модели и отчётов описаны в `START.md`.
+- **[Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Portable.zip)** — откройте `EDWall-3D.html` в Edge или Chrome, выберите **RU → Демо** и найдите `V3_NE_HI`. В `Examples` добавлены NWD и пара RVM/ATT.
+- **Desktop** — запустите [Setup для Windows](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Setup.exe) для текущего пользователя или распакуйте [Windows x64 ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Windows-x64.zip) в новую папку с правом записи и откройте `EDWall-3D.exe`.
+- **[Dashboard Viewer ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Dashboard-Viewer.zip)** — откройте `Demo.html` без сервера. Условия подключения своей модели и отчётов описаны в `START.md`.
 
 Точная привязка сохраняет пробелы и ведущие нули. Повторный импорт неизменённого Synapse 1.0.0 сохраняет историю. Версия 2.0.0 не поддерживается. Обновлены переключение языка, счётчик совпадений PDF, состояние геометрии NWD и перенос данных Desktop.
 

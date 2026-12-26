@@ -12,24 +12,24 @@
 
 EDWall-3D connects IFC, Navisworks and AVEVA models to Excel and CSV registers, engineering documents and dashboards. Select a tag to see the object in 3D, compare source cells and open the relevant PDF page. Work offline with a single HTML file or use the Windows desktop app.
 
-**[Try the live demo](https://kivian-hub.github.io/EDWall-3D/)** · **[Download Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Portable.zip)** · **[All downloads](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.10)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
+**[Try the live demo](https://kivian-hub.github.io/EDWall-3D/)** · **[Download Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Portable.zip)** · **[All downloads](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.11)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
 
 [![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-236872)](LICENSE)
-[![1.3.0-rc.10](https://img.shields.io/badge/1.3.0--rc.10-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
+[![1.3.0-rc.11](https://img.shields.io/badge/1.3.0--rc.11-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
 
 ![Valve V3_NE_HI and its conflicting status in Excel cell A3 and CSV cells B2 and B3](docs/images/valve-en.png)
 
 ## Choose your edition
 
-Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/SHA256SUMS.txt). These downloads are pinned to [the RC10 source tag](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.10). The live demo follows the main branch.
+Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/SHA256SUMS.txt). These downloads are pinned to [the RC11 source tag](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.11). The live demo follows the main branch.
 
-| I want to… | File for 1.3.0 RC10 | First step |
+| I want to… | File for 1.3.0 RC11 | First step |
 | --- | --- | --- |
-| Work offline without installing software | [EDWall-3D-1.3.0-rc.10-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. |
-| Install Desktop on Windows x64 | [EDWall-3D-1.3.0-rc.10-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Setup.exe) | Per-user installation by default. Unsigned. [Back up before upgrading](docs/UPGRADING.md). |
-| Run Desktop from a folder | [EDWall-3D-1.3.0-rc.10-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Windows-x64.zip) | Extract to a new writable folder and run `EDWall-3D.exe`. |
-| Review a snapshot or integrate a dashboard | [EDWall-3D-1.3.0-rc.10-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.10/EDWall-3D-1.3.0-rc.10-Dashboard-Viewer.zip) | Open `Demo.html` offline. [Connect a server](docs/VIEWER-QUICKSTART.md) for your own dashboard. |
+| Work offline without installing software | [EDWall-3D-1.3.0-rc.11-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. |
+| Install Desktop on Windows x64 | [EDWall-3D-1.3.0-rc.11-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Setup.exe) | Per-user installation by default. Unsigned. [Back up before upgrading](docs/UPGRADING.md). |
+| Run Desktop from a folder | [EDWall-3D-1.3.0-rc.11-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Windows-x64.zip) | Extract to a new writable folder and run `EDWall-3D.exe`. |
+| Review a snapshot or integrate a dashboard | [EDWall-3D-1.3.0-rc.11-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.11/EDWall-3D-1.3.0-rc.11-Dashboard-Viewer.zip) | Open `Demo.html` offline. [Connect a server](docs/VIEWER-QUICKSTART.md) for your own dashboard. |
 
 | Capability | Portable | Desktop | Dashboard 3D Viewer | Linux Docker Server |
 | --- | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ The register says **Ready**. The site team reports **In progress**. Which entry 
 2. Expand **Value sources** on the valve card. Follow the links to `register-en.xlsx` (Register, A3) and `site-update.csv` (B2 and B3). Both records remain available when you choose a value.
 3. Open the valve passport on page 2. Search for `NEW-007` to see how the register keeps equipment without geometry.
 
-![RC10 walkthrough: find V3_NE_HI, highlight it in the model, compare status sources and open the Excel row](docs/images/demo-walkthrough.gif)
+![RC11 walkthrough: find V3_NE_HI, highlight it in the model, compare status sources and open the Excel row](docs/images/demo-walkthrough.gif)
 
 [Pump station](docs/images/overview-en.png) · [Review ambiguous links](docs/images/linking-review-en.png) · [PDF passport](docs/images/passport-pdf-en.png) · [Section box](docs/images/tools-dark-en.png) · [3D context](docs/images/dashboard-viewer-en.png)
 

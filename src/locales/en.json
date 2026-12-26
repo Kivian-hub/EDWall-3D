@@ -860,7 +860,7 @@
   "somaInput.csvQuotesRow": "{name} · row {row} — check CSV quotes.",
   "somaInput.csvQuotesUnclosed": "{name} — CSV quotes are not closed.",
   "somaInput.missingInBook": "The workbook is missing {file}.",
-  "somaInput.unzippedTooLarge": "The uncompressed workbook exceeds 32 MiB.",
+  "somaInput.unzippedTooLarge": "Excel XML exceeds 32 MiB in one part or 64 MiB in total. Try the CSV folder instead.",
   "somaInput.badXml": "Invalid XML description.",
   "somaInput.readFailed": "Failed to read {file}.",
   "somaInput.unknownSheet": "Unknown or duplicate sheet {name}.",

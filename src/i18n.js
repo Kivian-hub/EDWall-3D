@@ -6,6 +6,7 @@ import {
 } from './locale-core.js';
 import { legacyWords as packedLegacyWords } from './locales/packed.js';
 import './language.css';
+import { launchOption } from './portable-launch.js';
 
 const words = decodePackedJson(packedLegacyWords);
 
@@ -16,7 +17,7 @@ const labels = ['title','aria-label','placeholder','alt','data-caption','data-ra
 const exclude = 'script,style,template,svg,textarea,code,pre,kbd:not([data-i18n]),[contenteditable=true],[translate=no],.tag-row>button,.set-button,.nwd-label button,#tag-card h2,#tag-card h3,#tag-card .ifc-name,#tag-card dd:not([data-i18n]),#excel-sheet option,#excel-tag-column option:not([value=""]),#excel-sheet-table thead th:not(:first-child),[data-sheet-tag],.sheet-nwd-object,.attribute-value,#model-name:not([data-i18n]),.excel-grid tbody td,.excel-grid thead th,#active-project option[translate=no]';
 const original = new WeakMap();
 const languageListeners = new Set();
-let language = readStoredLanguage();
+let language = launchOption('lang', ['en', 'ru']) ?? readStoredLanguage();
 function read() { return readStoredLanguage(); }
 export function currentLanguage() { return language; }
 

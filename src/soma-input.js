@@ -30,6 +30,11 @@ export function somaCsv(text,name){
 const elements=(node,name)=>[...node.getElementsByTagNameNS('*',name)];
 const excelString=n=>elements(n,'t').map(t=>t.textContent).join('').replace(/_x([a-f\d]{4})_/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));
 const limit=32*1024*1024;
+// One text cell can require several XML elements. Cap each part as well as
+// the whole workbook, including shared strings. Count bytes during inflation.
+export function checkXmlSize(partBytes, totalBytes) {
+  check(partBytes <= limit && totalBytes <= 2 * limit, t('somaInput.unzippedTooLarge'));
+}
 function decode(bytes,file) {
   try { return new TextDecoder('utf-8',{fatal:true}).decode(bytes); }
   catch { check(false,t('somaInput.readFailed',{file})); }
@@ -43,11 +48,14 @@ async function workbook(bytes,filename){
     const entry=zip.file(file);
     check(entry,t('somaInput.missingInBook', { file }));
     const chunks=[];
+    let part=0;
     await new Promise((resolve,reject)=>{
       const stream=entry.internalStream('uint8array');
       stream.on('data',chunk=>{
         total+=chunk.length;
-        if(total>limit){stream.pause();reject(new Error(t('somaInput.unzippedTooLarge')));return;}
+        part+=chunk.length;
+        try { checkXmlSize(part,total); }
+        catch (error) { stream.pause(); reject(error); return; }
         chunks.push(chunk);
       }).on('error',()=>reject(new Error(t('somaInput.readFailed',{file})))).on('end',resolve).resume();
     });

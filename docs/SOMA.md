@@ -30,5 +30,5 @@ Register imports and automatic geometry links preserve tag case and leading or t
 
 ## Limits and testing
 
-- Package limits: up to **32 MiB**, **100,000 rows**, bounded XML expansion, plain text cells (formulas rejected), mask regex up to **2,048 characters**, 1.5 s worker timeout per validation batch.
+- Package limits: up to **32 MiB**, **100,000 rows**, up to 32 MiB per expanded XML part and 64 MiB for the entire expanded XML input, plain text cells (formulas rejected), mask regex up to **2,048 characters**, 1.5 s worker timeout per validation batch.
 - The synthetic `DEMO-02` fixture in `test/fixtures/soma-demo.zip` is for verification only. Run unit tests with `node --test test/soma.test.mjs`, and browser tests (after `npm run build:all`) with `node --test test/soma-browser.test.mjs`.

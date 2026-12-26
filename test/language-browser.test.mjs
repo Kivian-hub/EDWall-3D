@@ -205,3 +205,40 @@ for (const portable of [false, true]) {
     assert.deepEqual(errors, []);
   });
 }
+
+test('Hub launch options are temporary in Portable and preserve saved preferences', async t => {
+  const browser = await chromium.launch({
+    channel: process.env.IFC_BROWSER || 'msedge',
+    args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1']
+  });
+  t.after(() => browser.close());
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
+  const url = pathToFileURL(file).href;
+  const page = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('request', r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+  const preferences = () => page.evaluate(() => [
+    document.documentElement.lang, document.documentElement.dataset.themeMode
+  ]);
+  const go = async suffix => {
+    await page.goto(url + suffix);
+    await page.locator('dialog[open] .language-switch').first().waitFor();
+  };
+  await go('?lang=ru&theme=dark');
+  assert.deepEqual(await preferences(), ['ru', 'dark']);
+  await go('');
+  assert.deepEqual(await preferences(), ['en', 'light']);
+  await page.evaluate(() => {
+    localStorage.setItem('tectum.language', 'ru');
+    localStorage.setItem('edwall-3d-atlas-appearance', JSON.stringify({ version: 1, mode: 'dark', background: false }));
+  });
+  await go('?lang=en&theme=light');
+  assert.deepEqual(await preferences(), ['en', 'light']);
+  assert.equal(await page.locator('html').getAttribute('data-scene-background'), 'plain');
+  await go('?lang=unknown&theme=sky');
+  assert.deepEqual(await preferences(), ['ru', 'dark']);
+  await go('?lang=en&lang=ru&theme=light&theme=dark');
+  assert.deepEqual(await preferences(), ['ru', 'dark']);
+  assert.deepEqual(errors, []);
+});
