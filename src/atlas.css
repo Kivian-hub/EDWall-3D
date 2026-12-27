@@ -717,6 +717,12 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
 }
 
 /* Separate model identity from the variable-width tool group. */
+/* Let the full Portable title reserve its own width when a fallback font widens the controls. */
+@media screen and (width > 1280px) {
+  html[data-atlas] .portable-mode .portal-header { flex-wrap: wrap; }
+  html[data-atlas] .portable-mode .portal-title { flex: 1 0 auto; max-width: 100%; }
+  html[data-atlas] .portable-mode .portal-tools { margin-inline-start: auto; }
+}
 @media screen and (min-width: 641px) and (max-width: 1280px) {
   html[data-atlas] .portal-header {
     display: grid;

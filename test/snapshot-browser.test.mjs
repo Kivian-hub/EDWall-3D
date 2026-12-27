@@ -666,7 +666,7 @@ test('Portable keeps the Russian toolbar in view and prints the live view', { ti
   await page.getByRole('button', { name: 'Hide EDWall-3D Lab' }).waitFor();
   await page.getByRole('button', { name: 'Switch interface to Russian' }).click();
   await page.waitForFunction(() => document.documentElement.lang === 'ru');
-  for (const width of [1281, 1180, 1100, 1024, 800, 760, 720, 700, 680, 641, 390, 320]) {
+  for (const width of [1440, 1366, 1281, 1280, 1180, 1100, 1024, 800, 760, 720, 700, 680, 641, 390, 320]) {
     await page.setViewportSize({ width, height: 600 });
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     const clipped = await page.evaluate(() => {
