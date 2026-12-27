@@ -1,0 +1,13 @@
+﻿EDWall 3D · Alpha · alpha-2026.12.27.3
+
+For approved tests with synthetic data only. This installer and launcher are unsigned. Ask IT before installation. Cancel if blocked. Back up previous projects first.
+
+This per-user setup adds a Start menu entry. Start the app manually. It launches a bundled Node.js server at 127.0.0.1:8775. Exit from the notification area. Do not enable phone access without IT permission. No firewall rule or Windows startup entry is needed.
+
+New projects and logs use %LOCALAPPDATA%\EDWall-3D-Alpha\data. The app window uses a separate Browser folder next to data. Earlier projects in %LOCALAPPDATA%\Tectum3D\data stay separate. No automatic migration. Back up the whole data folder after exit. Uninstall via Windows Installed apps. Have IT review retained data, the browser profile and any older startup or firewall settings.
+
+Только для согласованных испытаний на учебных данных. Установщик и программа запуска без подписи. Согласуйте установку с ИТ. При блокировке отмените установку. Заранее сохраните резервные копии прежних проектов.
+
+Установка для текущего пользователя добавляет ярлык в меню «Пуск». Запустите приложение вручную. Оно открывает встроенный сервер Node.js на 127.0.0.1:8775. Для выхода используйте значок в области уведомлений. Доступ с телефона требует разрешения ИТ. Правило брандмауэра и автозапуск Windows не нужны.
+
+Проекты и журналы хранятся в %LOCALAPPDATA%\EDWall-3D-Alpha\data. Для окна приложения рядом создаётся профиль Browser. Прежние проекты из %LOCALAPPDATA%\Tectum3D\data автоматически не переносятся. После выхода скопируйте папку data целиком. Удаление через «Установленные приложения» Windows. Остаточные данные, профиль браузера и старые настройки автозапуска и брандмауэра проверьте с ИТ.
