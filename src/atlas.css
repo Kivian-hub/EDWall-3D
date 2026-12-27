@@ -744,6 +744,10 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
   html[data-atlas] .portal-header .hdr-cmd-btn span { display: inline; }
 }
 @media screen and (max-width: 640px) {
+  html[data-atlas].compact-ui .portable-mode .portal-title-meta {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
   html[data-atlas].compact-ui #portable-save-status {
     max-width: none;
     white-space: normal;

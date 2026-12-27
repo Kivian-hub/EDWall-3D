@@ -683,6 +683,13 @@ test('Portable keeps the Russian toolbar in view and prints the live view', { ti
     });
     assert.deepEqual(clipped, [], 'Russian header at ' + width + 'px: ' + clipped.join(', '));
   }
+  const revision = page.locator('.portal-title-meta .revision-badge');
+  await revision.evaluate(element => { element.style.minWidth = '95px'; });
+  const model = page.locator('#model-name');
+  assert.ok(await model.isVisible(), 'The model name remains visible beside a wide revision badge');
+  assert.ok(await model.evaluate(element => element.scrollWidth <= element.clientWidth + 1),
+    'The header should wrap instead of squeezing the model name on a narrow phone');
+  await revision.evaluate(element => { element.style.removeProperty('min-width'); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
   assert.match(await page.locator('.scene-print').textContent(), /Pump station/);
