@@ -744,6 +744,22 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
   html[data-atlas] .portal-header .hdr-cmd-btn span { display: inline; }
 }
 @media screen and (max-width: 640px) {
+  /* Keep room for the rows when translated actions would push Close onto another line. */
+  html[data-atlas].compact-ui .portable-mode .excel-tables-header {
+    align-items: center;
+  }
+  html[data-atlas].compact-ui .portable-mode .excel-tables-header h2 {
+    flex: 0 0 min-content;
+    white-space: normal;
+    line-height: 1.05;
+  }
+  html[data-atlas].compact-ui .portable-mode .excel-dock-actions .action-menu > summary {
+    padding-inline: 6px;
+  }
+  html[data-atlas].compact-ui .portable-mode .excel-dock:not([hidden]) {
+    padding-block: 3px;
+    gap: 2px;
+  }
   html[data-atlas].compact-ui .portable-mode .portal-title-meta {
     flex-wrap: wrap;
     row-gap: 2px;
