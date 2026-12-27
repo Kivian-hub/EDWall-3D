@@ -30,4 +30,4 @@ For further help, [report a reproducible problem](https://github.com/Kivian-hub/
 - [Benchmarks](BENCHMARK.md) · [Components and licenses](COMPONENTS.md) · [Release notes](RELEASE-NOTES.md) · [Changelog](../CHANGELOG.md)
 - [Contributor guide](../CONTRIBUTING.md) · [Code of conduct](../CODE_OF_CONDUCT.md) · [Apache-2.0 license](../LICENSE)
 
-[Archive of the earlier GitHub preparation review](EW07-GITHUB-PREP.md)
+[Working with a team](COLLABORATION-ACCESS.md)

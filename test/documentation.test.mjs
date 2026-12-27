@@ -5,13 +5,14 @@ import { ARTIFACTS, TAG } from '../scripts/release-identity.mjs';
 
 test('Release tables link to the matching files and checksum manifest', () => {
   const names = [...Object.values(ARTIFACTS), 'SHA256SUMS.txt'];
-  const heading = 'File for '+TAG.slice(1).replace(/-rc\.(\d+)$/, ' RC$1');
+  const heading = 'File for '+TAG.slice(1).replace(/-rc\.(\d+)$/, ' Alpha $1');
   const header = `| Task | ${heading} |\n`;
-  const table = header+names.map(file =>
-    '| [' + file + '](https://github.com/Kivian-hub/EDWall-3D/releases/download/' + TAG + '/' + file + ') |'
+  const captions = ['Windows Setup', 'Portable ZIP', 'Windows x64 ZIP', 'Dashboard Viewer ZIP', 'SHA256SUMS.txt'];
+  const table = header+names.map((file, i) =>
+    '| [' + captions[i] + '](https://github.com/Kivian-hub/EDWall-3D/releases/download/' + TAG + '/' + file + ') |'
   ).join('\n');
-  checkDownloads('README.md', table+'\n![RC6 screenshot](old.png)');
-  assert.throws(() => checkDownloads('README.md', table.replace(heading,'File for 1.3 RC6')), /outdated/);
+  checkDownloads('README.md', table+'\n![Earlier screenshot](old.png)');
+  assert.throws(() => checkDownloads('README.md', table.replace(heading,'File for 1.3 Alpha 6')), /outdated/);
   assert.throws(() => checkDownloads('README.md', header+names.join('\n')), /direct download/);
   assert.throws(() => checkDownloads('README.md', table.replace('/' + TAG + '/', '/old/')), /direct download/);
   assert.throws(() => checkDownloads('README.md', table.replace('SHA256SUMS.txt', 'other')), /SHA256SUMS/);

@@ -51,7 +51,7 @@ assert.ok(!read('launcher/PortalLauncher.cs').includes('AssemblyVersion('), 'lau
 assert.match(read('launcher/build-exe.ps1'), /package\.json/);
 assert.match(read('launcher/build-exe.ps1'), /VersionInfo\.g\.cs/);
 for (const doc of ['README.md', 'README.ru.md']) checkDownloads(doc, read(doc));
-assert.equal(read('docs/RELEASE-NOTES.md').split(/\r?\n/)[0], `# ${DISPLAY_NAME} ${PUBLIC_VERSION}`);
+assert.equal(read('docs/RELEASE-NOTES.md').split(/\r?\n/)[0], `# ${DISPLAY_NAME} ${PUBLIC_VERSION.replace(/-rc\.(\d+)$/, ' Alpha $1')}`);
 assert.ok(read('docs/QUICKSTART.md').includes(SEMVER), 'The bundled quick start must name the current version');
 assert.ok(read('docs/VIEWER-QUICKSTART.md').includes(ARTIFACTS.viewer), 'The Viewer quick start must name its package');
 assert.ok(read('index.html').includes('<title>' + DISPLAY_NAME + '</title>'), 'The application title must use the release name');

@@ -1,4 +1,4 @@
-# EW-06 training access: named login sessions and per-project ACL
+# Signing in and choosing project permissions
 
 This document describes the opt-in training access layer for EDWall-3D Server. It is enabled by setting `TECTUM_ROLE_POLICY_FILE` or passing `rolePolicyFile` to `startPortal`. It is not a production identity provider.
 
@@ -37,4 +37,4 @@ Project grants: `primary` (or `/` alias) is the default project; a project id is
 
 ## Limits
 
-Training-structural only. Sessions are ephemeral and server-local; cookies are not signed but are opaque high-entropy random tokens stored server-side. There is no password reset, SSO, durable session database or per-object ACL. The server still binds loopback by default; do not expose directly to the internet.
+Use sample data for testing. Sessions are ephemeral and server-local; cookies are not signed but are opaque high-entropy random tokens stored server-side. There is no password reset, SSO, durable session database or per-object ACL. The server still binds loopback by default; do not expose directly to the internet.

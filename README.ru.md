@@ -1,47 +1,39 @@
 [English](README.md) · **Русский**
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="src/brand/edwall-dark.svg">
-  <img src="src/brand/edwall-light.svg" alt="EDWall-3D" width="285">
-</picture>
+# EDWall-3D
 
-# От тега оборудования до модели и исходной записи
+**Альфа-версия для тестирования.** Сохраните копию проекта перед обновлением.
 
+В реестре клапан числится готовым, а в отчёте с площадки работы ещё идут. Найдите клапан по тегу, выберите его в модели и откройте обе исходные записи. Ссылки на ячейки сохранятся после выбора значения.
 
-**Atlas и EIMS** · Откройте **Темы → Интерфейс**. В Atlas удобнее читать документы, в EIMS слева видны подписи разделов рядом со значками на широких экранах. Для обоих интерфейсов доступны светлая, тёмная и системная темы. Нажмите **Применить**, чтобы сохранить выбор, или **Esc**, чтобы отменить его.
-
-EDWall-3D связывает модели IFC, Navisworks и AVEVA с реестрами Excel и CSV, документами и дашбордами. Выберите тег, чтобы увидеть объект в 3D, сравнить значения в исходных ячейках и открыть нужную страницу паспорта. Для автономной работы достаточно одного HTML-файла или приложения для Windows.
-
-**[Открыть демо](https://kivian-hub.github.io/EDWall-3D/)** · **[Скачать Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Portable.zip)** · **[Все файлы](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v1.3.0-rc.14)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
-
-[![CI on main](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Kivian-hub/EDWall-3D/actions/workflows/check.yml)
-[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-236872)](LICENSE)
-[![1.3.0-rc.14](https://img.shields.io/badge/1.3.0--rc.13-release%20candidate-9a5b14)](docs/RELEASE-NOTES.md)
+**[Скачать Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Portable.zip)** · **[Все файлы](https://github.com/Kivian-hub/EDWall-3D/releases/latest)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
 
 ![Тёмный EIMS · Клапан V3_NE_HI и разные значения статуса в ячейке A3 Excel и ячейках B2 и B3 CSV](docs/images/valve-ru.png)
 
 ## Готов ли клапан?
 
-В реестре стоит **Ready**, а в отчёте с площадки — **In progress**. Как проверить, откуда взялось каждое значение?
+В учебной модели сравните статусы **Ready** и **In progress**.
 
 1. В демо выберите **RU → Показать конфликт значений**. В Portable откройте **Демо → Поиск** и выберите `V3_NE_HI`.
 2. В карточке клапана раскройте **Источники значений**. Перейдите к `register-en.xlsx` (лист Register, A3) и `site-update.csv` (B2 и B3). После выбора значения обе версии остаются доступны.
 3. Откройте паспорт клапана на странице 2. Затем найдите `NEW-007`. Оборудование без геометрии сохраняется в реестре.
 
-![Переход из Atlas в EIMS в RC13. Поиск V3_NE_HI, сравнение источников статуса и переход к строке Excel.](docs/images/demo-walkthrough-ru.gif)
+![Переход из Atlas в EIMS. Поиск V3_NE_HI, сравнение источников статуса и переход к строке Excel.](docs/images/demo-walkthrough-ru.gif)
 
 [Светлый Atlas](docs/images/overview-ru.png) · [Выбор интерфейса](docs/images/chooser-ru.png) · [Светлый EIMS](docs/images/conflict-origins-en.png) · [Спорные связи](docs/images/linking-review-en.png) · [Паспорт PDF](docs/images/passport-pdf-en.png) · [Сечение](docs/images/tools-dark-en.png) · [Окружение объекта](docs/images/dashboard-viewer-ru.png)
 
 ## Выбор редакции
 
-Скачайте нужный файл из таблицы и сверьте его SHA-256 с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/SHA256SUMS.txt). Файлы закреплены за [тегом исходников RC14](https://github.com/Kivian-hub/EDWall-3D/tree/v1.3.0-rc.14). Демо собирается из ветки main.
+В меню **Темы → Интерфейс** выберите Atlas или EIMS. Нажмите **Применить**, чтобы сохранить выбор, или **Esc**, чтобы отменить изменения.
 
-| Задача | Файл для 1.3.0 RC14 | Первый шаг |
+Скачайте нужный файл из таблицы и сверьте его SHA-256 с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/SHA256SUMS.txt).
+
+| Задача | Файл для 1.3.0 Альфа 14 | Первый шаг |
 | --- | --- | --- |
-| Работать автономно без установки | [EDWall-3D-1.3.0-rc.14-Portable.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Portable.zip) | Распакуйте и откройте `EDWall-3D.html` в Edge или Chrome. |
-| Установить Desktop на Windows x64 | [EDWall-3D-1.3.0-rc.14-Setup.exe](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Setup.exe) | По умолчанию для текущего пользователя. Подписи нет. [Резервирование перед обновлением](docs/UPGRADING.md). |
-| Запустить Desktop из папки | [EDWall-3D-1.3.0-rc.14-Windows-x64.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Windows-x64.zip) | Распакуйте в новую папку с правом записи и запустите `EDWall-3D.exe`. |
-| Посмотреть снимок или подключить дашборд | [EDWall-3D-1.3.0-rc.14-Dashboard-Viewer.zip](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Dashboard-Viewer.zip) | Откройте `Demo.html` без сети. Для своего дашборда [настройте сервер](docs/VIEWER-QUICKSTART.md). |
+| Работать автономно без установки | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Portable.zip) | Распакуйте и откройте `EDWall-3D.html` в Edge или Chrome. |
+| Установить Desktop на Windows x64 | [Windows Setup](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Setup.exe) | По умолчанию для текущего пользователя. Подписи нет. [Резервирование перед обновлением](docs/UPGRADING.md). |
+| Запустить Desktop из папки | [Windows x64 ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Windows-x64.zip) | Распакуйте в новую папку с правом записи и запустите `EDWall-3D.exe`. |
+| Посмотреть снимок или подключить дашборд | [Dashboard Viewer ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Dashboard-Viewer.zip) | Откройте `Demo.html` без сети. Для своего дашборда [настройте сервер](docs/VIEWER-QUICKSTART.md). |
 
 | Возможность | Portable | Desktop | Dashboard 3D Viewer | Linux Docker Server |
 | --- | --- | --- | --- | --- |
@@ -49,28 +41,8 @@ EDWall-3D связывает модели IFC, Navisworks и AVEVA с реест
 | Сопоставление тегов, проверка конфликтов, правка проекта | Да | Да | Просмотр снимка | Да |
 | Хранение | Папка, хранилище браузера или память | Локальная SQLite | Автономный отчёт или ревизия на сервере | Том `/data` (SQLite) |
 | PostgreSQL и доступ с телефона по локальной сети | — | Да | — | Да (локальная сеть / host) |
-| Совместная работа и роли (обучение EW-05/06) | Однопользовательский | Локальная сессия | Выдача только на чтение | Сессии по имени, ACL проекта, контроль конфликтов |
+| Совместная работа и роли (учебный режим) | Однопользовательский | Локальная сессия | Выдача только на чтение | Сессии по имени, ACL проекта, контроль конфликтов |
 | Подготовка снимка для передачи | Да | Откройте проект в Portable | Просмотр готовой ревизии | Хостинг проверенных снимков `/r/` |
-
-## Почему EDWall-3D?
-
-- **Точные теги и происхождение значений.** Сохраняются регистр, пробелы, разделители и ведущие нули; расхождения между Excel, CSV и БД видны рядом со ссылками на исходные ячейки без тихой перезаписи.
-- **Собственные парсеры без зависимостей.** Чистые JS/ESM-парсеры Navisworks `.nwd`/`.nwc` и AVEVA `.rvm`/`.att` наряду с IFC2x3/IFC4 — без лицензий CAD и загрузки в облако.
-- **Автономность и прозрачность.** Portable HTML работает без бэкенда, а Docker-сервер запускается без root с read-only ФС и строгим loopback по умолчанию.
-
-## Экосистема EDWall
-
-> Все репозитории ниже сейчас являются **приватными пререлизными / учебно-структурными кандидатами** в `Kivian-hub`.
-
-| Репозиторий | Назначение |
-| --- | --- |
-| [EDWall-System](https://github.com/Kivian-hub/EDWall-System) | Архитектура системы, координация интеграций и межпродуктовые спецификации |
-| [EDWall-Standard](https://github.com/Kivian-hub/EDWall-Standard) | Стандарт данных оборудования, схемы, классы и маски обозначений |
-| [EDWall-Audit](https://github.com/Kivian-hub/EDWall-Audit) | Аудит качества данных, правила валидации и проверка доказательств |
-| [EDWall-3D](https://github.com/Kivian-hub/EDWall-3D) | Автономная 3D-среда, парсеры и Dashboard 3D Viewer (этот репозиторий) |
-| [EDWall-Handover](https://github.com/Kivian-hub/EDWall-Handover) | Пакеты передачи, досье и процессы приёмки |
-| [EDWall-Hub](https://github.com/Kivian-hub/EDWall-Hub) | Общие сервисы хаба и оркестрация |
-| [EDWall-Contracts](https://github.com/Kivian-hub/EDWall-Contracts) | Общие контракты обмена и сетевые схемы |
 
 ## Возможности
 
@@ -83,17 +55,6 @@ EDWall-3D связывает модели IFC, Navisworks и AVEVA с реест
 > **Перед передачей отчёта** Даже если виден один клапан, внутри может быть вся модель. Храните резервные копии отдельно и проверьте [состав отчёта](docs/SNAPSHOT-REPORT.md). На общих терминальных серверах Windows используйте Portable.
 
 ## Разработчикам
-
-Самостоятельные ESM-библиотеки [@edwall-3d/nwd-parser](packages/nwd-parser/README.md) *(EN)* и [@edwall-3d/rvm-parser](packages/rvm-parser/README.md) *(EN)* содержат объявления типов TypeScript и работают без внешних зависимостей. [Сборка и установка из исходников](docs/DEVELOPMENT.md#standalone-parsers) *(EN)* доступны без публикации пакетов в npm. · [Доступ при совместной работе](docs/COLLABORATION-ACCESS.md) *(EN)* · [Заметки кандидата EW-07](docs/EW07-RELEASE-NOTES.md) *(EN)*
-
-Для сборки из чистой копии Git нужны Node.js 24+ и npm.
-
-```sh
-npm ci --ignore-scripts --no-audit --no-fund
-npm run verify:public
-npm run test:base
-npm run build:all
-```
 
 [Карта проекта, сборка и тесты](docs/DEVELOPMENT.md) · [Измерения](docs/BENCHMARK.md) · [Описание выпуска](docs/RELEASE-NOTES.md) · [История изменений](CHANGELOG.md)
 
