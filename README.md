@@ -2,9 +2,9 @@
 
 # EDWall-3D
 
-**Alpha build for testing.** Approved synthetic exercises only. Keep source archives inside the development team.
+**Alpha build for testing.** This repository contains the source code and development releases. This version is not intended for production use. Use only approved synthetic data.
 
-[Workstation downloads](https://github.com/Kivian-hub/EDWall-3D-Alpha/releases/latest) · [IT review](SECURITY.md)
+[Test distributions for workstations](https://github.com/Kivian-hub/EDWall-3D-Test/releases/latest) · [IT review](SECURITY.md)
 
 Select a tag to find the equipment in an IFC, Navisworks or AVEVA model. The equipment card links back to the register cells, site reports and PDF pages behind each value.
 
