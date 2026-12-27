@@ -1,6 +1,7 @@
+import {existsSync as alphaMarkerExists} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 // Alpha must not inherit database paths, integrations or ports from another edition.
-const desktop = fs.existsSync(new URL('../alpha-desktop.ini',import.meta.url));
+const desktop = alphaMarkerExists(new URL('../alpha-desktop.ini',import.meta.url));
 const selected = desktop && process.env.EDWALL_ALPHA_DESKTOP_DATA;
 for(const k of Object.keys(process.env)){
   if(/^(TECTUM_|KLADIS_|CADLINK_|EDWALL_ALPHA_DESKTOP_DATA$)/i.test(k)) delete process.env[k];
