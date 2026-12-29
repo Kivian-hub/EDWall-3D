@@ -1,4 +1,6 @@
-# Upgrading to EDWall-3D 1.3.0-rc.14
+# Update or restore an earlier EDWall-3D installation
+
+These Desktop steps apply to existing installations with `EDWall-3D.exe`. For a new setup, choose [Portable or Server for Windows](../README.md#downloads).
 
 Before opening a project in a new build, export your work and keep a copy of the previous installer. Stop Desktop from its tray icon and close any separate servers. Copy a complete data directory, including SQLite sidecars and attachments. Copying only a database file can lose recent edits.
 
@@ -41,7 +43,7 @@ Replace the placeholder with the selected directory. The command asks for confir
 
 ### Rollback and uninstall
 
-1. Exit Desktop and preserve any edits made in RC14 (or the current release) in a separate copy. A rollback snapshot only contains data from before the upgrade.
+1. Exit Desktop and preserve any edits made in the newer version in a separate copy. A rollback snapshot only contains data from before the upgrade.
 2. For Kladis, start the original `Kladis3D.exe` from its installation folder. For RC4, keep the newer directory aside, restore a **copy** of the entire pre-upgrade snapshot to the original data path, then reinstall the previous program before opening the project. Leave the backup itself untouched.
 3. Uninstall keeps local data by default. Answer **No** to the data deletion prompt. Silent uninstall also keeps it. **Yes** deletes the Tectum user data root, including its backups. Preserve another copy outside this root before choosing that option. Uninstalling EDWall-3D leaves the Kladis installation and its own data root in place.
 

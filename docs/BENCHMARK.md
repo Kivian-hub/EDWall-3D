@@ -102,9 +102,9 @@ CDP `JSHeapUsedSize` immediately after the ready signal ranged from 9.6 MB to 18
 
 `JSHeapUsedSize` из CDP сразу после сигнала готовности составил от 9,6 до 18,2 МБ (медиана 18,1 МБ); это только куча JavaScript и без WASM, DOM, GPU и памяти рендерера. Это не требование к памяти. Фикстура — та же синтетическая насосная станция на 130 элементов; производственные модели NWD/IFC не измерялись.
 
-### Snapshot viewer warm switches (18 December 2026, local D6 Demo snapshot)
+### Snapshot viewer warm switches (18 December 2026, local pump station example)
 
-Fixture: the Portable Demo snapshot `demo-pump-station-ba294b` revision 1 served from a local EDWall-3D Server (`/r/.../viewer.html`): 130 tags, 130 objects (manifest does not record a triangle count). Edge 159 via Playwright, 1440 × 1000, same machine. Time includes browser automation, from `selectOption` until `#snapshot-report-status` contains the expected tag and cube side. The viewer was warmed by the initial load (`window.__TECTUM_SNAPSHOT_REPORT_READY__ === true`, `EL201 · cube 20 m · highlighted 1 · neighbours 121`).
+Fixture: the Portable Demo snapshot `demo-pump-station-ba294b` revision 1 served from a local EDWall-3D Server (`/r/.../viewer.html`): 130 tags, 130 objects (manifest does not record a triangle count). Edge 159 via Playwright, 1440 × 1000, same machine. Time includes browser automation, from `selectOption` until `#snapshot-report-status` contains the expected tag and cube side. The viewer was warmed by the initial load (`EL201 · cube 20 m · highlighted 1 · neighbours 121`).
 
 | Warm operation | Five/two runs, ms | Median |
 | --- | --- | ---: |
@@ -113,11 +113,11 @@ Fixture: the Portable Demo snapshot `demo-pump-station-ba294b` revision 1 served
 
 Statuses after the 40 m switches: `EL201 · cube 40 m · highlighted 1 · neighbours 129`; after returning to 20 m: `EL201 · cube 20 m · highlighted 1 · neighbours 121`. No page errors or hang were observed. `performance.memory.usedJSHeapSize` was about 53.9 MB after ready and 57.1 MB after the sequence (Chromium JS heap only, synthetic fixture).
 
-This is useful evidence for M-2/M-7 but not their full certificate: it measures the snapshot viewer rather than the real Metabase dashboard filter UI, the fixture is 130 objects and the manifest has no triangle count bound. A native-Metabase warm-filter timing and <=500k-triangle reference measurement are still required.
+This measurement covers the snapshot viewer with 130 objects. The following sections give separate timings for the Metabase filter and a larger reference model.
 
 ### Native Metabase dashboard Tag filter warm switches (18 December 2026)
 
-Environment: live Metabase OSS v0.66.1.2 dashboard 2 `EDWall-3D D6 E2E` public link, native `Tag` filter (`text-tag` mapping to iframe `{{tag}}`), local EDWall-3D Server snapshot `demo-pump-station-ba294b` revision 1. Edge 159, 1440 × 1100. The page was loaded and the viewer was READY at EL201 before the five timed switches. `interactionMs` is from the click that opens the Tag filter widget to the viewer's confirmed status; `applyMs` is from clicking **Update filter**/**Set to default** to that status. Both include browser automation.
+The test used a public dashboard link in Metabase OSS v0.66.1.2, native `Tag` filter (`text-tag` mapping to iframe `{{tag}}`) and a local EDWall-3D Server snapshot `demo-pump-station-ba294b` revision 1. Edge 159, 1440 × 1100. The page was loaded and the viewer was READY at EL201 before the five timed switches. `interactionMs` is from the click that opens the Tag filter widget to the viewer's confirmed status; `applyMs` is from clicking **Update filter**/**Set to default** to that status. Both include browser automation.
 
 | Run | Target tag | interactionMs | applyMs | Viewer status |
 | ---: | --- | ---: | ---: | --- |
@@ -128,9 +128,9 @@ Environment: live Metabase OSS v0.66.1.2 dashboard 2 `EDWall-3D D6 E2E` public l
 | 5 | EL202 | 147.04 | 66.41 | EL202 · cube 20 m · highlighted 1 · neighbours 121 |
 | **Median** | | **142.45** | **63.58** | |
 
-All five switches were below the 1.5 s warm-switch criterion; max interaction 221.91 ms. No page errors were observed. The Demo snapshot manifest still has 130 objects and no triangle count, so the <=500k-triangle reference part of M-2 remains unverified; the real Metabase filter path itself is now measured.
+All five switches took less than 1.5 s. The longest interaction took 221.91 ms. The browser reported no page errors. The model contained 130 objects.
 
-### M-3: open a fragment in a 20 MB text-layer PDF (19 December 2026)
+### Open a fragment in a 20 MB text-layer PDF (19 December 2026)
 
 Fixture: generated with `pdfkit` (`compress:false`), 160 pages, 20,214,470 bytes; page 1 contains `PV-001 anchor on page 1` plus a large text block. `pdfjs-dist` verified `numPages:160` and extracted `PV-001 anchor on page 1` from page 1's text layer. The PDF was added through `POST /api/documents` (201) with one page-1 mention; that API upload took 1.43–1.48 s and is not part of the fragment-open timing.
 
@@ -146,7 +146,8 @@ Five opens from the PV-001 mention card in the Documents dialog (Edge 159, 1440 
 | **Median** | **147.84** | **152.16** | |
 
 All five fragment opens finished below the 1.5 s criterion (max frame load 224.14 ms). The shared 50 MB per-file limit (`documentLimits`) accepted this 20.2 MB fixture; the document request body cap is 80 MiB.
-### M-2/M-7 triangle bound and 499k-triangle synthetic reference (19 December 2026)
+
+### Viewer performance with 499,024 triangles (19 December 2026)
 
 - Snapshot report diagnostics for the Demo snapshot `demo-pump-station-ba294b` rev 1 (`V3_NE_HI`) record: ids 1, picked 1, visible 260, neighbours 259, loaded 259, **triangles 12,448**. The Demo reference is therefore within the ≤500k triangle bound.
 - Dedicated synthetic reference: `data/plant-room.ifc` plus 8,800 copies of `#4102=IFCVALVE` (each with a fresh GUID), loaded through Portable. Runtime reported 8,930 elements, 8,928 shown objects, **499,024 triangles**. Load to «Модель загружена», including browser launch, took 1,864–1,924 ms across two runs (Edge 159, 1440×1000).
@@ -159,23 +160,23 @@ All five fragment opens finished below the 1.5 s criterion (max frame load 224.1
 
   JS heap was about 76.6 MB after load and cube presentation; there was no hang and the selected geometry was not dropped (picked=1).
 - Reproduce with `npm run build:all`, then `npm run benchmark:m7` (`scripts/benchmark-m7-reference.mjs`). This synthetic reference measures viewer/cube work and does not re-run the native Metabase filter at 499k. The native Metabase Tag filter benchmark above remains five runs on the Demo snapshot now measured at 12,448 triangles (also ≤500k). `snapshot-browser` additionally asserts `triangles <= 500000` and `picked === ids` at 10/20/40 m.
-### O8 memory test: three 50 MB PDFs plus the demo model (19 December 2026)
+
+### Memory use with three 50 MB PDFs and the demo model (19 December 2026)
 
 - Fixture: three generated valid PDFs of exactly 50,000,000 bytes (short PV-001 text plus PDF comment padding), uploaded sequentially through the Documents UI after the demo model loaded. Browser Edge 159, viewport 1440×900. Reproduce: `npm run build:all`, then `npm run benchmark:o8` (`scripts/benchmark-o8-memory.mjs`).
 - Two runs: upload+index 10,481 / 10,199 / 10,157 ms, then 10,216 / 9,981 / 10,096 ms; all three saved (`documents=3`), no OOM.
 - Chromium `performance.memory.usedJSHeapSize` sampled at 100 ms: ~11.6 MB before, peak ≈1.17 GB, ≈1.10 GB after. Node process RSS: ≈129–131 MB before, peak ≈1.15 GB, ≈773 MB after (external peak ≈633 MB). JS heap includes temporary base64/JSON copies before GC; these are observations on this machine, not a memory guarantee.
-### M-6 build-size budget after locale packing (19 December 2026)
 
-The D17 translation expansion initially pushed entry JS to 2,082,983 B (+16.69%) and Portable HTML to 12,898,232 B (+15.81%), over the +10% limit. `npm run pack:locales` now gzip-packs the two new locale dictionaries and the legacy EN map; runtime decodes them synchronously. After rebuilding: entry JS 1,809,144 B (+1.35%), demo entry 1,809,299 B (+1.36%), static shell 2,032,682 B (−3.90%), Portable HTML 12,084,783 B (+8.51%); `npm run verify:budget` PASS.
+### Build size after locale packing (19 December 2026)
 
+Adding more translations initially pushed entry JS to 2,082,983 B (+16.69%) and Portable HTML to 12,898,232 B (+15.81%), over the +10% limit. `npm run pack:locales` now gzip-packs the two new locale dictionaries and the legacy EN map; runtime decodes them synchronously. After rebuilding: entry JS 1,809,144 B (+1.35%), demo entry 1,809,299 B (+1.36%), static shell 2,032,682 B (−3.90%), Portable HTML 12,084,783 B (+8.51%). The size check (`npm run verify:budget`) passed.
 
-### Revalidation after document progress/cancel (19 December 2026, head 3fce277)
+### Document progress and cancellation (19 December 2026)
 
 - `npm run benchmark:m7`: load 1,984 ms; 499,024 triangles, 8,930 elements; cube 20 m 2.7 ms and 40 m 0.9 ms, picked 1 / visible 8,930 / neighbours 8,929, heap 76.6 MB, no hang. Same reference and behaviour.
 - `npm run benchmark:o8`: three 50,000,000-byte PDFs, 10,593 / 10,257 / 10,226 ms; documents=3; browser JS heap peak ≈1.17 GB (after ≈1.10 GB), Node RSS peak ≈1.15 GB (after ≈772 MB). No OOM.
 
-
-### Final revalidation after binary document channel (5759505)
+### Results with binary document uploads
 
 - `npm run benchmark:m7`: load 1,935 ms; 499,024 triangles, 8,930 elements; 20 m 2.7 ms / 40 m 0.9 ms, picked 1 / visible 8,930 / neighbours 8,929; heap 76.6 MB; no hang.
 - `npm run benchmark:o8` (binary upload channel now avoids base64/JSON): three 50,000,000-byte PDFs 5,639 / 5,713 / 5,619 ms; documents=3; browser JS heap peak ≈1.20 GB (after ≈893 MB), Node RSS peak ≈853 MB (after ≈620 MB); no OOM.

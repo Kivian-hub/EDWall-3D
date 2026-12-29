@@ -2,7 +2,7 @@
 
 # Dashboard integrations
 
-Choose how the user reaches the scene, then decide who can read the revision. The following paths were exercised with synthetic data in local RC5 testing. The BI runtimes require separate installations.
+Choose how the user reaches the scene, then decide who can read the revision. The table describes checks on earlier builds with the listed software versions. Install each BI application separately.
 
 | Tested product | What ran | Boundary |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ A local-owner grant applies to the Viewer independently of dashboard roles. Keep
 
 ## Русский
 
-На локальных стендах RC5 проверены синтетические данные. Сами BI-системы устанавливаются отдельно.
+В таблице приведены результаты проверок предыдущих сборок с указанными версиями программ. Сами BI-системы устанавливаются отдельно.
 
 | Продукт и версия | Проверенный сценарий | Граница применимости |
 | --- | --- | --- |

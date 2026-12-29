@@ -1,6 +1,4 @@
-# FROZEN during EW-07 local GitHub preparation. Do not re-enable before explicit lead approval.
-# Original workflow is preserved in EW-07 evidence (ew07-gh-3d/before).
-name: "Verify published Windows release [FROZEN EW-07]"
+name: "Verify published Windows release (disabled)"
 
 on:
   workflow_dispatch:
@@ -14,5 +12,4 @@ jobs:
     permissions: {}
     steps:
       - name: Disabled publication workflow
-        run: echo "Frozen during EW-07; publication is not authorized."
-# Reason: workflow_dispatch downloads a published GitHub release and uses gh network access
+        run: echo "This workflow is disabled."

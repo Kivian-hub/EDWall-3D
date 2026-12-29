@@ -1,6 +1,4 @@
-# FROZEN during EW-07 local GitHub preparation. Do not re-enable before explicit lead approval.
-# Original workflow is preserved in EW-07 evidence (ew07-gh-3d/before).
-name: "Deploy Live Demo [FROZEN EW-07]"
+name: "Deploy Live Demo (disabled)"
 
 on:
   workflow_dispatch:
@@ -14,5 +12,4 @@ jobs:
     permissions: {}
     steps:
       - name: Disabled publication workflow
-        run: echo "Frozen during EW-07; publication is not authorized."
-# Reason: automatic push/tag deployment to GitHub Pages and pages:write/id-token permissions
+        run: echo "This workflow is disabled."

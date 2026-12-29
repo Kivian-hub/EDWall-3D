@@ -1,6 +1,6 @@
 # EDWall-3D Server — minimal Docker hosting
 
-Official server platform: Linux x86-64. The image uses Node.js 24 and binds loopback (`127.0.0.1`); the Compose file uses `network_mode: host` so the server's strict Host/local-address check keeps working while port 8775 is reachable on the Linux host. Do not expose it to the public internet; put access control and TLS in front of it if needed.
+This guide covers Docker on Linux x86-64. For the Windows ZIP, follow the [Windows server guide](QUICKSTART.md#server-on-windows-x64). The image uses Node.js 24 and binds loopback (`127.0.0.1`); the Compose file uses `network_mode: host` so the server's strict Host/local-address check keeps working while port 8775 is reachable on the Linux host. Do not expose it to the public internet; put access control and TLS in front of it if needed.
 
 ## Run
 
@@ -34,27 +34,11 @@ Stop the old stack from its original directory and make a backup of its bind-mou
 
 ## Limits
 
-- `network_mode: host` is the supported Linux deployment. Docker Desktop on Windows/macOS is not the official target for this minimum (use the native Windows server/Desktop path).
+- `network_mode: host` is the supported Linux deployment. Docker Desktop on Windows/macOS is not the official target for this minimum (on Windows use the native server).
 - No Caddy/TLS terminator is bundled for this server minimum; `metabase/` is the separate Metabase example stack.
-- Import of documents beyond the existing per-file limits, larger-model Desktop and scheduled connectors remain outside 0.2 server minimum.
+- Import of documents beyond the existing per-file limits, larger-model Desktop and scheduled connectors remain outside the scope of this deployment.
 ## Запуск и обновление Linux-сервера
 
 Скопируйте `docker-compose.example.yml` в `docker-compose.yml`. Для новой установки создайте `./data` командой `sudo install -d -m 0750 -o 1000 -g 1000 ./data`. Запустите `docker compose up -d --build` и откройте `http://127.0.0.1:8775/`. При изменении `TECTUM_PORT` проверка состояния также переключается на новый порт.
 
 При обновлении остановите старый стек из его каталога и сохраните копию `./data`. Перенесите настройки в новый Compose-файл. Контейнер теперь работает с UID/GID `1000:1000` по умолчанию. Если файлы созданы прежним контейнером от root, выдайте выбранному непривилегированному пользователю права на каталог данных и его содержимое. Для другой учётной записи задайте `EDWALL_UID` и `EDWALL_GID`. После запуска проверьте `docker compose ps` и откройте существующий проект.
-
-## Historical verification (2026-12-18)
-
-- `docker build -t edwall-server:local -f Dockerfile .` builds cleanly with BuildKit.
-- A container with a mounted data directory responds `200` on `/api/health` and `/`, reports `healthy`, and preserves state across restarts.
-- `docker compose -f docker-compose.example.yml config --quiet` exited 0. The temporary test container and data were removed afterwards; the image remains locally available.
-- `test/server-docker.test.mjs` guards the Dockerfile/compose/docs contract; base suite was 363 tests at that date (451 tests as of 2026-12-26).
-
-### AC-07 smoke on the D6 snapshot volume (rebuilt image `410a8110b462`, HEAD `5f4efd7`)
-
-- Container with host networking and `-v .planning/d6-data:/data`: `/api/health` 200; `/` 200; `/r/demo-pump-station-ba294b/1/viewer.html` 200 (11,775,431 B) with CSP `frame-ancestors 'self' http://127.0.0.1:31777` and injected parent allowlist; `/r/.../viewer-data.json` 200 (22,954 B).
-- `/api/backup.zip` 200 (431,046 B), ZIP entries `tags.sqlite`, `plant-room.ifc`, `backup-info.json`.
-- Image healthcheck reached `healthy`; `docker restart` returned to `healthy` and viewer still 200. Removing the container and starting a new one with the same data volume still served health, viewer and data. The test containers were then removed; the data volume stayed.
-- Restore was exercised after the rebuild: `restore-project.mjs` verified `tags.sqlite` and `plant-room.ifc` from the downloaded `/api/backup.zip`, restored them into a fresh folder inside the image, and the result booted with health 200, 130 tags and root 200. The restore now removes SQLite `-wal`/`-shm` sidecar files before renaming the database (previously it left `incomplete.sqlite-shm/-wal`).
-- The actual example Compose file was then started unchanged (`docker compose -f docker-compose.example.yml up -d`) with the D6 snapshot data staged under `./data`: `docker compose ps` reported `edwall-server running healthy`; `/api/health` 200, `/` 200, `/api/tags` 130 tags (first EL201), `/r/demo-pump-station-ba294b/1/viewer.html` 200 (11,775,345 B), `viewer-data.json` 200, and the Docker healthcheck reached `healthy`. `docker compose down` stopped and removed the container; copied data was removed and `./data` returned to its four tracked seed files.
-- AC-07 compose-up path is now exercised end-to-end; the only remaining server-adjacent gap in the plan is the separate D6 compose/Caddy + restricted-question path.
