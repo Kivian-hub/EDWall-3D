@@ -1,3 +1,4 @@
+import { tagLanguage } from '../core/documents/ocr-language.mjs';
 import JSZip from 'jszip';
 import { setupDocumentRegister } from './document-register-ui.js';
 import readExcelFile from 'read-excel-file/web-worker';
@@ -90,9 +91,10 @@ async function extractPdf(bytes, { signal, onProgress, page } = {}) {
 
 // OCR contributes only searchable page text to this project's document index.
 // No second review queue, decision record or outgoing document packet is created.
-async function indexPdf(bytes, options = {}) {
+async function indexPdf(bytes, tags, options = {}) {
   const locations = await extractPdf(bytes, options);
   if (!locations.some(row => !row.text.trim())) return locations;
+  const language = tagLanguage(tags);
   await import('../core/documents/offline-ocr.mjs');
   let length = locations.reduce((n,row) => n + row.text.length, 0);
   for (const row of locations) {
@@ -100,7 +102,7 @@ async function indexPdf(bytes, options = {}) {
     checkAbort(options.signal);
     const {image} = await extractPdf(bytes, {page:row.page,signal:options.signal});
     try {
-      const words = await globalThis.EDWallOCR(image, {language:'eng+rus'});
+      const words = await globalThis.EDWallOCR(image, {language});
       checkAbort(options.signal);
       row.text = words.map(word => word.text).join(' ').trim();
       if (row.text) row.label += ' · OCR';
@@ -123,7 +125,7 @@ function assertZipBudget(zip) {
 }
 
 
-export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSelectTag, onDocumentsChanged, getReturnRow, onReturnRow }) {
+export function setupDocumentWorkspace({ read, write, apiFetch, getTags = () => [], onSaveSet, onSelectTag, onDocumentsChanged, getReturnRow, onReturnRow }) {
   const get = id => document.getElementById(id);
   const dialog = get('documents-dialog'), fileInput = get('documents-file');
   const list = get('documents-list'), status = get('documents-status'), upload = get('documents-upload'), cancelButton = get('documents-cancel');
@@ -575,7 +577,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
     const token = register.generation();
     if (file.size > documentLimits.fileBytes) throw new Error(t('documents.fileTooLarge', { max: documentLimits.fileBytes / 1_000_000 }));
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const locations = await indexPdf(bytes);
+    const locations = await indexPdf(bytes,getTags());
     register.current(token);
     const response = await apiFetch('/api/documents/binary', { method:'POST', headers:{ 'Content-Type':'application/octet-stream' },
       body:encodeDocumentBinary({name:file.name,bytes,locations}) });
@@ -609,7 +611,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
       const options = { signal: controller.signal, onProgress: ({ done, total }) => {
         if (!controller.signal.aborted) status.textContent = t('documents.indexing', { done, total });
       } };
-      const locations = await (/\.pdf$/i.test(file.name) ? indexPdf(bytes, options) : /\.xlsx$/i.test(file.name) ? extractXlsx(bytes, options) : extractDocx(bytes, options));
+      const locations = await (/\.pdf$/i.test(file.name) ? indexPdf(bytes,getTags(),options) : /\.xlsx$/i.test(file.name) ? extractXlsx(bytes, options) : extractDocx(bytes, options));
       checkAbort(controller.signal);
       register.current(token);
       cancelButton.disabled = true;

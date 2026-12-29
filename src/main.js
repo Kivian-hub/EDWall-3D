@@ -477,7 +477,7 @@ function standardCard(obj,fields){
 const documentCountCache = new Map();
 const documentAnchorsCache = new Map();
 const documentWorkspace = setupDocumentWorkspace({
-  read, write, apiFetch,
+  read, write, apiFetch, getTags: () => tags,
   onSaveSet: saveResult,
   onSelectTag: (code) => { void chooseTag(code, true, true); },
   onDocumentsChanged: () => { documentCountCache.clear(); documentAnchorsCache.clear(); if (activeTag) renderCard(); },

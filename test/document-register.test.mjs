@@ -100,3 +100,13 @@ test('Document mentions stay local and cannot be approved through the import end
   assert.deepEqual(readRegister(catalog.db,project),view);
   assert.equal(globalThis.EDWallPDF,undefined);
 });
+
+test('OCR alphabet follows model tags independently of the interface language', async () => {
+  const {tagLanguage} = await import('../core/documents/ocr-language.mjs');
+  const latin = {code:'1234-P-104'}, cyrillic = {code:'1234-Р-104'};
+  assert.equal(tagLanguage([latin]),'eng');
+  assert.equal(tagLanguage([cyrillic]),'rus');
+  assert.equal(tagLanguage([latin,cyrillic]),'eng+rus');
+  assert.equal(tagLanguage([]),'eng+rus');
+  assert.notEqual(latin.code,cyrillic.code);
+});
