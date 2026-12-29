@@ -32,6 +32,8 @@ export function createApiRouter({
   postgresSources,
   getProject = () => ({ name: 'Проект', modelUrl: '' }),
   isPortable = false,
+  hub = null,
+  publishable = null,
   strictEditPreconditions = false
 }) {
   const datasetApi = createDatasetApi({evaluateSoma,catalog,nwdSearch,getDatasetSql,publisher, sheetCoverage});
@@ -61,7 +63,8 @@ export function createApiRouter({
     const ew03Scene = ew03SceneApi.handle(method, pathname, body || {}, { ifMatch, requirePrecondition: strictEditPreconditions });
     if (ew03Scene) return ew03Scene;
     if (pathname === '/api/soma/active-revision' && method === 'GET') return ok(activeRevisionProjection(catalog.soma.state()));
-    if (pathname === '/api/soma' && method==='GET') return ok({...catalog.soma.state(),project:getProject().name});
+    if (pathname === '/api/soma' && method==='GET') return ok({...catalog.soma.state(),project:getProject().name,...(hub?{hub:true}:{})});
+    if (hub && pathname === '/api/soma/shared' && method==='GET') return ok({standard:hub.standard()||null});
     if (pathname === '/api/soma/spellings' && method==='GET') return ok({variants:catalog.soma.spellings()});
     if (pathname === '/api/soma/fields' && method==='GET') return ok({fields:catalog.soma.cells(searchParams.get('code'))});
     if (method==='POST' && pathname==='/api/soma/preview') return ok(catalog.soma.preview(body||{}));
@@ -75,7 +78,11 @@ export function createApiRouter({
     }
     if (pathname === '/api/documents/register') {
       const { readRegister, writeRegister } = await import('../core/documents/registry-store.mjs');
-      if (method === 'GET') return ok({ ...readRegister(catalog.db, getProject().name), readOnly });
+      if (method === 'GET') {
+        const view = readRegister(catalog.db, getProject().name);
+        return ok(hub ? hub.apply(view) : {...view, readOnly});
+      }
+      if (hub) throw new TagSetError(403,'Review shared links in Audit.');
       if (readOnly) throw new TagSetError(403,'Editor access required.');
       if (method === 'POST') return ok(writeRegister(catalog.db, getProject().name, body));
     }
@@ -272,6 +279,11 @@ export function createApiRouter({
     }
 
     // Exports
+    if (pathname === '/api/export/model' && method === 'POST' && publishable && !hub) {
+      const data=await publishable();
+      if(!data)throw new TagSetError(409,'Wait for the model to finish loading.');
+      return ok(data);
+    }
     if (pathname === '/api/export/tags.xlsx' && method === 'POST') {
       const { tags, coverage } = await geometrySnapshot();
       const lang = body?.lang === 'en' ? 'en' : 'ru';

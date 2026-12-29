@@ -26,6 +26,7 @@ import { createNodeDocumentBlobStore } from '../core/documents/document-blob-sto
 import { createMeshCacheManager } from '../core/ifc/ifc-mesh-cache.mjs';
 import { detectNetworkInterfaces, isPrivateLanIpv4, loadNetworkConfig, saveNetworkConfig } from './network-config.mjs';
 import { loadServerNetworkPolicy, serverNetworkPolicyPath as serverNetworkPolicyFile } from './network-policy-file.mjs';
+import { connectHub, modelSource } from './hub-client.mjs';
 import { projectTransfers } from './project-transfers.mjs';
 import { createApiRouter } from './api-routes.mjs';
 import {evaluateSoma} from '../core/soma/soma-mask-node.mjs';
@@ -607,7 +608,10 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
   }
 
   const nwdSearch = createServerNwdSearch(catalog,modelsDir,meshCacheDir);
+  const publishable = modelSource({catalog,baseDataDir,meshCacheDir});
+  const hub = await connectHub({publishable,project,prefix});
   const handleSharedApi = createApiRouter({
+    hub,publishable,
     evaluateSoma,
     getDatasetSql: async () => (await import('sql.js')).default(),
     publisher: biDirectory && createDatasetPublisher(join(biDirectory, prefix.split('/').at(-1) || '_default')),
@@ -1136,6 +1140,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
     db: catalog.db,
     jobs: jobRuntime,
     async close() {
+      await hub?.close();
       await jobRuntime.close();
       await meshCache.close();
       nwdSearch.close();
@@ -1301,6 +1306,19 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
   // Reserve and keep the actual HTTP listener before touching storage. A second
   // simultaneous launch cannot pass a check-then-bind window and open the same DB.
   let primary;
+  function ensureWorkspace(id,project) {
+      if (!workspaces.has(id)) {
+        const opened = openWorkspace({
+          dbPath: join(projectsDir, id, 'tags.sqlite'), project, prefix: project.path, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
+          postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions
+        }).catch((error) => {
+          workspaces.delete(id);
+          throw error;
+        });
+        workspaces.set(id, opened);
+      }
+  }
+
   const server = createServer((request,response) => {
     if (!primary) return apiError(response,503,'The project is starting. Please try again shortly.');
     return handleRequest(request,response);
@@ -1352,10 +1370,22 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       }
     }
 
+    const configFile=process.env.EDWALL_HUB_CONFIG;
+    if(configFile){
+      const {workspace}=JSON.parse(await readFile(configFile,'utf8'));
+      if(workspace!=null){
+        if(!projects.has(workspace))throw new Error('Check the project selected for Hub.');
+        ensureWorkspace(workspace,projects.get(workspace));
+        await workspaces.get(workspace);
+      }
+    }
     primary = await openWorkspace({ dbPath, project: defaultProject, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
       postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions });
   } catch (error) {
     await closeServer(server,{force:true});
+    for (const opened of await Promise.allSettled(workspaces.values())) {
+      if (opened.status === 'fulfilled') await opened.value.close();
+    }
     throw error;
   }
 
@@ -1522,16 +1552,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       const project = projects.get(id);
       if (!project) return apiError(response, 404, 'Project not found.');
       if (deleting.has(id)) return apiError(response, 409, 'Project deletion is in progress.');
-      if (!workspaces.has(id)) {
-        const opened = openWorkspace({
-          dbPath: join(projectsDir, id, 'tags.sqlite'), project, prefix: project.path, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
-          postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions
-        }).catch((error) => {
-          workspaces.delete(id);
-          throw error;
-        });
-        workspaces.set(id, opened);
-      }
+      ensureWorkspace(id,project);
       activeRequests.set(id, (activeRequests.get(id) ?? 0) + 1);
       let handled = false;
       let released = false;

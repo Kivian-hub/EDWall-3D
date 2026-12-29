@@ -141,6 +141,16 @@ function tagsSheet(tags, lang = 'ru') {
   return { sheetName: en ? 'Tag Register' : 'Реестр тегов', headers, rows, widths };
 }
 
+export function exportModelCsv(tags, lang) {
+  const {headers,rows}=tagsSheet(tags,lang);
+  const cell=value=>{
+    let text=String(value??'');
+    if(/^[\s\uFEFF]*[=+@-]/.test(text))text="'"+text;
+    return '"'+text.replaceAll('"','""')+'"';
+  };
+  return '\uFEFF'+[headers,...rows].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+}
+
 export function exportTagsWorkbookBytes(tags, lang = 'ru') {
   return buildXlsxBytes(tagsSheet(tags, lang));
 }

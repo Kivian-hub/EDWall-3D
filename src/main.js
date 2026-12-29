@@ -17,7 +17,7 @@ import { createExcelExportActions } from './features/excel-export-actions.js';
 import { bindScenePrint } from './scene-print.js';
 import { bindDialogFocusReturn, currentLanguage, onLanguageChange, setI18nText, setupLanguage, setupSettings, t } from './i18n.js';
 import { readNwdDetailLevel, maximumNwdGeometryEnabled } from './nwd-geometry-budget.js';
-import { modelRows } from './audit-scope.js';
+import { auditScope, modelRows } from './audit-scope.js';
 import { startExchange } from './portable-exchange.js';
 import { setupSoma } from './soma-ui.js';
 
@@ -478,6 +478,18 @@ const documentCountCache = new Map();
 const documentAnchorsCache = new Map();
 const documentWorkspace = setupDocumentWorkspace({
   read, write, apiFetch, getTags: () => tags,
+  modelExport:async()=>{
+    if(!isPortableMode()){
+      const {records}=await write('/api/export/model','POST',{});
+      return records.map(r=>({code:r.tag,ifcName:r.name,ifcClass:r.class,category:r.class,storey:r.storey,geometryIds:r.ids}));
+    }
+    const folder=localRuntime.store.getFolderHandle(),catalog=tags;
+    const source=await modelRows(tags,getLoadedLayerMetas(),nwdTagLocations,
+      (view,ids)=>isCurrentNwdView(view)?viewer.nwdStates(view.session,ids):[]);
+    const {rows}=await auditScope(source,folder);
+    if(tags!==catalog||localRuntime.store.getFolderHandle()!==folder)throw new Error(t('exchange.changed'));
+    return rows;
+  },
   onSaveSet: saveResult,
   onSelectTag: (code) => { void chooseTag(code, true, true); },
   onDocumentsChanged: () => { documentCountCache.clear(); documentAnchorsCache.clear(); if (activeTag) renderCard(); },
