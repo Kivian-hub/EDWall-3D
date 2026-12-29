@@ -141,8 +141,13 @@ test('D1: Portable and Desktop preserve Registry -> Object -> Document (p. 2) ->
     assert.match(frameSrc || '', /#page=2\b/);
 
     const pdf = page.locator('#documents-pdf-preview');
+    // The native PDF viewer can paint after the frame becomes visible.
+    // Wait for the page-specific pixels, even on a busy headless browser.
+    await page.bringToFront();
+    await pdf.scrollIntoViewIfNeeded();
     let painted = false;
-    for (let i = 0; i < 20 && !painted; i++) {
+    const paintDeadline = Date.now() + 20000;
+    while (!painted && Date.now() < paintDeadline) {
       await delay(250);
       const png = await pdf.screenshot();
       painted = await page.evaluate(async (bytes) => {
