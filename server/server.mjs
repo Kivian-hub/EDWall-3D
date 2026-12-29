@@ -283,7 +283,8 @@ async function streamUploadToFile(request, destPath, { maxBytes, validateFirstCh
   await mkdir(dirname(destPath), { recursive: true });
   const hash = request.headers['idempotency-key'] !== undefined ? createHash('sha256') : null;
   const headerBytes = maxBytes === MAX_ATT_UPLOAD_BYTES ? 2048 : 512;
-  let out, bytes = 0, head = Buffer.alloc(0);
+  // Only models and ATT sidecars supply a header validator. Regular attachments stream directly.
+  let out, bytes = 0, head = validateFirstChunk ? Buffer.alloc(0) : null;
   try {
     out = await open(destPath, 'wx');
     // Wait for each write, including partial writes. Close the handle before
