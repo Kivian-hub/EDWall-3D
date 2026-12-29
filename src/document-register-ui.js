@@ -55,14 +55,17 @@ export function setupDocumentRegister({ read, write, modelExport, openAnchor, sh
     presenter = L.mount({
       hub:()=>view?.hub,sources:()=>view?.hub?.sources,model:onSelectTag,
       exportModel:modelExport&& (async format=>{
+        const project=view?.registry?.project;
+        if(!project||view.hub)throw new Error(t('exchange.changed'));
         const rows=await modelExport();
         if(!rows.length||rows.length>100000)throw new Error(t('exchange.rows'));
         const { exportTagsWorkbookBytes,exportModelCsv }=await import('../core/excel/excel-export.mjs');
         const lang=currentLanguage();
-        const bytes=format==='xlsx'?await exportTagsWorkbookBytes(rows,lang):exportModelCsv(rows,lang);
+        const bytes=format==='xlsx'?await exportTagsWorkbookBytes(rows,lang,project):exportModelCsv(rows,lang,project);
         const latest=await modelExport();
+        const fresh=await read(endpoint);
         current(token);
-        if(view.hub||JSON.stringify(rows)!==JSON.stringify(latest))throw new Error(t('exchange.changed'));
+        if(view.hub||fresh.hub||view.registry.project!==project||fresh.registry.project!==project||JSON.stringify(rows)!==JSON.stringify(latest))throw new Error(t('exchange.changed'));
         const blob=new Blob([bytes],{type:format==='csv'?'text/csv;charset=utf-8':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
         downloadBlob(blob,(lang==='ru'?'Теги модели':'Model tags')+'.'+format);
       }),

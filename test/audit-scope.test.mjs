@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
 import { auditScope, modelRows } from '../src/audit-scope.js';
-import { exportTagsWorkbookBytes } from '../core/excel/excel-export.mjs';
+import { exportTagsWorkbookBytes, exportModelCsv } from '../core/excel/excel-export.mjs';
 
 const tags = ['P-001', 'P-002', 'p-001', ' P-001', 'P-1'].map(code => ({ code }));
 const folder = data => ({
@@ -51,4 +51,20 @@ test('Use only model fields, including when a spreadsheet changed the same tag',
     {code:'P-004',ifcName:'P-004',category:'Valve',nwdLinked:true}]);
   assert.deepEqual(await modelRows(rows,[],new Map()),[]);
   assert.deepEqual(await modelRows(rows,[...layers,...layers],new Map()),[]);
+});
+
+test('Project transfers bind every model row to its exact project in CSV and Excel', async () => {
+  for (const [lang, heading] of [['en', 'Model project'], ['ru', 'Проект модели']]) {
+    const rows = tags.slice(0, 2);
+    const csv = exportModelCsv(rows, lang, 'Plant 02').trim().split('\r\n');
+    assert.ok(csv[0].endsWith('"' + heading + '"'));
+    assert.ok(csv.slice(1).every(line => line.endsWith('"Plant 02"')));
+    const book = await JSZip.loadAsync(await exportTagsWorkbookBytes(rows, lang, 'Plant 02'));
+    const xml = await book.file('xl/worksheets/sheet1.xml').async('string');
+    assert.ok(xml.includes('>' + heading + '<'));
+    assert.equal(xml.split('>Plant 02<').length, 3);
+    assert.throws(() => exportModelCsv(rows, lang, ' '));
+    assert.notEqual(exportModelCsv(rows, lang, '=A'), exportModelCsv(rows, lang, "'=A"));
+    assert.ok(!exportModelCsv(rows, lang).includes(heading));
+  }
 });
