@@ -911,6 +911,7 @@
   "proposal.reason": "Основание — {reason}",
   "proposal.close": "Закрыть",
   "somaUi.checking": "Проверяем {label}…",
+  "somaUi.basicSummary": "Базовый формат {schema} · Таблиц — {tables} · Строк — {rows}",
   "somaUi.schemaSummary": "Схема {schema} · Профиль {profile} {version} · Таблиц — {tables} · Строк — {rows}",
   "somaUi.unresolvedSummary": "Без однозначного класса — {unresolved} из {total}. Назначений предыдущей редакции для сверки — {mappingReview}.",
   "somaUi.carried": "Сохранятся совместимые назначения — {count}.",

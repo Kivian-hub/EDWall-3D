@@ -212,7 +212,9 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
         }
         const count=p.changes.reduce((s,c)=>s+c.actual,0);
         preview.append(node('h3',[projectLabel(p.project),p.revision,p.format].join(' · ')),
-          node('p',t('somaUi.schemaSummary', { schema: p.schemaVersion, profile: p.profile, version: p.profileVersion, tables: p.changes.length, rows: count })),
+          node('p',t(p.schemaVersion==='1.0.0'?'somaUi.basicSummary':'somaUi.schemaSummary', {
+            schema: p.schemaVersion, profile: p.profile, version: p.profileVersion, tables: p.changes.length, rows: count,
+          })),
           node('p',t('somaUi.unresolvedSummary', { unresolved: p.unresolved, total: p.total, mappingReview: p.mappingReview })));
         preview.append(reviewNotice(p));
         if(p.carried)preview.append(node('p',t('somaUi.carried', { count: p.carried })));

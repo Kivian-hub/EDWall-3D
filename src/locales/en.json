@@ -911,6 +911,7 @@
   "proposal.reason": "Reason — {reason}",
   "proposal.close": "Close",
   "somaUi.checking": "Checking {label}…",
+  "somaUi.basicSummary": "Basic format {schema} · Tables — {tables} · Rows — {rows}",
   "somaUi.schemaSummary": "Schema {schema} · Profile {profile} {version} · Tables — {tables} · Rows — {rows}",
   "somaUi.unresolvedSummary": "No unambiguous class — {unresolved} of {total}. Previous edition assignments to review — {mappingReview}.",
   "somaUi.carried": "Compatible assignments will be kept — {count}.",

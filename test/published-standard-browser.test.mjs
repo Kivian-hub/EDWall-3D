@@ -21,10 +21,10 @@ const primary=codes[0], alternate=codes[1];
 const legacyName='Synapse-R1-1.0.0';
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 const languages={
-  en:{apply:'Apply',close:'Close',activate:'Activate saved edition',history:'Saved editions',
+  en:{basic:'Basic format 1.0.0',apply:'Apply',close:'Close',activate:'Activate saved edition',history:'Saved editions',
     className:'Standard class',yes:'Compliant',no:'Non-compliant',rules:/^Designation rules?$/,
     repeat:'This edition is already saved',damage:'publication checksum does not match',open:/Open project\.sqlite/},
-  ru:{apply:'Применить',close:'Закрыть',activate:'Активировать сохранённую редакцию',history:'Сохранённые редакции',
+  ru:{basic:'Базовый формат 1.0.0',apply:'Применить',close:'Закрыть',activate:'Активировать сохранённую редакцию',history:'Сохранённые редакции',
     className:'Класс стандарта',yes:'Соответствует',no:'Не соответствует',rules:/^Правил(?:о|а) обозначения$/,
     repeat:'Эта редакция уже сохранена',damage:'Контрольная сумма публикации не совпадает',open:/Открыть файл project\.sqlite/},
 };
@@ -131,7 +131,11 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
       await open();
       await choose(name);
       const spec=expected.packages[name];
-      await waitText(dialog.locator('.soma-preview'),name===legacyName?'1.0.0':'1.1.0');
+      const preview=dialog.locator('.soma-preview');
+      await waitText(preview,name===legacyName?'1.0.0':'1.1.0');
+      const summary=await preview.locator('h3 + p').innerText();
+      assert.ok(summary.includes(name===legacyName?tr.basic:'EDWall-3D 1'),summary);
+      assert.doesNotMatch(summary,/Synapse/i);
       const entries=await dialog.locator('tbody tr').evaluateAll(rows=>rows.map(row=>
         [row.dataset.table,row.cells[0].textContent,Number(row.cells[2].textContent)]));
       assert.equal(entries.length,Object.keys(spec.rows).length);
@@ -342,7 +346,10 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
     await maskStatus(tr.yes);
     await page.waitForFunction(()=>window.__TECTUM_SCENE_DIAGNOSTICS__?.picked===1);
     await apply(legacyName);
-    assert.equal((await state()).data.StandardSnapshot,undefined);
+    const legacy=(await state()).data;
+    assert.equal(legacy.StandardSnapshot,undefined);
+    assert.equal(legacy.Manifest[0].profile,'Synapse');
+    assert.equal(legacy.Manifest[0].profile_version,'1');
     assert.deepEqual(external,[]);
     assert.deepEqual(errors,[]);
   });
