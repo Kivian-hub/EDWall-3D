@@ -2,7 +2,7 @@
 
 # EDWall-3D
 
-The equipment register says the valve is **Ready**. The crew on site says **In progress**. With EDWall-3D you can find the valve in the model, open both spreadsheet rows and check the relevant page of the equipment passport.
+The equipment register says the valve is **Ready**. The crew on site says **In progress**. With EDWall-3D you can find the valve in the model, compare the two sources and check the relevant page of the equipment passport.
 
 **[Download Portable for Edge or Chrome](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip)** · [Other downloads](#downloads) · [User guide](docs/README.md)
 
