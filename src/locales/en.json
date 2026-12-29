@@ -1138,7 +1138,7 @@
   "somaInput.unknownSheet": "Unknown sheet “{name}”. Choose the original workbook exported for EDWall-3D.",
   "somaInput.duplicateSheet": "The sheet “{name}” appears more than once. Export a new workbook for EDWall-3D.",
   "somaInput.inBook": "{filename} · sheet “{name}”",
-  "somaInput.unsupportedExport": "3D cannot open a {profile} {version} export. In Standard, open the published edition and export it as EDWall-3D 1.1.0.",
+  "somaInput.unsupportedExport": "3D cannot open exports in format {version}. In Standard, open the published edition and export it as EDWall-3D 1.1.0.",
   "somaInput.sheetNotFound": "Sheet not found: {name}.",
   "somaInput.rowGap": "{name} — row gap at {row}.",
   "somaInput.cellGap": "{label} — cell gap.",

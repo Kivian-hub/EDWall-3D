@@ -49,16 +49,18 @@ test('unreadable package files identify the affected input',async()=>{
   }
 });
 test('Synapse 2.0.0 is identified by the manifest before reading other tables',async()=>{
+  const correctRefusal=error=>error.status===400 && !/Synapse/i.test(error.message) &&
+    /2\.0\.0.*EDWall-3D 1\.1\.0/.test(error.message);
   const manifest=new File(['profile,schema_version,profile_version\r\nSynapse,2.0.0,2'],'Manifest.csv');
   const extra=new File(['"unfinished'],'ClassProperties.csv');
   for(const files of [[manifest,extra],[extra,manifest],[manifest]]){
     await assert.rejects(readSomaFiles(files),error=>
-      error.status===400 && /Synapse 2\.0\.0.*EDWall-3D 1\.1\.0/.test(error.message) &&
+      correctRefusal(error) &&
       error.message.includes(files.length===1?'Manifest.csv':extra.name));
   }
   const raw={Manifest:somaCsv(await manifest.text(),manifest.name)};
   for(const language of ['en','ru']){
-    assert.throws(()=>validateSoma(raw,language,true),/Synapse 2\.0\.0.*EDWall-3D 1\.1\.0/);
+    assert.throws(()=>validateSoma(raw,language,true),correctRefusal);
   }
 });
 test('Supported inputs distinguish a duplicate file from an unknown name',async()=>{

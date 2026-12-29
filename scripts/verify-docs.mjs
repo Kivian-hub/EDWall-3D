@@ -106,9 +106,30 @@ export function checkDownloads(name, text) {
   }
 }
 
+function checkScreenshots(files) {
+  const screenshots = ['overview', 'valve', 'conflict-origins', 'passport-pdf', 'section', 'linking-review', 'dashboard-viewer'];
+  const names = ['social-preview.png', 'demo-walkthrough.gif', 'demo-walkthrough-ru.gif'];
+  for (const language of ['en', 'ru']) {
+    for (const shot of screenshots) names.push(shot + '-' + language + '.png');
+  }
+  const images = [...files.keys()].filter(name => name.startsWith('docs/images/'));
+  assert.deepEqual(images.sort(), names.map(name => 'docs/images/' + name).sort(), 'Check the English and Russian screenshot sets');
+  for (const name of images) {
+    const bytes = readFileSync(name);
+    if (name.endsWith('.gif')) {
+      assert.equal(bytes.toString('ascii', 0, 6), 'GIF89a', name);
+      assert.deepEqual([bytes.readUInt16LE(6), bytes.readUInt16LE(8)], [1120, 700], name);
+    } else {
+      assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', name);
+      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1440, 900], name);
+    }
+  }
+}
+
 export function verifyDocs(paths) {
   const files = new Map(paths.map(name => [name, name.endsWith('.md') ? readFileSync(name, 'utf8') : '']));
   const count = checkLinks(files, ['README.md', 'README.ru.md']);
+  checkScreenshots(files);
   for (const text of files.values()) checkInstallExamples(text);
   for (const name of ['README.md', 'README.ru.md', 'docs/RELEASE-NOTES.md']) {
     const text = files.get(name);

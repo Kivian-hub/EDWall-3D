@@ -1138,7 +1138,7 @@
   "somaInput.unknownSheet": "Неизвестный лист «{name}». Выберите исходную книгу, выгруженную для EDWall-3D.",
   "somaInput.duplicateSheet": "Лист «{name}» повторяется. Заново выгрузите книгу для EDWall-3D.",
   "somaInput.inBook": "{filename} · лист «{name}»",
-  "somaInput.unsupportedExport": "3D не поддерживает выгрузку {profile} {version}. В Standard откройте опубликованную редакцию и выгрузите её в формате EDWall-3D 1.1.0.",
+  "somaInput.unsupportedExport": "3D не поддерживает формат {version}. В Standard откройте опубликованную редакцию и выгрузите её в формате EDWall-3D 1.1.0.",
   "somaInput.sheetNotFound": "Не найден лист {name}.",
   "somaInput.rowGap": "{name} — пропуск строки {row}.",
   "somaInput.cellGap": "{label} — пропуск ячейки.",
