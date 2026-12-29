@@ -420,6 +420,8 @@ test('Desktop saves filtered tag sets', {timeout:50000}, async t => {
   const page = await browser.newPage({ locale: 'ru-RU', viewport:{width:1280,height:900}});
   await page.addInitScript(() => { try { localStorage.setItem('tectum.language', 'ru'); } catch {} });
   await page.goto(portal.url);
+  // The first model link refresh invalidates any import preview created before it finishes.
+  await page.locator('#connection[data-state="ready"]').waitFor({ state: 'attached' });
   const { exerciseSetSources } = await import('./set-sources-ui.mjs');
   await exerciseSetSources(page);
 });

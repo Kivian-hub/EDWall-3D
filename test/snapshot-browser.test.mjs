@@ -118,6 +118,7 @@ test('Portable publishes a verified pinned snapshot zip and advances only to a n
   const importErrors = [];
   importedPage.on('pageerror', error => importErrors.push(error.message));
   await importedPage.goto(pathToFileURL(file).href);
+  await importedPage.locator('#portable-start-primary').waitFor({ state: 'visible' });
   await importedPage.locator('#portable-open-file').setInputFiles({ name: zipDownload.suggestedFilename(),
     mimeType: 'application/zip', buffer: await readFile(await zipDownload.path()) });
   await importedPage.waitForFunction(() => window.__TECTUM_RUNTIME__?.isReady === true, null, { timeout: 15000 });
@@ -322,6 +323,7 @@ test('Portable starts in both languages at 740×390 and restores the one-click f
   assert.match(backup.suggestedFilename(), /\.edwall\.zip$/);
   const restored = await browser.newPage({ locale: 'en-US', offline: true, viewport: { width: 390, height: 844 } });
   await restored.goto(route);
+  await restored.locator('#portable-start-primary').waitFor({ state: 'visible' });
   await restored.locator('#portable-open-file').setInputFiles({
     name: backup.suggestedFilename(), mimeType: 'application/zip', buffer: await readFile(await backup.path())
   });
@@ -646,6 +648,7 @@ test('NWD snapshot report resolves a branch tag and loads its geometry on demand
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   await page.goto(pathToFileURL(file).href);
+  await page.locator('#portable-start-primary').waitFor({ state: 'visible' });
   await page.setInputFiles('#portable-open-file', { name: 'project.sqlite', mimeType: 'application/octet-stream', buffer: await readFile(database) });
   await page.waitForFunction(() => window.__TECTUM_RUNTIME__?.isReady === true, null, { timeout: 20000 });
   const seeded = await page.evaluate(() => window.__TECTUM_RUNTIME__.getCatalog().tags().find(tag => tag.code === 'NWD-REG-ALIAS'));

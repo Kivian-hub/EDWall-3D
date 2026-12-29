@@ -599,6 +599,16 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
     store,
     get isReady() { return ready; },
     getCatalog: () => catalog,
+    // History writes are synchronous. Keep the same project and Standard
+    // rollback boundaries as the local request handler.
+    updateJournal(expected, action) {
+      if (!ready || !catalog || catalog !== expected || switching) throw new Error(t('exchange.changed'));
+      if (reportModel) throw new Error(t('localApi.readOnlyShowcase'));
+      if (savingStandard) throw new Error(t('localApi.waitProjectSave'));
+      const result = action(catalog.db);
+      triggerAutosave();
+      return result;
+    },
     getSqlJs,
     async openReport(model, tags) {
       reportModel = { ...model, id: 0, builtin: true, meshStatus: 'client' };

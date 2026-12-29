@@ -485,7 +485,11 @@ const documentWorkspace = setupDocumentWorkspace({
 });
 window.__TECTUM_DOCUMENT_WORKSPACE__ = documentWorkspace;
 window.__TECTUM_ACTIVE_TAG__ = () => activeTag;
-get('postgres-open').hidden = isPortableMode();
+if (isPortableMode()) {
+  const openExport = get('postgres-open');
+  setI18nText(openExport, 'journal.db');
+  openExport.addEventListener('click', () => excelImport.open({ databaseExport: true }));
+}
 if (!isPortableMode()) setupPostgresWorkspace({ read, write, onImported: showImportedRegistry });
 
 function tagLink(code) {
@@ -2680,7 +2684,7 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
     if (!isPortableMode()) void setupServerProjects({get, write, toaster, confirmDialog, clearSessionContext}).catch((error) => toaster.show(error.message));
     if (isPortableMode()) void startExchange({
       soma, getTags: () => tags, initialize, notify: text => toaster.show(text),
-      store: localRuntime.store, confirmDialog,
+      runtime: localRuntime, store: localRuntime.store, confirmDialog,
       sceneCounts: () => ({
         selected: selectedTags().length,
         visible: viewer ? tags.reduce((count, tag) => count + Number(

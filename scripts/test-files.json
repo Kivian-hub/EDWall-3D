@@ -6,6 +6,7 @@
   "test/i18n.test.mjs",
   "test/atlas-appearance.test.mjs",
   "test/audit-scope.test.mjs",
+  "test/portable-journal.test.mjs",
   "test/issue-view.test.mjs",
   "test/intent-replay.test.mjs",
   "test/td02-ui-i18n.test.mjs",

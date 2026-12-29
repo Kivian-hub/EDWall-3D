@@ -1,6 +1,6 @@
 import { exactTagKey } from '../core/catalog/tag-identity.mjs';
 import { columnLetter, excelFields, excelLimits, prepareRegistry, suggestHeaderRow, suggestTagColumn, tagKey } from '../core/excel/excel-registry.mjs';
-import { t } from './i18n.js';
+import { setI18nText, t } from './i18n.js';
 import { nwdSheetKind, nwdWorkbookSheets } from '../core/excel/excel-nwd-workbook.mjs';
 import sqlWasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 
@@ -461,7 +461,17 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
     next.postMessage({ file, original: preserveText?.() ? file : null, sqlWasmUrl: new URL(sqlWasmUrl, document.baseURI).href });
   }
 
-  function openImportDialog() {
+  const databaseNote = document.createElement('p');
+  databaseNote.className = 'form-note';
+  databaseNote.id = 'database-export-note';
+  databaseNote.hidden = true;
+  fileInput.closest('.file-field').before(databaseNote);
+
+  function openImportDialog({ databaseExport = false } = {}) {
+    databaseNote.hidden = !databaseExport;
+    if (databaseExport) setI18nText(databaseNote, 'journal.dbNote');
+    setI18nText(get('excel-title'), databaseExport ? 'journal.db' : 'excelDialog.importTitle');
+    setI18nText(form.querySelector('label[for="excel-file"]'), databaseExport ? 'journal.file' : 'excelDialog.file');
     fileInput.value = '';
     fileInput.dispatchEvent(new Event('file-picker-sync'));
     importMode.value = 'registry';
