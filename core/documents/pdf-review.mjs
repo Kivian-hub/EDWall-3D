@@ -956,6 +956,70 @@ function columnLabel(index) {
       .inspector{background:var(--soft);padding:12px 16px;margin:12px 0;border:1px solid var(--rule);border-radius:6px}
       .inspector select{width:100%;margin:0 0 10px}.inspector textarea{flex:1 1 280px;min-height:48px}
       .inspector input,.bar input{max-width:100%}
+      dialog:has(.desk){width:98vw;max-width:98vw;height:97dvh;max-height:97dvh;overflow:hidden}
+      dialog[open]:has(.desk){display:flex;flex-direction:column}
+      dialog:has(.desk) header,dialog:has(.desk) footer,dialog:has(.desk) [role=status]{padding:7px 16px}
+      main:has(.desk){min-height:0;flex:1;padding:0}
+      .desk{display:grid;grid-template-columns:clamp(272px,22vw,354px) minmax(0,1fr);height:100%}
+      .desk aside,.worklist{min-width:0;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+      .desk aside{border-right:1px solid var(--rule);padding:12px 0 16px 14px}
+      .desk .inspector{margin:0 0 10px;padding:12px;border:0}
+      .desk .inspector p{margin:5px 0;line-height:1.35}
+      .desk .bar{gap:5px;margin:6px 0}
+      .desk button,.desk select,.desk input{font-size:14px;min-height:32px;padding:4px 8px}
+      .desk aside .bar>*{flex:auto}
+      .desk aside .bar span button,.desk aside input:not([type=number]){width:100%}
+      .desk aside .inspector .bar input{flex-basis:100%}
+      .desk aside details{padding-block:3px}
+      .desk aside details .bar{margin:3px 0}
+      .worklist{padding:0 0 12px 16px}
+      .filters{background:var(--bg);position:sticky;top:0;padding:9px 0 0;z-index:1}
+      .filters>.bar{margin:0 0 8px;gap:8px}
+      .filters input{flex:1 1 165px}
+      .filters strong{margin-right:auto}
+      .columnHeads,.worklist article{display:grid;grid-template-columns:minmax(128px,1fr) minmax(192px,1.45fr) minmax(118px,1fr) 218px;align-items:center;gap:12px;padding:5px 8px}
+      .columnHeads{color:var(--dim);background:var(--soft);font-weight:600;font-size:14px;padding:7px 8px}
+      .worklist article{font-size:14px;scroll-margin-top:96px}
+      .worklist article:hover,.worklist article:focus-within{background:var(--soft)}
+      .worklist article>div{min-width:0}
+      .worklist article .bar{margin:0;justify-content:flex-end}
+      .worklist article strong{font-size:15px}
+      .worklist article summary{display:block;cursor:pointer;padding:0;font-size:14px}
+      .worklist article summary::before{content:"▸ ";color:var(--dim)}
+      .worklist article details[open] summary::before{content:"▾ "}
+      .worklist article details{padding:0;border:0}
+      .worklist article p,.worklist article summary{line-height:1.4}
+      .worklist article details:not([open]) summary,.worklist .where{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .worklist article details p{margin:5px 0}
+      .worklist .where{font-size:13px}
+      .worklist article .method{font-size:12px;color:var(--dim);margin-left:6px}
+      .worklist article .decision{font-size:14px}
+      .worklist article .pending{color:var(--dim)}
+      .worklist article.near{border-left:3px solid var(--warn);padding-left:5px}
+      .worklist article:has(details[open]) .where{white-space:normal}
+      .worklist article:has(details[open]){align-items:start}
+      @media(max-width:1050px){
+        .worklist{padding-left:8px}
+        .columnHeads,.worklist article{grid-template-columns:minmax(118px,1fr) minmax(140px,1.5fr) minmax(90px,1fr) 125px;gap:6px}
+        .worklist article .bar{display:grid;gap:3px}
+        .worklist article button{min-height:28px;padding:3px 5px}
+      }
+      @media(max-width:850px){
+        dialog[open]:has(.desk){display:block;overflow:auto}
+        .desk{display:flex;flex-direction:column;height:auto}
+        .desk aside,.worklist{padding:8px 12px;overflow:visible;border:0;scrollbar-gutter:auto}
+        .worklist .filters{position:static}
+        .desk .inspector{padding:9px}
+        .desk aside .inspector .bar input{flex-basis:160px}
+        .desk .inspector textarea{flex-basis:210px}
+      }
+      @media(max-width:620px){
+        .columnHeads{display:none}
+        .worklist article{grid-template-columns:minmax(112px,1fr) minmax(120px,1.25fr);gap:5px}
+        .worklist article .bar{display:flex;grid-column:1/-1;justify-content:start}
+        .worklist article .decision,.worklist article>.pending{grid-column:1/-1}
+        .worklist article button,.desk button{min-height:38px}
+      }
       @media(max-width:620px){article{grid-template-columns:1fr;gap:6px}h2{font-size:16px}button{min-height:40px}}
     `;
     if(typeof CSSStyleSheet!=="undefined" && CSSStyleSheet.prototype.replaceSync && "adoptedStyleSheets" in shadow) {
@@ -1559,7 +1623,6 @@ function columnLabel(index) {
         documents.append(el("p",stats.filter(Boolean).join(" · ")));
         if(!selectedDoc||key(doc)===selectedDoc)doc.items.forEach((row,i)=>{all.push({doc,row,d,i});count++;if(row.kind==="near")near++;});
       });
-      content.append(documents,el("strong",t("matches")+": "+(count-near)+" · "+t("deviations")+": "+near));
       const input=el("input");input.type="search";input.placeholder=t("filter");input.value=query;
       input.setAttribute("aria-label",t("filter"));
       const chooseStatus=el("select");chooseStatus.setAttribute("aria-label",t("review"));
@@ -1568,7 +1631,22 @@ function columnLabel(index) {
       }
       chooseStatus.value=filter;
       const pager=bar(),entries=el("div");
-      content.append(bar(input,chooseStatus),pager,entries);
+      const desk=el("div",null,"desk"),side=el("aside"),work=el("section",null,"worklist");
+      const controls=el("div",null,"filters"),columns=el("div",null,"columnHeads");
+      columns.append(el("span",tr("Tag / page","Тег / страница")),el("span",tr("Standard / class","Standard / класс")),
+        el("span",tr("Decision","Решение")),el("span",tr("Actions","Действия")));
+      const files=el("details");
+      files.append(el("summary",tr("Files and rules","Файлы и правила")),tools);
+      files.open=true;
+      const inspector=content.querySelector(".inspector");
+      const other=Array.from(content.children).filter(node=>node!==inspector && node!==actions);
+      side.append(inspector);
+      if(tools.children.length)side.append(files);
+      side.append(...other,actions,documents);
+      const legend=el("strong",tr("Exact","Точные")+" · "+(count-near)+"    "+tr("Review","Проверить")+" · "+near);
+      controls.append(bar(legend,input,chooseStatus,pager),columns);
+      work.append(controls,entries);desk.append(side,work);content.replaceChildren(desk);
+
       function draw() {
         const value=query.toLowerCase();
         const found=all.filter(({doc,row})=>{
@@ -1581,17 +1659,31 @@ function columnLabel(index) {
         pager.replaceChildren(el("small",found.length?(start+1)+"–"+Math.min(start+25,found.length)+" / "+found.length:t("empty")));
         if(start>0)pager.append(button("back",()=>{start-=25;draw();}));
         if(start+25<found.length)pager.append(button("more",()=>{start+=25;draw();}));
-        entries.replaceChildren();
+        work.scrollTop=0;entries.replaceChildren();
         for(const {doc,row,d,i} of found.slice(start,start+25)) {
-          const article=el("article"),name=el("div"),rule=el("div");
-          name.append(el("strong",row.tag),el("p",[doc.name,doc.revision,t("page")+" "+row.page].filter(Boolean).join(" · ")));
-          if(row.method)name.append(el("strong",row.method==="ocr"?"OCR":t("manual")));
-          rule.append(el("p",t(row.kind),row.kind==="near"?"warn":"ok"));
+          const article=el("article",null,row.kind),name=el("div"),rule=el("details");
+          const location=[t("page")+" "+row.page,doc.name,doc.revision].filter(Boolean).join(" · ");
+          const where=el("p",location,"where");where.title=location;
+          name.append(el("strong",row.tag));
+          if(row.method)name.append(el("span",row.method==="ocr"?"OCR":t("manual"),"method"));
+          name.append(where);
+          const summary=el("summary",row.kind==="near"?tr("Check spelling","Проверить написание"):t("exact"),row.kind==="near"?"warn":"ok");
+          summary.title=t(row.kind);
+          rule.append(summary);
+          if(row.kind==="near")rule.append(el("p",t("near"),"warn"));
+          rule.append(el("span",row.classes.map(c=>c.code).join(" · ")));
           for(const c of row.classes)rule.append(el("p",c.code+" · "+c.name+" · "+c.expression));
-          const last=row.reviews.at(-1);
-          if(last)rule.append(el("strong",t(last.action)+" · "+last.author),el("p",last.note),el("p",last.suggestion));
-          article.append(name,rule,bar(button("view",task(()=>preview(doc,row))),button("review",()=>reviewForm(d,i))));
+          const last=row.reviews.at(-1),decision=last?el("details",null,"decision"):el("span",t("status"),"pending");
+          if(last){
+            const verdict=last.action==="confirm"?tr("Accepted","Принят"):last.action==="reject"?tr("Rejected","Отклонён"):
+              last.action==="correct"?tr("Correction","Исправление"):t("comment");
+            decision.append(el("summary",verdict,last.action==="confirm"?"ok":"warn"),
+              el("p",t(last.action)+" · "+last.author),el("p",last.note));
+            if(last.suggestion)decision.append(el("p","→ "+last.suggestion));
+          }
+          article.append(name,rule,decision,bar(button("view",task(()=>preview(doc,row))),button("review",()=>reviewForm(d,i))));
           entries.append(article);
+
         }
       }
       input.oninput=()=>{query=input.value;start=0;draw();};

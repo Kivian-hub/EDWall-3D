@@ -1,3 +1,5 @@
+import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,lstatSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
@@ -64,6 +66,27 @@ for(const name of files){
     const {code,locales,legacyWords}=renderLocales();
     assert.equal(readFileSync(name,'utf8').replaceAll('\r\n','\n')===code,true,'Regenerate '+name);
     await scan(name,Buffer.from(code.replace(locales,'').replace(legacyWords,'')));
+  }else if(name==='core/documents/offline-ocr.mjs'){
+    // Verify the complete compressed stream and scan the decoded bytes. Base64
+    // substrings can resemble credential prefixes even for public language data.
+    const pins=new Map([
+      ['worker','87a975230a6af3df79bb0af1b404ccb29760ac15841a77c46d1e145309386f49'],
+      ['wasm','34e8d50cac216427d86bf397d610fdd9f49492539bbcdfbfccc4eda20c810bea'],
+      ['english','89ab69e95db43c35c2b816e276451473551a3e19a39bdce1a71983bd730e2cac'],
+      ['russian','5fd76d12c886690162d5057ad6d58622ad40a79c9daf55f517b8e4f6b1eb272e']
+    ]);
+    const source=readFileSync(name,'utf8').replaceAll('\\r\\n','\\n');
+    assert.equal(createHash('sha256').update(source).digest('hex'),'9492f1b0fe91d2ac452e998984f38cc0695c0414b8a87bca3ea5d736ff83fc3a');
+    let adapter=source;
+    for(const [,part,encoded] of source.matchAll(/(worker|wasm|english|russian):"([A-Za-z0-9+/=]+)"/g)){
+      const bytes=gunzipSync(Buffer.from(encoded,'base64'));
+      assert.equal(createHash('sha256').update(bytes).digest('hex'),pins.get(part),part);
+      pins.delete(part);
+      await scan(name+'/'+part,bytes);
+      adapter=adapter.replace(encoded,'');
+    }
+    assert.equal(pins.size,0);
+    await scan(name,Buffer.from(adapter));
   }else await scan(name,readFileSync(name));
 }
 for(const name of approved)assert.ok(files.includes(name),'Missing '+name);
