@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
-import { auditScope } from '../src/audit-scope.js';
+import { auditScope, modelRows } from '../src/audit-scope.js';
 import { exportTagsWorkbookBytes } from '../core/excel/excel-export.mjs';
 
 const tags = ['P-001', 'P-002', 'p-001', ' P-001', 'P-1'].map(code => ({ code }));
@@ -38,4 +38,17 @@ test('Missing policy is distinct from revoked access, damaged files and unknown 
   await assert.rejects(auditScope(tags, { getFileHandle() { throw new DOMException('Denied', 'NotAllowedError'); } }));
   // If the file vanishes after acquiring its handle, the policy read must fail.
   await assert.rejects(auditScope(tags, { getFileHandle: () => ({ getFile: missing.getFileHandle }) }));
+});
+
+test('Use only model fields, including when a spreadsheet changed the same tag', async () => {
+  const rows = [{code:'P-001',displayName:'Table',status:'Private',geometryIds:['a','b']},
+    {code:'P-002',geometryIds:['c']},{code:'P-003',geometryIds:[]},{code:'P-004'}];
+  const layers = [{elements:[{guid:'a',name:'Pump',tag:'P-001',storey:'Ground',ifcClass:'Pump'},
+    {guid:'b',name:'Other'},{guid:'c',tag:'Not the tag'}]}];
+  const result = await modelRows(rows,layers,new Map([['P-004',{view:{},nodeId:7}]]),
+    async () => [{id:7,name:'P-004',cls:'Valve'}]);
+  assert.deepEqual(result,[{code:'P-001',ifcName:'Pump',category:'Pump',ifcClass:'Pump',storey:'Ground',geometryIds:['a']},
+    {code:'P-004',ifcName:'P-004',category:'Valve',nwdLinked:true}]);
+  assert.deepEqual(await modelRows(rows,[],new Map()),[]);
+  assert.deepEqual(await modelRows(rows,[...layers,...layers],new Map()),[]);
 });

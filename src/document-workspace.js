@@ -88,8 +88,28 @@ async function extractPdf(bytes, { signal, onProgress, page } = {}) {
   });
 }
 
-// The project preview and the cross-module PDF review share one offline worker.
-globalThis.EDWallReadPDF = (bytes,page) => extractPdf(bytes,{page});
+// OCR contributes only searchable page text to this project's document index.
+// No second review queue, decision record or outgoing document packet is created.
+async function indexPdf(bytes, options = {}) {
+  const locations = await extractPdf(bytes, options);
+  if (!locations.some(row => !row.text.trim())) return locations;
+  await import('../core/documents/offline-ocr.mjs');
+  let length = locations.reduce((n,row) => n + row.text.length, 0);
+  for (const row of locations) {
+    if (row.text.trim()) continue;
+    checkAbort(options.signal);
+    const {image} = await extractPdf(bytes, {page:row.page,signal:options.signal});
+    try {
+      const words = await globalThis.EDWallOCR(image, {language:'eng+rus'});
+      checkAbort(options.signal);
+      row.text = words.map(word => word.text).join(' ').trim();
+      if (row.text) row.label += ' · OCR';
+      length += row.text.length;
+      if (length > 2000000) throw new Error(t('documents.pdfReadError'));
+    } finally { image.close(); }
+  }
+  return locations;
+}
 
 function assertZipBudget(zip) {
   let total = 0;
@@ -114,9 +134,12 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
   const previewPrev = get('documents-prev-mention'), previewNext = get('documents-next-mention');
   const previewMentionPosition = get('documents-preview-mention-position');
   let currentCode = '', previewUrl = '', previewItem = null, previewMarks = [], previewMentionIndex = 0, previewPdfPages = [], previewPdfIndex = 0, listRevision = 0;
-  const register = setupDocumentRegister({ read, write, apiFetch, extractPdf, openAnchor, show, onDocumentsChanged });
+  const register = setupDocumentRegister({ read, write, openAnchor, show, onDocumentsChanged });
   get('documents-register').onclick = () => void register.openRegister(currentCode);
+  const audit = get('documents-audit');
+  audit.onclick = () => void register.openRegister(currentCode,true);
   function syncStaticLabels() {
+    audit.textContent = t('documents.audit');
     previewDelete.textContent = t('documents.delete');
     previewLink.textContent = t('documents.linkTag');
     previewLinkBlock.textContent = t('documents.linkBlock');
@@ -153,6 +176,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
   });
   function clearPreview() {
     if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; }
+    get('documents-preview-tags').replaceChildren();
     preview.hidden = true; previewBody.replaceChildren(); previewTitle.textContent = '';
     previewItem = null; previewMarks = []; previewMentionIndex = 0; previewPdfPages = []; previewPdfIndex = 0; previewMentionPosition.textContent = ''; previewLinkBlock.hidden = true;
     previewPrev.disabled = previewNext.disabled = true;
@@ -276,6 +300,9 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
     previewPrev.disabled = previewNext.disabled = true;
     list.hidden = true; upload.hidden = true; preview.hidden = false; previewBody.replaceChildren(); status.textContent = '';
     previewLinkBlock.hidden = !item.blockId;
+    const tagPanel = get('documents-preview-tags');
+    tagPanel.replaceChildren();
+    if (!currentCode) tagPanel.append(tagList(item,false));
   previewTitle.textContent = item.name + ' · ' + t('documents.version', { revision: item.revision }) +
       (item.page != null ? ' · ' + t('documents.page', { page: item.page }) : '');
     if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; }
@@ -422,7 +449,13 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
           for (const {code, occurrences} of filtered.slice(list.children.length, list.children.length + 100)) {
             const li = document.createElement('li'), n = document.createElement('span');
             n.textContent = '× ' + occurrences;
-            li.append(code, n);
+            const other = document.createElement('button');
+            other.type = 'button';
+            other.className = 'secondary-action';
+            other.textContent = t('documents.audit');
+            other.setAttribute('aria-label',other.textContent + ' · ' + code);
+            other.onclick = () => void register.openRegister(code,true);
+            li.append(code, n, other);
             list.append(li);
           }
           more.hidden = list.children.length >= filtered.length;
@@ -489,6 +522,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
   }
   async function show(code) {
     currentCode = code || '';
+    audit.hidden = !currentCode;
     clearPreview();
     syncReturnRowButton();
     get('documents-title').textContent = code ? t('documents.mentionsTitle', { code }) : t('documents.projectDocuments');
@@ -500,6 +534,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
   }
   async function openAnchor(code, item) {
     currentCode = code || '';
+    audit.hidden = !currentCode;
     clearPreview();
     syncReturnRowButton();
     get('documents-title').textContent = code ? t('documents.mentionsTitle', { code }) : t('documents.projectDocuments');
@@ -540,7 +575,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
     const token = register.generation();
     if (file.size > documentLimits.fileBytes) throw new Error(t('documents.fileTooLarge', { max: documentLimits.fileBytes / 1_000_000 }));
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const locations = await extractPdf(bytes);
+    const locations = await indexPdf(bytes);
     register.current(token);
     const response = await apiFetch('/api/documents/binary', { method:'POST', headers:{ 'Content-Type':'application/octet-stream' },
       body:encodeDocumentBinary({name:file.name,bytes,locations}) });
@@ -554,7 +589,6 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
     }
     register.current(token);
     onDocumentsChanged?.();
-    return register.scan({name:file.name,bytes,revision:String(doc.revision),locations});
   }
   get('documents-upload').onsubmit = async event => {
     event.preventDefault();
@@ -575,7 +609,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
       const options = { signal: controller.signal, onProgress: ({ done, total }) => {
         if (!controller.signal.aborted) status.textContent = t('documents.indexing', { done, total });
       } };
-      const locations = await (/\.pdf$/i.test(file.name) ? extractPdf(bytes, options) : /\.xlsx$/i.test(file.name) ? extractXlsx(bytes, options) : extractDocx(bytes, options));
+      const locations = await (/\.pdf$/i.test(file.name) ? indexPdf(bytes, options) : /\.xlsx$/i.test(file.name) ? extractXlsx(bytes, options) : extractDocx(bytes, options));
       checkAbort(controller.signal);
       register.current(token);
       cancelButton.disabled = true;
@@ -583,25 +617,16 @@ export function setupDocumentWorkspace({ read, write, apiFetch, onSaveSet, onSel
       if (!binary.ok) { const error = await binary.json().catch(() => ({})); throw new Error(error.error || t('documents.unavailable')); }
       const outcome = await binary.json();
       register.current(token);
-      let warning = '';
-      if (/\.pdf$/i.test(file.name)) {
-        try {
-          const checked = await register.scan({name:file.name,bytes,locations,revision:String(outcome.revision)});
-          if (!checked) warning = ' ' + t('documents.scanPending');
-        } catch { warning = ' ' + t('documents.scanFailed'); }
-      }
-      register.current(token);
       await refresh(null, outcome.id);
       onDocumentsChanged?.();
       status.textContent = outcome.duplicate ? t('documents.duplicate') : t('documents.saved', { revision: outcome.revision });
-      status.textContent += warning;
       fileInput.value = '';
       fileInput.dispatchEvent(new Event('file-picker-sync'));
     } catch (error) {
       status.textContent = controller.signal.aborted || error?.name === 'AbortError' ? t('documents.cancelled') : error.message;
     } finally { uploadController = null; cancelButton.hidden = true; submit.disabled = false; }
   };
-  return { show, openAnchor, anchorsForTag, openRegister:register.openRegister, applyPublication:register.applyPublication, indexAttachment,
+  return { show, openAnchor, anchorsForTag, openRegister:register.openRegister, indexAttachment,
     reset() { uploadController?.abort(); if (dialog.open) dialog.close(); register.reset(); },
     mentionedCount: async code => {
     const result = await read('/api/documents?tag=' + encodeURIComponent(code));

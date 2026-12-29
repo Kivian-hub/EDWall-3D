@@ -28,11 +28,11 @@ Extract the whole ZIP to a writable folder and open `EDWall-3D.html` in Edge or 
 
 If you chose an in-memory project, use **Download backup** before closing the tab. Keep the archive with the models and attachments. [Restore a project](docs/PORTABLE-PROJECT-ARCHIVE.md)
 
-## Document links and PDF checks
+## Local documents and model data
 
-Open Documents and apply your Standard rules before adding PDFs. PDF tag check uses offline OCR for pages without text. Review the highlights against the drawing, especially letters that resemble digits. Audit can capture missed labels, record decisions and export PDF and Excel reports. Only accepted matches from checked reviews are eligible for Handover. Check saved PDFs to apply new rules to earlier revisions. Choose Save report for Audit and open the report in Audit to record comments and proposed corrections. Findings do not create equipment tags.
+Use Documents to find model tags in drawings and tables, compare them with objects and make 3D sets. Pages without text are read locally with OCR. Check the highlights against the drawing.
 
-Document links shows the source page, revision and decision history for each tag. Confirm or reject a finding, or link a document to several tags, one per line. Save the register to exchange it with the same project in Audit, Handover or Hub. The register and the PDF report include excerpts and comments, without the original files. Share them only with authorized recipients.
+Documents and their links stay in 3D. Open the original in Audit to create or review records for the engineering information system. In Portable, Send register to Audit submits only tags and attributes from loaded models. Check the preview and folder permissions first. You can load the resulting Audit register back into Document links. In a drawing, expand the list of tags and choose Documents from Audit beside a tag to see other references, revisions, pages and decisions for the same project.
 
 ## Downloads
 

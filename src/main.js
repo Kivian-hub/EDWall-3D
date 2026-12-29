@@ -17,6 +17,7 @@ import { createExcelExportActions } from './features/excel-export-actions.js';
 import { bindScenePrint } from './scene-print.js';
 import { bindDialogFocusReturn, currentLanguage, onLanguageChange, setI18nText, setupLanguage, setupSettings, t } from './i18n.js';
 import { readNwdDetailLevel, maximumNwdGeometryEnabled } from './nwd-geometry-budget.js';
+import { modelRows } from './audit-scope.js';
 import { startExchange } from './portable-exchange.js';
 import { setupSoma } from './soma-ui.js';
 
@@ -465,7 +466,6 @@ function write(path, method, value) {
 
 const soma = setupSoma({read,write,report,notify:message=>toaster.show(message),
   refresh:()=>{renderTree();renderCard();},
-  onPublication:data=>documentWorkspace.applyPublication(data).catch(()=>toaster.show(t('documents.scanFailed'))),
   openRow:(id,row)=>{if(compactMode)setDrawer('none');void excelTables.openRow(id,row);}
 });
 function standardCard(obj,fields){
@@ -2687,7 +2687,10 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
   } else {
     if (!isPortableMode()) void setupServerProjects({get, write, toaster, confirmDialog, clearSessionContext}).catch((error) => toaster.show(error.message));
     if (isPortableMode()) void startExchange({
-      soma, read, getTags: () => tags, initialize, notify: text => toaster.show(text),
+      soma, getTags: () => tags,
+      modelTags: () => modelRows(tags,getLoadedLayerMetas(),nwdTagLocations,
+        (view,ids) => isCurrentNwdView(view) ? viewer.nwdStates(view.session,ids) : []),
+      initialize, notify: text => toaster.show(text),
       runtime: localRuntime, store: localRuntime.store, confirmDialog,
       sceneCounts: () => ({
         selected: selectedTags().length,

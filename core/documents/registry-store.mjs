@@ -1,5 +1,4 @@
 import './document-register.mjs';
-import './pdf-review.mjs';
 import { sha256Hex } from '../sha256.mjs';
 import { TagSetError } from '../catalog/tag-sets.mjs';
 
@@ -49,35 +48,6 @@ function projectKey(db, fallback) {
     "UNION ALL SELECT json_extract(payload,'$.project') FROM document_pdf_review LIMIT 1").get()?.name || fallback;
 }
 
-export function readReview(db, projectName) {
-  const project = projectKey(db, projectName);
-  const saved = db.prepare('SELECT payload FROM document_pdf_review WHERE id=1').get();
-  const report = saved ? JSON.parse(saved.payload) : null;
-  if (report) globalThis.EDWallPDF.validate(report);
-  return {project, report, version:digest([project,report])};
-}
-
-export function writeReview(db, projectName, body) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const current = readReview(db,projectName);
-    if (body?.version !== current.version) throw projectChanged();
-    try {
-      globalThis.EDWallPDF.validate(body.report);
-      if (body.report.project !== current.project) throw new Error();
-    } catch {
-      throw new TagSetError(400, 'Verify the project and PDF review.');
-    }
-    db.prepare('INSERT INTO document_pdf_review(id,payload) VALUES (1,?) ' +
-      'ON CONFLICT(id) DO UPDATE SET payload=excluded.payload').run(JSON.stringify(body.report));
-    db.exec('COMMIT');
-    return {project:current.project,report:body.report,version:digest([current.project,body.report])};
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
-}
-
 export function readRegister(db, projectName) {
   const existing = db.prepare('SELECT payload FROM document_link_register WHERE id=1').get();
   const saved = existing ? L.validate(JSON.parse(existing.payload)) : L.empty(projectKey(db,projectName));
@@ -93,6 +63,12 @@ export function writeRegister(db, projectName, body) {
     if (body?.version !== current.version) throw projectChanged();
     let merged;
     try {
+      // Native mentions and links are created by the document workspace.
+      // Only independent Audit records may be added via register import.
+      const known = new Map(current.registry.events.map(event => [event.id,event.module]));
+      for (const event of L.validate(body.registry).events) {
+        if (!known.has(event.id) && (event.module !== 'Audit' || (known.has(event.parent) && known.get(event.parent) !== 'Audit'))) throw new Error();
+      }
       merged = L.merge(current.registry, body.registry);
     } catch {
       throw new TagSetError(400, 'Verify the register project, links and history.');

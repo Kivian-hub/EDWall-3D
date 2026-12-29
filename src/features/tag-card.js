@@ -242,7 +242,7 @@ export function createTagCardController(ctx) {
         let message = t('main.fileAttached', { name: file.name });
         if (/[.]pdf$/i.test(file.name)) {
           try {
-            if (!await ctx.documentWorkspace.indexAttachment(file,tag.code)) message += ' ' + t('documents.scanPending');
+            await ctx.documentWorkspace.indexAttachment(file,tag.code);
           } catch { message += ' ' + t('documents.scanFailed'); }
         }
         ctx.toaster.show(message);

@@ -5,10 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openCatalog } from '../core/catalog/catalog.mjs';
 import { readRegister, writeRegister } from '../core/documents/registry-store.mjs';
-import JSZip from 'jszip';
-import { readFileSync } from 'node:fs';
-import { tables } from '../core/soma/soma-contract.mjs';
-import { somaCsv } from '../src/soma-input.js';
 import { createApiRouter } from '../server/api-routes.mjs';
 
 const L = globalThis.EDWallLinks;
@@ -56,7 +52,7 @@ test('Register import and approval are additive, revision checked and survive re
   catalog.documents.addBytes(file('P-01 only'));
   const current = readRegister(catalog.db,project);
   let updated = L.add(current.registry,{module:'Audit',origin:'manual',tag:'P-01',document:'P-01.docx',revision:'B'});
-  updated = L.decide(updated,updated.events[0].id,'confirm',{module:'Audit',author:'Verifier',note:'Checked'});
+  updated = L.decide(updated,updated.events[1].id,'confirm',{module:'Audit',author:'Verifier',note:'Checked'});
   const saved = writeRegister(catalog.db,project,{version:current.version,registry:updated});
   assert.throws(() => writeRegister(catalog.db,project,current),e => e.status === 409);
   assert.throws(() => writeRegister(catalog.db,project,{...saved,registry:L.empty('Unit B')}),e => e.status === 400);
@@ -85,66 +81,22 @@ test('Shared API rejects changes from a reader, even without a browser',async t 
   assert.equal(view.readOnly,true);
   await assert.rejects(api({method:'POST',pathname,body:view,readOnly:true}),e => e.status === 403);
   const body = {version:view.version,registry:L.add(view.registry,{module:'Hub',origin:'manual',tag:'P-01',document:'Pump.docx'})};
+  await assert.rejects(api({method:'POST',pathname,body}), e => e.status === 400);
+  body.registry = L.add(view.registry,{module:'Audit',origin:'manual',tag:'P-01',document:'Pump.docx'});
   const result = await api({method:'POST',pathname,body});
   assert.deepEqual(result.json.registry,body.registry);
 });
 
-test('PDF report uses the applied Standard masks, separates approximate hits and persists in the project', async t => {
-  const {catalog,dbPath} = await fixture(t);
-  const kit = await JSZip.loadAsync(readFileSync(new URL('./fixtures/soma-demo.zip', import.meta.url)));
-  const input = {format:'CSV',raw:Object.fromEntries(await Promise.all(tables.map(async key => {
-    const csv = await kit.file('R1/CSV/' + key + '.csv').async('string');
-    return [key,somaCsv(csv,key)];
-  })))};
-  catalog.soma.apply({...input,token:catalog.soma.preview(input).token});
-  const pathname = '/api/documents/register/review';
-  const api = createApiRouter({catalog,getProject:()=>({name:project})});
-  const {json:before} = await api({method:'GET',pathname});
-  const pdf = globalThis.EDWallPDF;
-  const report = pdf.scan({name,project,origin:'3D',revision:'D2',sha256:'a'.repeat(64),standard:catalog.soma.state().data,
-    locations:[{page:1,text:'Pump 1140-UP-001 and 1140-UP-01'},{page:2,text:''}]});
-  const doc = report.documents[0];
-  assert.deepEqual(doc.items.map(item => [item.tag,item.kind]),[['1140-UP-001','exact'],['1140-UP-01','near']]);
-  assert.equal(doc.items[0].classes[0].code,'PUMP');
-  assert.deepEqual(doc.unreadable,[2]);
-  assert.equal(doc.standard.revision,'R1');
-  const body = {report,version:before.version};
-  await assert.rejects(api({pathname,method:'POST',body,readOnly:true}),e => e.status === 403);
-  await assert.rejects(api({pathname,method:'POST',body:{...body,report:{...report,project:'other'}}}),e => e.status === 400);
-  const {json:result} = await api({pathname,method:'POST',body});
-  assert.deepEqual(result.report,report);
-  await assert.rejects(api({pathname,method:'POST',body}),e => e.status === 409);
-  const opened = openCatalog(dbPath,{seedDemo:false});
-  try {
-    const second = createApiRouter({catalog:opened,getProject:()=>({name:project})});
-    assert.deepEqual((await second({pathname,method:'GET'})).json.report,report);
-    assert.deepEqual(opened.tags().map(tag => tag.code).sort(),['M-102','P-001','P-01']);
-    assert.equal(pdf.toLinks(report,'3D').events.length,2);
-  } finally { opened.close(); }
-});
 
-test('PDF review retains selection geometry and excludes draft and proposed corrections from Handover', async () => {
-  const pdf = globalThis.EDWallPDF;
-  const standard = {Manifest:{project_id:project, revision:2, package_id:'Issue-2'},
-    Classes:[{id:'pump',name:'Pump'}],ClassRules:[{class_id:'pump',expression:'^P-[0-9]{3}$'}]};
-  const box = [0.02,0.1,0.1,0.05];
-  const source = pdf.scan({name,project,standard,sha256:'0'.repeat(64),origin:'3D',
-    locations:[{page:1,text:'P-101 P-1O2',boxes:[{at:0,length:5,box}]}]});
-  assert.deepEqual(source.documents[0].items[0].box,box);
-  const added = pdf.manual(source,0,1,[0.2,0.2,0.4,0.1],'P-109','^P-[0-9]{3}$');
-  const reviewer='Engineer', at='2026-12-20T12:00:00.000Z';
-  const reviewed = pdf.accept(added,0,reviewer,'Drawing checked');
-  assert.equal(L.forHandover(pdf.toLinks(reviewed,'Audit')).events.length,0);
-  const decision={author:reviewer,at,action:'correct',suggestion:'P-102',note:'Letter in number'};
-  assert.throws(()=>pdf.review(reviewed,0,1,{...decision,action:'confirm'}));
-  const resolved = pdf.review(reviewed,0,1,decision);
-  assert.throws(()=>pdf.update(resolved,0,{at,reviewer}));
-  const done = pdf.update(resolved,0,{seen:[1],at,reviewer});
-  assert.throws(()=>pdf.review(done,0,1,decision));
-  const clean = pdf.checkedRegistry(done);
-  assert.deepEqual(L.rows(clean).map(r=>r.tag),['P-101','P-109']);
-  assert.deepEqual(L.forHandover(pdf.toLinks(done,'Audit')),clean);
-  assert.ok(!JSON.stringify(clean).includes('P-1O2'));
-  const data=await new JSZip().loadAsync(await pdf.workbook(done.documents[0],project,true).arrayBuffer(),{checkCRC32:true});
-  assert.match(await data.file('xl/worksheets/sheet3.xml').async('string'),/P-102/);
+test('Document mentions stay local and cannot be approved through the import endpoint',async t => {
+  const {catalog} = await fixture(t);
+  catalog.documents.addBytes(file('P-01'));
+  const view = readRegister(catalog.db,project);
+  const row = view.registry.events[0];
+  for (const module of ['3D','Audit']) {
+    const registry = L.decide(view.registry,row.id,'confirm',{module,author:'Engineer'});
+    assert.throws(() => writeRegister(catalog.db,project,{...view,registry}),e => e.status === 400);
+  }
+  assert.deepEqual(readRegister(catalog.db,project),view);
+  assert.equal(globalThis.EDWallPDF,undefined);
 });

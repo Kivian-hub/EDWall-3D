@@ -1532,8 +1532,8 @@ canvas.box-selection-mode { cursor: crosshair !important; }
 .document-tags > summary { cursor: pointer; color: var(--ink); font-weight: 600; }
 .document-tags input { width: 100%; margin: .6rem 0; }
 .document-tags ul { max-height: 13rem; overflow: auto; padding: 0; list-style: none; margin: .35rem 0; }
-.document-tags li { display: flex; gap: 1rem; justify-content: space-between; padding: .35rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.document-tags li span { color: var(--muted); white-space: nowrap; }
+.document-tags li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; justify-content: space-between; padding: .35rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.document-tags li span { margin-inline-end: auto; color: var(--muted); white-space: nowrap; }
 
 /* Shared everyday workspace for the desktop browser and the standalone HTML. */
 /* Use the same section buttons for the wide rail and compact navigation. */
