@@ -72,7 +72,13 @@ npm run build:exe
 npm run release:windows
 ```
 
-Use the output directory printed by the last command with `node scripts/verify-release-assets.mjs <directory>`. Dispatch the [release workflow](../.github/workflows/release.yml) on the release tag when using hosted packaging and npm publication. It checks the version tag, main ancestry and successful CI for that commit, then tests the archives and installer. Use the installer smoke script only on a disposable Windows machine. Local packaging does not publish files.
+Use the output directory printed by the last command with `node scripts/verify-release-assets.mjs <directory>`. Test the installer only on a disposable Windows machine. Local packaging does not publish files. The manual [release workflow](../.github/workflows/release.yml) is disabled. For the two ready-to-use archives, see [Downloads](../README.md#downloads).
+
+### Earlier Desktop installations
+
+Use a separate staging directory when rebuilding a Desktop launcher with an isolated profile. Generate the launcher, server sources and desktop marker with the preparation script in [scripts](../scripts/). Use the corresponding profile-specific installer, runtime and bilingual installation notice from [installer](../installer/). Keep the application and assembly versions in sync. The marker belongs only in the staged Desktop build. Apply the environment setup after the server loader imports and before it reads the bytecode cache. The loader needs `fs` from `node:fs`. Keep migration scripts out of the distributed files.
+
+Check the inventory, licenses and extracted files against the staged payload. Start and restart with a different data path and an existing network preference. Verify the original data directory is unchanged, the new database is separate, and only the intended listener is active. Check shutdown, installation and removal separately.
 
 ## Русский
 

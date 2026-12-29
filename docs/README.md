@@ -4,7 +4,8 @@
 
 | Start here | Next step |
 | --- | --- |
-| [Open a model and check a valve](QUICKSTART.md) | [Practice with IFC, CSV, NWD and RVM](../examples/README.md) |
+| [Open Portable and check a valve](QUICKSTART.md) | [Practice with IFC, CSV, NWD and RVM](../examples/README.md) |
+| [Start the Windows server](QUICKSTART.md#server-on-windows-x64) | [Review workstation requirements](../SECURITY.md#workstation-evaluation) |
 | [Bring in an EDWall-Standard package](SOMA.md) | [Check supported versions and limitations](LIMITS.md) |
 | [Share a frozen 3D view](SNAPSHOT-REPORT.md) | [Open the Viewer example](VIEWER-QUICKSTART.md) |
 | [Choose a dashboard integration](INTEGRATIONS.md) | [Configure Metabase](METABASE.md) · [Superset](SUPERSET.md) · [Airflow, Grafana and Power BI Desktop](../bi/README.md) |
@@ -17,7 +18,7 @@
 | --- | --- |
 | A row has no 3D selection | Verify the exact property and tag column, including spaces and leading zeros. With NWD, load the branch. A row can exist without geometry. |
 | The wrong model opens in a report | Compare the snapshot ID and revision in the link with the [manifest](SNAPSHOT-CONTRACT.md). Changing a tag never changes revisions. |
-| The viewer cannot load its registry | Try `Demo.html` from disk. `report-model.html` needs a [model service](METABASE.md). For a snapshot, check its [access policy](SNAPSHOT-CONTRACT.md#hosted-access-guard-schema-1-policy). |
+| The viewer cannot load its registry | For the Viewer built from source, try `Demo.html` from disk. `report-model.html` needs a [model service](METABASE.md). For a snapshot, check its [access policy](SNAPSHOT-CONTRACT.md#hosted-access-guard-schema-1-policy). |
 | Folder permissions are unavailable | Use memory mode and export a project archive before closing the tab. |
 | A scan has no PDF matches | Check that the page contains selectable text. Review the document and link it manually if necessary. |
 

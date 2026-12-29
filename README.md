@@ -2,61 +2,53 @@
 
 # EDWall-3D
 
-**This is an early alpha version of the product, tested on synthetic data.**
+The equipment register says the valve is **Ready**. The crew on site says **In progress**. With EDWall-3D you can find the valve in the model, open both spreadsheet rows and check the relevant page of the equipment passport.
 
-[EDWall Portable Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) · [IT review](SECURITY.md)
+**[Download Portable for Edge or Chrome](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip)** · [Other downloads](#downloads) · [User guide](docs/README.md)
 
-Select a tag to find the equipment in an IFC, Navisworks or AVEVA model. The equipment card links back to the register cells, site reports and PDF pages behind each value.
+**This is an early alpha version of the product, tested on synthetic data.** Start with the included example or a copy of your files.
 
-**[Download Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip)** · **[All downloads](https://github.com/Kivian-hub/EDWall-3D/releases/latest)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
+## Find the valve
 
-![EIMS Dark · Valve V3_NE_HI and its conflicting status in Excel cell A3 and CSV cells B2 and B3](docs/images/valve-en.png)
+1. Extract the entire ZIP to a folder you can write to. Open `EDWall-3D.html` in Edge or Chrome. It runs offline without an installer or administrator rights.
+2. Under **Built-in examples**, choose **Demo**. When the pump station appears, open **Search** and enter `V3_NE_HI`, the valve’s equipment tag. Select that result to highlight one valve.
+3. Expand **Value sources** on the valve card. Follow the cell links to compare **Ready** in `register-en.xlsx` (Register, A3) with **In progress** in `site-update.csv` (B2 and B3).
 
-## Choose your edition
+![From the pump station to the selected valve, its conflicting status values and the linked Excel row](docs/images/demo-walkthrough.gif)
 
-In **Themes → Interface**, preview Atlas or EIMS with the current model. Choose **Apply** to save or press **Esc** to cancel.
+[See the valve card at full size](docs/images/valve-en.png) · [Open the passport on page 2](docs/images/passport-pdf-en.png) · [Try the sample files](docs/QUICKSTART.md#try-your-own-files)
 
-Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/SHA256SUMS.txt).
+Now search for `NEW-007`. This spare pump is listed in the register. It has no geometry to highlight in the model.
 
-| I want to… | Download | First step |
-| --- | --- | --- |
-| Work offline in the browser | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. |
-| Keep projects on a local Windows x64 server | [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | Extract to a new writable folder and follow `START.html`. The server is unsigned and listens on `127.0.0.1`. |
+**Keep your work.** Use **Choose project folder** to work in a folder. If you chose an in-memory project, click **Download backup** before closing the tab. Keep the full archive with the models and attachments. [Restore a project](docs/PORTABLE-PROJECT-ARCHIVE.md)
 
-Portable can store projects in a folder, in browser storage or in memory. Download a backup before closing an in-memory project. For the Windows server, stop the server before copying its `data` folder. Keep backups private.
+## Downloads
 
-[Earlier Desktop installations](docs/UPGRADING.md) · [Dashboard integration](docs/VIEWER-QUICKSTART.md)
+| File | When to use it |
+| --- | --- |
+| [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) | Start here for offline work on one computer. Open `EDWall-3D.html` after extraction. |
+| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | For a dedicated Windows x64 workstation. Extract to a new writable folder and follow `START.html`. The unsigned server runs locally on `127.0.0.1`. |
+| [EDWall Portable Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) | Work with Hub, Standard, Audit and Handover alongside 3D. |
 
-## Is the valve ready?
+The **Source code** archives on the [release page](https://github.com/Kivian-hub/EDWall-3D/releases/latest) are for developers. To verify either 3D ZIP, compare its SHA-256 with [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/SHA256SUMS.txt) from the same release.
 
-The register says **Ready**. The site team reports **In progress**. Which entry would you use?
+[Windows server instructions](docs/QUICKSTART.md#server-on-windows-x64) · [Earlier Desktop installations](docs/UPGRADING.md) · [Network settings](docs/NETWORK-MODES.md)
 
-1. In Portable, open **Demo → Search** and select `V3_NE_HI`.
-2. Expand **Value sources** on the valve card. Follow the links to `register-en.xlsx` (Register, A3) and `site-update.csv` (B2 and B3). Both records remain available when you choose a value.
-3. Open the valve passport on page 2. Search for `NEW-007` to see how the register keeps equipment without geometry.
+## Working with your own model
 
-![walkthrough from Atlas to EIMS. Select V3_NE_HI, compare status sources and open the Excel row.](docs/images/demo-walkthrough.gif)
+- **Open a model.** Use IFC2x3 or IFC4, Navisworks NWD/NWC with embedded geometry (DbCache), or AVEVA RVM with optional ATT. Export a self-contained model first if you have an NWF. [Examples and format limits](examples/README.md)
+- **Match a register.** Import Excel or CSV. Check case, spaces and leading zeros before accepting a match. Keep unmatched rows for review. [Review ambiguous links](docs/images/linking-review-en.png) · [Import an EDWall-Standard package](docs/SOMA.md)
+- **Inspect equipment.** Hide nearby objects, [cut a section](docs/images/tools-dark-en.png) or save a view. Under [Themes → Interface](docs/images/chooser-en.png), try [Atlas](docs/images/overview-en.png) or [EIMS](docs/images/conflict-origins-en.png). Click **Apply** to save your choice.
+- **Share a view.** A [report focused on one valve](docs/images/dashboard-viewer-en.png) can contain the entire model. Check the [report contents](docs/SNAPSHOT-REPORT.md) before sharing. [Dashboard integrations](docs/INTEGRATIONS.md)
 
-[Atlas Light](docs/images/overview-en.png) · [Choose the interface](docs/images/chooser-en.png) · [EIMS Light](docs/images/conflict-origins-en.png) · [Review ambiguous links](docs/images/linking-review-en.png) · [PDF passport](docs/images/passport-pdf-en.png) · [Section box](docs/images/tools-dark-en.png) · [3D context](docs/images/dashboard-viewer-en.png)
+## Help and development
 
-## What you can check
+[Common problems](docs/README.md#troubleshooting) · [Supported formats and limits](docs/LIMITS.md) · [Report a problem](https://github.com/Kivian-hub/EDWall-3D/issues/new/choose) · [Security and privacy](SECURITY.md)
 
-- **Models.** IFC2x3/IFC4, Navisworks NWD/NWC DbCache and AVEVA RVM with optional ATT. Inspect properties, isolate or hide equipment, measure, cut sections and save views. Export NWF references to a self-contained model first. [Format limits and sample files](examples/README.md)
-- **Records.** Compare exact tag codes including case, separators, spaces and leading zeros. Review ambiguous matches, keep unlinked rows and trace values to sources. Find tag mentions in PDF, DOCX and XLSX. Import CSV as a table. [Data and storage](docs/CONCEPT.md)
-- **EDWall-Standard.** Import a published EDWall-3D 1.1.0 standard from all 23 CSV tables or one XLSX workbook. Revision history stores the complete snapshot, and tag checks use all effective masks. Unchanged Synapse 1.0.0 packages are also supported. [Exchange and revision history](docs/SOMA.md)
-- **Dashboards.** Embed a revision in Metabase or a trusted single-user Superset setup. Open scene links from Grafana or Power BI Desktop. Airflow publishes revisions. [Integration matrix and access boundaries](docs/INTEGRATIONS.md)
-- **Local operation.** The downloaded app defaults to **Local only**. The web demo needs its website to load. See [network access](docs/NETWORK-MODES.md) for setup.
+Use a small example when reporting a problem. Keep real project files, private paths and credentials out of public issues.
 
-> **Before sharing** A small view around one valve can still carry the entire model. Keep project backups private and review [report contents](docs/SNAPSHOT-REPORT.md). Use Portable on shared Windows hosts.
+[Build and test](docs/DEVELOPMENT.md) · [Benchmarks](docs/BENCHMARK.md) · [Release notes](docs/RELEASE-NOTES.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md)
 
-## For developers
-
-[Source map, builds and tests](docs/DEVELOPMENT.md) · [Benchmarks](docs/BENCHMARK.md) · [Release notes](docs/RELEASE-NOTES.md) · [Changelog](CHANGELOG.md)
-
-## Help and contributions
-
-Start with [troubleshooting](docs/README.md#troubleshooting) or [open an issue](https://github.com/Kivian-hub/EDWall-3D/issues/new/choose) with synthetic data. For sensitive reports, follow the [security policy](SECURITY.md). EDWall-3D contributors maintain the project under the [Apache License 2.0](LICENSE). Dependencies retain their [own licenses](docs/COMPONENTS.md).
-
-[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Notice](NOTICE) · [Known limits](docs/LIMITS.md)
+[Apache License 2.0](LICENSE) · [Notices](NOTICE) · [Third-party licenses](docs/COMPONENTS.md)
 
 EDWall-3D is independent of Autodesk, AVEVA, Microsoft and the dashboard vendors.

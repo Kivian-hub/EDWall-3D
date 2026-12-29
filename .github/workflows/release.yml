@@ -1,6 +1,4 @@
-# FROZEN during EW-07 local GitHub preparation. Do not re-enable before explicit lead approval.
-# Original workflow is preserved in EW-07 evidence (ew07-gh-3d/before).
-name: "Release [FROZEN EW-07]"
+name: "Release (disabled)"
 
 on:
   workflow_dispatch:
@@ -14,5 +12,4 @@ jobs:
     permissions: {}
     steps:
       - name: Disabled publication workflow
-        run: echo "Frozen during EW-07; publication is not authorized."
-# Reason: workflow_dispatch could validate with gh, batch-build, create/publish draft release and npm publish
+        run: echo "This workflow is disabled."

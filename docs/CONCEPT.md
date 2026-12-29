@@ -6,12 +6,13 @@ EDWall-3D is an offline-first 3D layer for engineering registers, dashboards, an
 
 ## Editions
 
-Portable and Desktop prepare and link data. The Viewer reads the geometry and tag references captured in a revision.
+Portable and Server for Windows prepare and link data. The Viewer reads the geometry and tag references captured in a revision.
 
 | Edition | Purpose | Storage & Runtime |
 | --- | --- | --- |
 | **Portable HTML** | Single self-contained HTML file (`EDWall-3D.html`) for locked-down workstations with only a browser. | Project folder or memory with `.edwall.zip` export. OPFS is available on supported web origins. File launch works without a backend or network. |
-| **Desktop** | Windows x64 app (`EDWall-3D.exe`, installer or ZIP) for larger models, local PostgreSQL sources, and LAN phone access. | Local Node.js 24 server bound to `127.0.0.1` by default; SQLite projects in `%LOCALAPPDATA%\Tectum3D\data`. |
+| **Server for Windows** | Local server for Windows x64. Follow [the startup instructions](QUICKSTART.md#server-on-windows-x64) in a new writable folder. | The bundled Node.js runtime listens on `127.0.0.1` by default. Projects are stored under `data` in the extracted folder. |
+| **Desktop (earlier installations)** | Existing installations with `EDWall-3D.exe`. [Migration and rollback](UPGRADING.md) | Keep the original data directory and a separate backup before upgrading. |
 | **Dashboard 3D Viewer** | Read-only snapshots embedded in Metabase or single-user Superset, linked from Grafana or Power BI Desktop. Airflow can publish them. | Offline report or immutable revision at `/r/<snapshotId>/<revision>/viewer.html`. [Integration matrix](INTEGRATIONS.md) |
 
 ## Core Model
