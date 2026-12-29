@@ -219,6 +219,85 @@ test('Portable Demo button opens the embedded demo from file:// without a folder
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
 });
+test('Portable refuses broken project files in the dialog and preserves the open project', { timeout: 90000 }, async t => {
+  const browser = await launchSnapshotBrowser();
+  t.after(() => browser.close());
+  const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
+  const page = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => { if (/^https?:/.test(request.url())) errors.push(request.url()); });
+  await page.goto(pathToFileURL(file).href + '?lang=en');
+  const dialog = page.locator('#portable-project-dialog');
+  const input = page.locator('#portable-open-file');
+  const alert = dialog.locator('.form-error[role=alert]');
+  const retry = dialog.locator('[data-i18n="start.openFile"]');
+  const damaged = Buffer.from('{}');
+  async function refuse(name, pattern, buffer = damaged) {
+    const [picker] = await Promise.all([page.waitForEvent('filechooser'), retry.press('Enter')]);
+    await picker.setFiles({ name, mimeType: 'application/octet-stream', buffer });
+    await alert.waitFor({ timeout: 5000 });
+    assert.match(await alert.innerText(), pattern);
+    assert.doesNotMatch(await alert.innerText(), /End of data|file is not a database|Corrupted zip|TypeError|Error:/i);
+    assert.equal(await retry.getAttribute('aria-describedby'), await alert.getAttribute('id'));
+    assert.ok(await retry.evaluate(el => el === document.activeElement));
+    assert.ok(await alert.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return el === document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    }));
+    assert.equal(await input.inputValue(), '');
+  }
+  await refuse('Damaged.zip', /ZIP.*Choose/i);
+  await dialog.locator('.language-switch').press('Enter');
+  assert.match(await alert.innerText(), /ZIP.*Выберите/);
+  await refuse('Damaged.sqlite', /SQLite.*Выберите/);
+  await dialog.locator('[data-i18n="start.demoPrimary"]').press('Enter');
+  await page.waitForFunction(() => window.__TECTUM_SCENE_DIAGNOSTICS__?.visible > 0);
+  async function backup() {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#portable-backup-quick').press('Enter')]);
+    const buffer = await readFile(await download.path());
+    const zip = await JSZip.loadAsync(buffer);
+    const manifest = JSON.parse(await zip.file('backup-info.json').async('string'));
+    return { buffer, zip, manifest };
+  }
+  const original = await backup();
+  const database = await original.zip.file('project.sqlite').async('nodebuffer');
+  const newer = Buffer.from(database);
+  newer.writeUInt32BE(0x7fffffff, 60);
+  const brokenArchive = original.zip.file('project.sqlite', damaged);
+  const projectButton = page.locator('#portable-project-btn');
+  await projectButton.press('Enter');
+  await dialog.waitFor();
+  assert.ok(await alert.isHidden());
+  await refuse('Damaged.db', /SQLite.*Выберите/);
+  await refuse('Damaged.db', /SQLite.*Выберите/);
+  await refuse('Next.sqlite', /новой версии/, newer);
+  await refuse('Missing.edwall.zip', /ZIP.*Выберите/, await brokenArchive.generateAsync({ type: 'nodebuffer' }));
+  await dialog.locator('.language-switch').press('Enter');
+  assert.match(await alert.innerText(), /ZIP.*Choose/i);
+  await refuse('Empty.sqlite', /SQLite.*Choose/, Buffer.alloc(0));
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => document.activeElement.id === 'portable-project-btn');
+  assert.ok(await page.evaluate(() => window.__TECTUM_SCENE_DIAGNOSTICS__.visible > 0));
+  const recovered = await backup();
+  assert.equal(recovered.manifest.projectName, original.manifest.projectName);
+  assert.deepEqual(recovered.manifest.files, original.manifest.files);
+  await projectButton.press('Enter');
+  await dialog.waitFor();
+  await refuse('Damaged.zip', /ZIP.*Choose/);
+  await input.setInputFiles({ name: 'Project.edwall.zip', mimeType: 'application/zip', buffer: recovered.buffer });
+  await dialog.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => window.__TECTUM_SCENE_DIAGNOSTICS__?.visible > 0);
+  await projectButton.press('Enter');
+  await dialog.waitFor();
+  await input.setInputFiles({ name: 'Good.db', mimeType: 'application/octet-stream', buffer: database });
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => window.__TECTUM_RUNTIME__.store.getState().projectName), 'Good');
+  assert.ok(await page.evaluate(() => window.__TECTUM_RUNTIME__.getCatalog().tags().length > 0));
+  assert.deepEqual(errors, []);
+});
+
 test('Portable starts in both languages at 740×390 and restores the one-click full backup in a clean profile', { timeout: 90000 }, async t => {
   const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());

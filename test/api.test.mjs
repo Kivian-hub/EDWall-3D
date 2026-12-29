@@ -540,6 +540,11 @@ test('saved views retain a camera, a selection and visibility settings across a 
   });
   const state = { codes: ['V3_NE_HI'], camera: { position: [3, 4, 5], target: [1, 0, 2], near: 0.005 },
     isolate: true, showShell: false };
+  state.measurements = {revision:'a'.repeat(64),points:[[1,0,0],[2,0,0],[0,0.25,0]]};
+  for (const points of [[],[[0,0]],[[0,0,1e14]],Array(401).fill([1,0,0])]) {
+    const invalid={...state,measurements:{...state.measurements,points}};
+    assert.equal((await request('/api/views', 'POST', {name:'Invalid',state:invalid})).status,400);
+  }
   const saved = await request('/api/views', 'POST', { name: 'Клапан с востока', state });
   assert.equal(saved.status, 201);
   const view = await saved.json();

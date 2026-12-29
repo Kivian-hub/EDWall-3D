@@ -21,6 +21,7 @@ jobs:
           from pathlib import Path
           import re
           text = Path("README.md").read_text(encoding="utf-8-sig")
+          text += chr(10) + Path("README.ru.md").read_text(encoding="utf-8-sig")
           for pattern in (r"early alpha.{0,90}synthetic data", r"ранняя альфа.{0,90}синтетических данных"):
               if len(re.findall(pattern, text, re.I)) != 1:
                   raise SystemExit("Check the bilingual product description in README.md")

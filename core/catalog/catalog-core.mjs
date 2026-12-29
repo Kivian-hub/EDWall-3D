@@ -537,20 +537,38 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
         db.exec('BEGIN IMMEDIATE');
         let updated = 0;
         try {
+          const seen = new Set();
+          const conflict = () => { throw new TagSetError(409, 'Связи изменились. Повторите сравнение ревизий.'); };
           for (const item of items) {
             const code = typeof item?.code === 'string' ? exactTagKey(item.code) : '';
             const row = one.get(code);
-            if (!row) continue;
-            const before = Array.isArray(item.before) ? item.before : item.before ? [item.before] : [];
-            const after = Array.isArray(item.after) ? item.after : item.after ? [item.after] : [];
-            const validAfter = after.filter(validGuid);
-            if (!validAfter.length) continue;
-            for (const oldId of before) {
-              if (validGuid(oldId)) deleteGeom.run(oldId.trim());
+            if (!row || seen.has(code)) conflict();
+            seen.add(code);
+            const list = input => {
+              const ids = Array.isArray(input) ? input : input ? [input] : [];
+              if (!ids.length || !ids.every(validGuid)) conflict();
+              const clean = ids.map(id => id.trim()).sort();
+              if (new Set(clean).size !== clean.length) conflict();
+              return clean;
+            };
+            const before = list(item.before), after = list(item.after);
+            const current = JSON.parse(row.geometryIds || '[]').filter(Boolean).sort();
+            const equal = (a,b) => a.length === b.length && a.every((id,i)=>id===b[i]);
+            if (equal(before,after)) continue;
+            if (equal(current,after)) continue;
+            if (item.expected !== undefined && (!Array.isArray(item.expected) || !item.expected.every(validGuid) ||
+                !equal(current,[...item.expected].sort()))) conflict();
+            if (!item.expected && !equal(current,before)) conflict();
+            for (const id of [...before,...after]) {
+              const owner = reverse.get(id);
+              if (owner && owner.code !== row.code) conflict();
             }
-            for (const newId of validAfter) {
-              insertGeom.run(newId.trim(), row.code);
-            }
+            const retained = current.filter(id=>!before.includes(id));
+            const next = [...new Set([...retained,...after])].sort();
+            if (equal(current,next)) continue;
+            for (const id of before) if (!after.includes(id)) deleteGeom.run(id);
+            for (const id of after) if (!current.includes(id)) insertGeom.run(id,row.code);
+            insertHistoryStmt.run(row.code, 'GlobalId', current.join(', '), next.join(', '), 'IFC');
             updated++;
           }
           db.exec('COMMIT');

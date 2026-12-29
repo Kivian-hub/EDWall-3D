@@ -15,7 +15,7 @@ import { convertNavisworksToIfc, resolveNwcioConverter } from '../../server/nwci
 
 import { pipeline } from 'node:stream/promises';
 import { randomUUID } from 'node:crypto';
-import { withModelFile } from './model-file.mjs';
+import { modelHash, withModelFile } from './model-file.mjs';
 import { p3dmWriter } from './p3dm-writer.mjs';
 
 async function writeP3dmGzip(outputPath, parse) {
@@ -106,13 +106,17 @@ async function preprocessIfc({ inputPath, outputPath, coordinateToOrigin = true,
 
   const api = new IfcAPI();
   await api.Init();
-  return writeP3dmGzip(outputPath, emitGeometry => withModelFile(inputPath, input => {
+  let ifcRevision;
+  const stats = await writeP3dmGzip(outputPath, emitGeometry => withModelFile(inputPath, input => {
+    // Hash the same open file used by Web-IFC, in bounded windows.
+    if (!useSourceColors) ifcRevision = modelHash(input);
     const modelId = api.OpenModelFromCallback((offset, size) => input.subarray(offset, offset + size),
       ifcGeometrySettings(input.subarray(0, 4096), resolvedCircleSegments, coordinateToOrigin));
     if (modelId < 0) throw new Error('Не удалось открыть файл IFC для препроцессинга.');
     try { return readIfcModel(api, modelId, { useSourceColors, emitGeometry }); }
     finally { api.CloseModel(modelId); }
   }));
+  return ifcRevision ? { ...stats, ifcRevision } : stats;
 }
 
 if (!isMainThread && parentPort) {

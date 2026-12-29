@@ -1,0 +1,22 @@
+.model-support-actions:not([hidden]), .model-support > div {
+  display:flex; flex-wrap:wrap; gap:8px; justify-content:center;
+}
+.scene-progress-wrap:has(.model-support-actions:not([hidden])) {
+  width:min(28rem,92%); max-height:95%; min-width:0; overflow:auto; overflow-wrap:anywhere;
+}
+#scene-progress-wrap .model-support-actions button, #model-support button {
+  min-height:44px; height:auto; white-space:normal; max-width:100%; overflow-wrap:anywhere;
+}
+.model-support-actions button { color:inherit; background:transparent; border:1px solid currentColor }
+dialog.set-dialog.model-support {
+  width:min(34rem,94vw); max-height:92dvh; overflow:auto; overflow-wrap:anywhere;
+  text-align:start; color:var(--ink); padding:clamp(12px,3vw,24px);
+}
+dialog.model-support h2 { margin:0; font-size:1.25rem; line-height:1.25 }
+dialog.model-support p { line-height:1.45 }
+dialog.model-support pre {
+  white-space:pre-wrap; overflow-wrap:anywhere; padding:12px 0;
+  font:inherit; line-height:1.6; font-variant-numeric:tabular-nums;
+  border-block:1px solid var(--line);
+}
+@media print { .model-support, .model-support-actions { display:none !important } }

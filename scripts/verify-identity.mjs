@@ -51,9 +51,9 @@ assert.ok(!read('launcher/PortalLauncher.cs').includes('AssemblyVersion('), 'lau
 assert.match(read('launcher/build-exe.ps1'), /package\.json/);
 assert.match(read('launcher/build-exe.ps1'), /VersionInfo\.g\.cs/);
 for (const doc of ['README.md', 'README.ru.md']) checkDownloads(doc, read(doc));
-assert.equal(read('docs/RELEASE-NOTES.md').split(/\r?\n/)[0], `# ${DISPLAY_NAME} ${PUBLIC_VERSION.replace(/-rc\.(\d+)$/, ' Alpha $1')}`);
-assert.ok(read('docs/QUICKSTART.md').includes(SEMVER), 'The bundled quick start must name the current version');
-assert.ok(read('docs/VIEWER-QUICKSTART.md').includes(ARTIFACTS.viewer), 'The Viewer quick start must name its package');
+assert.match(read('docs/RELEASE-NOTES.md').split(/\r?\n/)[0], /^# EDWall-3D · \d{4}\.\d{2}\.\d{2}$/);
+assert.ok(read('docs/QUICKSTART.md').includes(PORTABLE_HTML), 'The bundled quick start must name the Portable file');
+assert.ok(read('docs/VIEWER-QUICKSTART.md').includes('Demo.html'), 'The Viewer quick start must name the example');
 assert.ok(read('index.html').includes('<title>' + DISPLAY_NAME + '</title>'), 'The application title must use the release name');
 assert.equal(json('public/manifest.webmanifest').short_name, DISPLAY_NAME);
 assert.ok(read('installer/edwall-3d.iss').includes('#define MyAppName "' + DISPLAY_NAME + '"'), 'The installer must use the release name');

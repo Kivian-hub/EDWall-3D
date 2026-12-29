@@ -1,21 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkLinks, checkInstallExamples, checkDownloads } from '../scripts/verify-docs.mjs';
-import { ARTIFACTS, TAG } from '../scripts/release-identity.mjs';
+import { readFileSync } from 'node:fs';
 
-test('Release tables link to the matching files and checksum manifest', () => {
-  const names = [...Object.values(ARTIFACTS), 'SHA256SUMS.txt'];
-  const heading = 'File for '+TAG.slice(1).replace(/-rc\.(\d+)$/, ' Alpha $1');
-  const header = `| Task | ${heading} |\n`;
-  const captions = ['Windows Setup', 'Portable ZIP', 'Windows x64 ZIP', 'Dashboard Viewer ZIP', 'SHA256SUMS.txt'];
-  const table = header+names.map((file, i) =>
-    '| [' + captions[i] + '](https://github.com/Kivian-hub/EDWall-3D/releases/download/' + TAG + '/' + file + ') |'
-  ).join('\n');
-  checkDownloads('README.md', table+'\n![Earlier screenshot](old.png)');
-  assert.throws(() => checkDownloads('README.md', table.replace(heading,'File for 1.3 Alpha 6')), /outdated/);
-  assert.throws(() => checkDownloads('README.md', header+names.join('\n')), /direct download/);
-  assert.throws(() => checkDownloads('README.md', table.replace('/' + TAG + '/', '/old/')), /direct download/);
-  assert.throws(() => checkDownloads('README.md', table.replace('SHA256SUMS.txt', 'other')), /SHA256SUMS/);
+test('Release tables offer only published downloads in both languages', () => {
+  for (const name of ['README.md', 'README.ru.md', 'docs/RELEASE-NOTES.md']) {
+    const text = readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+    checkDownloads(name, text);
+    for (const file of ['EDWall-3D-Portable.zip', 'EDWall-3D-Server-Windows.zip', 'SHA256SUMS.txt']) {
+      assert.throws(() => checkDownloads(name, text.replaceAll('/' + file, '/old')), /unknown download/);
+      assert.throws(() => checkDownloads(name, text.replaceAll('/' + file, '')), /direct download/);
+    }
+    assert.throws(() => checkDownloads(name, text + '\nAlpha'), /outdated/);
+    assert.throws(() => checkDownloads(name, text + '\nEDWall-3D-Test'), /outdated/);
+    if (name.startsWith('README')) {
+      assert.throws(() => checkDownloads(name, text + text), /exactly one/);
+      assert.throws(() => checkDownloads(name, text.replace('EDWall-Portable.zip', 'old')), /suite link/);
+    }
+  }
 });
 
 function sample(link, body = '## Review\n\n## Review\n\n## Обзор') {

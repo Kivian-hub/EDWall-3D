@@ -3,6 +3,7 @@ import legacySchema from './soma-schema.json' with {type:'json'};
 import edwallSchema from './soma-schema-1.1.json' with {type:'json'};
 import {sha256Hex} from '../sha256.mjs';
 import { TagSetError } from '../catalog/tag-sets.mjs';
+import { readingError } from './reading.mjs';
 
 const schemas=new Map([legacySchema,edwallSchema].map(schema=>[schema.version,schema]));
 export const tables=Object.keys(legacySchema.tables);
@@ -13,7 +14,9 @@ const sorted=v=>v && typeof v==='object' ? (Array.isArray(v) ? v.map(sorted) :
   Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])]))) : v;
 const profileConstraints=name=>JSON.stringify({enum:['SQL',name]});
 const legacyProfiles=['CadLink','Kladis','Synapse'];
-export const packageText=language=>(key,vars)=>formatTranslation('somaValidation.'+key,language,vars);
+export const packageText=(language,reading=false)=>reading
+  ? (key,vars)=>readingError(key,language,vars)
+  : (key,vars)=>formatTranslation('somaValidation.'+key,language,vars);
 
 export function check(test,message,status=400){
   if(!test) throw new TagSetError(status,message);
@@ -52,11 +55,20 @@ function dictionary(schema,id) {
   });
 }
 
-export function validateSoma(raw,language='en') {
-  const t=packageText(language);
+export function unsupportedExport(manifest) {
+  const header=manifest?.[0], row=manifest?.[1];
+  if(!Array.isArray(header)||!Array.isArray(row))return null;
+  const version=row[header.indexOf('schema_version')], profile=row[header.indexOf('profile')];
+  return version==='2.0.0' && profile==='Synapse' ? {profile,version} : null;
+}
+
+export function validateSoma(raw,language='en',reading=false) {
+  const t=packageText(language,reading);
   check(raw && typeof raw==='object'&&!Array.isArray(raw),t('select'));
   const [header,...entries]=Array.isArray(raw.Manifest)?raw.Manifest:[];
   check(Array.isArray(header),t('missing',{name:'Manifest'}));
+  const unsupported=unsupportedExport(raw.Manifest);
+  if(unsupported)check(false,formatTranslation('somaInput.unsupportedExport',language,unsupported));
   const value=(row,key)=>Array.isArray(row)?row[header.indexOf(key)]:undefined;
   const version=value(entries[0],'schema_version');
   const profile=value(entries[0],'profile');
@@ -109,7 +121,7 @@ export function validateSoma(raw,language='en') {
     check(entry.row_count===data[name].length,t('count',{name,expected:entry.row_count,actual:data[name].length}));
     const spec=schema.tables[name];
     for(const r of data[name]){
-      const at=locations.get(r)+' '+keyOf(name,r);
+      const at=reading?locations.get(r):locations.get(r)+' '+keyOf(name,r);
       check(r.package_id===head.package_id,t('packageId',{at,expected:head.package_id,actual:r.package_id}));
       for(const [field,ref] of Object.entries(spec.refs||{})){
         if(r[field]===null) continue;

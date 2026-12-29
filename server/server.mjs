@@ -1,9 +1,11 @@
 import './env-compat.mjs';
 import { installLocalSockets } from './local-sockets.mjs';
 import { once } from 'node:events';
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync } from 'node:fs';
-import { lstat, mkdir, readFile, readdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { channel } from 'node:diagnostics_channel';
+import { executeIntent, intentConflict } from './request-intent.mjs';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { lstat, mkdir, open, readFile, readdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { isLocalIPv4, localFilePath, localOrigin, portalCsp } from './local-policy.mjs';
@@ -11,6 +13,7 @@ import { legacyDataDirectoryCandidates, resolveDataDirectory } from './data-dire
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createGunzip, createGzip, gzipSync } from 'node:zlib';
+import { formatTranslation } from '../src/locale-core.js';
 import { buildArchive, archiveLimit } from './project-backup.mjs';
 import { backup } from 'node:sqlite';
 
@@ -23,6 +26,7 @@ import { createNodeDocumentBlobStore } from '../core/documents/document-blob-sto
 import { createMeshCacheManager } from '../core/ifc/ifc-mesh-cache.mjs';
 import { detectNetworkInterfaces, isPrivateLanIpv4, loadNetworkConfig, saveNetworkConfig } from './network-config.mjs';
 import { loadServerNetworkPolicy, serverNetworkPolicyPath as serverNetworkPolicyFile } from './network-policy-file.mjs';
+import { projectTransfers } from './project-transfers.mjs';
 import { createApiRouter } from './api-routes.mjs';
 import {evaluateSoma} from '../core/soma/soma-mask-node.mjs';
 import { createDatasetPublisher } from '../core/dataset/dataset-publisher.mjs';
@@ -34,6 +38,7 @@ import { isReportModelPath } from '../core/snapshot/report-policy.mjs';
 import { createSnapshotAccessGuard } from './snapshot-access.mjs';
 import { authorizeCollaborationRequest, collaborationRolePolicyIssue, handleCollaborationApi, createCollaborationSessionStore, loginCollaborationActor, COLLAB_SESSION_COOKIE, actorCanAccessProject, actorCanCreateProject } from './collaboration.mjs';
 import { createDurableJobRuntime } from './collaboration-jobs.mjs';
+import { accessPage } from './access-page.mjs';
 import { isAttBytes, isRvmBytes } from '@edwall-3d/rvm-parser';
 import { isNavisworksBytes, navisworksFormatFromName, NAVISWORKS_EXT_RE, NAVISWORKS_MESH_CACHE_VERSION } from '@edwall-3d/nwd-parser';
 
@@ -49,7 +54,8 @@ const dataDirectory = resolveDataDirectory({ portalRoot });
 const defaultDb = join(dataDirectory, 'tags.sqlite');
 const networkConfigPath = join(dataDirectory, 'home-network.json');
 
-const MAX_IFC_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB per IFC file
+const MAX_MODEL_UPLOAD_BYTES = 16 * 1024 ** 3;
+const MAX_ATT_UPLOAD_BYTES = 2 * 1024 ** 3;
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024; // 25 MB per attachment
 
 const contentTypes = {
@@ -103,6 +109,35 @@ function json(response, value, status = 200, request = null) {
     'Cache-Control': 'no-store'
   });
   response.end(payload);
+}
+
+// Direct navigation to a backup download must not display a raw API failure.
+function backupError(request, response, status, code) {
+  const ru = /^ru(?:-|,|;|$)/i.test(request.headers['accept-language'] || '');
+  const message = status === 401
+    ? (ru ? 'Войдите в проект, чтобы скачать резервную копию.' : 'Sign in to download the project backup.')
+    : status === 403
+      ? (ru ? 'У вас нет права скачивать резервную копию этого проекта.' : 'You do not have permission to download this project backup.')
+      : status === 413 ? formatTranslation('network.backupSize', ru ? 'ru' : 'en')
+      : (ru ? 'Не удалось подготовить резервную копию. Обратитесь к администратору проекта.' : 'The backup could not be prepared. Contact the project administrator.');
+  if (!request.headers.accept?.includes('text/html')) return apiError(response, status, message, code, request);
+  response.writeHead(status, { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' });
+  response.end(message);
+}
+
+// Only an in-process diagnostic subscriber can see the failure category.
+// Never pass request data, project names, paths or stacks to the terminal.
+const requestFailures = channel('edwall.3d.request');
+function reportFailure(error, stage) {
+  const code = typeof error?.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(error.code) ? error.code : 'UNKNOWN';
+  requestFailures.publish({ time: new Date().toISOString(), stage, code });
+  if (stage === 'listener') {
+    console.error('The local network is unavailable. Check the network address and port.\nНе удалось подключиться к локальной сети. Проверьте сетевой адрес и порт.');
+  } else if (['ECONNRESET', 'EPIPE', 'ERR_STREAM_PREMATURE_CLOSE'].includes(code)) {
+    console.error('The transfer was interrupted. Check the project before trying again.\nПередача прервалась. Проверьте проект перед повторной попыткой.');
+  } else {
+    console.error('The operation failed. Check the project and contact the administrator if the problem persists.\nНе удалось выполнить операцию. Проверьте проект. Если ошибка повторится, обратитесь к администратору.');
+  }
 }
 
 function apiError(response, status, error, code = httpErrorCode(status), request = null) {
@@ -211,55 +246,125 @@ function readBinary(request, limit = 50 * 1024 * 1024) {
   return readBoundedBody(request, limit, 'File exceeds maximum allowed size.');
 }
 
-async function streamUploadToFile(request, destPath, { maxBytes, validateFirstChunk } = {}) {
-  if (maxBytes && Number(request.headers['content-length']) > maxBytes) {
-    throw new TagSetError(413, `File exceeds upload limit (${Math.round(maxBytes / (1024 * 1024))} MB).`);
-  }
-  await mkdir(dirname(destPath), { recursive: true });
-  const out = createWriteStream(destPath);
-  let bytes = 0;
-  let headChecked = !validateFirstChunk;
-  let headBuf = Buffer.alloc(0);
-
+// A receipt refers to the saved file, not just its catalog row. A retry
+// must never report success for missing, truncated or replaced source bytes.
+async function verifyReplay(request, path, bytes, current) {
+  let matches = false;
   try {
-    for await (const chunk of request) {
-      bytes += chunk.length;
-      if (maxBytes && bytes > maxBytes) {
-        throw new TagSetError(413, `File exceeds upload limit (${Math.round(maxBytes / (1024 * 1024))} MB).`);
-      }
-      if (!headChecked) {
-        headBuf = Buffer.concat([headBuf, chunk]);
-        if (headBuf.length >= 64) {
-          validateFirstChunk(headBuf);
-          headChecked = true;
-          headBuf = null;
+    const before = await lstat(path, { bigint:true });
+    if (before.isFile() && Number(before.size) === bytes) {
+      const hash = createHash('sha256');
+      for await (const chunk of createReadStream(path)) hash.update(chunk);
+      const after = await lstat(path, { bigint:true });
+      matches = before.ino === after.ino && before.mtimeNs === after.mtimeNs &&
+        before.ctimeNs === after.ctimeNs && before.size === after.size &&
+        hash.digest('hex') === request.uploadDigest;
+    }
+  } catch { /* Unreadable files cannot confirm a previous upload. */ }
+  const auth = request.tectumRevalidateActor?.();
+  if (auth && !auth.allowed) throw new TagSetError(auth.status, auth.error, auth.code);
+  const value = matches && current();
+  if (!value) intentConflict(request);
+  return value;
+}
+
+function modelError(request, status, key, code) {
+  const language = /^ru(?:-|,|;|$)/i.test(request.headers['accept-language'] || '') ? 'ru' : 'en';
+  return new TagSetError(status, formatTranslation(key, language), code);
+}
+
+async function streamUploadToFile(request, destPath, { maxBytes, validateFirstChunk }) {
+  function tooLarge() {
+    return maxBytes === MAX_MODEL_UPLOAD_BYTES
+      ? modelError(request, 413, 'support.modelSize', 'MODEL_UPLOAD_LIMIT')
+      : modelError(request, 413, 'support.attSize', 'ATT_UPLOAD_LIMIT');
+  }
+  if (Number(request.headers['content-length']) > maxBytes) throw tooLarge();
+  await mkdir(dirname(destPath), { recursive: true });
+  const hash = request.headers['idempotency-key'] !== undefined ? createHash('sha256') : null;
+  const headerBytes = maxBytes === MAX_ATT_UPLOAD_BYTES ? 2048 : 512;
+  let out, bytes = 0, head = Buffer.alloc(0);
+  try {
+    out = await open(destPath, 'wx');
+    // Wait for each write, including partial writes. Close the handle before
+    // cleanup on Windows and keep the HTTP socket open for a size rejection.
+    try {
+      for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+        bytes += chunk.length;
+        if (bytes > maxBytes) throw tooLarge();
+        if (head) {
+          head = Buffer.concat([head, chunk.subarray(0, headerBytes - head.length)]);
+          if (head.length === headerBytes) {
+            validateFirstChunk(head);
+            head = null;
+          }
+        }
+        hash?.update(chunk);
+        for (let offset = 0; offset < chunk.length;) {
+          const { bytesWritten } = await out.write(chunk, offset, chunk.length - offset);
+          if (!bytesWritten) throw modelError(request, 507, 'support.modelStorage', 'MODEL_STORAGE');
+          offset += bytesWritten;
         }
       }
-      if (!out.write(chunk)) {
-        await once(out, 'drain');
-      }
+      if (head) validateFirstChunk(head);
+      if (hash) request.uploadDigest = hash.digest('hex');
+    } finally {
+      await out.close();
     }
-    if (!headChecked) {
-      if (!bytes) throw new TagSetError(400, 'Uploaded file is empty.');
-      validateFirstChunk(headBuf);
-    }
-    // Re-read the collaboration policy after the last read await and before committing the file.
     const current = request.tectumRevalidateActor?.();
     if (current && !current.allowed) throw new TagSetError(current.status, current.error, current.code);
-    out.end();
-    await once(out, 'finish');
     return bytes;
   } catch (error) {
-    out.destroy();
-    await unlink(destPath).catch(() => {});
+    if (out) await unlink(destPath).catch(() => {});
+    if (error.code === 'ENOSPC' || error.code === 'EDQUOT')
+      throw modelError(request, 507, 'support.modelStorage', 'MODEL_STORAGE');
     throw error;
   }
 }
 
-async function sendFile(request, response, file, headOnly, cacheControl, { contentTypeOverride, inlineName, precompressedGzip } = {}) {
+// Model and ATT names are immutable. Guard multi-request reads against a
+// replacement on disk or in the catalog, without exposing the storage path.
+function modelRange(request, response, file, stats, contentType) {
+  const tag = '"' + createHash('sha256')
+    .update(JSON.stringify([file, stats.ino, stats.size, stats.mtimeMs, stats.ctimeMs])).digest('hex') + '"';
+  response.setHeader('Accept-Ranges', 'bytes');
+  response.setHeader('ETag', tag);
+  response.setHeader('Cache-Control', 'private, no-store');
+  const match = request.headers['if-match'];
+  if (match && match !== '*' && !match.split(',').some(v => v.trim() === tag)) {
+    response.writeHead(412);
+    response.end();
+    return true;
+  }
+  const range = request.headers.range;
+  const ifRange = request.headers['if-range'];
+  if (request.method !== 'GET' || !range || (ifRange && ifRange !== tag)) return false;
+  const parts = /^bytes=(\d*)-(\d*)$/i.exec(range.trim());
+  const first = parts?.[1], last = parts?.[2];
+  const start = first ? Number(first) : Math.max(0, stats.size - Number(last));
+  const end = first && last ? Math.min(stats.size - 1, Number(last)) : stats.size - 1;
+  if ((!first && !last) || !Number.isSafeInteger(start) || start > end || start >= stats.size) {
+    response.writeHead(416, {'Content-Range': 'bytes */' + stats.size});
+    response.end();
+    return true;
+  }
+  response.writeHead(206, {
+    'Content-Type': contentType,
+    'Content-Length': end - start + 1,
+    'Content-Range': `bytes ${start}-${end}/${stats.size}`
+  });
+  const stream = createReadStream(file, { start, end });
+  stream.on('error', () => response.destroy());
+  response.on('close', () => stream.destroy());
+  stream.pipe(response);
+  return true;
+}
+
+async function sendFile(request, response, file, headOnly, cacheControl, { contentTypeOverride, inlineName, precompressedGzip, sourceFile } = {}) {
   const stats = await stat(file);
   const ext = extname(typeof file === 'string' ? file : file.pathname).toLowerCase();
   const ctype = contentTypeOverride || contentTypes[ext] || 'application/octet-stream';
+  if (sourceFile && modelRange(request, response, file, stats, ctype)) return;
   if (inlineName) response.setHeader('Content-Security-Policy', "default-src 'none'; sandbox; base-uri 'none'; form-action 'none'");
   const dispHeader = inlineName
     ? { 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(inlineName)}` }
@@ -392,11 +497,37 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
     });
   }
 
-  function formatModelDto(m) {
+  function meshMessage(model, request) {
+    if (model.meshStatus !== 'error' || !NAVISWORKS_EXT_RE.test(model.filename)) return model.meshError;
+    const lang = /^ru(?:-|,|;|$)/i.test(request?.headers['accept-language'] || '') ? 'ru' : 'en';
+    return formatTranslation('navisworks.conversionHint',lang);
+  }
+
+  // Legacy INTEGER PRIMARY KEY tables recycle the highest deleted row. A
+  // stale URL must not refer to the next upload. Keep existing IDs intact,
+  // start beyond the legacy counter even on empty databases and persist a
+  // high-water mark so restarts and clock changes cannot rewind it.
+  function registerModel(name, filename, sizeBytes) {
+    const {db} = catalog;
+    db.exec(`CREATE TABLE IF NOT EXISTS server_model_sequence (
+      slot INTEGER PRIMARY KEY CHECK (slot=1), last_id INTEGER NOT NULL
+    ) STRICT`);
+    const {id} = db.prepare(`INSERT INTO server_model_sequence (slot, last_id)
+      VALUES (1, max(?, (SELECT coalesce(max(id),0)+1 FROM custom_models)))
+      ON CONFLICT(slot) DO UPDATE SET last_id = max(last_id+1, excluded.last_id)
+      RETURNING last_id AS id`).get(Date.now());
+    if (!Number.isSafeInteger(id)) throw new TagSetError(409, 'No model numbers available.');
+    db.prepare(`INSERT INTO custom_models (id, name, filename, size_bytes, mesh_status)
+      VALUES (?, ?, ?, ?, 'pending')`).run(id, name, filename, sizeBytes);
+    return catalog.models.get(id);
+  }
+
+  function formatModelDto(m, request) {
     const format = navisworksFormatFromName(m.filename) || (/\.rvm$/i.test(m.filename || '') ? 'rvm' : 'ifc');
     const hasAtt = Boolean(m.attFilename);
     return {
       ...m,
+      meshError:meshMessage(m,request),
       format,
       hasAtt,
       attUrl: hasAtt ? prefix + '/api/models/' + m.id + '/att' : '',
@@ -450,7 +581,8 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
             meshFilename,
             meshSizeBytes: 0,
             meshStatus: 'error',
-            meshError: err.message.slice(0, 300),
+            meshError: NAVISWORKS_EXT_RE.test(entry.filename)
+              ? formatTranslation('navisworks.conversionHint','en') : err.message.slice(0, 300),
             elementCount: 0,
             triangleCount: 0
           });
@@ -498,6 +630,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
     strictEditPreconditions: Boolean(rolePolicyFile)
   });
   const jobRuntime = createDurableJobRuntime({ catalog, ...jobRuntimeOptions });
+  const transfers = projectTransfers(catalog.db, project.name, prefix);
 
   async function readOptionalJson(request, limit = excelLimits.body) {
     if (!['POST', 'PUT', 'PATCH'].includes(request.method)) return undefined;
@@ -523,6 +656,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
 
       // Backup & Restore
       if (pathname === '/api/backup.zip' && request.method === 'GET') {
+        if (!rolePolicyFile && !isLoopbackRequest(request)) return backupError(request,response,403,'ROLE_FORBIDDEN');
         const models = catalog.models.list(), attachments = catalog.attachments.listAll();
         const realBaseDataDir = await realpath(baseDataDir);
         const files = [];
@@ -537,7 +671,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
           }});
         }
         if (models.reduce((n,m)=>n+m.sizeBytes+m.attSizeBytes,0) > archiveLimit)
-          return apiError(response, 413, 'Models exceed 1 GiB. Save the project to a folder instead.', undefined, request);
+          return backupError(request, response, 413, 'PAYLOAD_TOO_LARGE');
         for (const m of models) {
           add('custom-models',m.filename,m.sizeBytes);
           if(m.attFilename) add('custom-models',m.attFilename,m.attSizeBytes);
@@ -546,17 +680,11 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
         for(const row of catalog.db.prepare('SELECT DISTINCT checksum FROM project_documents').all())
           if(/^[0-9a-f]{64}$/.test(row.checksum)) add('document-blobs',row.checksum,documentBlobStore.size(row.checksum));
         if (hasDemo) files.push({path:'plant-room.ifc',read:()=>readFile(defaultIfcPath)});
-        else files.push({path:'project.json',read:()=>Buffer.from(JSON.stringify({name:project.name}))});
-        if (rolePolicyFile) {
-          let policyBytes;
-          try { policyBytes = await readFile(rolePolicyFile); }
-          catch { return apiError(response, 503, 'Role policy is unavailable.', 'ROLE_POLICY_UNAVAILABLE', request); }
-          let policy;
-          try { policy = JSON.parse(policyBytes.toString('utf8')); }
-          catch { return apiError(response, 503, 'Role policy is not valid JSON.', 'ROLE_POLICY_INVALID', request); }
-          const issue = collaborationRolePolicyIssue(policy);
-          if (issue) return apiError(response, 503, 'Role policy has an unsupported schema.', 'ROLE_POLICY_INVALID', request);
-          files.push({path:'role-policy.json',read:()=>policyBytes});
+        // Bind the access requirement to the checksummed project metadata. Never include
+        // identities or credentials in a download, even for a project approver.
+        if (!hasDemo || rolePolicyFile) {
+          const metadata = { name:project.name, ...(rolePolicyFile ? { requiresRolePolicy:true } : {}) };
+          files.push({path:'project.json', read:()=>Buffer.from(JSON.stringify(metadata))});
         }
         const temporary = process.env.TECTUM_SCRATCH_DIR
           ? join(resolve(localFilePath(process.env.TECTUM_SCRATCH_DIR)), 'db-snapshots')
@@ -572,7 +700,11 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
             JSON.stringify(attachments) !== JSON.stringify(catalog.attachments.listAll()))
           throw new Error('Проект изменился при копировании. Повторите сохранение.');
         files.unshift({path:'tags.sqlite',read:()=>snapshot});
-        const bytes = Buffer.from(await buildArchive(files,{portable:false,projectName:project.name,models,attachmentsCount:attachments.length}));
+        const bytes = Buffer.from(await buildArchive(files,{portable:false,projectName:project.name,models,attachmentsCount:attachments.length,
+          ...(rolePolicyFile ? {requiresRolePolicy:true} : {})}));
+        // The grant or session can expire during SQLite backup or archive assembly.
+        const current = request.tectumRevalidateActor?.();
+        if (current && !current.allowed) return backupError(request,response,current.status,current.code);
         const stamp = new Date().toISOString().slice(0, 10);
         return sendBinary(response, bytes, 'application/zip', `edwall-backup-${stamp}.zip`);
       }
@@ -635,14 +767,14 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
         }
       }
 
-      // Models API (streaming up to 2 GB + server-side binary mesh cache)
+      // Model sources are streamed independently of the binary mesh cache.
       if (hasDemo && pathname === '/api/models/default/mesh' && ['GET', 'HEAD'].includes(request.method)) {
         if (!meshCache.isFresh(defaultIfcPath, defaultMeshPath)) {
           await ensureDefaultMesh();
         }
-        if (!existsSync(defaultMeshPath)) {
-          return apiError(response, 503, 'Geometry mesh cache is unavailable.');
-        }
+        const revision = meshCache.ifcRevision(defaultIfcPath, defaultMeshPath);
+        if (!revision) return json(response, { status:'client' }, 202);
+        response.setHeader('X-EDWall-IFC-Revision', revision);
         return await sendFile(request, response, defaultMeshPath, request.method === 'HEAD', 'no-cache', {
           contentTypeOverride: 'application/octet-stream',
           precompressedGzip: true
@@ -650,7 +782,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
       }
       if (pathname === '/api/models') {
         if (request.method === 'GET') {
-          const models = catalog.models.list().map(formatModelDto);
+          const models = catalog.models.list().map(model => formatModelDto(model,request));
           if (hasDemo) models.unshift({
             id: 'default',
             name: project.name,
@@ -665,6 +797,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
           });
           return json(response, {
             models,
+            uploadLimits: { modelBytes:MAX_MODEL_UPLOAD_BYTES, attBytes:MAX_ATT_UPLOAD_BYTES },
             storage: networkSnapshot().storage
           }, 200, request);
         }
@@ -678,7 +811,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
           let destPath = join(modelsDir, filename);
           let detectedExt = initialExt;
           const sizeBytes = await streamUploadToFile(request, destPath, {
-            maxBytes: MAX_IFC_UPLOAD_BYTES,
+            maxBytes: MAX_MODEL_UPLOAD_BYTES,
             validateFirstChunk(head) {
               if (head.subarray(0, 128).toString('latin1').includes('ISO-10303-21')) {
                 detectedExt = '.ifc';
@@ -692,21 +825,36 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
                 detectedExt = '.' + (nameNwFormat || 'nwd');
                 return;
               }
-              throw new TagSetError(400, 'Expected a valid IFC (STEP ISO-10303-21), AVEVA RVM, or Navisworks (NWD/NWF/NWC) file.');
+              throw modelError(request, 400, 'localApi.modelFormatExpected', 'MODEL_FORMAT_EXPECTED');
             }
           });
-          if (detectedExt !== initialExt) {
-            filename = baseUuid + detectedExt;
-            const nextPath = join(modelsDir, filename);
-            await rename(destPath, nextPath);
-            destPath = nextPath;
-          }
-          let saved;
+          let result;
           try {
-            saved = catalog.models.add(rawName, filename, sizeBytes);
+            if (detectedExt !== initialExt) {
+              filename = baseUuid + detectedExt;
+              const nextPath = join(modelsDir, filename);
+              await rename(destPath, nextPath);
+              destPath = nextPath;
+            }
+            result = executeIntent(catalog.db, request, [rawName,request.uploadDigest], () => {
+              const value = registerModel(rawName, filename, sizeBytes);
+              return {reference:{id:value.id, filename}, value};
+            }, reference => {
+              const current = catalog.models.get(reference.id);
+              return current?.filename === reference.filename && current;
+            });
           } catch (error) {
             await unlink(destPath).catch(() => {});
             throw error;
+          }
+          const saved = result.value;
+          if (result.replay) {
+            await unlink(destPath);
+            const verified = await verifyReplay(request, join(modelsDir, saved.filename), sizeBytes, () => {
+              const current = catalog.models.get(saved.id);
+              return current?.filename === saved.filename && current;
+            });
+            return json(response, formatModelDto(verified,request), 200);
           }
           void enqueueModelMesh(saved);
           return json(response, {
@@ -723,14 +871,15 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
         if (sub === 'file' && ['GET', 'HEAD'].includes(request.method)) {
           const entry = catalog.models.get(id);
           if (!entry) throw new TagSetError(404, 'Model not found.');
-          return await sendFile(request, response, join(modelsDir, entry.filename), request.method === 'HEAD', 'no-cache');
+          return await sendFile(request, response, join(modelsDir, entry.filename), request.method === 'HEAD', 'private, no-store', { sourceFile:true });
         }
         if (sub === 'att') {
           const entry = catalog.models.get(id);
           if (!entry) throw new TagSetError(404, 'Model not found.');
           if (['GET', 'HEAD'].includes(request.method)) {
             if (!entry.attFilename) throw new TagSetError(404, 'No ATT attributes file is attached to this model.');
-            return await sendFile(request, response, join(modelsDir, entry.attFilename), request.method === 'HEAD', 'no-cache', {
+            return await sendFile(request, response, join(modelsDir, entry.attFilename), request.method === 'HEAD', 'private, no-store', {
+              sourceFile: true,
               contentTypeOverride: 'text/plain; charset=utf-8'
             });
           }
@@ -742,15 +891,38 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
             const attFilename = randomUUID() + '.att';
             const destPath = join(modelsDir, attFilename);
             const attSizeBytes = await streamUploadToFile(request, destPath, {
-              maxBytes: MAX_IFC_UPLOAD_BYTES,
+              maxBytes: MAX_ATT_UPLOAD_BYTES,
               validateFirstChunk(head) {
                 if (!isAttBytes(head)) {
-                  throw new TagSetError(400, 'Expected a text AVEVA ATT attributes file.');
+                  throw modelError(request, 400, 'localApi.avevaAttTextExpected', 'ATT_FORMAT_EXPECTED');
                 }
               }
             });
-            const prevAtt = entry.attFilename;
-            const updated = catalog.models.updateAtt(id, { attFilename, attSizeBytes });
+            let prevAtt, result;
+            try {
+              result = executeIntent(catalog.db, request, [id,request.uploadDigest], () => {
+                const current = catalog.models.get(id);
+                if (!current) throw new TagSetError(404, 'Model not found.');
+                prevAtt = current.attFilename;
+                const value = catalog.models.updateAtt(id, { attFilename, attSizeBytes });
+                return {reference:attFilename, value};
+              }, recorded => {
+                const current = catalog.models.get(id);
+                return current?.attFilename === recorded && current;
+              });
+            } catch (error) {
+              await unlink(destPath).catch(() => {});
+              throw error;
+            }
+            if (result.replay) {
+              await unlink(destPath);
+              const verified = await verifyReplay(request, join(modelsDir, result.value.attFilename), attSizeBytes, () => {
+                const current = catalog.models.get(id);
+                return current?.attFilename === result.value.attFilename && current;
+              });
+              return json(response, formatModelDto(verified, request), 200);
+            }
+            const updated = result.value;
             if (prevAtt) await unlink(join(modelsDir, prevAtt)).catch(() => {});
             void enqueueModelMesh(updated, { force: true });
             return json(response, {
@@ -761,7 +933,11 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
           if (request.method === 'DELETE') {
             requireLocalOrigin(request);
             const prevAtt = entry.attFilename;
-            const updated = catalog.models.updateAtt(id, { attFilename: '', attSizeBytes: 0 });
+            const result = executeIntent(catalog.db, request, [id], () => ({
+              reference:id, value:catalog.models.updateAtt(id, { attFilename: '', attSizeBytes: 0 })
+            }), () => !entry.attFilename && entry);
+            const updated = result.value;
+            if (result.replay) return json(response, formatModelDto(updated, request), 200);
             if (prevAtt) await unlink(join(modelsDir, prevAtt)).catch(() => {});
             void enqueueModelMesh(updated, { force: true });
             return json(response, {
@@ -773,7 +949,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
         if (sub === 'status' && request.method === 'GET') {
           const entry = catalog.models.get(id);
           if (!entry) throw new TagSetError(404, 'Model not found.');
-          return json(response, formatModelDto(entry), 200, request);
+          return json(response, formatModelDto(entry,request), 200, request);
         }
         if (sub === 'preprocess' && request.method === 'POST') {
           requireLocalOrigin(request);
@@ -802,9 +978,14 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
             return json(response, { status: 'processing', meshStatus: 'processing' }, 202);
           }
           if (entry.meshStatus === 'error') {
-            return json(response, { status: 'client', meshStatus: 'error', error: entry.meshError }, 202);
+            return json(response, { status: 'client', meshStatus: 'error', error: meshMessage(entry,request) }, 202);
           }
           if (entry.meshStatus === 'ready' && meshCache.isFresh(inputPath, outputPath, attPath)) {
+            if (/\.ifc$/i.test(inputPath)) {
+              const revision = meshCache.ifcRevision(inputPath, outputPath);
+              if (!revision) return json(response, { status:'client' }, 202);
+              response.setHeader('X-EDWall-IFC-Revision', revision);
+            }
             return await sendFile(request, response, outputPath, request.method === 'HEAD', 'no-cache', {
               contentTypeOverride: 'application/octet-stream',
               precompressedGzip: true
@@ -822,10 +1003,25 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
           }
           if (removed.meshFilename) {
             await unlink(join(meshCacheDir, removed.meshFilename)).catch(() => {});
+            await unlink(join(meshCacheDir, removed.meshFilename + '.revision')).catch(() => {});
             await unlink(join(meshCacheDir, removed.meshFilename + '.ifc')).catch(() => {});
           }
           return json(response, { deleted: true });
         }
+      }
+
+      const transfer = /^\/api\/(inbound|outbound)(\/preview)?$/.exec(pathname);
+      if (transfer) {
+        if (!request.tectumActor || !prefix || !isLoopbackRequest(request)) {
+          return apiError(response, 403, 'Open a named local project. Откройте именованный локальный проект.', 'ACCESS_DENIED');
+        }
+        if (request.method === 'POST') requireLocalOrigin(request);
+        const body = request.method === 'POST' ? await readJson(request, 16 * 1024 * 1024) : undefined;
+        const current = request.tectumRevalidateActor();
+        if (!current.allowed) return apiError(response, current.status, current.error, current.code, request);
+        const result = transfers({ actor: request.tectumActor, method: request.method,
+          direction: transfer[1], preview: Boolean(transfer[2]), body, query: searchParams });
+        return json(response, result.json, result.status, request);
       }
 
       // Shared isomorphic API routes (catalog, tags, search, sets, views, colors, presentations, excel, link-rules, profiles, settings, quality)
@@ -855,7 +1051,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
         const portalUrl = pathname.endsWith('/publication') ? (publicOrigin && new URL((prefix || '') + '/', publicOrigin).href)
           : pathname.endsWith('/mart.sqlite') ? new URL((prefix || '') + '/', publicOrigin || 'http://' + request.socket.localAddress + ':' + request.socket.localPort).href : undefined;
         if (request.tectumActor) {
-          const collab = handleCollaborationApi({ catalog, method: request.method, pathname, body, actor: request.tectumActor, jobs: jobRuntime });
+          const collab = handleCollaborationApi({ catalog, request, method: request.method, pathname, body, actor: request.tectumActor, jobs: jobRuntime });
           if (collab) return json(response, collab.json, collab.status, request);
         }
         const result = await handleSharedApi({ method: request.method, pathname, searchParams, body,portalUrl, ifMatch: request.headers['if-match'] || '' });
@@ -923,9 +1119,10 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
     } catch (error) {
       if (response.headersSent) return response.destroy();
       if (error instanceof TagSetError) return apiError(response, error.status, error.message, error.code);
+      if (pathname === '/api/backup.zip') return backupError(request,response,500,'BACKUP_FAILED');
       if (error instanceof URIError) return apiError(response, 400, 'Malformed URI.');
       if (error.code === 'ENOENT') return apiError(response, 404, 'File not found.');
-      console.error(error);
+      reportFailure(error, 'workspace');
       return apiError(response, 500, 'Local server error.');
     }
   }
@@ -935,6 +1132,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
   }
   return {
     handleRequest,
+    db: catalog.db,
     jobs: jobRuntime,
     async close() {
       await jobRuntime.close();
@@ -979,8 +1177,6 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
   }
   const serverPolicyFile = networkPolicyPath ?? serverNetworkPolicyFile(dirname(resolve(dbPath)));
   const serverNetworkPolicy = await loadServerNetworkPolicy(serverPolicyFile);
-  await mkdir(dirname(resolve(dbPath)), { recursive: true });
-
   const parsedIdleMinutes = lanIdleMinutes ?? Number(process.env.TECTUM_LAN_IDLE_MINUTES ?? 120);
   const idleTimeoutMs = typeof lanIdleMs === 'number'
     ? Math.max(0, lanIdleMs)
@@ -1093,27 +1289,74 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
 
   const projectsDir = join(dirname(resolve(dbPath)), 'projects');
   const projects = new Map();
-  const projectFolders = await readdir(projectsDir, { withFileTypes: true }).catch((error) => {
-    if (error.code === 'ENOENT') return [];
-    throw error;
-  });
-  for (const folder of projectFolders) {
-    if (!folder.isDirectory() || !/^[a-z0-9-]{1,40}$/.test(folder.name)) continue;
-    const manifest = await readFile(join(projectsDir, folder.name, 'project.json'), 'utf8').catch((error) => {
-      if (error.code === 'ENOENT') return '';
-      throw error;
-    });
-    if (manifest) {
-      const { name } = JSON.parse(manifest);
-      projects.set(folder.name, { name, path: '/projects/' + folder.name });
-    }
-  }
-
   const workspaces = new Map();
   const activeRequests = new Map();
   const deleting = new Set();
-  const primary = await openWorkspace({ dbPath, project: defaultProject, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
-    postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions });
+  const closeServer = (listener, { force = false } = {}) => new Promise((resolveClose, reject) => {
+    listener.close((error) => error ? reject(error) : resolveClose());
+    if (force && typeof listener.closeAllConnections === 'function') listener.closeAllConnections();
+    else if (typeof listener.closeIdleConnections === 'function') listener.closeIdleConnections();
+  });
+  // Reserve and keep the actual HTTP listener before touching storage. A second
+  // simultaneous launch cannot pass a check-then-bind window and open the same DB.
+  let primary;
+  const server = createServer((request,response) => {
+    if (!primary) return apiError(response,503,'The project is starting. Please try again shortly.');
+    return handleRequest(request,response);
+  });
+  let accessChecked = false;
+  async function requireAccessSettings() {
+    if (accessChecked) return;
+    try {
+      const policy = JSON.parse(await readFile(effectiveRolePolicyFile,'utf8'));
+      if (!collaborationRolePolicyIssue(policy)) {
+        accessChecked = true;
+        return;
+      }
+    } catch { /* Do not disclose the path, identities or configuration in startup errors. */ }
+    const error = new Error('Connect the project access settings before starting the server. Подключите настройки доступа к проекту перед запуском сервера.');
+    error.code = 'ACCESS_SETTINGS_REQUIRED';
+    throw error;
+  }
+  server.listen({port,host:'127.0.0.1'});
+  await once(server,'listening');
+  boundPort = server.address().port;
+  try {
+    const root = dirname(resolve(dbPath));
+    if (existsSync(join(root,'incomplete.sqlite'))) {
+      const error = new Error('The project copy is incomplete. Restore the project to a new folder. Копия проекта не завершена. Восстановите проект в новую папку.');
+      error.code = 'INCOMPLETE_RESTORE';
+      throw error;
+    }
+    const metadata = await readFile(join(root,'project.json'),'utf8').catch(error => {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    });
+    if (metadata && JSON.parse(metadata).requiresRolePolicy) await requireAccessSettings();
+    await mkdir(root, {recursive:true});
+    const projectFolders = await readdir(projectsDir, { withFileTypes: true }).catch((error) => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
+    for (const folder of projectFolders) {
+      if (!folder.isDirectory() || !/^[a-z0-9-]{1,40}$/.test(folder.name)) continue;
+      const manifest = await readFile(join(projectsDir, folder.name, 'project.json'), 'utf8').catch((error) => {
+        if (error.code === 'ENOENT') return '';
+        throw error;
+      });
+      if (manifest) {
+        const { name, requiresRolePolicy } = JSON.parse(manifest);
+        if (requiresRolePolicy) await requireAccessSettings();
+        projects.set(folder.name, { name, path: '/projects/' + folder.name });
+      }
+    }
+
+    primary = await openWorkspace({ dbPath, project: defaultProject, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
+      postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions });
+  } catch (error) {
+    await closeServer(server,{force:true});
+    throw error;
+  }
 
   async function deleteProject(request, response) {
     requireLocalOrigin(request);
@@ -1160,9 +1403,14 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       return apiError(response, 403, 'Only direct local connections are allowed.');
     }
     try {
+      response.setHeader('X-EDWall-Request-Keys', '1');
       const isLoopback = isLoopbackRequest(request);
       let localOwnerEligible = isLoopback;
       const { pathname, searchParams } = new URL(request.url, 'http://127.0.0.1');
+      if (effectiveRolePolicyFile && isLoopback && pathname==='/access' && ['GET','POST'].includes(request.method)) {
+        return await accessPage({request,response,searchParams,policyFile:effectiveRolePolicyFile,sessions:collaborationSessions,journal:dbPath+'.refusals.sqlite',
+          projects:[{name:defaultProject.name,path:'/'},...projects.values()],readBody:readBoundedBody,requireOrigin:requireLocalOrigin});
+      }
       if (effectiveRolePolicyFile && pathname === '/api/auth/login') {
         if (request.method !== 'POST') return apiError(response, 405, 'Method not allowed.', 'AUTH_METHOD_NOT_ALLOWED', request);
         if (!isLoopbackRequest(request)) return apiError(response, 403, 'Named login is available only from the host PC.', 'AUTH_LOOPBACK_REQUIRED', request);
@@ -1176,6 +1424,13 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       // Docker HEALTHCHECK uses /api/health without credentials; it exposes only app/version/time.
       if (effectiveRolePolicyFile && !(pathname === '/api/health' && ['GET', 'HEAD'].includes(request.method))) {
         const gate = authorizeCollaborationRequest({ request, method: request.method, pathname, policyFile: effectiveRolePolicyFile, sessions: collaborationSessions });
+        if (!gate.allowed && pathname.endsWith('/api/backup.zip')) return backupError(request,response,gate.status,gate.code);
+        if (!gate.allowed && isLoopback && request.method==='GET' && request.headers.accept?.includes('text/html') &&
+            (pathname==='/' || /^\/projects\/[a-z0-9-]+\/?$/.test(pathname))) {
+          return await accessPage({request,response,searchParams,policyFile:effectiveRolePolicyFile,sessions:collaborationSessions,journal:dbPath+'.refusals.sqlite',
+            projects:[{name:defaultProject.name,path:'/'},...projects.values()],readBody:readBoundedBody,requireOrigin:requireLocalOrigin});
+        }
+        if (!gate.allowed && gate.reference) return json(response,{code:gate.code,error:'Permission denied.',reference:gate.reference},gate.status,request);
         if (!gate.allowed) return apiError(response, gate.status, gate.error, gate.code, request);
         request.tectumActor = gate.actor;
         request.tectumAuthSession = gate.auth?.token || '';
@@ -1184,6 +1439,10 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
           if (next.allowed) { request.tectumActor = next.actor; request.tectumAuthSession = next.auth?.token || ''; }
           return next;
         };
+      }
+      if (effectiveRolePolicyFile && request.method==='GET' && /^(?:\/projects\/[a-z0-9-]+)?\/api\/collab\/support$/.test(pathname)) {
+        const project=pathname.startsWith('/projects/')?pathname.split('/')[2]:'primary';
+        return json(response,{history:collaborationSessions.history(request.tectumAuthSession,request.tectumActor,project)},200,request);
       }
       if (effectiveRolePolicyFile && pathname === '/api/auth/session' && request.method === 'GET') {
         const session = request.tectumAuthSession ? collaborationSessions.get(request.tectumAuthSession) : null;
@@ -1232,7 +1491,10 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       if (pathname === '/api/projects') {
         if (request.method === 'GET') {
           const listed = [{ name: defaultProject.name, path: '/' }, ...projects.values()];
-          return json(response, { projects: request.tectumActor ? listed.filter(project => actorCanAccessProject(request.tectumActor, project.path === '/' ? 'primary' : project.path.split('/').at(-1))) : listed });
+          const actor=request.tectumActor;
+          return json(response, { projects: actor ? listed.filter(project => actorCanAccessProject(actor, project.path === '/' ? 'primary' : project.path.split('/').at(-1))) : listed,
+            ...(actor ? {permissions:{create:actor.role!=='reader' && actorCanCreateProject(actor),edit:actor.role!=='reader',
+              session:isLoopback && !!request.tectumAuthSession}} : {}) });
         }
         if (request.method === 'DELETE') return await deleteProject(request, response);
         if (request.method === 'POST') {
@@ -1241,12 +1503,15 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
           const name = typeof body?.name === 'string' ? body.name.trim() : '';
           if (!name || name.length > 100) return apiError(response, 400, 'Enter a project name up to 100 characters.');
           if (request.tectumActor && !actorCanCreateProject(request.tectumActor)) return apiError(response, 403, 'Actor cannot create new projects.', 'PROJECT_FORBIDDEN', request);
-          const id = randomUUID();
-          await mkdir(join(projectsDir, id), { recursive: true });
-          await writeFile(join(projectsDir, id, 'project.json'), JSON.stringify({ name }), { flag: 'wx' });
-          const project = { name, path: '/projects/' + id };
-          projects.set(id, project);
-          return json(response, project, 201);
+          const result = executeIntent(primary.db, request, [name], () => {
+            const id = randomUUID();
+            mkdirSync(join(projectsDir, id), { recursive: true });
+            const metadata = { name, ...(effectiveRolePolicyFile ? { requiresRolePolicy: true } : {}) };
+            writeFileSync(join(projectsDir, id, 'project.json'), JSON.stringify(metadata), { flag: 'wx' });
+            return {reference:id, value:{ name, path: '/projects/' + id }};
+          }, id => !deleting.has(id) && projects.get(id), body.idempotencyKey);
+          if (!result.replay) projects.set(result.value.path.split('/').at(-1), result.value);
+          return json(response, result.value, result.replay ? 200 : 201);
         }
         return apiError(response, 405, 'Method not allowed.');
       }
@@ -1287,33 +1552,18 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
     } catch (error) {
       if (response.headersSent) return response.destroy();
       if (error instanceof TagSetError) return apiError(response, error.status, error.message, error.code);
-      console.error(error);
+      reportFailure(error, 'project');
       return apiError(response, 500, 'Project operation failed.');
     }
   }
 
-  const server = createServer(handleRequest);
-  const closeServer = (listener, { force = false } = {}) => new Promise((resolveClose, reject) => {
-    listener.close((error) => error ? reject(error) : resolveClose());
-    if (force && typeof listener.closeAllConnections === 'function') listener.closeAllConnections();
-    else if (typeof listener.closeIdleConnections === 'function') listener.closeIdleConnections();
-  });
   const closeData = async () => {
     await primary.close();
     for (const opened of await Promise.allSettled(workspaces.values())) {
       if (opened.status === 'fulfilled') await opened.value.close();
     }
   };
-  try {
-    server.listen({ port, host: '127.0.0.1' });
-    await once(server, 'listening');
-  } catch (error) {
-    await closeData();
-    throw error;
-  }
-  boundPort = server.address().port;
-
-  async function bindExtraHost(ipHost, label) {
+  async function bindExtraHost(ipHost) {
     try {
       const candidate = activeLanTls
         ? createHttpsServer({ cert: lanTls.cert, key: lanTls.key }, handleRequest)
@@ -1322,13 +1572,13 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       await once(candidate, 'listening');
       return candidate;
     } catch (error) {
-      console.error(`${label} (${ipHost}:${boundPort}) недоступен:`, error.code || error.message);
+      reportFailure(error, 'listener');
       return undefined;
     }
   }
 
   if (lanHost) {
-    lanServer = await bindExtraHost(lanHost, 'Локальная сеть (личный телефон)');
+    lanServer = await bindExtraHost(lanHost);
     if (lanServer) {
       activeLanHost = lanHost;
       activeLanCookieToken = randomBytes(16).toString('hex');
@@ -1362,13 +1612,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const net = await loadNetworkConfig(networkConfigPath);
   const envPort = Number(process.env.TECTUM_PORT || process.env.PORT || 8775);
   const port = Number.isInteger(envPort) && envPort >= 0 && envPort <= 65535 ? envPort : 8775;
-  if (!existsSync(defaultDb)) {
-    const legacy = legacyDataDirectoryCandidates({ portalRoot, dataDirectory });
-    if (legacy.length) {
-      console.warn('[EDWall-3D] Legacy data was found. To copy it safely with a backup, run:');
-      console.warn('  node scripts/migrate-data-dir.mjs --from \"' + legacy[0] + '\"');
-    }
-  }
+  const firstStart = !existsSync(defaultDb);
   const biDirEnv = process.env.TECTUM_BI_DIR;
   const pgEnv = process.env.TECTUM_POSTGRES_SOURCES;
   const tlsCertEnv = process.env.TECTUM_LAN_TLS_CERT;
@@ -1390,8 +1634,22 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     publicUrl: process.env.TECTUM_PUBLIC_URL,
     biDirectory: biDirEnv && resolve(localFilePath(biDirEnv)),
     postgresByProject: pgEnv ? JSON.parse(pgEnv) : undefined
+  }).catch(error => {
+    if (error.code === 'EADDRINUSE') {
+      console.error('Port ' + port + ' is already in use. Stop the other server or choose another port.');
+      console.error('Порт ' + port + ' занят. Остановите другой сервер или выберите другой порт.');
+    } else if (['ACCESS_SETTINGS_REQUIRED','INCOMPLETE_RESTORE'].includes(error.code)) console.error(error.message);
+    else throw error;
+    process.exitCode = 1;
   });
-  console.log(portal.url);
-  console.log('Server egress mode:', portal.networkPolicy.mode);
-  if (portal.lanUrl) console.log('LAN (personal phone):', portal.lanUrl + '/');
+  if (portal) {
+    console.log(portal.url);
+    if (firstStart && legacyDataDirectoryCandidates({portalRoot, dataDirectory}).length) {
+      console.warn('Data from a previous version was found. Follow the upgrade guide to back it up before moving it.');
+      console.warn('Найдены данные предыдущей версии. Перед переносом сделайте копию по инструкции обновления.');
+    }
+    const modeKey = 'networkMode.mode.' + portal.networkPolicy.mode;
+    console.log('Outbound connections · ' + formatTranslation(modeKey, 'en') + ' / Исходящие подключения · ' + formatTranslation(modeKey, 'ru'));
+    if (portal.lanUrl) console.log('LAN (personal phone):', portal.lanUrl + '/');
+  }
 }

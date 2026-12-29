@@ -30,6 +30,7 @@ export function createSceneToolsController(ctx) {
   }
 
   function captureView() {
+    const measurements = ctx.viewer.measurementState();
     const sec = ctx.viewer.getSections();
     const hasSec = sec.x < 100 || sec.y < 100 || sec.z < 100 || sec.minX > 0 || sec.minY > 0 || sec.minZ > 0;
     const nwdNodes = ctx.checkedNwd.size ? [...ctx.checkedNwd.values()] :
@@ -38,6 +39,7 @@ export function createSceneToolsController(ctx) {
       codes: ctx.selectedTags().map((tag) => tag.code),
       ...(nwdNodes.length ? { nwdNodes } : {}),
       camera: ctx.viewer.captureCamera(),
+      ...(measurements ? {measurements} : {}),
       isolate: ctx.isolated,
       showShell: ctx.showShell,
       style: ctx.modelColors.capture(),
@@ -50,6 +52,10 @@ export function createSceneToolsController(ctx) {
   }
 
   function restoreView(state) {
+    if (state.measurements && state.measurements.revision !== ctx.viewer.issueScene()?.revision) {
+      ctx.toaster.show({ key:'issue.revision' });
+      return;
+    }
     ctx.search.value = '';
     ctx.clearExactResults();
     ctx.resetSelection({ overview: false });
@@ -86,6 +92,9 @@ export function createSceneToolsController(ctx) {
         ctx.isolated = state.isolate;
         ctx.showModel();
         ctx.viewer.restoreCamera(state.camera);
+        setMeasure(Boolean(state.measurements?.points?.length % 2));
+        if (!ctx.viewer.restoreMeasurements(state.measurements)) ctx.toaster.show({key:'issue.revision'});
+        ctx.hud?.updateCamera(ctx.viewer);
       }
     });
   }
@@ -388,9 +397,10 @@ export function createSceneToolsController(ctx) {
       if (info.pending) {
         banner.hidden = false;
         banner.textContent = t('sceneTools.measurePointA');
+        if (clearBtn) clearBtn.hidden = false;
       } else {
         banner.hidden = false;
-        banner.textContent = t('sceneTools.measureDistance', { distance: info.distance.toFixed(2), dx: info.dx.toFixed(2), dy: info.dy.toFixed(2), dz: info.dz.toFixed(2) });
+        banner.textContent = t('sceneTools.measureDistance', { distance: info.distance.toFixed(3), dx: info.dx.toFixed(3), dy: info.dy.toFixed(3), dz: info.dz.toFixed(3) });
         if (clearBtn) clearBtn.hidden = false;
       }
       ctx.hud?.updateCamera(ctx.viewer);

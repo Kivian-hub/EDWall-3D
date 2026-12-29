@@ -2,13 +2,13 @@
 
 # EDWall-3D
 
-**Alpha build for testing.** This repository contains the source code and development releases. This version is not intended for production use. Use only approved synthetic data.
+**This is an early alpha version of the product, tested on synthetic data.**
 
-[Test distributions for workstations](https://github.com/Kivian-hub/EDWall-3D-Test/releases/latest) · [IT review](SECURITY.md)
+[EDWall Portable Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) · [IT review](SECURITY.md)
 
 Select a tag to find the equipment in an IFC, Navisworks or AVEVA model. The equipment card links back to the register cells, site reports and PDF pages behind each value.
 
-**[Download Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Portable.zip)** · **[All downloads](https://github.com/Kivian-hub/EDWall-3D/releases/latest)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
+**[Download Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip)** · **[All downloads](https://github.com/Kivian-hub/EDWall-3D/releases/latest)** · [Quick start](docs/QUICKSTART.md) · [Documentation](docs/README.md) · [For developers](#for-developers)
 
 ![EIMS Dark · Valve V3_NE_HI and its conflicting status in Excel cell A3 and CSV cells B2 and B3](docs/images/valve-en.png)
 
@@ -16,29 +16,22 @@ Select a tag to find the equipment in an IFC, Navisworks or AVEVA model. The equ
 
 In **Themes → Interface**, preview Atlas or EIMS with the current model. Choose **Apply** to save or press **Esc** to cancel.
 
-Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/SHA256SUMS.txt).
+Choose a file below and verify its SHA-256 against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/SHA256SUMS.txt).
 
-| I want to… | File for 1.3.0 Alpha 14 | First step |
+| I want to… | Download | First step |
 | --- | --- | --- |
-| Work offline without installing software | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. |
-| Install Desktop on Windows x64 | [Windows Setup](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Setup.exe) | Per-user installation by default. Unsigned. [Back up before upgrading](docs/UPGRADING.md). |
-| Run Desktop from a folder | [Windows x64 ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Windows-x64.zip) | Extract to a new writable folder and run `EDWall-3D.exe`. |
-| Review a snapshot or integrate a dashboard | [Dashboard Viewer ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Dashboard-Viewer.zip) | Open `Demo.html` offline. [Connect a server](docs/VIEWER-QUICKSTART.md) for your own dashboard. |
+| Work offline in the browser | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. |
+| Keep projects on a local Windows x64 server | [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | Extract to a new writable folder and follow `START.html`. The server is unsigned and listens on `127.0.0.1`. |
 
-| Capability | Portable | Desktop | Dashboard 3D Viewer | Linux Docker Server |
-| --- | --- | --- | --- | --- |
-| Import models, registers and documents | Yes | Yes | View prepared data | Yes |
-| Match tags, inspect conflicts, edit the project | Yes | Yes | Read-only snapshot | Yes |
-| Storage | Folder, browser storage or memory | Local SQLite | Standalone report or pinned server revision | Mounted `/data` SQLite |
-| PostgreSQL and optional phone access over LAN | — | Yes | — | Yes (local/host network) |
-| Multi-actor collaboration & role policy (training) | Single-user | Local session | Read-only grant | Named sessions, project ACL, conflict control |
-| Create a snapshot for distribution | Yes | Open the project in Portable | Open an existing revision | Host verified `/r/` snapshots |
+Portable can store projects in a folder, in browser storage or in memory. Download a backup before closing an in-memory project. For the Windows server, stop the server before copying its `data` folder. Keep backups private.
+
+[Earlier Desktop installations](docs/UPGRADING.md) · [Dashboard integration](docs/VIEWER-QUICKSTART.md)
 
 ## Is the valve ready?
 
 The register says **Ready**. The site team reports **In progress**. Which entry would you use?
 
-1. In the demo, click **Show value conflict**. In Portable, open **Demo → Search** and select `V3_NE_HI`.
+1. In Portable, open **Demo → Search** and select `V3_NE_HI`.
 2. Expand **Value sources** on the valve card. Follow the links to `register-en.xlsx` (Register, A3) and `site-update.csv` (B2 and B3). Both records remain available when you choose a value.
 3. Open the valve passport on page 2. Search for `NEW-007` to see how the register keeps equipment without geometry.
 

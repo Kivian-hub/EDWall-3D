@@ -1,3 +1,4 @@
+import { captureSceneSession, hierarchyVisible, toggleHierarchy, collectHidden, projectSession, loadInitialScene } from './features/scene-session.js';
 import { createTagCardController } from './features/tag-card.js';
 import { createCatalogTreeController } from './features/catalog-tree.js';
 import { createSelectionPanelController } from './features/selection-panel.js';
@@ -6,6 +7,7 @@ import { createProjectSearchController } from './features/project-search.js';
 import { setupTagEditor } from './features/tag-editor.js';
 import { enhanceFilePickers, setupNwdGeometryBudgetSettings } from './features/workspace-settings.js';
 import { createModelFederationController } from './features/model-federation.js';
+import { createModelSupport } from './features/model-support.js';
 import { createNwdWorkspaceController } from './features/nwd-workspace.js';
 import { button, element, downloadBlob, modelFormatLabel, nwdCheckState, countNwdRanges, groupNwdRanges } from './features/dom-helpers.js';
 import { createLayoutController } from './features/layout-controller.js';
@@ -34,6 +36,7 @@ import { setupSearchPanel } from './search-panel.js';
 
 import { createModelHierarchy, matchesTreeAttribute } from './features/model-hierarchy.js';
 
+import { setupIssueExchange } from './features/issue-exchange.js';
 import { setupSavedViews } from './saved-views.js';
 import { setupPresentations } from './presentations.js';
 import { setupModelColors } from './model-colors.js';
@@ -187,7 +190,7 @@ const app = {
   get nwdTagLocations() { return nwdTagLocations; }, set nwdTagLocations(value) { nwdTagLocations = value; },
   get nwdTreeViews() { return nwdTreeViews; },
   get openingModel() { return openingModel; }, set openingModel(value) { openingModel = value; },
-  get openingProject() { return openingProject; }, set openingProject(value) { openingProject = value; },
+  get openingProject() { return session.opening; },
   get pendingLayerLoads() { return pendingLayerLoads; }, set pendingLayerLoads(value) { pendingLayerLoads = value; },
   get promptIfcImportForLayer() { return promptIfcImportForLayer; },
   get read() { return read; },
@@ -255,6 +258,7 @@ const excelActions = createExcelExportActions(app);
 Object.assign(app, excelActions);
 const { exportNwdXlsx, exportTagsXlsx } = excelActions;
 
+app.modelSupport = createModelSupport(app);
 const modelFederation = createModelFederationController(app);
 Object.assign(app, modelFederation);
 const {
@@ -285,30 +289,15 @@ const modelHierarchy = createModelHierarchy(app, {
     setHierarchySelection([...selection]);
   },
   visibility(key, ids) {
-    const layer = viewer.getLoadedModels().find(model => model.key === key);
-    if (!layer) return;
-    const show = !layer.visible || clearedLayers.has(key) || ids.every(hierarchyHidden);
-    if (show) {
-      clearedLayers.delete(key);
-      viewer.setModelVisibility(key, true);
-    }
-    for (const id of ids) {
-      if (show) {
-        hiddenGeometry.delete(id);
-        hiddenCodes.delete(tagByGuid.get(id)?.code);
-      } else hiddenGeometry.add(id);
-    }
+    if (!toggleHierarchy({ viewer, clearedLayers, hiddenCodes, hiddenGeometry, tagByGuid }, key, ids)) return;
     syncTree();
     showModel();
     saveSessionContext();
   },
   visible(key, guid, layerVisible) {
-    return layerVisible && !clearedLayers.has(key) && !hierarchyHidden(guid);
+    return hierarchyVisible({ clearedLayers, hiddenCodes, hiddenGeometry, tagByGuid }, key, guid, layerVisible);
   }
 });
-function hierarchyHidden(guid) {
-  return hiddenGeometry.has(guid) || hiddenCodes.has(tagByGuid.get(guid)?.code);
-}
 function setHierarchySelection(ids) {
   if (ids.length) commitProjectSelection([], ids, false, { source: 'tree' });
   else resetSelection({ overview: false });
@@ -429,6 +418,10 @@ function showFileStart(enabled) {
   if (enabled) setI18nText(get('first-file').querySelector('strong'), tags.length ? 'main.addModelOrTable' : 'main.addFirstFile');
 }
 function setSceneProgress(text, percent) {
+  if (text !== undefined) {
+    app.modelSupport?.clear();
+    get('scene-retry-btn').hidden = true;
+  }
   if (text) showFileStart(false);
   if (text !== undefined) {
     if (sceneProgressWrap) sceneProgressWrap.hidden = !text;
@@ -461,7 +454,7 @@ async function read(path, options) {
   const response = await apiFetch(path, options);
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(error.error || t('main.dataUnavailable'));
+    throw Object.assign(new Error(error.error || t('main.dataUnavailable')), { status: response.status });
   }
   return response.json();
 }
@@ -559,12 +552,7 @@ async function releaseScenePreviews(after = 0) {
 
 function captureNavigationScene() {
   const previewAtStart = scenePreviewGeneration;
-  const camera = viewer?.captureCamera();
-  const section = viewer?.getSections();
-  const projection = viewer?.getProjection();
-  const layers = new Map((viewer?.getLoadedModels() || []).map(layer => [layer.key, layer]));
-  const originalUrls = new Set([...federatedUrls, ...pendingLayerLoads.keys()]);
-  const hiddenNodes = new Map([...nwdTreeViews.values()].map(view => [view.session, new Set(view.hidden)]));
+  const prior = captureSceneSession(viewer, federatedUrls, pendingLayerLoads, nwdTreeViews);
   const saved = { activeTag, activeNwd, activeGroup, activeSetId, queryResult, bulkSearchGeometry,
     isolated, showShell, neighborhood, checkedSelection: checkedSelection && new Set(checkedSelection),
     nodes: [...checkedNwd.values()], guids: [...checkedNwdGuids], hidden: new Set(hiddenCodes),
@@ -572,19 +560,10 @@ function captureNavigationScene() {
   return () => {
     ++selectionRevision;
     deferredTag = undefined;
-    for (const layer of viewer?.getLoadedModels() || []) {
-      const original = layers.get(layer.key);
-      const visible = original?.visible ?? originalUrls.has(layer.key);
-      if (layer.visible !== visible) viewer.setModelVisibility(layer.key, visible);
-      if (original && layer.opacity !== original.opacity) viewer.setModelOpacity(layer.key, original.opacity);
-      if (!original && !originalUrls.has(layer.key)) cachedNavigationLayers.add(layer.key);
-    }
-    federatedUrls = new Set(originalUrls);
+    federatedUrls = prior.restoreLayers(viewer, cachedNavigationLayers);
     syncNwdTree();
     renderFederationList();
-    for (const view of nwdTreeViews.values()) {
-      if (hiddenNodes.has(view.session)) view.hidden = new Set(hiddenNodes.get(view.session));
-    }
+    prior.restoreNodes(nwdTreeViews);
     ({ activeTag, activeGroup, activeSetId, queryResult, isolated, showShell, checkedSelection } = saved);
     activeNwd = saved.activeNwd && isCurrentNwdView(saved.activeNwd.view) ? saved.activeNwd : undefined;
     bulkSearchGeometry = saved.bulkSearchGeometry && { ...saved.bulkSearchGeometry, revision: selectionRevision };
@@ -594,6 +573,7 @@ function captureNavigationScene() {
     clearedLayers = saved.clearedLayers;
     setCheckedNwd(saved.nodes);
     checkedNwdGuids = saved.guids;
+    const { camera, section, projection } = prior;
     if (section && viewer) { viewer.section(section); syncSectionInputs(section); }
     if (projection && viewer) viewer.setProjection(projection);
     tagLink(activeTag?.code);
@@ -1128,12 +1108,7 @@ function showModel({ focus = false, overview = false, fullExtent = false } = {})
   const { linked, missing } = geometryFor(chosen);
   const scope = selectionActive ? linked : geometryFor(tags).linked;
   const ids = selectedGeometryIds(chosen);
-  const hiddenIds = new Set([...hiddenCodes].flatMap(code =>
-    [...(tagsByCode.get(code)?.geometryIds ?? []), ...registryNwdGuids(code)]));
-  for (const guid of hiddenGeometry) hiddenIds.add(guid);
-  for (const view of nwdTreeViews.values()) {
-    for (const guid of view.hidden) hiddenIds.add(guid);
-  }
+  const hiddenIds = collectHidden({ hiddenCodes, hiddenGeometry, tagsByCode, registryNwdGuids, nwdTreeViews });
   const cube = reportCubeSide && ids.length ? viewer.selectionCube(ids, reportCubeSide) : null;
   const localCube = !report && neighborhood?.revision === selectionRevision ? neighborhood.box : null;
   const region = isolated ? null : (cube || localCube);
@@ -1651,7 +1626,7 @@ function resetSelection({ overview = true, fullExtent = false } = {}) {
 resetButton.addEventListener('click', resetSelection);
 
 async function openExcelTag(code, current = () => true, replacePreview = false) {
-  await openingProject;
+  await session.opening;
   if (replacePreview) await releaseScenePreviews();
   if (!current()) return;
   if (indexingNwdLinks) await syncNwdTagBindings();
@@ -1677,9 +1652,10 @@ sceneRetryBtn?.addEventListener('click', () => {
   void initialize();
 });
 
-let openingProject;
+const session=projectSession();
 let pendingLayerLoads = new Map();
 function initialize() {
+  app.modelSupport.clear();
   soma.reset();
   modelHierarchy.reset();
   datasetWorkspace.reset();
@@ -1688,11 +1664,10 @@ function initialize() {
   pendingLayerLoads = new Map();
   cachedNavigationLayers.clear();
   excelTables.clearReturn();
-  openingProject = initializeProject();
-  return openingProject;
+  return session.start(initializeProject);
 }
 
-async function initializeProject() {
+async function initializeProject(current) {
   showFileStart(false);
   get('overview').hidden = true;
   get('viewer').classList.remove('awaiting-geometry');
@@ -1707,7 +1682,9 @@ async function initializeProject() {
   let catalog;
   try {
     catalog = await read('/api/tags');
+    if (!current()) return;
     await soma.init();
+    if (!current()) return;
     openingModel = Boolean(catalog.project.modelUrl);
     modelLinksUnavailable = false;
     setRegistry(catalog.tags);
@@ -1721,6 +1698,7 @@ async function initializeProject() {
     get('excel-open').disabled = false;
     void excelTables.refreshLibrary();
     const nwd = await read('/api/nwd-tag-matches');
+    if (!current()) return;
     setNwdMatches(nwd.matches);
     if (get('link-wizard-open')) get('link-wizard-open').disabled = false;
     if (get('quality-open')) get('quality-open').disabled = false;
@@ -1734,10 +1712,11 @@ async function initializeProject() {
     const linkedTag = initialLinkedTag();
     if (linkedTag) void chooseTag(linkedTag, true, true);
   } catch (error) {
+    if (!current()) return;
     openingModel = false;
     modelLinksUnavailable = true;
     connection.textContent = t('main.databaseConnectionError');
-    sceneMessage.textContent = error.message;
+    sceneMessage.textContent = t(error.status===401||error.status===403?'support.modelAccess':'main.databaseConnectionError');
     if (sceneRetryBtn) sceneRetryBtn.hidden = false;
     return;
   }
@@ -1883,18 +1862,31 @@ async function initializeProject() {
       return;
     }
     await loadModelList();
+    if (!current()) return;
     const initialModel = availableModels.find((m) => m.url === activeModelUrl);
     const canvas = get('viewer').querySelector('canvas');
     if (canvas && initialModel) {
       canvas.setAttribute('aria-label', [initialModel.name, initialModel.format?.toUpperCase()].filter(Boolean).join(' · '));
     }
     federatedUrls = new Set([activeModelUrl]);
-    if (!report) await viewer.load(activeModelUrl, classByGuid, {
-      ...modelLoadProgress,
-      meshUrl: initialModel?.meshUrl,
-      attUrl: initialModel?.attUrl || '',
-      format: initialModel?.format || ''
-    });
+    if (!report) {
+      const loading = {};
+      try {
+        await loadInitialScene(viewer,activeModelUrl,classByGuid,initialModel,{
+          ...modelLoadProgress, onLayerStart: stop => modelFederation.layerControl(loading, stop)
+        },current);
+      } catch (error) {
+        if (!current()) return;
+        if (!loading.cancelled) throw error;
+        modelFederation.stoppedScene();
+        modelColors.start();
+        presentations.start();
+        savedViews.start();
+        renderCard();
+        return;
+      }
+    }
+    if (!current()) return;
     syncNwdTree();
     modelReady = true;
     openingModel = false;
@@ -1912,6 +1904,7 @@ async function initializeProject() {
       if (node) node.disabled = false;
     }
     await loadModelList();
+    if (!current()) return;
     modelColors.start();
     presentations.start();
     savedViews.start();
@@ -1982,19 +1975,20 @@ async function initializeProject() {
         }
       });
     } else await runAutoLink({ notify: true }).catch(() => {});
+    if (!current()) return;
     if (isPortableMode() && !tags.length) {
       const activeMeta = availableModels.find((m) => m.url === activeModelUrl);
       promptIfcImportForLayer(activeMeta?.name || '', activeModelUrl, { force: true });
     }
   } catch (error) {
-    if (error.name === 'AbortError') return;
+    if (!current() || error.name === 'AbortError') return;
     openingModel = false;
     modelLinksUnavailable = true;
     renderTree();
     resolveDeferredTag();
     connection.textContent = t('main.databaseConnectedModelUnavailable');
     report?.failed(error);
-    setSceneProgress(t('main.open3dModelFailed', { message: error.message }), 0);
+    app.modelSupport.failed(error.code);
     if (sceneRetryBtn) sceneRetryBtn.hidden = false;
     console.error(error);
   }
@@ -2376,7 +2370,7 @@ function clearDatasetPaint() {
 }
 let datasetPreviewStart = 0;
 async function paintDatasetGroups(groups, groupKey, current, focus) {
-  await openingProject;
+  await session.opening;
   if (!current()) return;
   if (!modelReady) throw new Error(t('main.noOpen3dModel'));
   if(indexingNwdLinks) await syncNwdTagBindings();
@@ -2435,6 +2429,7 @@ const datasetWorkspace = setupDatasetWorkspace({
     downloadBlob(await response.blob(),'dataset-'+id+'-r'+revision+'.sqlite');
   },
 });
+setupIssueExchange(app, sceneTools);
 const savedViews = setupSavedViews({
   request: read, capture: captureView, restore: restoreView,
   onChange: () => presentations.refresh(),
@@ -2685,6 +2680,14 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
     if (!isPortableMode()) void setupServerProjects({get, write, toaster, confirmDialog, clearSessionContext}).catch((error) => toaster.show(error.message));
     if (isPortableMode()) void startExchange({
       soma, getTags: () => tags, initialize, notify: text => toaster.show(text),
+      store: localRuntime.store, confirmDialog,
+      sceneCounts: () => ({
+        selected: selectedTags().length,
+        visible: viewer ? tags.reduce((count, tag) => count + Number(
+          (tag.geometryIds ?? []).some(viewer.isGeometryVisible) ||
+          registryNwdGuids(tag.code).some(viewer.isGeometryVisible)
+        ), 0) : 0
+      }),
       open: async () => {
         const previous = await localRuntime.store.loadIdbSnapshot();
         if (previous && !await confirmDialog({
@@ -2703,7 +2706,7 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
   setupNetworkModeSettings('#header-utilities', { confirmAction: confirmDialog });
   enhanceFilePickers();
   for (const dialogId of [
-    'documents-dialog', 'shortcuts-dialog', 'project-create-dialog', 'excel-dialog',
+    'documents-dialog', 'issue-dialog', 'shortcuts-dialog', 'project-create-dialog', 'excel-dialog',
     'link-wizard-dialog', 'audit-dialog', 'quality-dialog', 'dataset-dialog', 'set-dialog',
     'tag-edit-dialog', 'confirm-dialog', 'paint-dialog', 'metric-dialog', 'presentation-dialog',
     'presentation-confirm-dialog', 'rule-dialog', 'save-search-dialog', 'view-dialog',

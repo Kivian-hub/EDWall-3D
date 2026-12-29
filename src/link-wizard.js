@@ -1,4 +1,5 @@
 import { computeTagLinks, scanIfcCandidateKeys } from '../core/catalog/tag-linker.mjs';
+import { checkAuditSize } from '../core/excel/audit-limit.mjs';
 import { bindDialogFocusReturn, currentLanguage, t } from './i18n.js';
 import { apiFetch } from './transport.js';
 
@@ -319,17 +320,20 @@ export function setupLinkWizard({ getTags, getElementsMeta, getFormat, request, 
     exportDiffBtn.addEventListener('click', async () => {
       if (!lastResult) return;
       const lang = currentLanguage();
-      const differences = [
-        ...lastResult.tagsWithout3d.map((tag) => ({ code: tag.code, status: t('linkWizard.statusTagWithout3d'), before: [], after: [] })),
-        ...lastResult.ambiguous.map((a) => ({ code: a.candidateCodes.join(' / '), status: t('linkWizard.statusAmbiguous'), before: [a.ifcValue], after: [a.guid] })),
-        ...lastResult.ifcWithoutTag.slice(0, 5000).map((e) => ({ code: e.ifcValue || e.guid, status: t('linkWizard.status3dWithoutTag', { ifcClass: e.ifcClass }), before: [e.guid], after: [] }))
-      ];
+      errBox.hidden = true;
       try {
+        checkAuditSize(lastResult.tagsWithout3d.length+lastResult.ambiguous.length+lastResult.ifcWithoutTag.length,lang);
+        const differences = [
+          ...lastResult.tagsWithout3d.map((tag) => ({ code: tag.code, status: t('linkWizard.statusTagWithout3d'), before: [], after: [] })),
+          ...lastResult.ambiguous.map((a) => ({ code: a.candidateCodes.join(' / '), status: t('linkWizard.statusAmbiguous'), before: [a.ifcValue], after: [a.guid] })),
+          ...lastResult.ifcWithoutTag.map((e) => ({ code: e.ifcValue || e.guid, status: t('linkWizard.status3dWithoutTag', { ifcClass: e.ifcClass }), before: [e.guid], after: [] }))
+        ];
         const res = await apiFetch('/api/export/audit.xlsx', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ differences, lang })
         });
+        if (!res.ok) throw new Error(t([401,403].includes(res.status)?'support.modelAccess':'audit.exportFailed'));
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -338,7 +342,8 @@ export function setupLinkWizard({ getTags, getElementsMeta, getFormat, request, 
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch (e) {
-        toaster?.show(e.message);
+        errBox.textContent = e instanceof TypeError ? t('audit.exportFailed') : e.message;
+        errBox.hidden = false;
       }
     });
 

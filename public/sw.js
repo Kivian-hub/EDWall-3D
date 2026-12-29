@@ -1,10 +1,10 @@
-const CACHE_NAME = '3d-portal-shell-edwall-v8';
+const CACHE_NAME = '3d-portal-shell-edwall-v9';
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_URLS).catch(() => {}))
+      .then((cache) => cache.addAll(SHELL_URLS.filter(path=>path!=='/')).catch(() => {}))
       .then(() => self.skipWaiting())
   );
 });
@@ -52,7 +52,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(req, { redirect: 'error' })
       .then((resp) => {
-        if (resp.ok && SHELL_URLS.includes(url.pathname)) {
+        if (resp.ok && SHELL_URLS.includes(url.pathname) && !/no-store/i.test(resp.headers.get('cache-control')||'')) {
           const copy = resp.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy));
         }

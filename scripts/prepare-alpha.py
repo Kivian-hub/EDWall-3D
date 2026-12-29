@@ -68,7 +68,7 @@ def prepare_launcher(s):
  s=replace(s,'                _btnToggleLan.Enabled = false;',r'''                if (!_lanEnabled && MessageBox.Show(Ui.Label(
                     "Доступ из локальной сети потребует разрешения ИТ. Используйте только учебные данные. Не пересылайте QR-код. Включить доступ до перезапуска?",
                     "LAN access requires IT approval. Use sample data only. Keep the QR code private. Enable access for this session?"),
-                    "EDWall-3D Alpha", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    "EDWall-3D", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 _btnToggleLan.Enabled = false;''')
  s=replace(s,'psi.EnvironmentVariables["TECTUM_DATA_DIR"] = _dataDir;','psi.EnvironmentVariables["EDWALL_ALPHA_DESKTOP_DATA"] = _dataDir;')
  s=replace(s,'            bool noBrowser =','            Environment.SetEnvironmentVariable("NODE_OPTIONS", null);\n            Environment.SetEnvironmentVariable("NODE_PATH", null);\n            bool noBrowser =')

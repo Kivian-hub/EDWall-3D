@@ -2,13 +2,13 @@
 
 # EDWall-3D
 
-**Альфа-версия для тестирования.** Здесь опубликованы исходный код и сборки для разработчиков. Эта версия не предназначена для промышленной эксплуатации. Используйте только согласованные учебные данные.
+**Ранняя альфа-версия продукта, протестированная на синтетических данных.**
 
-[Дистрибутивы Test для рабочего места](https://github.com/Kivian-hub/EDWall-3D-Test/releases/latest) · [Проверка ИТ](SECURITY.md)
+[Общий комплект EDWall Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) · [Проверка ИТ](SECURITY.md)
 
 В реестре клапан числится готовым, а в отчёте с площадки работы ещё идут. Найдите клапан по тегу, выберите его в модели и откройте обе исходные записи. Ссылки на ячейки сохранятся после выбора значения.
 
-**[Скачать Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Portable.zip)** · **[Все файлы](https://github.com/Kivian-hub/EDWall-3D/releases/latest)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
+**[Скачать Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip)** · **[Все файлы](https://github.com/Kivian-hub/EDWall-3D/releases/latest)** · [Быстрый старт](docs/QUICKSTART.md) · [Документация](docs/README.ru.md) · [Разработчикам](#разработчикам)
 
 ![Тёмный EIMS · Клапан V3_NE_HI и разные значения статуса в ячейке A3 Excel и ячейках B2 и B3 CSV](docs/images/valve-ru.png)
 
@@ -16,7 +16,7 @@
 
 В учебной модели сравните статусы **Ready** и **In progress**.
 
-1. В демо выберите **RU → Показать конфликт значений**. В Portable откройте **Демо → Поиск** и выберите `V3_NE_HI`.
+1. В Portable выберите **RU**, затем откройте **Демо → Поиск** и выберите `V3_NE_HI`.
 2. В карточке клапана раскройте **Источники значений**. Перейдите к `register-en.xlsx` (лист Register, A3) и `site-update.csv` (B2 и B3). После выбора значения обе версии остаются доступны.
 3. Откройте паспорт клапана на странице 2. Затем найдите `NEW-007`. Оборудование без геометрии сохраняется в реестре.
 
@@ -28,23 +28,16 @@
 
 В меню **Темы → Интерфейс** выберите Atlas или EIMS. Нажмите **Применить**, чтобы сохранить выбор, или **Esc**, чтобы отменить изменения.
 
-Скачайте нужный файл из таблицы и сверьте его SHA-256 с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/SHA256SUMS.txt).
+Скачайте нужный файл из таблицы и сверьте его SHA-256 с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/SHA256SUMS.txt).
 
-| Задача | Файл для 1.3.0 Альфа 14 | Первый шаг |
+| Задача | Скачать | Первый шаг |
 | --- | --- | --- |
-| Работать автономно без установки | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Portable.zip) | Распакуйте и откройте `EDWall-3D.html` в Edge или Chrome. |
-| Установить Desktop на Windows x64 | [Windows Setup](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Setup.exe) | По умолчанию для текущего пользователя. Подписи нет. [Резервирование перед обновлением](docs/UPGRADING.md). |
-| Запустить Desktop из папки | [Windows x64 ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Windows-x64.zip) | Распакуйте в новую папку с правом записи и запустите `EDWall-3D.exe`. |
-| Посмотреть снимок или подключить дашборд | [Dashboard Viewer ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Dashboard-Viewer.zip) | Откройте `Demo.html` без сети. Для своего дашборда [настройте сервер](docs/VIEWER-QUICKSTART.md). |
+| Работать автономно в браузере | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) | Распакуйте архив и откройте `EDWall-3D.html` в Edge или Chrome. |
+| Хранить проекты на локальном сервере Windows x64 | [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | Распакуйте архив в новую папку с правом записи и откройте `START.html`. Сервер без подписи работает по адресу `127.0.0.1`. |
 
-| Возможность | Portable | Desktop | Dashboard 3D Viewer | Linux Docker Server |
-| --- | --- | --- | --- | --- |
-| Импорт моделей, реестров и документов | Да | Да | Просмотр подготовленных данных | Да |
-| Сопоставление тегов, проверка конфликтов, правка проекта | Да | Да | Просмотр снимка | Да |
-| Хранение | Папка, хранилище браузера или память | Локальная SQLite | Автономный отчёт или ревизия на сервере | Том `/data` (SQLite) |
-| PostgreSQL и доступ с телефона по локальной сети | — | Да | — | Да (локальная сеть / host) |
-| Совместная работа и роли (учебный режим) | Однопользовательский | Локальная сессия | Выдача только на чтение | Сессии по имени, ACL проекта, контроль конфликтов |
-| Подготовка снимка для передачи | Да | Откройте проект в Portable | Просмотр готовой ревизии | Хостинг проверенных снимков `/r/` |
+В Portable можно хранить проект в папке, хранилище браузера или памяти. Перед закрытием проекта в памяти скачайте резервную копию. Чтобы скопировать папку `data` сервера Windows, сначала остановите сервер. Ограничьте доступ к резервным копиям.
+
+[Прежние установки Desktop](docs/UPGRADING.md) · [Интеграция с дашбордами](docs/VIEWER-QUICKSTART.md)
 
 ## Возможности
 

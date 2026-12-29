@@ -9,6 +9,7 @@ import {openNodeDatabase} from '../core/db/node-db.mjs';
 import {openSqlJsDatabase} from '../core/db/sqljs-db.mjs';
 import {tables,validateSoma} from '../core/soma/soma-contract.mjs';
 import {somaCsv,readSomaFiles,checkXmlSize} from '../src/soma-input.js';
+import {reviewFor} from '../core/soma/evidence.mjs';
 import {somaModel,fullPattern,checkDesignations} from '../core/soma/soma-model.mjs';
 import {checkSnapshot} from '../core/soma/soma-snapshot.mjs';
 import {evaluateSoma} from '../core/soma/soma-mask-node.mjs';
@@ -46,6 +47,26 @@ test('unreadable package files identify the affected input',async()=>{
     const file=new File([Uint8Array.of(255,255,255)],name);
     await assert.rejects(readSomaFiles([file]),e=>e.status===400&&e.message.includes(name));
   }
+});
+test('Synapse 2.0.0 is identified by the manifest before reading other tables',async()=>{
+  const manifest=new File(['profile,schema_version,profile_version\r\nSynapse,2.0.0,2'],'Manifest.csv');
+  const extra=new File(['"unfinished'],'ClassProperties.csv');
+  for(const files of [[manifest,extra],[extra,manifest],[manifest]]){
+    await assert.rejects(readSomaFiles(files),error=>
+      error.status===400 && /Synapse 2\.0\.0.*EDWall-3D 1\.1\.0/.test(error.message) &&
+      error.message.includes(files.length===1?'Manifest.csv':extra.name));
+  }
+  const raw={Manifest:somaCsv(await manifest.text(),manifest.name)};
+  for(const language of ['en','ru']){
+    assert.throws(()=>validateSoma(raw,language,true),/Synapse 2\.0\.0.*EDWall-3D 1\.1\.0/);
+  }
+});
+test('Supported inputs distinguish a duplicate file from an unknown name',async()=>{
+  const manifest=new File(['schema_version,profile\r\n1.1.0,EDWall-3D'],'Manifest.csv');
+  const table=new File(['tag'],'Classes.csv');
+  await assert.rejects(readSomaFiles([table,manifest,table]),/Classes\.csv.*appears more than once/);
+  await assert.rejects(readSomaFiles([manifest,manifest]),/Manifest\.csv.*appears more than once/);
+  await assert.rejects(readSomaFiles([manifest,new File(['tag'],'Other.csv')]),/Unknown file.*Other\.csv/);
 });
 test('Soma accepts only the known 1.0.0 profile dictionaries and preserves saved package identity',()=>{
   const legacy=structuredClone(r1.raw);
@@ -354,6 +375,30 @@ test('EDWall-3D 1.1.0 preserves the full snapshot and mask order across revision
   assert.equal(legacy.active,fixture.packages['Synapse-R1-1.0.0'].packageId);
   assert.equal(Object.keys(legacy.data).length,22);
   assert.equal(confirmed(store,{restore:digest('R2')}).data.StandardSnapshot.map(row=>row.payload).join(''),snapshot);
+});
+
+test('Edition review lists unavailable masks by class and name and keeps document checks separate',()=>{
+  const core={
+    Classes:[{id:'c',code:'PUMP'}],Rules:[{id:'r1',name:'Pump series'},{id:'r2',name:'Pump alternative'}],
+    ClassRules:[{class_id:'c',rule_id:'r1',limitation:'length'},{class_id:'c',rule_id:'r2',limitation:'dialect'},
+      {class_id:'c',rule_id:'r3',limitation:null}],
+  };
+  const review=reviewFor(core);
+  assert.deepEqual(review.masks,[{object:'PUMP',name:'Pump series',reason:'length'},
+    {object:'PUMP',name:'Pump alternative',reason:'dialect'}]);
+  assert.equal(review.separate,true);
+  const simple={...core,ClassRules:[]};
+  assert.equal(reviewFor(simple).separate,false);
+  assert.equal(reviewFor(null).separate,false);
+  const requirement={state:'required',evidencePolicy:{evidence:'certificate',criticality:'blocking'}};
+  const data={...simple,Attributes:[{id:'a',name:'Flow'}],Stages:[{id:'s',name:'FEED'}],
+    Requirements:[{id:'need',class_id:'c',attribute_id:'a',stage_id:'s',state:'required'}],
+    StandardSnapshot:[{payload:JSON.stringify({standard:{requirements:{'c/a/s':requirement}}})}]};
+  assert.equal(reviewFor(data).separate,true);
+  assert.equal(reviewFor(data).evidence.rows[0].criticality,'blocking');
+  const missing=reviewFor({...data,Requirements:[]});
+  assert.equal(missing.evidence.unresolved,1);
+  assert.equal(missing.separate,true);
 });
 
 test('A known match wins over an unavailable alternative in the card and BI',async()=>{

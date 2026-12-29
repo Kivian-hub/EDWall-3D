@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { check,exchangeTables } from '../core/soma/soma-contract.mjs';
+import { check,exchangeTables,unsupportedExport } from '../core/soma/soma-contract.mjs';
 import { textT as t } from './text-i18n.js';
 
 export function somaCsv(text,name){
@@ -28,7 +28,29 @@ export function somaCsv(text,name){
   return rows;
 }
 const elements=(node,name)=>[...node.getElementsByTagNameNS('*',name)];
-const excelString=n=>elements(n,'t').map(t=>t.textContent).join('').replace(/_x([a-f\d]{4})_/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));
+function children(node,name){
+  return [...node.children].filter(child=>child.localName===name&&child.namespaceURI===node.namespaceURI);
+}
+function hasLooseText(node){
+  return [...node.childNodes].some(part=>(part.nodeType===3||part.nodeType===4)&&part.textContent.trim());
+}
+function excelString(node,label){
+  const fail=()=>t('somaInput.textCellExpected',{label});
+  const plain=children(node,'t'),runs=children(node,'r');
+  // Text in phonetic annotations is pronunciation metadata, never part of an identifier.
+  const annotations=children(node,'rPh').length+children(node,'phoneticPr').length;
+  check(!hasLooseText(node)&&plain.length+runs.length+annotations===node.children.length &&
+    (plain.length===1&&!runs.length || !plain.length&&runs.length>0 || !node.children.length),fail());
+  const parts=plain.length?plain:runs.map(run=>{
+    const text=children(run,'t'),styles=children(run,'rPr');
+    check(!hasLooseText(run)&&text.length===1&&styles.length<=1&&run.children.length===1+styles.length,fail());
+    return text[0];
+  });
+  return parts.map(part=>{
+    check(!part.children.length,fail());
+    return part.textContent.replace(/_x([a-f\d]{4})_/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));
+  }).join('');
+}
 const limit=32*1024*1024;
 // One text cell can require several XML elements. Cap each part as well as
 // the whole workbook, including shared strings. Count bytes during inflation.
@@ -38,6 +60,31 @@ export function checkXmlSize(partBytes, totalBytes) {
 function decode(bytes,file) {
   try { return new TextDecoder('utf-8',{fatal:true}).decode(bytes); }
   catch { check(false,t('somaInput.readFailed',{file})); }
+}
+// Read one unambiguous manifest first. Newer profiles include extra tables
+// which may sort before the manifest in a folder or workbook.
+async function readTables(entries,load,filename){
+  const raw=Object.create(null);
+  const manifests=entries.filter(entry=>entry.table==='Manifest');
+  const duplicate=name=>t(filename?'somaInput.duplicateSheet':'somaInput.duplicateFile',{name});
+  if(manifests.length){
+    check(manifests.length===1,duplicate(manifests[0].name));
+    raw.Manifest=await load(manifests[0]);
+    const unsupported=unsupportedExport(raw.Manifest);
+    if(unsupported){
+      const {name}=entries.find(entry=>!exchangeTables.includes(entry.table))||manifests[0];
+      const source=filename?t('somaInput.inBook',{filename,name}):name;
+      check(false,source+' · '+t('somaInput.unsupportedExport',unsupported));
+    }
+  }
+  for(const entry of entries){
+    const {table,name}=entry;
+    if(table==='Manifest')continue;
+    check(exchangeTables.includes(table),t(filename?'somaInput.unknownSheet':'somaInput.extraFile',{name}));
+    check(!raw[table],duplicate(name));
+    raw[table]=await load(entry);
+  }
+  return raw;
 }
 async function workbook(bytes,filename){
   let zip;
@@ -67,16 +114,17 @@ async function workbook(bytes,filename){
   }
   const book=await xml('xl/workbook.xml');
   const rels=elements(await xml('xl/_rels/workbook.xml.rels'),'Relationship');
-  const shared=zip.file('xl/sharedStrings.xml') ? elements(await xml('xl/sharedStrings.xml'),'si').map(excelString):[];
-  const sheets=elements(book,'sheet');
-  const raw=Object.create(null);
-  for(const sheet of sheets){
+  const shared=zip.file('xl/sharedStrings.xml') ? children((await xml('xl/sharedStrings.xml')).documentElement,'si'):[];
+  const decoded=new Map();
+  const sheets=elements(book,'sheet').map(sheet=>{
     const name=sheet.getAttribute('name');
-    check(exchangeTables.includes(name)&&!raw[name],t('somaInput.unknownSheet', { name }));
+    return {sheet,name,table:name};
+  });
+  return readTables(sheets,async ({sheet,name})=>{
     const target=rels.find(r=>r.getAttribute('Id')===sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'))?.getAttribute('Target');
     check(target&&/^\/?(?:xl\/)?worksheets\/[\w.-]+\.xml$/.test(target),t('somaInput.sheetNotFound', { name }));
     const doc=await xml('xl/'+target.replace(/^\/?xl\//,''));
-    raw[name]=elements(doc,'row').map((row,i)=>{
+    return elements(doc,'row').map((row,i)=>{
       check(!row.hasAttribute('r')||+row.getAttribute('r')===i+1,t('somaInput.rowGap', { name, row: i + 1 }));
       return elements(row,'c').map((cell,j)=>{
         const ref=String.fromCharCode(65+j)+(i+1);
@@ -84,25 +132,28 @@ async function workbook(bytes,filename){
         check(!cell.hasAttribute('r')||cell.getAttribute('r')===ref,t('somaInput.cellGap', { label }));
         check(!elements(cell,'f').length,t('somaInput.formulaForbidden', { label }));
         const kind=cell.getAttribute('t');
-        if(kind==='inlineStr')return excelString(cell);
-        const value=elements(cell,'v')[0]?.textContent;
-        check(kind==='s'&&/^\d+$/.test(value)&&shared[value]!=null,t('somaInput.textCellExpected', { label }));
-        return shared[value];
+        const message=t('somaInput.textCellExpected',{label});
+        const inline=children(cell,'is'),indices=children(cell,'v');
+        check(!hasLooseText(cell)&&cell.children.length===inline.length+indices.length,message);
+        if(kind==='inlineStr'){
+          check(!indices.length&&inline.length<=1,message);
+          return inline.length?excelString(inline[0],label):'';
+        }
+        check(kind==='s'&&!inline.length&&indices.length===1&&!indices[0].children.length,message);
+        const raw=indices[0].textContent,index=Number(raw);
+        check(/^\d+$/.test(raw)&&Number.isSafeInteger(index)&&index<shared.length,message);
+        if(!decoded.has(index))decoded.set(index,excelString(shared[index],label));
+        return decoded.get(index);
       });
     });
-  }
-  return raw;
+  },filename);
 }
 export async function readSomaFiles(files){
   check(files.reduce((n,f)=>n+f.size,0)<=limit,t('somaInput.packageTooLarge'));
   if(files.length===1&&/\.xlsx$/i.test(files[0].name)){
     return {format:'XLSX',raw:await workbook(await files[0].arrayBuffer(),files[0].name)};
   }
-  const raw=Object.create(null);
-  for(const f of files){
-    const name=f.name.replace(/\.csv$/,'');
-    check(f.name===name+'.csv'&&exchangeTables.includes(name)&&!raw[name],t('somaInput.extraFile', { name: f.name }));
-    raw[name]=somaCsv(decode(await f.arrayBuffer(),f.name),name);
-  }
+  const entries=files.map(file=>({file,name:file.name,table:file.name.endsWith('.csv')?file.name.slice(0,-4):null}));
+  const raw=await readTables(entries,async ({file,name})=>somaCsv(decode(await file.arrayBuffer(),name),name));
   return {format:'CSV',raw};
 }

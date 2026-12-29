@@ -240,21 +240,6 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     void refreshRecent();
   }
 
-  sqliteInput.addEventListener('change', async () => {
-    const file = sqliteInput.files?.[0];
-    sqliteInput.value = '';
-    if (!file) return;
-    try {
-      await runtime.openSqliteFile(file);
-      dlg.close();
-      refreshBackup();
-      await onProjectOpened?.();
-      toaster?.show(t('start.openedDb', { name: file.name }));
-    } catch (err) {
-      toaster?.show(t('start.openDbError', { message: err.message }));
-    }
-  });
-
   let dialogQuotaState = null;
   let dialogArchiveState = null;
   function syncDialogStorageNotes() {
@@ -315,24 +300,47 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
 
     const errP = document.createElement('p');
     errP.className = 'form-error';
+    errP.id = 'portable-open-error';
     errP.setAttribute('role', 'alert');
     errP.hidden = true;
 
     const grid = document.createElement('div');
     grid.className = 'portable-actions-grid';
 
-    const runAction = async (fn) => {
+    const runAction = async (fn, { file, trigger = document.activeElement } = {}) => {
       errP.hidden = true;
+      errP.textContent = '';
+      errP.removeAttribute('data-i18n');
+      dlg.querySelector('[aria-describedby="portable-open-error"]')?.removeAttribute('aria-describedby');
       try {
         await fn();
-        if (dlg.open) dlg.close();
-        refreshBackup();
-      await onProjectOpened?.();
-      } catch (e) {
-        if (e?.name === 'AbortError') return;
-        errP.textContent = e?.message || String(e);
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+        let key = error?.projectOpenKey;
+        if (!key && file) {
+          if (runtime.store.getState().lastError) key = 'start.previousSaveFailed';
+          else if (['NotFoundError', 'NotReadableError', 'NotAllowedError'].includes(error?.name)) key = 'start.readFileError';
+          else key = /\.zip$/i.test(file.name) ? 'start.openZipError' : 'localApi.projectDbDamaged';
+        }
+        if (!dlg.open || !errP.isConnected) {
+          toaster?.show(key ? t(key) : t('start.openProjectError'));
+          return;
+        }
+        if (key) setI18nText(errP, key);
+        else if (error?.name === 'NotAllowedError') setI18nText(errP, 'projectStore.folderAccessDenied');
+        else setI18nText(errP, 'start.openProjectError');
         errP.hidden = false;
+        if (dlg.contains(trigger)) {
+          trigger.setAttribute('aria-describedby', errP.id);
+          trigger.focus({ preventScroll: true });
+        }
+        errP.scrollIntoView({ block: 'nearest' });
+        return;
       }
+      if (dlg.open) dlg.close();
+      refreshBackup();
+      await onProjectOpened?.();
+      if (file) toaster?.show(t('start.openedDb', { name: file.name }));
     };
 
     const primary = document.createElement('div');
@@ -402,6 +410,14 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       primary.append(openSqlBtn);
     }
 
+    const fileButton = primary.querySelector('[data-i18n="start.openFile"]');
+    sqliteInput.onchange = () => {
+      const file = sqliteInput.files?.[0];
+      sqliteInput.value = '';
+      if (file) void runAction(() => runtime.openSqliteFile(file), { file, trigger: fileButton });
+    };
+    primary.append(errP);
+
     if (snap && !runtime.isReady) {
       const snapBtn = document.createElement('button');
       snapBtn.type = 'button';
@@ -431,7 +447,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     settingsBtn.addEventListener('click', () => document.getElementById('settings-open')?.click());
     brand.append(logo, themes, languageButton(), settingsBtn);
     primary.append(examples);
-    wrap.append(brand, h2, lead, primary, grid, errP);
+    wrap.append(brand, h2, lead, primary, grid);
     const info = document.createElement('div');
     info.className = 'portable-storage-info';
     if (dialogQuotaState) {

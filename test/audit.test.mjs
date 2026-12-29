@@ -6,6 +6,16 @@ import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { createProjectStore } from '../src/project-store.js';
 import { createMeshCacheManager } from '../core/ifc/ifc-mesh-cache.mjs';
+import { exportAuditWorkbookBytes } from '../core/excel/excel-export.mjs';
+
+test('A comparison over the workbook limit fails instead of omitting the last identifiers',async()=>{
+  const rows=Array(20001).fill({code:'P-001',status:'Changed'});
+  for(const lang of ['en','ru']){
+    await assert.rejects(exportAuditWorkbookBytes(rows,lang),error=>
+      error.status===413 && error.message.includes('20001') && error.message.includes('20000') &&
+      (lang==='en'?/smaller/:/меньше/).test(error.message));
+  }
+});
 
 function folder(name='Same') {
   const files = new Map();
@@ -99,6 +109,38 @@ test('Desktop resolves or cancels every job on replace and close',async t=>{
   queue.close();
   for(const promise of pending)await assert.rejects(promise,{name:'AbortError'});
   assert.equal(queue.isProcessing('next'),false);
+});
+
+test('An IFC cache binds the decoded geometry to the original bytes across restart and replacement',async t=>{
+  const {writeFileSync,statSync,utimesSync}=await import('node:fs');
+  const {createHash}=await import('node:crypto');
+  const {twoPumps}=await import('./scene-register.mjs');
+  const dir=mkdtempDisposableSync(join(tmpdir(),'revision-'));
+  t.after(()=>dir.remove());
+  const input=join(dir.path,'sample.ifc'),mesh=join(dir.path,'geometry.gz');
+  const job={key:'sample',inputPath:input,outputPath:mesh};
+  const original=twoPumps.buffer;
+  const replacement=Buffer.from(original.toString().replace('(2.,0.,0.)','(3.,0.,0.)'));
+  assert.equal(original.length,replacement.length);
+  const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+  assert.notEqual(digest(original),digest(replacement));
+  const queue=createMeshCacheManager();
+  writeFileSync(input,original);
+  const previous=statSync(input);
+  await queue.enqueue(job);
+  assert(queue.isFresh(input,mesh));
+  await queue.close();
+  const resumed=createMeshCacheManager();
+  t.after(()=>resumed.close());
+  assert.equal(resumed.ifcRevision(input,mesh),digest(original));
+  writeFileSync(input,replacement);
+  utimesSync(input,previous.atime,previous.mtime);
+  assert(!resumed.isFresh(input,mesh));
+  assert.equal(resumed.ifcRevision(input,mesh),null);
+  await resumed.enqueue(job);
+  assert.equal(resumed.ifcRevision(input,mesh),digest(replacement));
+  writeFileSync(mesh,Buffer.alloc(128));
+  assert(!resumed.isFresh(input,mesh));
 });
 
 test('Portable installer retains previous files and rejects a damaged release before switching', async t=>{

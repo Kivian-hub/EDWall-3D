@@ -20,6 +20,7 @@ function asCommand(path) {
 }
 
 export function resolveNwcioConverter({ root = projectRoot, env = process.env } = {}) {
+  if (env.NWCIO_ENABLED === '0') return null;
   const candidates = [];
   if (env.NWCIO_PATH) candidates.push(env.NWCIO_PATH);
   candidates.push(join(root, 'runtime', 'nwcio', 'NwcIO.Cli.exe'));

@@ -7,7 +7,9 @@ import {renderLocales} from './pack-locales.mjs';
 import JSZip from 'jszip';
 import {verifyDocs} from './verify-docs.mjs';
 process.chdir(root);
-const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
+// Before staging, check new files as well. CI always verifies the tracked tree.
+const inventory = process.argv.includes('--worktree') ? ['--cached','--others','--exclude-standard'] : [];
+const files=execFileSync('git',['ls-files','-z',...inventory],{encoding:'utf8'}).split('\0').filter(Boolean);
 const legacyRulesPath = 'scripts/legacy-allowlist.json';
 const legacyRules = JSON.parse(readFileSync(legacyRulesPath, 'utf8'));
 const legacyName = /CadLink(?:[a-z0-9_]+|\.[a-z0-9_]+)*|3D Portal|3DPortal|ifc-tag-portal|x-portal-[a-z0-9-]*|reportPortal|synapse\.language|Synapse · (?:selection v1|выборка v1|NWD)|Реестр Synapse/gi;

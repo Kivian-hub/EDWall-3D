@@ -122,6 +122,23 @@ test('tag editing, geometry relink, view update, extended rules, XLSX export and
   const relinkedTag = await req('/api/tags/V3_NW_LO');
   assert.deepEqual(relinkedTag.data.geometryIds, ['2Demo00000000000000002']);
 
+  const prior = ['2Demo00000000000000001'], latest = ['2Demo00000000000000002'];
+  const retry = items => req('/api/audit/relink', {method:'POST',body:JSON.stringify({items})});
+  const item = {code:'V3_NW_LO',before:prior,after:latest};
+  assert.equal((await retry([item])).data.updated,0);
+  const history = (await req('/api/tags/V3_NW_LO')).data.history.filter(h=>h.field==='GlobalId');
+  assert.equal(history.length,1);
+  assert.deepEqual([history[0].oldValue,history[0].newValue],[...prior,...latest]);
+  const otherTag = await req('/api/tags/V3_NE_HI');
+  assert(otherTag.data.geometryIds.length);
+  const clash = {code:'V3_NW_LO',before:latest,after:otherTag.data.geometryIds};
+  assert.equal((await retry([clash])).status,409);
+  assert.equal((await retry([{...item,after:['2Demo00000000000000003']}])).status,409);
+  assert.equal((await retry([{...item,before:latest,after:prior},clash])).status,409);
+  assert.deepEqual((await req('/api/tags/V3_NW_LO')).data.geometryIds,latest);
+  assert.deepEqual((await req('/api/tags/V3_NE_HI')).data.geometryIds,otherTag.data.geometryIds);
+  assert.equal((await req('/api/tags/V3_NW_LO')).data.history.filter(h=>h.field==='GlobalId').length,1);
+
   // 6. Custom IFC upload + list + fetch + delete
   const ifcBytes = await readFile(new URL('../data/plant-room.ifc', import.meta.url));
   const upload = await req('/api/models', {

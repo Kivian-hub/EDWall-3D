@@ -1,5 +1,7 @@
 [Documentation](README.md) · [Русский](#русский)
 
+[Optional Navisworks converter checks for developers](CONVERTER-VERIFICATION.md). The Portable and Windows Server downloads do not include the converter.
+
 # Build and test EDWall-3D
 
 ## Source map

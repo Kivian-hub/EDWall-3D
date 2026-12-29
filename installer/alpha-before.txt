@@ -1,4 +1,4 @@
-﻿EDWall 3D · Alpha · alpha-2026.12.27.3
+﻿EDWall-3D
 
 For approved tests with synthetic data only. This installer and launcher are unsigned. Ask IT before installation. Cancel if blocked. Back up previous projects first.
 

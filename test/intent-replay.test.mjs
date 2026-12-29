@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {randomUUID} from 'node:crypto';
+import {mkdtempDisposableSync,readFileSync,writeFileSync,readdirSync} from 'node:fs';
+import {openCatalog} from '../core/catalog/catalog.mjs';
+import {startPortal} from '../server/server.mjs';
+
+test('Server replays only the same authorized intent, including after restart', {timeout:45000}, async t=>{
+  const dir=mkdtempDisposableSync(join(tmpdir(),'saved-intent-'));
+  const actors=['operator','another'].map(id=>({id,token:randomUUID(),projects:['*'],role:'editor'}));
+  const rolePolicyFile=join(dir.path,'policy.json');
+  const policy=()=>writeFileSync(rolePolicyFile,JSON.stringify({schema:'ew06-3d-role-policy-2',trainingOnly:true,actors}));
+  policy();
+  // Simulate a database created before durable model numbers: the last
+  // deleted row has no tombstone, and its URL might still be open.
+  const legacy=openCatalog(join(dir.path,'tags.sqlite'));
+  const existing=legacy.models.add('Old','old.rvm',21);
+  const deleted=legacy.models.add('Gone','gone.rvm',22);
+  legacy.models.remove(deleted.id);
+  legacy.close();
+  const start=()=>startPortal({port:0,dbPath:join(dir.path,'tags.sqlite'),rolePolicyFile});
+  let server=await start();
+  t.after(async()=>{await server.close();dir.remove()});
+  const project='/api/projects', proposal='/api/collab/proposals', model='/api/models';
+  const name={name:'Pump station'}, title={title:'Inspect instrumentation'};
+  const rvm=readFileSync(new URL('../examples/unit-02.rvm',import.meta.url));
+  const att=readFileSync(new URL('../examples/unit-02.att',import.meta.url));
+  async function send(path,key,body,expected,actor=0,method='POST',file='unit-02.rvm'){
+    const headers={Authorization:'Bearer '+actors[actor].token,'Accept-Language':'en'};
+    if(key!==null)headers['Idempotency-Key']=key;
+    if(Buffer.isBuffer(body))headers['X-Model-Name']=file;
+    else headers['Content-Type']='application/json';
+    const reply=await fetch(server.url+path,{method,headers,body:Buffer.isBuffer(body)?body:JSON.stringify(body)});
+    const data=await reply.json();
+    assert.ok([].concat(expected).includes(reply.status),path+' returned '+reply.status+' '+JSON.stringify(data).slice(0,200));
+    return data;
+  }
+  const p=await send(project,'first',name,201);
+  const a=await send(proposal,'second',title,201);
+  const m=await send(model,'third',rvm,201);
+  assert.ok(p.path&&a.id&&m.id);
+  assert.notEqual(m.id,deleted.id);
+  assert.ok(Number.isSafeInteger(m.id)&&m.id>2**32);
+  await send(model+'/'+deleted.id,null,undefined,404,0,'DELETE');
+  await server.close();server=await start();
+  assert.deepEqual(await send(project,'first',name,200),p);
+  assert.equal((await send(proposal,'second',title,200)).id,a.id);
+  assert.equal((await send(model,'third',rvm,200)).id,m.id);
+  assert.equal(readdirSync(join(dir.path,'custom-models')).length,1);
+  for(const [path,key,body] of [[project,'first',name],[proposal,'second',title],[model,'third',rvm]]){
+    const denied=await send(path,key,body,409,1);
+    assert.ok(!('id' in denied)&&!('path' in denied));
+    actors[0].active=false;policy();
+    await send(path,key,body,403);
+    actors[0].active=true;actors[0].projects=['elsewhere'];policy();
+    await send(path,key,body,403);
+    actors[0].projects=['*'];policy();
+  }
+  await send(project,'first',{name:'Another name'},409);
+  await send(proposal,'second',{...title,detail:'Changed'},409);
+  await send(model,'third',Buffer.concat([rvm,Buffer.from('\n')]),409);
+  await send(model,'third',rvm,409,0,'POST','other.rvm');
+  const ref=model+'/'+m.id+'/att';
+  await send(ref,'attach',att,200);
+  await send(ref,'attach',att,200);
+  await send(ref,'remove',undefined,200,0,'DELETE');
+  await send(ref,'remove',undefined,200,0,'DELETE');
+  const updated=Buffer.from(att.toString().replace('/A150','/A300'));
+  assert.notDeepEqual(att,updated);
+  await send(ref,'fresh',updated,200);
+  await send(ref,'attach',att,409);
+  await send(ref,'remove',undefined,409,0,'DELETE');
+  const receipt=await fetch(server.url+ref,{headers:{Authorization:'Bearer '+actors[0].token}});
+  assert.deepEqual(Buffer.from(await receipt.arrayBuffer()),updated);
+  assert.equal(readdirSync(join(dir.path,'custom-models')).length,2);
+  const concurrent=await Promise.all([0,1,2].map(()=>send(model,'concurrent',rvm,[200,201])));
+  assert.equal(new Set(concurrent.map(row=>row.id)).size,1);
+  assert.notEqual(concurrent[0].id,m.id);
+  assert.notEqual((await send(project,'new',name,201)).path,p.path);
+  assert.notEqual((await send(proposal,'new-intent',title,201)).id,a.id);
+  assert.notEqual((await send(project,null,name,201)).path,p.path);
+  await send(project,null,{path:p.path},200,0,'DELETE');
+  await send(project,'first',name,409);
+  await send(model+'/'+m.id,null,undefined,200,0,'DELETE');
+  await send(model,'third',rvm,409);
+  await send(model+'/'+concurrent[0].id,null,undefined,200,0,'DELETE');
+  await server.close();
+  const restored=openCatalog(join(dir.path,'tags.sqlite'));
+  assert.deepEqual(restored.models.get(existing.id),existing);
+  // A wall clock moving backwards must not rewind the persisted counter.
+  restored.db.prepare('UPDATE server_model_sequence SET last_id=?').run(4102444800000);
+  restored.close();
+  server=await start();
+  const fresh=await send(model,null,rvm,201);
+  assert.equal(fresh.id,4102444800001);
+  await send(model+'/'+concurrent[0].id,null,undefined,404,0,'DELETE');
+  await send(model,'concurrent',rvm,409);
+  await send(model+'/'+fresh.id,null,undefined,200,0,'DELETE');
+  await server.close();server=await start();
+  const next=await send(model,'after restart',rvm,201);
+  assert.equal(next.id,fresh.id+1);
+  await send(model+'/'+fresh.id,null,undefined,404,0,'DELETE');
+});

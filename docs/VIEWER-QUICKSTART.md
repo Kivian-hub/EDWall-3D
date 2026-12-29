@@ -1,8 +1,8 @@
-# EDWall-3D 1.3.0 Alpha 14 · Dashboard 3D Viewer
+# EDWall-3D · Dashboard 3D Viewer
 
 ## English
 
-Verify [Dashboard Viewer ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Dashboard-Viewer.zip) against [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/SHA256SUMS.txt) and its extracted files against `SHA256.json`.
+This guide is for a Dashboard Viewer built from source. Check the extracted files against `SHA256.json` before opening the example.
 
 ### Open the example offline
 
@@ -24,7 +24,7 @@ For a hosted snapshot grant the intended identity access to the exact revision i
 
 ## Русский
 
-Сверьте [Dashboard Viewer ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/EDWall-3D-1.3.0-rc.14-Dashboard-Viewer.zip) с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/download/v1.3.0-rc.14/SHA256SUMS.txt), затем распакованные файлы с `SHA256.json`.
+Руководство относится к Dashboard Viewer, собранному из исходного кода. Перед запуском примера сверьте распакованные файлы с `SHA256.json`.
 
 ### Откройте пример без сети
 

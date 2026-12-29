@@ -2,8 +2,9 @@
 // Scope: opt-in bearer identities, named login sessions, reader/editor/approver roles with
 // project-scoped grants for policy v2, live revoke, and a small persisted proposal workflow.
 // This is a training slice, not a production identity provider.
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { executeIntent } from './request-intent.mjs';
 
 export const COLLAB_ROLE_POLICY_SCHEMA = 'ew05-3d-role-policy-1';
 export const COLLAB_ROLE_POLICY_SCHEMA_V2 = 'ew06-3d-role-policy-2';
@@ -22,12 +23,16 @@ export function collaborationRolePolicyIssue(policy) {
   if (!policy || typeof policy !== 'object' || Array.isArray(policy) ||
       (policy.schema !== COLLAB_ROLE_POLICY_SCHEMA && policy.schema !== COLLAB_ROLE_POLICY_SCHEMA_V2)) return 'role-policy-schema';
   if (!Array.isArray(policy.actors)) return 'role-policy-actors';
+  const ids = new Set(), tokens = new Set();
   for (const actor of policy.actors) {
     if (!actor || typeof actor !== 'object' || Array.isArray(actor) || typeof actor.id !== 'string' || !actor.id ||
         typeof actor.token !== 'string' || !actor.token || !Object.hasOwn(COLLAB_ROLES, actor.role) ||
         (actor.active !== undefined && typeof actor.active !== 'boolean')) return 'role-policy-actor';
     if (actor.projects !== undefined && !validProjects(actor.projects)) return 'role-policy-actor-projects';
     if (policy.schema === COLLAB_ROLE_POLICY_SCHEMA_V2 && !validProjects(actor.projects)) return 'role-policy-actor-projects';
+    if (ids.has(actor.id) || tokens.has(actor.token)) return 'role-policy-actor';
+    ids.add(actor.id);
+    tokens.add(actor.token);
   }
   return '';
 }
@@ -37,11 +42,12 @@ function fail(status, code, error) {
 }
 
 function tokenMatches(left, right) {
-  if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length || !left) return false;
-  return timingSafeEqual(Buffer.from(left, 'utf8'), Buffer.from(right, 'utf8'));
+  if (typeof left !== 'string' || typeof right !== 'string' || !left) return false;
+  const a=Buffer.from(left), b=Buffer.from(right);
+  return a.length===b.length && timingSafeEqual(a,b);
 }
 
-function cookieToken(request) {
+export function cookieToken(request) {
   const raw = request.headers.cookie || '';
   for (const part of raw.split(';')) {
     const idx = part.indexOf('=');
@@ -85,9 +91,12 @@ export function actorCanCreateProject(actor) {
   return !Array.isArray(actor?.projects) || actor.projects.includes('*');
 }
 
+const credentialVersion = actor => createHash('sha256').update(actor.token).digest('hex');
+
 /** Strip a project prefix so separate approver rules also apply inside /projects/<id>. */
 export function requiredCollaborationRole(method, pathname) {
   const local = pathname.replace(/^\/projects\/[a-z0-9-]{1,40}(?=\/|$)/, '') || '/';
+  if (local === '/api/backup.zip') return 'approver';
   if (method === 'GET' || method === 'HEAD') return 'reader';
   if (local === '/api/auth/logout') return 'reader';
   if (/^\/api\/collab\/proposals\/[1-9]\d*\/decision$/.test(local)) return 'approver';
@@ -106,11 +115,12 @@ export function createCollaborationSessionStore({ ttlMs = 8 * 60 * 60 * 1000 } =
   }
   return {
     ttlMs: effectiveTtl,
-    issue(actorId) {
+    issue(actor) {
       cleanup();
       const token = randomBytes(32).toString('hex');
       const created = Date.now();
-      const row = { sessionId: randomBytes(12).toString('hex'), actorId, createdAt: new Date(created).toISOString(),
+      const row = { sessionId: randomBytes(12).toString('hex'), actorId:actor.id, version:credentialVersion(actor),
+        denials:[], createdAt: new Date(created).toISOString(),
         expiresAt: new Date(created + effectiveTtl).toISOString(), expiresAtMs: created + effectiveTtl, lastSeenAt: new Date(created).toISOString() };
       entries.set(token, row);
       return { token, sessionId: row.sessionId, expiresAt: row.expiresAt, createdAt: row.createdAt };
@@ -121,6 +131,28 @@ export function createCollaborationSessionStore({ ttlMs = 8 * 60 * 60 * 1000 } =
       if (row.expiresAtMs <= Date.now()) { entries.delete(token); return null; }
       row.lastSeenAt = new Date().toISOString();
       return { token, sessionId: row.sessionId, actorId: row.actorId, createdAt: row.createdAt, expiresAt: row.expiresAt, lastSeenAt: row.lastSeenAt };
+    },
+    matches(token, actor) {
+      return !!actor && actor.active!==false && entries.get(token)?.version===credentialVersion(actor);
+    },
+    denied(token, project, action) {
+      const row=entries.get(token);
+      if (!row) return;
+      const id=Array.from({length:3},()=>String(randomInt(1000000)).padStart(6,'0')).join('-');
+      const event={id,time:new Date().toISOString(),action};
+      row.denials.unshift({...event,project});
+      row.denials.length=Math.min(50,row.denials.length);
+      return event;
+    },
+    history(token, actor, project) {
+      return (entries.get(token)?.denials || []).filter(r=>(!project || r.project===project) && actorCanAccessProject(actor,r.project))
+        .map(({id,time,action})=>({id,time,action}));
+    },
+    refusal(token,actor,id) {
+      const row=entries.get(token);
+      if(!row || row.actorId!==actor.id || row.expiresAtMs<=Date.now())return null;
+      const event=row.denials.find(r=>r.id===id && actorCanAccessProject(actor,r.project));
+      return event ? {...event} : null;
     },
     revoke(token) { return entries.delete(token); },
     size() { cleanup(); return entries.size; }
@@ -135,7 +167,7 @@ export function loginCollaborationActor({ actorId, credential, policyFile, sessi
   if (!actor) return fail(401, 'AUTH_INVALID', 'Actor id or token is invalid.');
   if (actor.active === false) return fail(403, 'ACTOR_REVOKED', 'Actor access has been revoked.');
   if (!sessions) return fail(503, 'SESSIONS_UNAVAILABLE', 'Session store is unavailable.');
-  const session = sessions.issue(actor.id);
+  const session = sessions.issue(actor);
   return { allowed: true, actor: publicActor(actor), session };
 }
 
@@ -151,7 +183,11 @@ export function authorizeCollaborationRequest({ request, method, pathname, polic
     const record = sessions?.get(bearer[1]);
     if (record) {
       actor = policy.actors.find(row => row && row.id === record.actorId);
-      if (actor) { sessionToken = bearer[1]; mode = 'session'; }
+      if (!sessions.matches(bearer[1], actor)) {
+        sessions.revoke(bearer[1]);
+        return fail(403,'ACTOR_REVOKED','Sign in again.');
+      }
+      sessionToken = bearer[1]; mode = 'session';
     }
     if (!actor) actor = policy.actors.find(row => row && tokenMatches(row.token, bearer[1]));
   }
@@ -159,7 +195,11 @@ export function authorizeCollaborationRequest({ request, method, pathname, polic
     const record = sessions?.get(cookie);
     if (record) {
       actor = policy.actors.find(row => row && row.id === record.actorId);
-      if (actor) { sessionToken = cookie; mode = 'session'; }
+      if (!sessions.matches(cookie, actor)) {
+        sessions.revoke(cookie);
+        return fail(403,'ACTOR_REVOKED','Sign in again.');
+      }
+      sessionToken = cookie; mode = 'session';
     }
   }
   if (!actor) {
@@ -170,9 +210,15 @@ export function authorizeCollaborationRequest({ request, method, pathname, polic
   if (typeof actor.id !== 'string' || !actor.id || !(actor.role in COLLAB_ROLES)) return fail(401, 'ACTOR_TOKEN_INVALID', 'Actor token is not recognised.');
   if (actor.active === false) return fail(403, 'ACTOR_REVOKED', 'Actor access has been revoked.');
   const required = requiredCollaborationRole(method, pathname);
-  if (COLLAB_ROLES[actor.role] < COLLAB_ROLES[required]) return fail(403, 'ROLE_FORBIDDEN', 'Role ' + actor.role + ' cannot perform ' + required + ' action.');
   const project = collaborationProjectForPathname(pathname);
   if (project && !actorCanAccessProject(actor, project)) return fail(403, 'PROJECT_FORBIDDEN', 'Actor has no access to project ' + project + '.');
+  if (COLLAB_ROLES[actor.role] < COLLAB_ROLES[required]) {
+    const denied=fail(403, 'ROLE_FORBIDDEN', 'Role ' + actor.role + ' cannot perform ' + required + ' action.');
+    const action=pathname.endsWith('/api/models')?'model':pathname.endsWith('/api/backup.zip')?'backup':
+      pathname.endsWith('/api/export/tags.xlsx')?'export':null;
+    if (sessionToken && project && action) denied.reference=sessions.denied(sessionToken,project,action);
+    return denied;
+  }
   return { allowed: true, actor: publicActor(actor), auth: { mode, ...(sessionToken ? { token: sessionToken } : {}) } };
 }
 
@@ -186,7 +232,7 @@ function writeCollaborationProposals(catalog, list) {
 }
 
 /** Handles the additive training-only /api/collab/* routes after authentication and body parsing. */
-export function handleCollaborationApi({ catalog, method, pathname, body, actor, jobs }) {
+export function handleCollaborationApi({ catalog, request, method, pathname, body, actor, jobs }) {
   if (!pathname.startsWith('/api/collab/')) return null;
   if (pathname === '/api/collab/whoami' && method === 'GET') {
     return { status: 200, json: { actor } };
@@ -205,9 +251,12 @@ export function handleCollaborationApi({ catalog, method, pathname, body, actor,
       title, detail, createdBy: actor.id, createdAt: new Date().toISOString(),
       status: 'pending', decidedBy: null, decidedAt: null, decisionReason: ''
     };
-    list.push(proposal);
-    writeCollaborationProposals(catalog, list);
-    return { status: 201, json: proposal };
+    const result = executeIntent(catalog.db, request, [title,body.detail ?? ''], () => {
+      list.push(proposal);
+      writeCollaborationProposals(catalog, list);
+      return {reference:proposal.id, value:proposal};
+    }, id => list.find(item => item.id === id && item.createdBy === actor.id), body.idempotencyKey);
+    return { status: result.replay ? 200 : 201, json: result.value };
   }
   const decision = /^\/api\/collab\/proposals\/([1-9]\d*)\/decision$/.exec(pathname);
   if (decision && method === 'POST') {

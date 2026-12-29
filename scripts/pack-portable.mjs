@@ -1,8 +1,9 @@
 import '../server/env-compat.mjs';
 import { gzipSync } from 'node:zlib';
+import { stageConverter } from './stage-converter.mjs';
 import { notices } from './notices.mjs';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,94 +77,48 @@ writeFileSync(targetHtml, portableHtml.replace('</body>',
 log('3. Navisworks converter (NWD/NWC -> IFC)...');
 const nwcioDir = join(root, 'runtime', 'nwcio');
 const converterDir = join(releaseDir, 'NWD-Converter');
-if (process.argv.includes('--with-converter') && existsSync(join(nwcioDir, 'NwcIO.Cli.dll'))) {
-  mkdirSync(converterDir, { recursive: true });
-  const copyDir = (src, dest) => {
-    mkdirSync(dest, { recursive: true });
-    for (const entry of readdirSync(src, { withFileTypes: true })) {
-      if (entry.isDirectory()) copyDir(join(src, entry.name), join(dest, entry.name));
-      else copyFileSync(join(src, entry.name), join(dest, entry.name));
-    }
-  };
-  copyDir(nwcioDir, converterDir);
-  writeFileSync(join(converterDir, 'Convert-NWD-to-IFC.cmd'), [
-    '@echo off',
-    'chcp 65001 >nul',
-    'if "%~1"=="" (',
-    '  echo Drag and drop an .nwd or .nwc file onto this script.',
-    '  echo A converted .ifc file will be created next to the source file.',
-    '  pause',
-    '  exit /b 1',
-    ')',
-    'if /i not "%~x1"==".nwd" if /i not "%~x1"==".nwc" exit /b 1',
-    'set DOTNET_CLI_TELEMETRY_OPTOUT=1',
-    'set DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=true',
-    'dotnet "%~dp0NwcIO.Cli.dll" "%~1" "%~dpn1.ifc" --ifc-schema IFC4',
-    'if errorlevel 1 (',
-    '  echo Conversion failed. Ensure .NET Runtime 8.0+ is installed.',
-    ') else (',
-    '  echo Ready: "%~dpn1.ifc". Add it in EDWall-3D via Model -> Model files.',
-    ')',
-    'pause',
-    ''
-  ].join('\r\n'), 'utf8');
-  writeFileSync(join(converterDir, 'README.txt'), `NAVISWORKS CONVERTER (NWD / NWC -> IFC)
-=======================================
-
-EDWall-3D opens NWD and NWC files directly in the browser — this converter is
-only a fallback for files unsupported by the built-in parser.
-Converter: NwcIO (MIT, https://github.com/IOExtend/NwcIO).
-
-Usage:
-1. Drag an .nwd or .nwc file onto Convert-NWD-to-IFC.cmd.
-2. An .ifc file will appear beside the original file.
-3. In EDWall-3D, open Model -> Model files and pick the resulting .ifc.
-
-Export NWF assemblies with external references to NWD or IFC first.
-Requires .NET Runtime 8.0+ (https://dotnet.microsoft.com/download).
-`, 'utf8');
-  log('   Converter added to release: NWD-Converter/');
-} else {
-  log('   Optional converter is not included in the base package.');
-}
+const withConverter = process.argv.includes('--with-converter');
+if (withConverter) stageConverter(nwcioDir, converterDir);
 
 const readmeText = `EDWall-3D — PORTABLE EDITION (OFFLINE BROWSER ONLY)
 =================================================
 
 English
 -------
-Run on a locked-down workstation without installation, admin rights or network access:
+Use Microsoft Edge or Google Chrome. No installation, administrator rights or internet connection are required.
 
-1. Extract the entire ZIP into a writable folder.
-2. Double-click "EDWall-3D.html" in Microsoft Edge or Google Chrome.
-3. Click "Demo" to open the built-in demo offline. Use "New project" or "Open project" for your own data (or choose a project folder).
-4. Open START.md to compare Excel and CSV and explore the model examples in Examples/.
+1. Extract the entire ZIP into a writable folder and open "EDWall-3D.html".
+2. Choose "Demo" to explore the pump station. If asked for a folder, choose "Demo-Project".
+3. To use your own files, select "Choose project folder" or "New empty project".
+4. Follow START.md to compare Excel and CSV and explore the sample models.
 
-If folder access is restricted by IT policy:
-- Choose "New empty project" or "Open project.sqlite…".
-- Export project.sqlite or a backup ZIP before closing the browser tab.
+If you work in browser memory, click "Download backup" before closing the tab.
+To continue, choose "Open project.sqlite or ZIP backup…". A database file alone does not include models or attachments.
+If you want to stop opening a model, choose "Stop opening layer". The file stays in the model list.
+${withConverter ? 'If an NWD or NWC file does not open, see NWD-Converter/README.txt. The optional converter requires Windows and .NET Runtime 8.' : 'Some NWD and NWC models need conversion. This edition has no converter. Export IFC from Navisworks.'}
+If a model cannot open, choose Review support details. Check the text, then choose Save text or Cancel. Nothing is sent.
 
 Русский
 -------
-Запуск на рабочем ПК без установки программ, прав администратора и сети:
+Для работы достаточно Microsoft Edge или Google Chrome. Установка, права администратора и интернет не требуются.
 
-1. Распакуйте архив целиком в доступную для записи папку.
-2. Откройте файл «EDWall-3D.html» двойным щелчком в Microsoft Edge или Chrome.
-3. Нажмите «Демо», чтобы открыть встроенный демонстрационный проект офлайн. Для своих данных используйте «Новый проект» или «Открыть проект» (либо выберите папку проекта).
-4. Подтвердите браузеру доступ на чтение и запись в эту папку. Подробный маршрут — в START.md.
+1. Распакуйте архив целиком в доступную для записи папку и откройте «EDWall-3D.html».
+2. Нажмите «RU», затем «Демо», чтобы посмотреть насосную станцию. Если браузер запросит папку, укажите «Demo-Project».
+3. Для своих файлов нажмите «Выбрать папку проекта» или «Новый пустой проект».
+4. В START.md описаны примеры загрузки моделей и сравнения данных Excel и CSV.
 
-Что хранится в папке проекта:
-- project.sqlite     — база тегов, атрибутов, наборов, видов, цветов и правил связывания
-- models/*.ifc       — 3D-модели IFC (можно добавить через «Модель → Файлы моделей → IFC»)
-- models/*.rvm       — модели AVEVA PDMS/E3D (+ парный файл .att с атрибутами)
-- models/*.nwd|nwc   — модели Navisworks. Для NWD с данными DbCache доступно
-                       включение и выгрузка веток и элементов из «Структуры NWD»
-- registry/*.xlsx    — файлы Excel/CSV с реестром оборудования
-- attachments/       — прикреплённые PDF, паспорта и фото
-- cache/             — ускоренные кэши: cache/*.p3dm.gz (геометрия), cache/nwd/<hash>/
-                       (индекс сессии NWD), cache/geometry/ (страницы вершин) и
-                       cache/nwd-branches/ (декодированные ветки NWD); можно
-                       безопасно удалять — пересоздаются
+Если проект открыт в памяти браузера, перед закрытием вкладки нажмите «Скачать копию».
+Для продолжения работы нажмите «Открыть файл project.sqlite или копию ZIP…». В отдельном файле базы нет моделей и вложений.
+Чтобы остановить загрузку модели, нажмите «Прервать открытие слоя». Файл останется в списке моделей.
+${withConverter ? 'Если файл NWD или NWC не открывается, см. NWD-Converter/README.txt. Для конвертера нужны Windows и .NET Runtime 8.' : 'Некоторые модели NWD и NWC требуют преобразования. В этой версии нет конвертера. Экспортируйте IFC из Navisworks.'}
+Если модель не открывается, нажмите «Сведения для поддержки». Проверьте текст и выберите «Сохранить текст» или «Отмена». Отправки нет.
+
+Что хранится в папке проекта
+- project.sqlite — база тегов, атрибутов, наборов, видов, цветов и правил связывания
+- models — модели IFC, RVM, NWD и NWC и файлы атрибутов ATT
+- registry — таблицы Excel и CSV с реестром оборудования
+- attachments — паспорта, фотографии и другие вложения
+- cache — временные файлы для ускорения работы с моделью. При необходимости программа создаст их заново.
 
 Как подключить корпоративную базу MS SQL без установки ПО:
 1. Откройте Microsoft Excel → Данные → Получить данные → Из базы данных → Из SQL Server.
@@ -172,15 +127,17 @@ If folder access is restricted by IT policy:
 4. В EDWall-3D нажмите «Импорт Excel», сопоставьте столбцы и сохраните профиль импорта.
 5. Для обновления данных: в Excel нажмите «Обновить всё» → Сохранить, затем в EDWall-3D
    нажмите «Импорт Excel → Обновить из файла».
-
-Если политика ИТ запрещает выбор папок:
-- Нажмите «Новый пустой проект» или «Открыть файл project.sqlite…».
-- Изменения сохраняются в памяти браузера; для переноса нажмите «Проект → Скачать project.sqlite»
-  или «Скачать бэкап (.zip)».
 `;
 writeFileSync(join(releaseDir, 'README.txt'), readmeText, 'utf8');
 
-copyFileSync(join(root,'docs','QUICKSTART.md'),join(releaseDir,'START.md'));
+// The online guide also contains setup downloads, repository images and configuration examples.
+const guide = readFileSync(join(root, 'docs', 'QUICKSTART.md'), 'utf8')
+  .replace(/<!-- repository-only -->[\s\S]*?<!-- \/repository-only -->/gu, '')
+  .replace(/(?:\r?\n){3,}/gu, '\n\n').trim();
+if (/repository-only|!\[.*\]\(images\/|https?:\/\/|"schema":/u.test(guide)) {
+  throw new Error('Check offline quick-start instructions before packaging');
+}
+writeFileSync(join(releaseDir, 'START.md'), guide + '\n', 'utf8');
 // The directory build and both Windows distributions use the same examples.
 const examples = join(releaseDir, 'Examples');
 mkdirSync(examples);

@@ -130,7 +130,7 @@ export function setupRevisionReview(callbacks, preview, modelLabel) {
     code = row.code;
     body.append(selector(t('nwdRev.registerTag'), rows.map(item => [item.code, item.code + ' · ' + (labels[item.status] || item.status)]),
       code, value => { code = value; render(); }));
-    body.append(el('p', row.reason));
+    body.append(el('p', !row.history?.length && row.reasonKey ? t('nwdRev.reason.' + row.reasonKey) : row.reason));
     function drawRefs(refs, title, controls) {
       if (!refs?.length) return;
       const section = el('section', '', 'nwd-compare-side');

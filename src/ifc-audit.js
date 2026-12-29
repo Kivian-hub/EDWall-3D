@@ -1,3 +1,5 @@
+import { setupRevisionPreview } from './features/revision-preview.js';
+import { checkAuditSize } from '../core/excel/audit-limit.mjs';
 import { currentLanguage, t, translateText } from './i18n.js';
 import { apiFetch } from './transport.js';
 import { auditIfcInWorker, resetIfcWorker } from './ifc-worker-client.js';
@@ -7,7 +9,7 @@ export function setupIfcAudit({ getTags, currentGeometry, onRelinked, confirmAct
   const open = get('audit-open');
   const dialog = get('audit-dialog');
   const submit = get('audit-submit');
-  const status = get('audit-status');
+  const status = get('ifc-audit-status');
   const results = get('audit-results');
   const table = get('audit-rows');
   const more = get('audit-more');
@@ -17,15 +19,40 @@ export function setupIfcAudit({ getTags, currentGeometry, onRelinked, confirmAct
   let worker;
   let differences = [];
   let offset = 0;
+  let compared, run = 0;
+  const preview = setupRevisionPreview(dialog);
+  const invalidate = () => {
+    run++;
+    compared = null;
+    differences = [];
+    preview.clear();
+    table.replaceChildren();
+    results.hidden = true;
+    if (exportBtn) exportBtn.hidden = true;
+    if (relinkBtn) relinkBtn.hidden = true;
+    status.textContent = '';
+  };
+  for (const input of ['audit-before','audit-after']) get(input).addEventListener('change',invalidate);
+
+  function describe(entry) {
+    const status = currentLanguage() === 'en' ? translateText(entry.status) : entry.status;
+    const changes = entry.changes?.map(key => t('audit.change.' + key)).join(', ');
+    if (!changes) return status;
+    return entry.status === 'Изменились сведения об объекте' ? changes : status + ' · ' + changes;
+  }
 
   function nextRows() {
     const chunk = differences.slice(offset, offset + step);
     table.append(...chunk.map((entry) => {
       const row = document.createElement('tr');
-      for (const value of [entry.code, entry.status, entry.before.join(', '), entry.after.join(', ')]) {
+      for (const value of [entry.code, describe(entry), entry.before.join(', '), entry.after.join(', ')]) {
         const cell = document.createElement('td');
         cell.textContent = value || '—';
         row.append(cell);
+      }
+      const gone = entry.before.filter(id=>!entry.after.includes(id));
+      if (gone.length && /\.ifc$/i.test(compared.before.name)) {
+        row.cells[2].append(document.createElement('br'), preview.button(compared.before,entry.code,gone));
       }
       return row;
     }));
@@ -63,17 +90,17 @@ export function setupIfcAudit({ getTags, currentGeometry, onRelinked, confirmAct
     exportBtn.disabled = true;
     try {
       const lang = currentLanguage();
+      checkAuditSize(differences.length,lang);
       const response = await apiFetch('/api/export/audit.xlsx', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          differences: lang === 'en'
-            ? differences.map((entry) => ({ ...entry, status: translateText(entry.status) }))
-            : differences,
+          differences: differences.map(({ code, before, after, ...detail }) =>
+            ({ code, before, after, status: describe(detail) })),
           lang
         })
       });
-      if (!response.ok) throw new Error(t('audit.exportFailed'));
+      if (!response.ok) throw new Error(t([401,403].includes(response.status)?'support.modelAccess':'audit.exportFailed'));
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -89,7 +116,8 @@ export function setupIfcAudit({ getTags, currentGeometry, onRelinked, confirmAct
   });
 
   relinkBtn?.addEventListener('click', async () => {
-    const items = relinkable();
+    const candidate = compared;
+    const items = relinkable().map(entry=>({...entry,expected:candidate.links.get(entry.code)}));
     if (!items.length) return;
     if (confirmAction) {
       const ok = await confirmAction({
@@ -100,6 +128,7 @@ export function setupIfcAudit({ getTags, currentGeometry, onRelinked, confirmAct
       });
       if (!ok) return;
     }
+    if (!candidate || candidate!==compared) return;
     relinkBtn.disabled = true;
     try {
       const response = await apiFetch('/api/audit/relink', {
@@ -108,7 +137,8 @@ export function setupIfcAudit({ getTags, currentGeometry, onRelinked, confirmAct
         body: JSON.stringify({ items })
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || t('audit.relinkFailed'));
+      if (response.status===409) throw new Error(t('audit.changedLinks'));
+      if (!response.ok) throw new Error(t('audit.relinkFailed'));
       status.textContent = t('audit.relinked', { count: payload.updated });
       relinkBtn.hidden = true;
       await onRelinked?.();
@@ -129,6 +159,7 @@ export function setupIfcAudit({ getTags, currentGeometry, onRelinked, confirmAct
   get('audit-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     if (worker) {
+      run++;
       resetIfcWorker();
       finish();
       status.textContent = t('audit.stopped');
@@ -138,6 +169,8 @@ export function setupIfcAudit({ getTags, currentGeometry, onRelinked, confirmAct
   get('audit-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     if (worker) return;
+    invalidate();
+    const generation = run;
     const before = get('audit-before').files[0];
     const after = get('audit-after').files[0];
     submit.disabled = true;
@@ -145,18 +178,17 @@ export function setupIfcAudit({ getTags, currentGeometry, onRelinked, confirmAct
     results.hidden = true;
     if (exportBtn) exportBtn.hidden = true;
     if (relinkBtn) relinkBtn.hidden = true;
-    worker = true;
+    worker = generation;
     try {
-      const result = await auditIfcInWorker({
-        before,
-        after,
-        tags: getTags().map(({ code, geometryIds }) => ({ code, geometryIds }))
-      });
-      finish();
+      const tags = getTags().map(({code,geometryIds})=>({code,geometryIds:[...geometryIds]}));
+      const result = await auditIfcInWorker({ before,after,tags });
+      if (run !== generation) return;
+      compared = {before,after,links:new Map(tags.map(row=>[row.code,row.geometryIds]))};
       report(result);
-    } catch (error) {
-      finish();
-      status.textContent = error.message || t('audit.startFailed');
+    } catch {
+      if (run === generation) status.textContent = t('audit.startFailed');
+    } finally {
+      if (worker===generation) finish();
     }
   });
 

@@ -35,7 +35,7 @@ EDWall-3D does not make internet requests. Desktop binds to loopback by default,
 
 ## 7. Simple by default, detailed on demand
 
-The model, search, table, and object card stay in focus. Source setup, complex queries, and publishing open when needed. Long operations report progress, partial results are marked, and dangerous actions show their impact before running. Tag work defaults to single-user local ownership; multi-actor sessions and role-policy controls exist in the Server alpha, while shared analytics belong to BI dashboards.
+The model, search, table, and object card stay in focus. Source setup, complex queries, and publishing open when needed. Long operations report progress, partial results are marked, and dangerous actions show their impact before running. Tag work defaults to single-user local ownership; multi-actor sessions and role-policy controls exist in Server, while shared analytics belong to BI dashboards.
 
 ## 8. Verification with control cases
 

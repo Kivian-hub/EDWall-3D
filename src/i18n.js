@@ -89,7 +89,7 @@ for(const phrase of Object.keys(words).sort((a,b)=>b.length-a.length)){
   phrases.set(phrase[0],bucket);
 }
 const navisworksHintPhrases = Object.keys(words)
-  .filter((phrase) => phrase.startsWith('Встроенный парсер не смог прочитать эту модель Navisworks'))
+  .filter((phrase) => phrase.startsWith('Эту модель Navisworks нужно преобразовать'))
   .sort((a, b) => b.length - a.length);
 const patterns=[
   [/^В кадре ([\d\s]+) объект(?:а|ов)?$/, n=>n.trim()+' objects in view'],

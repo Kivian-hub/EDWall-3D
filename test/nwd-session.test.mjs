@@ -376,6 +376,13 @@ test('revision transfer requires independent identity evidence for every occurre
   assert.equal(status([ref],[{...ref,id:9,path:'Area B › P-101'}]),'transferred');
   assert.equal(status([ref],[{...ref,id:2,nativeGuid:'different GUID'}]),'review');
   const shared={...ref,nativeUnique:false};
+  assert.equal(status([shared],[{...shared,id:7}]),'review');
+  assert.equal(status([ref],[{...ref,nativeGuid:null}]),'review');
+  const identical = candidates => classifyRevision(before,before,[{code:'P-101',refs:[ref],trusted:true}],
+    [{code:'P-101',refs:candidates}])[0];
+  assert.equal(identical([ref]).status,'unchanged');
+  assert.deepEqual(identical([{...ref,id:9}]).accepted,[]);
+  assert.deepEqual(identical([ref,ref]).accepted,[]);
   assert.equal(status([shared],[{...shared,path:'Area B › P-101'}]),'review');
   assert.equal(status([shared],[shared,{...shared,id:4}]),'review');
   assert.equal(status([shared, {...shared,id:5}],[shared,{...shared,id:6}]),'review');

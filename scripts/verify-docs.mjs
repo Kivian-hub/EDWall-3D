@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARTIFACTS, SEMVER, TAG } from './release-identity.mjs';
+import { SEMVER } from './release-identity.mjs';
 
 function visibleLines(text) {
   let fence;
@@ -78,21 +78,27 @@ export function checkInstallExamples(text) {
 
 export function checkDownloads(name, text) {
   const lines = visibleLines(text);
-  if (name === 'README.md' || name === 'README.ru.md') {
-    const label = name === 'README.md' ? 'File for' : 'Файл для';
-    const current = SEMVER.replace(/-rc\.(\d+)$/, name === 'README.md' ? ' Alpha $1' : ' Альфа $1');
-    const headings = lines.filter(line => line.startsWith('|') && line.includes(`| ${label} `));
-    assert.equal(headings.length, 1, name + ' needs one current download table');
-    assert.ok(headings[0].includes(`| ${label} ${current} |`), name + ' has an outdated download table header');
+  const visible = lines.join('\n');
+  const notices = new Map([
+    ['README.md', 'This is an early alpha version of the product, tested on synthetic data.'],
+    ['README.ru.md', 'Ранняя альфа-версия продукта, протестированная на синтетических данных.']
+  ]);
+  const notice = notices.get(name);
+  if (notice) {
+    assert.equal(visible.split(notice).length, 2, name + ' needs exactly one release notice');
+    assert.ok(visible.includes('https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip'), name + ' needs the Portable suite link');
   }
-  const base = 'https://github.com/Kivian-hub/EDWall-3D/releases/download/' + TAG + '/';
+  assert.doesNotMatch(notice ? visible.replace(notice, '') : visible, /alpha|альфа|EDWall-3D-Test|\/releases\/download\//iu,
+    name + ' contains an outdated release reference');
+  const base = 'https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/';
   const downloads = [
-    [ARTIFACTS.setup, 'Windows Setup'],
-    [ARTIFACTS.portable, 'Portable ZIP'],
-    [ARTIFACTS.windows, 'Windows x64 ZIP'],
-    [ARTIFACTS.viewer, 'Dashboard Viewer ZIP'],
+    ['EDWall-3D-Portable.zip', 'Portable ZIP'],
+    ['EDWall-3D-Server-Windows.zip', 'Server for Windows'],
     ['SHA256SUMS.txt', 'SHA256SUMS.txt'],
   ];
+  for (const link of visible.matchAll(/https:\/\/github\.com\/Kivian-hub\/EDWall-3D\/releases\/latest\/download\/([^\s)]+)/g)) {
+    assert.ok(downloads.some(([file]) => file === link[1]), name + ' advertises an unknown download');
+  }
   for (const [file, caption] of downloads) {
     const link = '[' + caption + '](' + base + file + ')';
     assert.ok(lines.some(line => line.includes(link) && (file === 'SHA256SUMS.txt' || line.startsWith('|'))),
@@ -107,7 +113,7 @@ export function verifyDocs(paths) {
   for (const name of ['README.md', 'README.ru.md', 'docs/RELEASE-NOTES.md']) {
     const text = files.get(name);
     checkDownloads(name, text);
-    assert.ok(text.includes('Demo.html'), name + ' needs the demo instructions');
+    assert.ok(text.includes('EDWall-3D.html') && text.includes('START.html'), name + ' needs both startup instructions');
   }
   for (const parser of ['nwd', 'rvm']) {
     const archive = 'edwall-3d-' + parser + '-parser-' + SEMVER + '.tgz';

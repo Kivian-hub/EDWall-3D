@@ -10,6 +10,7 @@ import PDFDocument from 'pdfkit';
 import JSZip from 'jszip';
 import readXlsxFile from 'read-excel-file/node';
 import { buildWorkbookBytes } from '../core/excel/excel-export.mjs';
+import { ifcGrid } from './scene-load-fixture.mjs';
 import { nwdWithProperties } from './nwd-properties-fixture.mjs';
 import { nwdObjectHeaders, nwdPropertyHeaders } from '../core/excel/excel-nwd-workbook.mjs';
 import { createCatalog } from '../core/catalog/catalog-core.mjs';
@@ -1327,6 +1328,70 @@ test('Portable exposes one search field and clears project matches offline', asy
   }
 });
 
+for (const lang of ['en', 'ru']) {
+  test('Offline Portable exercise and unsupported NWC retain identifiers without exposing them (' + lang + ')', async t => {
+    const browser = await chromium.launch({
+      channel: process.env.IFC_BROWSER || 'msedge',
+      args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1', '--host-resolver-rules=MAP * ~NOTFOUND']
+    });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ offline: true, locale: lang, viewport: { width: lang === 'ru' ? 390 : 1360, height: 840 } });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('request', req => { if (/^https?:/.test(req.url())) errors.push(req.url()); });
+    await page.addInitScript(value => localStorage.setItem('tectum.language', value), lang);
+    await page.goto(pathToFileURL(portableHtml).href);
+    const record = async (name, text) => {
+      if (!process.env.NWCIO_EVIDENCE) return;
+      const { writeFile } = await import('node:fs/promises');
+      const prefix = join(process.env.NWCIO_EVIDENCE, lang + '-' + name);
+      await writeFile(prefix + '.txt', text, { flag: 'wx' });
+      await page.screenshot({ path: prefix + '.png' });
+    };
+    await page.locator('#portable-exercise').click();
+    const dialog = page.locator('#ew03-scene-dialog');
+    const candidates = dialog.locator('#ew03-candidate-list li');
+    assert.equal(await candidates.count(), 2);
+    assert.equal(await candidates.first().getAttribute('data-candidate-id'), 'EW03-CAND-P102-G02');
+    assert.match(await candidates.first().innerText(), /G-02/);
+    assert.match(await candidates.last().innerText(), /G-05/);
+    assert.equal(await dialog.locator('#ew03-finding-reopen').isDisabled(), true);
+    await dialog.locator('#ew03-finding-open').click();
+    await dialog.locator('summary').click();
+    const detail = dialog.locator('#ew03-finding-view');
+    const prior = await detail.innerText();
+    assert.match(prior, lang === 'en' ? /Element G-01 · Revision R1/ : /Элемент G-01 · Редакция R1/);
+    await dialog.locator('#ew03-finding-close').click();
+    await dialog.locator('#ew03-revision-R2').click();
+    await dialog.locator('#ew03-finding-reopen').click();
+    assert.equal(await detail.innerText(), prior);
+    const label = await dialog.innerText();
+    assert.doesNotMatch(label, /EW03|pos-p\d|AU8-|JSON|findingId|actorId|candidateId|subjectId|confirmed-training|unresolved-candidate/i);
+    assert.match(label, lang === 'en' ? /Finding details/ : /Сведения о замечании/);
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await detail.scrollIntoViewIfNeeded();
+    await record('exercise', label);
+    await dialog.locator('#ew03-close').click();
+    await page.getByRole('button', { name: /New empty project|Новый пустой проект/i }).click();
+    await page.waitForFunction(() => !document.getElementById('ifc-upload-btn').disabled);
+    const sample = readFileSync(join(root, 'test', 'fixtures', 'sample.nwc'));
+    await page.setInputFiles('#ifc-upload-input', { name: 'sample.nwc', mimeType: 'application/octet-stream', buffer: sample });
+    await page.waitForFunction(() => document.getElementById('portal-toast')?.textContent?.includes('NwcIO'), null, { timeout: 20000 });
+    const hint = await page.locator('#portal-toast').innerText();
+    assert.match(hint, lang === 'en' ? /The original file is unchanged/ : /Исходный файл не изменён/);
+    assert.doesNotMatch(hint, /runtime[\\/]|NWCIO_PATH|Cannot read|undefined|\.mjs|\\[A-Za-z]+\\/);
+    assert.doesNotMatch(hint, lang === 'en' ? /[А-Яа-я]/ : /Failed to|file needs|optional converter/);
+    await record('hint', hint);
+    const restored = await page.evaluate(async () => {
+      const { store } = window.__TECTUM_RUNTIME__;
+      const entry = (await store.listModelFiles()).find(model => model.format === 'nwc');
+      return Array.from(new Uint8Array(await (await store.readModelFile(entry.filename)).arrayBuffer()));
+    });
+    assert.deepEqual(Buffer.from(restored), sample);
+    assert.deepEqual(errors, []);
+  });
+}
+
 test('portable режим сохраняет NWD в проект и подсказывает конвертацию NwcIO', async () => {
   const nwdBytes = Buffer.from('#LcUStream-V1.1 binary double release C lichunk-008\n', 'latin1');
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
@@ -2055,11 +2120,39 @@ test('Portable memory/Desktop mode adopts a warm NWD branch from the IndexedDB f
 
 test('Portable switches recent project folders from the header and remembers them after reload', { timeout: 120000 }, async (t) => {
   const url = await servePortableHtml(t);
-  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
+  const browser = await chromium.launch({
+    channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge',
+    args:['--disable-background-networking','--disable-component-update','--disable-sync',
+      '--proxy-server=http://127.0.0.1:1','--proxy-bypass-list=127.0.0.1',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']
+  });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 1400, height: 900 } });
   await page.addInitScript(() => { try { localStorage.setItem('tectum.language', 'ru'); } catch {} });
   page.setDefaultTimeout(20000);
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('request',r=>{ if (/^https?:/.test(r.url()) && new URL(r.url()).origin!==new URL(url).origin) errors.push(r.url()); });
+  await page.addInitScript(()=>{
+    // Track live global listeners without holding references to their closures.
+    const keys=new WeakMap(), active=new Set();
+    let serial=0;
+    for(const target of [window,document]) {
+      for(const method of ['addEventListener','removeEventListener']) {
+        const original=target[method];
+        target[method]=function(type,fn,options) {
+          if (fn && !options?.once && !options?.signal) {
+            if (!keys.has(fn)) keys.set(fn,++serial);
+            const capture=typeof options==='boolean'?options:Boolean(options?.capture);
+            const key=[target===window,type,keys.get(fn),capture].join('/');
+            if (method==='addEventListener') active.add(key); else active.delete(key);
+          }
+          return original.call(this,type,fn,options);
+        };
+      }
+    }
+    window.listenerCounts=()=>[...active].map(key=>key.split('/').slice(0,2).join('/')).sort();
+  });
   await page.goto(url);
   await page.waitForSelector('#portable-project-dialog[open]');
   await page.evaluate(async () => {
@@ -2073,11 +2166,20 @@ test('Portable switches recent project folders from the header and remembers the
   });
   await page.getByRole('button', { name: 'Выбрать папку проекта' }).click();
   await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().folderName === 'recent-a');
+  const populated=process.env.IFC_SWITCH_MODELS==='1';
+  const seed=async count=>{
+    await page.waitForFunction(()=>!document.querySelector('#ifc-upload-btn').disabled);
+    await page.setInputFiles('#ifc-upload-input',{name:'equipment.ifc', mimeType:'application/octet-stream',buffer:ifcGrid(count)});
+    await page.getByRole('button',{name:'Позже',exact:true}).click();
+    await page.evaluate(()=>window.__TECTUM_RUNTIME__.saveNow());
+  };
+  if(populated)await seed(100);
   await page.locator('#portable-project-btn').click();
   await page.waitForSelector('#portable-project-dialog[open]');
   await page.evaluate(() => { window.__pickName = 'recent-b'; });
   await page.getByRole('button', { name: 'Выбрать папку проекта' }).click();
   await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().folderName === 'recent-b');
+  if(populated)await seed(101);
   await waitForPageValue(page, () => document.querySelectorAll('#portable-recent-folders option').length === 3);
   assert.deepEqual(await page.locator('#portable-recent-folders option').allTextContents(),
     ['Недавние папки…', 'recent-b', 'recent-a']);
@@ -2094,6 +2196,37 @@ test('Portable switches recent project folders from the header and remembers the
   await page.waitForFunction(() => document.getElementById('connection').dataset.state === 'ready' && !document.getElementById('portable-project-dialog').open);
   await page.locator('#portable-recent-folders').selectOption({ label: 'recent-b' });
   await page.waitForFunction(() => window.__TECTUM_RUNTIME__.store.getState().folderName === 'recent-b');
+  const ready=()=>page.waitForFunction(()=>document.querySelector('#connection').dataset.state==='ready' &&
+    !document.querySelector('#portable-project-dialog').open && !document.querySelector('#portable-recent-folders').disabled);
+  const counts=()=>page.evaluate(()=>({listeners:window.listenerCounts(),canvases:document.querySelectorAll('canvas').length}));
+  await ready();
+  const before=await counts();
+  const debuggerSession=await page.context().newCDPSession(page);
+  async function memory() {
+    await debuggerSession.send('HeapProfiler.collectGarbage');
+    return debuggerSession.send('Runtime.getHeapUsage');
+  }
+  async function verifyScene(expected){
+    if(!populated)return;
+    await page.waitForFunction(count=>{
+      const viewer=window.__TECTUM_RUNTIME__.getViewer();
+      return viewer?.getLoadedModels().length===1 && viewer.getLoadedGuids().length===count;
+    },expected,{timeout:6000});
+  }
+  await verifyScene(101);
+  const samples=[await memory()];
+  for (let i=0;i<(populated?40:10);i++){
+    const folder=i%2?'recent-b':'recent-a';
+    await page.locator('#portable-recent-folders').selectOption({label:folder});
+    await page.waitForFunction(name=>window.__TECTUM_RUNTIME__.store.getState().folderName===name,folder);
+    await ready();
+    await verifyScene(i%2?101:100);
+    assert.deepEqual(await counts(),before,'Listeners and canvas count after switch '+(i+1));
+    samples.push(await memory());
+  }
+  console.log('Project switches', JSON.stringify({populated,before,samples}));
+  await debuggerSession.detach();
+  assert.deepEqual(errors,[]);
 });
 
 test('Portable falls back to OPFS persistent browser storage without a folder picker', { timeout: 150000 }, async (t) => {

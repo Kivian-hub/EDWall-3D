@@ -237,11 +237,13 @@
 }
 .cmd-empty { padding: 18px; text-align: center; color: var(--glass-muted); margin: 0; }
 
-/* Portal Toast + Undo */
+#confirm-note { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Keep notifications clear of the camera controls and selection status. */
 .portal-toast {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  top: calc(12px + env(safe-area-inset-top));
   transform: translateX(-50%);
   z-index: 1200;
   display: inline-flex;
@@ -256,9 +258,6 @@
   pointer-events: none;
   font-size: 13px;
   max-width: 92vw;
-}
-@media (max-width: 430px) {
-  .portal-toast { bottom: calc(68px + env(safe-area-inset-bottom)); }
 }
 .portal-toast[hidden] { display: none !important; }
 .toast-undo-btn {

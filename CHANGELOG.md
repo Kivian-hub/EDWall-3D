@@ -1,6 +1,6 @@
-# EDWall 3D · Alpha builds
+# EDWall-3D · Changelog
 
-Changes for testing with sample data. Keep a backup of your project.
+Keep a backup of your project.
 
 ## 1.3 · build 14 · Model search and scene controls
 

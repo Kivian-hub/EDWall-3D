@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { pipeline } from 'node:stream/promises';
-import { registeredFiles } from './restore-project.mjs';
+import { registeredFiles, stageDesktopProject } from './restore-project.mjs';
 
 async function digest(file) {
   const hash = createHash('sha256');
@@ -24,16 +24,16 @@ async function checkedFile(root, name) {
 
 export async function copyProject(source, destination, progress = () => {}) {
   const root = await realpath(source);
-  const target = resolve(destination);
+  return stageDesktopProject(resolve(destination), target => copyInto(root,target,progress));
+}
+
+async function copyInto(root,target,progress) {
   const original = join(root,'tags.sqlite');
   const initial = await checkedFile(root,'tags.sqlite');
   const db = new DatabaseSync(original,{ readOnly:true });
   try {
     const version = () => db.prepare('PRAGMA data_version').get().data_version;
     const start = version();
-    // A directory is reserved exclusively. Without tags.sqlite and project.json
-    // an interrupted copy cannot appear in the Desktop project picker.
-    await mkdir(target);
     const temp = join(target,'incomplete.sqlite');
     await backup(db, temp);
     const files = registeredFiles(temp);
@@ -42,16 +42,20 @@ export async function copyProject(source, destination, progress = () => {}) {
     let metadata;
     try {
       await checkedFile(root,'project.json');
-      const { name } = JSON.parse(await readFile(join(root,'project.json'),'utf8'));
+      const { name, requiresRolePolicy } = JSON.parse(await readFile(join(root,'project.json'),'utf8'));
       if (typeof name !== 'string' || !name.trim()) throw new Error('Missing project name.');
-      metadata = JSON.stringify({name});
+      metadata = JSON.stringify({name,...(requiresRolePolicy ? {requiresRolePolicy:true} : {})});
+      if (requiresRolePolicy) {
+        try { await checkedFile(root,'plant-room.ifc'); files.set('plant-room.ifc',0); }
+        catch (error) { if (error.code !== 'ENOENT') throw error; }
+      }
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
       files.set('plant-room.ifc',0);
     }
-    for (const dir of ['custom-models','attachments']) await mkdir(join(target,dir));
+    for (const dir of ['custom-models','attachments','document-blobs']) await mkdir(join(target,dir));
     for (const [name,size] of files) {
-      if (!/^(plant-room\.ifc|(?:custom-models|attachments)\/[^\\/:*\0?"<>|]+)$/.test(name) ||
+      if (!/^(plant-room\.ifc|document-blobs\/[a-f0-9]{64}|(?:custom-models|attachments)\/[^\\/:*\0?"<>|]+)$/.test(name) ||
           /[. ]$/.test(name) || seen.has(name.toLowerCase())) throw new Error('Invalid file name in database.');
       seen.add(name.toLowerCase());
       const input = join(root,name), output = join(target,name);
@@ -66,7 +70,7 @@ export async function copyProject(source, destination, progress = () => {}) {
       if (before.ino !== after.ino || before.mtimeMs !== after.mtimeMs || before.size !== after.size ||
           await digest(output) !== sha256) throw new Error('File verification failed: '+name);
       inventory.push({name, size:before.size, sha256});
-      progress(name);
+      await progress(name);
     }
     if (metadata) {
       const file = join(target,'incomplete.json');
@@ -88,7 +92,18 @@ export async function copyProject(source, destination, progress = () => {}) {
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const [, , source, destination] = process.argv;
-  if (!source || !destination) throw new Error('Specify source and destination Desktop project folders.');
-  const inventory = await copyProject(source,destination,name=>console.log('Verified',name));
-  console.log('Done. Files:',inventory.length);
+  if (!source || !destination) {
+    console.error('Specify the source and a new project folder. Укажите исходную и новую папки проекта.');
+    process.exitCode = 1;
+  } else {
+    try {
+      const inventory = await copyProject(source,destination);
+      console.log('Project files copied / Скопировано файлов проекта',inventory.length);
+    } catch (error) {
+      console.error(error.code === 'EEXIST'
+        ? 'Choose a new folder. Выберите новую папку проекта.'
+        : 'Copy failed. Check the project files, free space and permissions. Не удалось скопировать проект. Проверьте файлы проекта, свободное место и права доступа.');
+      process.exitCode = 1;
+    }
+  }
 }

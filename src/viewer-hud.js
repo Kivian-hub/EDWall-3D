@@ -28,9 +28,9 @@ export function createViewerHud(container, { onPreset }) {
   ];
   const faceButtons = [];
   for (const [id, shortKey, labelKey] of faceDefs) {
-    const face = document.createElement('button');
-    face.type = 'button';
-    face.tabIndex = 0;
+    // The native selector below handles keyboard and assistive input at all sizes.
+    const face = document.createElement('span');
+    face.setAttribute('aria-hidden', 'true');
     face.className = 'vc-face vc-' + id;
     face.addEventListener('click', () => onPreset?.(id));
     cube3d.append(face);
@@ -38,29 +38,15 @@ export function createViewerHud(container, { onPreset }) {
   }
   cubeStage.append(cube3d);
 
-  const presetDefs = [
-    ['iso', 'viewer.presetIsoShort', 'viewer.presetIso'],
-    ['top', 'viewer.presetTopShort', 'viewer.presetTop'],
-    ['front', 'viewer.presetFrontShort', 'viewer.presetFront'],
-    ['right', 'viewer.presetRightShort', 'viewer.presetRight']
-  ];
-  const presetBar = document.createElement('div');
-  presetBar.className = 'view-presets';
-  const presetButtons = [];
-  for (const [id, shortKey, labelKey] of presetDefs) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'view-preset-btn';
-    btn.addEventListener('click', () => onPreset?.(id));
-    presetBar.append(btn);
-    presetButtons.push({ btn, id, shortKey, labelKey });
-  }
-  // A native menu exposes every orientation without asking touch users to hit a rotated face.
+  // A native menu exposes every orientation without requiring a rotated target.
   const mobilePresets = document.createElement('select');
   mobilePresets.className = 'view-cube-mobile-btn';
   const mobileOptions = [
     ['', 'viewer.viewMenu'],
-    ...presetDefs.map(([id, , key]) => [id, key]),
+    ['iso', 'viewer.presetIso'],
+    ['top', 'viewer.presetTop'],
+    ['front', 'viewer.presetFront'],
+    ['right', 'viewer.presetRight'],
     ['back', 'viewer.presetBack'],
     ['left', 'viewer.presetLeft'],
     ['bottom', 'viewer.presetBottom']
@@ -79,27 +65,27 @@ export function createViewerHud(container, { onPreset }) {
       const label = t(labelKey);
       face.textContent = t(shortKey);
       face.title = label;
-      face.setAttribute('aria-label', label);
-    }
-    for (const { btn, shortKey, labelKey } of presetButtons) {
-      const label = t(labelKey);
-      btn.textContent = t(shortKey);
-      btn.title = label;
-      btn.setAttribute('aria-label', label);
     }
     mobilePresets.setAttribute('aria-label', t('viewer.cameraOrientation'));
     for (const { option, key } of mobileOptions) option.textContent = t(key);
   }
 
+  // Keep the native keyboard cursor while stepping through the options.
+  // Re-arm the same preset after a pointer choice or leaving the control.
+  let stepping = false;
+  mobilePresets.addEventListener('keydown', event => {
+    stepping = ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key);
+  });
+  mobilePresets.addEventListener('pointerdown', () => { stepping = false; });
+  mobilePresets.addEventListener('blur', () => { stepping = false; mobilePresets.value = ''; });
   mobilePresets.addEventListener('change', () => {
     const id = mobilePresets.value;
     if (id) onPreset?.(id);
-    // Keep the same view selectable after manual camera movement.
-    mobilePresets.value = '';
+    if (!stepping) mobilePresets.value = '';
   });
   updateHudLabels();
   const stopLang = onLanguageChange(updateHudLabels);
-  cubeWrap.append(cubeStage, presetBar, mobilePresets);
+  cubeWrap.append(cubeStage, mobilePresets);
 
   const menu = document.createElement('div');
   menu.className = 'viewer-context-menu';
@@ -228,7 +214,7 @@ export function createViewerHud(container, { onPreset }) {
         }
         return;
       }
-      const sig = list.map(m => m.screen.visible ? `${m.distance.toFixed(2)}@${Math.round(m.screen.x)},${Math.round(m.screen.y)}` : 'h').join('|');
+      const sig = list.map(m => m.screen.visible ? `${m.distance.toFixed(3)}@${Math.round(m.screen.x)},${Math.round(m.screen.y)}` : 'h').join('|');
       if (sig === lastMeasureSig) return;
       lastMeasureSig = sig;
       measureOverlay.replaceChildren();
@@ -236,7 +222,7 @@ export function createViewerHud(container, { onPreset }) {
         if (!m.screen.visible) continue;
         const tag = document.createElement('span');
         tag.className = 'measure-pill';
-        tag.textContent = t('viewer.distance', { value: m.distance.toFixed(2) });
+        tag.textContent = t('viewer.distance', { value: m.distance.toFixed(3) });
         tag.title = t('viewer.measureTitle', { dx: m.dx.toFixed(2), dy: m.dy.toFixed(2), dz: m.dz.toFixed(2) });
         tag.style.left = m.screen.x + 'px';
         tag.style.top = m.screen.y + 'px';

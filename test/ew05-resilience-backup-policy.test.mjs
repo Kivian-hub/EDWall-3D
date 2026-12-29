@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import JSZip from 'jszip';
@@ -19,7 +19,7 @@ const auth = token => ({ Authorization: 'Bearer ' + token });
 const getJson = async (portal, token, path) => { const r = await fetch(portal.url + path, { headers: auth(token) }); assert.equal(r.status, 200, path + ' status'); return r.json(); };
 const readManifest = async (zip) => JSON.parse(await zip.file('backup-info.json').async('string'));
 
-test('EW-05 RES-03: backup carries role-policy and generation id; restore keeps rights/data/decisions', async (t) => {
+test('EW-05 RES-03: backup preserves generation and data while an independent policy restores rights', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'ew05-3d-backup-policy-'));
   const dbPath = join(dir, 'tags.sqlite');
   const rolePolicyFile = join(dir, 'role-policy.json');
@@ -42,7 +42,7 @@ test('EW-05 RES-03: backup carries role-policy and generation id; restore keeps 
   const beforeProposals = await getJson(portal, 'ew05-bak-reader', '/api/collab/proposals');
   assert.equal(beforeProposals.proposals.find(p => p.id === proposal.id).status, 'approved');
 
-  const backupRes = await fetch(portal.url + '/api/backup.zip', { headers: auth('ew05-bak-reader') });
+  const backupRes = await fetch(portal.url + '/api/backup.zip', { headers: auth(ROLES.find(a=>a.role==='approver').token) });
   assert.equal(backupRes.status, 200);
   const archive = new Uint8Array(await backupRes.arrayBuffer());
   const zip = await JSZip.loadAsync(archive);
@@ -50,14 +50,15 @@ test('EW-05 RES-03: backup carries role-policy and generation id; restore keeps 
   assert.equal(manifest.generation.algorithm, 'ew05-3d-sha256-files-v1');
   assert.match(manifest.generation.id, /^g1-[0-9a-f]{64}$/);
   assert.deepEqual(manifest.generation, await archiveGeneration(manifest.files));
-  assert.equal(await zip.file('role-policy.json').async('string'), policyText);
-  assert.equal(manifest.files.find(f => f.path === 'role-policy.json').sha256, await contentSha256(Buffer.from(policyText)));
+  assert.equal(zip.file('role-policy.json'), null);
+  assert.equal(manifest.files.some(f => f.path === 'role-policy.json'), false);
+  assert.ok(ROLES.every(actor => !Buffer.from(archive).includes(Buffer.from(actor.token))));
 
   const target = join(dir, 'restored');
   await restoreDesktop(archive, target);
-  assert.equal(await readFile(join(target, 'role-policy.json'), 'utf8'), policyText);
+  assert.ok(!(await readdir(target)).includes('role-policy.json'));
   await portal.close(); portal = null;
-  restored = await startPortal({ port: 0, dbPath: join(target, 'tags.sqlite'), rolePolicyFile: join(target, 'role-policy.json') });
+  restored = await startPortal({ port: 0, dbPath: join(target, 'tags.sqlite'), rolePolicyFile });
 
   const anon = await fetch(restored.url + '/api/tags');
   assert.equal(anon.status, 401);
@@ -76,17 +77,18 @@ test('EW-05 RES-03: backup carries role-policy and generation id; restore keeps 
   assert.equal(again.status, 409);
   assert.equal((await again.json()).code, 'PROPOSAL_ALREADY_DECIDED');
 
-  const backup2 = await (await fetch(restored.url + '/api/backup.zip', { headers: auth('ew05-bak-reader') })).arrayBuffer();
+  const backup2 = await (await fetch(restored.url + '/api/backup.zip', { headers: auth(ROLES.find(a=>a.role==='approver').token) })).arrayBuffer();
   const manifest2 = await readManifest(await JSZip.loadAsync(backup2));
   assert.equal(manifest2.generation.id, manifest.generation.id, 'generation id survives backup → restore');
   assert.deepEqual(manifest2.files, manifest.files);
-  console.log('RES03_EVIDENCE ' + JSON.stringify({ generationId: manifest.generation.id, algorithm: manifest.generation.algorithm, rolePolicyBytes: manifest.files.find(f => f.path === 'role-policy.json').size, rolePolicySha256: manifest.files.find(f => f.path === 'role-policy.json').sha256, tags: tags.tags.length, restoredProposalStatus: afterProposals.proposals.find(p => p.id === proposal.id).status, readerWriteStatus: readerPatch.status, revokedStatus: revoked.status, generationEqualAfterRestore: manifest2.generation.id === manifest.generation.id }));
+  console.log('RES03_EVIDENCE ' + JSON.stringify({ generationId: manifest.generation.id, algorithm: manifest.generation.algorithm, policyExcluded: true, tags: tags.tags.length, restoredProposalStatus: afterProposals.proposals.find(p => p.id === proposal.id).status, readerWriteStatus: readerPatch.status, revokedStatus: revoked.status, generationEqualAfterRestore: manifest2.generation.id === manifest.generation.id }));
 
   const badZip = await JSZip.loadAsync(archive);
   const badPolicy = Buffer.from(JSON.stringify({ schema: 'bad-schema', actors: [] }));
   badZip.file('role-policy.json', badPolicy);
   const badManifest = await readManifest(badZip);
-  const badEntry = badManifest.files.find(f => f.path === 'role-policy.json');
+  const badEntry = {path:'role-policy.json'};
+  badManifest.files.push(badEntry);
   badEntry.size = badPolicy.length; badEntry.sha256 = await contentSha256(badPolicy);
   badManifest.generation = await archiveGeneration(badManifest.files);
   badZip.file('backup-info.json', JSON.stringify(badManifest));

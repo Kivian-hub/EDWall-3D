@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { checkAuditSize } from './audit-limit.mjs';
 import { nwdObjectHeaders, nwdObjectHeadersEn, nwdPropertyHeaders, nwdPropertyHeadersEn } from './excel-nwd-workbook.mjs';
 
 function xmlEscape(value) {
@@ -166,9 +167,10 @@ export function exportNwdWorkbookBytes(objects, properties, tags = [], lang = 'r
 }
 
 export async function exportAuditWorkbookBytes(differences, lang = 'ru') {
+  checkAuditSize(differences.length,lang);
   const en = lang === 'en';
   const headers = en ? ['Tag', 'Result', 'GlobalId in A', 'GlobalId in B'] : ['Тег', 'Результат', 'GlobalId в A', 'GlobalId в B'];
-  const rows = differences.slice(0, 20000).map((item) => [
+  const rows = differences.map((item) => [
     String(item?.code ?? ''), String(item?.status ?? ''),
     Array.isArray(item?.before) ? item.before.join(', ') : String(item?.before ?? ''),
     Array.isArray(item?.after) ? item.after.join(', ') : String(item?.after ?? '')

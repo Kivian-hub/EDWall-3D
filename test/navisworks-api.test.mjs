@@ -128,11 +128,12 @@ test('Server API принимает NWD/NWF, конвертирует в P3DM и
   }
 });
 
-test('реальный конвертер NwcIO открывает NWC через API портала', { skip: !resolveNwcioConverter() || !existsSync(sampleNwc) }, async () => {
+test('реальный конвертер NwcIO открывает NWC через API портала', { skip: process.env.EDWALL_REQUIRE_NWCIO !== '1' && (!resolveNwcioConverter() || !existsSync(sampleNwc)) }, async () => {
   const dir = await mkdtemp(join(tmpdir(), 'portal-nwc-real-'));
   const dbPath = join(dir, 'tags.sqlite');
   const prevEnv = process.env.NWCIO_PATH;
   delete process.env.NWCIO_PATH;
+  assert.ok(resolveNwcioConverter(), 'Required NwcIO runtime not present');
   const portal = await startPortal({ port: 0, dbPath, host: '127.0.0.1' });
 
   try {
@@ -157,12 +158,58 @@ test('реальный конвертер NwcIO открывает NWC чере�
     assert.equal(status.meshStatus, 'ready', status.meshError || 'mesh preprocess failed');
     assert.equal(status.elementCount, 1);
     assert.equal(status.triangleCount, 12);
+    const ifc = await readFile(join(dir, 'mesh-cache', status.meshFilename + '.ifc'), 'utf8');
+    assert.match(ifc, /FILE_SCHEMA.*IFC4/);
+    assert.match(ifc, /IFCBUILDINGELEMENTPROXY\(.*'BoxMesh'/);
+    assert.match(ifc, /'TriangleCount'.*IFCINTEGER\(12\)/);
+    assert.match(ifc, /'VertexCount'.*IFCINTEGER\(8\)/);
+    assert.deepEqual(Buffer.from(await (await fetch(portal.url + uploaded.url)).arrayBuffer()), await readFile(sampleNwc));
   } finally {
     await portal.close();
     if (prevEnv !== undefined) process.env.NWCIO_PATH = prevEnv;
     await rm(dir, { recursive: true, force: true });
   }
 });
+test('Disabled NwcIO retains the original and explains manual conversion in EN and RU', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'portal-no-nwcio-'));
+  const previous = process.env.NWCIO_ENABLED;
+  process.env.NWCIO_ENABLED = '0';
+  t.after(async () => {
+    if (previous === undefined) delete process.env.NWCIO_ENABLED;
+    else process.env.NWCIO_ENABLED = previous;
+    await rm(dir, { recursive: true, force: true });
+  });
+  assert.equal(resolveNwcioConverter(), null);
+  const portal = await startPortal({ port: 0, dbPath: join(dir, 'tags.sqlite'), host: '127.0.0.1' });
+  try {
+    const source = await readFile(sampleNwc);
+    const upload = await fetch(portal.url + '/api/models', {
+      method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Model-Name': 'sample.nwc' },
+      body: source
+    });
+    assert.equal(upload.status, 201);
+    const model = await upload.json();
+    const statusPath = '/api/models/' + model.id + '/status';
+    let status = model;
+    for (let i = 0; i < 150 && !['ready', 'error'].includes(status.meshStatus); i++) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      status = await (await fetch(portal.url + statusPath)).json();
+    }
+    assert.equal(status.meshStatus, 'error');
+    for (const [locale, retained] of [['en-US', 'The original file is unchanged'], ['ru-RU', 'Исходный файл не изменён']]) {
+      const read = async path => (await fetch(portal.url + path, { headers: { 'Accept-Language': locale } })).json();
+      const { models } = await read('/api/models');
+      const messages = [(await read(statusPath)).meshError, models.find(item => item.id === model.id).meshError, (await read(status.meshUrl)).error];
+      assert.ok(messages.every(message => message === messages[0] && message.includes('NwcIO') && message.includes('IFC') && message.includes(retained)));
+      assert.doesNotMatch(messages[0], /NWCIO_PATH|runtime[\\/]|\.mjs|[A-Z]:\\|\b(?:Error|undefined)\b/);
+    }
+    assert.deepEqual(Buffer.from(await (await fetch(portal.url + model.url)).arrayBuffer()), source);
+    assert.equal(existsSync(join(dir, 'mesh-cache', status.meshFilename + '.ifc')), false);
+  } finally {
+    await portal.close();
+  }
+});
+
 test('NWD coverage is resolved on the server before opening the viewer and invalidated on revision', async () => {
   const { mkdir, copyFile } = await import('node:fs/promises');
   const { openNodeDatabase } = await import('../core/db/node-db.mjs');

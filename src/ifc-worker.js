@@ -1,7 +1,8 @@
 import { textT as t } from './text-i18n.js';
 import { blobWriter } from '../core/ifc/p3dm-writer.mjs';
-import { IFCELEMENT, IfcAPI } from 'web-ifc';
-import { readIfcModel, ifcGeometrySettings, duplicateIfcKeys } from '../core/ifc/ifc-model.mjs';
+import { revisionReader } from '../core/ifc/revision-facts.mjs';
+import { IfcAPI } from 'web-ifc';
+import { readIfcModel, ifcGeometrySettings } from '../core/ifc/ifc-model.mjs';
 import { compareRevisionLinks } from './ifc-revision-links.js';
 import { extractRvmRevisionElements, isRvmBytes, parseRvmToModelData } from '@edwall-3d/rvm-parser';
 import {
@@ -26,6 +27,11 @@ import {
   planNwdLoad, createNwdAdoptTicket, adoptNwdBranch
 } from './nwd-branch-adopt.js';
 import { NWD_BRANCH_ALGORITHM, NWD_BRANCH_DESCRIPTOR_VERSION } from './nwd-branch-cache.js';
+
+// The page selects the current UI language. Parser diagnostics are not end-user copy.
+function conversionRequired() {
+  return Object.assign(new Error(NAVISWORKS_CONVERSION_HINT), { code:'NAVISWORKS_CONVERSION_REQUIRED' });
+}
 
 let nwSession = null;
 let nwContentHash = null;
@@ -107,8 +113,8 @@ async function parseMesh({ source, attSource = null, format = '', coordinateToOr
     let modelData;
     try {
       modelData = parseNwdToModelData(nwBytes, { coordinateToOrigin });
-    } catch (err) {
-      throw new Error(t('ifcWorker.nwdParseFailed', { message: err.message, hint: NAVISWORKS_CONVERSION_HINT }));
+    } catch {
+      throw conversionRequired();
     }
     progress(t('ifcWorker.preparingGeometry'), 80);
     return writer.finish(modelData);
@@ -158,32 +164,26 @@ async function parseMesh({ source, attSource = null, format = '', coordinateToOr
   }
 }
 
-async function readRevision(origin, file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (NAVISWORKS_EXT_RE.test(file.name || '') || isNavisworksBytes(bytes)) {
+async function readRevision(elements, origin, file) {
+  const bytes = workerSource(file);
+  const header = bytes.subarray(0, 512);
+  if (NAVISWORKS_EXT_RE.test(file.name || '') || isNavisworksBytes(header)) {
     const tooBig = nwdComplexityError(estimateNwdComplexity(bytes));
     if (tooBig) throw tooBig;
     try {
       return extractNwdRevisionElements(bytes);
-    } catch (err) {
-      throw new Error(t('ifcWorker.nwdParseFailed', { message: err.message, hint: NAVISWORKS_CONVERSION_HINT }));
+    } catch {
+      throw conversionRequired();
     }
   }
-  if (/\.rvm$/i.test(file.name || '') || isRvmBytes(bytes)) {
+  if (/\.rvm$/i.test(file.name || '') || isRvmBytes(header)) {
     return extractRvmRevisionElements(bytes);
   }
   const api = await getIfcApi(origin);
-  const model = api.OpenModel(bytes);
+  const model = api.OpenModelFromCallback((offset, size) => bytes.subarray(offset, offset + size));
   if (model < 0) throw new Error(t('ifcAuditWorker.readFailed', { file: file.name }));
   try {
-    const duplicateKeys = duplicateIfcKeys(api, model);
-    const ids = api.GetLineIDsWithType(model, IFCELEMENT, true);
-    const values = [];
-    for (let i = 0; i < ids.size(); i++) {
-      const line = api.GetLine(model, ids.get(i));
-      const id = duplicateKeys.get(ids.get(i)) || line?.GlobalId?.value;
-      if (id) values.push({ id, duplicate: duplicateKeys.has(ids.get(i)), tag: line.Tag?.value, name: line.Name?.value });
-    }
+    const values = elements(api, model);
     if (!values.length) throw new Error(t('ifcAuditWorker.noGlobalIds', { file: file.name }));
     return values;
   } finally {
@@ -194,6 +194,11 @@ async function readRevision(origin, file) {
 self.onmessage = async (event) => {
   const { id, type, wasmUrl: wasmTarget, payload } = event.data || {};
   try {
+    if (type === 'needsNwdSession') {
+      const estimate = estimateNwdComplexity(workerSource(payload.source));
+      self.postMessage({ id, ok:true, result:estimate?.estTriangles > 2000000 });
+      return;
+    }
     if (type === 'fingerprint') {
       self.postMessage({ id, ok:true, result:await contentSha256(payload.source) });
       return;
@@ -205,8 +210,9 @@ self.onmessage = async (event) => {
       return;
     }
     if (type === 'audit') {
-      const a = await readRevision(wasmTarget, payload.before);
-      const b = await readRevision(wasmTarget, payload.after);
+      const elements = revisionReader();
+      const a = await readRevision(elements, wasmTarget, payload.before);
+      const b = await readRevision(elements, wasmTarget, payload.after);
       self.postMessage({ id, ok: true, result: compareRevisionLinks(payload.tags, a, b) });
       return;
     }
@@ -303,7 +309,7 @@ self.onmessage = async (event) => {
             failure.details = refusal.details;
             throw failure;
           }
-          throw new Error(t('ifcWorker.nwdOpenFailed', { message: error.message, hint: NAVISWORKS_CONVERSION_HINT }));
+          throw conversionRequired();
         }
       }
       nwSession = session;

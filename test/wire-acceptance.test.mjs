@@ -402,3 +402,196 @@ test('buildE31ConflictReviewPayload rejects non-synthetic, non-simulated, adjudi
     error => error instanceof WireAcceptanceError && error.locator === 'conflictReview.observations[0].countedIndependent',
   );
 });
+
+const receive = (ledger, input, purpose, projectId = 'PS-01', action = 'accept', extra = {}) =>
+  ledger[action](input.manifestBytes, input.files, { projectId, purpose, training: true, ...extra });
+
+test('link import and replacement must match the accepted project, revision and exact model element', () => {
+  for (const action of ['accept', 'supersede']) {
+    const ledger = new WireReceiptLedger();
+    receive(ledger, load('AU8-E10-01'), 'E10');
+    const original = load('AU8-E14-01');
+    if (action === 'supersede') receive(ledger, original, 'E14');
+    const state = JSON.stringify(ledger);
+    for (const change of [
+      payload => { payload.snapshot.modelRevision = 'M-2'; },
+      payload => { payload.links[0].elementId = 'G-1'; },
+      payload => { payload.links[0].elementId = 'g-01'; }
+    ]) {
+      const invalid = changedPayload('AU8-E14-01', change);
+      assert.throws(() => receive(ledger, invalid, 'E14', 'PS-01', action), { code: 'SNAPSHOT_MISMATCH' });
+      assert.equal(JSON.stringify(ledger), state);
+    }
+    const foreign = { ...original, manifestBytes: Buffer.from(JSON.stringify({ ...original.manifest, projectId: 'PS-02' })) };
+    assert.throws(() => receive(ledger, foreign, 'E14', 'PS-02'), { code: 'REVISION_UNAVAILABLE' });
+    assert.equal(JSON.stringify(ledger), state);
+  }
+});
+
+test('direct observation locators are checked against original input rows even after a ledger transfer', () => {
+  let ledger = new WireReceiptLedger();
+  receive(ledger, load('AU8-E11-01'), 'E11');
+  const state = JSON.stringify(ledger);
+  ledger = WireReceiptLedger.fromJSON(state);
+  for (const change of [
+    payload => { payload.values[0].evidence.fileSha256 = 'f'.repeat(64); },
+    payload => { payload.values[0].evidence.locator = 'data/payload.json#/observations/3'; },
+    payload => { payload.values[0].evidence.locator = 'data/payload.json#/observations/99'; },
+    payload => { payload.values[0].evidence.inputId = 'STD-2-L03-fixture'; payload.values[0].evidence.inputRevision = '1'; },
+    payload => { payload.values[0].raw = ''; },
+    payload => { payload.values[0].objectId = 'pos-p0102'; },
+    payload => { payload.links[0].targetId = 'pos-p101'; }
+  ]) {
+    assert.throws(() => receive(ledger, changedPayload('AU8-E12-01', change), 'E12'), WireAcceptanceError);
+    assert.equal(JSON.stringify(ledger), state);
+  }
+  assert.equal(receive(ledger, load('AU8-E12-01'), 'E12').receipt.closure, 'open');
+});
+
+test('the original receipt survives replacement, lost replies and late retries without rolling back the ledger', () => {
+  let ledger = new WireReceiptLedger();
+  const one = load('AU8-E11-01');
+  const next = changedPayload('AU8-E11-01', p => { p.observations[2].raw = '0'; });
+  const first = receive(ledger, one, 'E11').receipt;
+  const rejected = receive(ledger, next, 'E11');
+  const before = JSON.stringify(ledger);
+  ledger = WireReceiptLedger.fromJSON(before);
+  assert.deepEqual(receive(ledger, next, 'E11'), rejected);
+  assert.equal(JSON.stringify(ledger), before);
+  const second = receive(ledger, next, 'E11', 'PS-01', 'supersede').receipt;
+  const after = JSON.stringify(ledger);
+  ledger = WireReceiptLedger.fromJSON(after);
+  assert.deepEqual(ledger.state.superseded[0].receipt, first);
+  assert.deepEqual(receive(ledger, next, 'E11', 'PS-01', 'supersede').receipt, second);
+  assert.throws(() => receive(ledger, one, 'E11', 'PS-01', 'supersede'), { code: 'STALE_REVISION' });
+  assert.equal(JSON.stringify(ledger), after);
+});
+
+test('release actor identifiers preserve both accepted lengths and reject overflow without erasing attribution', () => {
+  const release = actorId => buildE17ModelReleasePayload({ modelRevision:'M-1', snapshotSha256:'c'.repeat(64),
+    bindings:[{ elementId:'P-001', objectId:'P-1', status:'confirmed', actorId }] });
+  for (const length of [95,96]) {
+    const id = 'a'.repeat(length-1)+'Z';
+    assert.equal(release(id).objects[0].actorId, id);
+  }
+  assert.throws(() => release('a'.repeat(97)), { locator:'modelRelease.bindings[0].actorId' });
+});
+
+test('legacy receipt indexes require replaying the original package without a second acceptance', () => {
+  for (const [parent, dependent, field] of [['E10','E14','elementIds'],['E11','E12','observationKeys']]) {
+    const ledger = new WireReceiptLedger(), original = load('AU8-' + parent + '-01'), next = load('AU8-' + dependent + '-01');
+    const accepted = receive(ledger, original, parent);
+    const legacy = JSON.parse(JSON.stringify(ledger));
+    delete Object.values(legacy.receipts)[0][field];
+    const reopened = WireReceiptLedger.fromJSON(JSON.stringify(legacy));
+    assert.throws(() => receive(reopened, next, dependent), { code: 'REVISION_UNAVAILABLE' });
+    assert.deepEqual(reopened.toJSON(), legacy);
+    assert.deepEqual(receive(reopened, original, parent), { outcome: 'replayed', receipt: accepted.receipt });
+    assert.equal(reopened.entries().length, 1);
+    assert.equal(receive(reopened, next, dependent).outcome, 'accepted');
+  }
+});
+
+function requestPacket(kind, source = load('AU8-' + kind + '-01')) {
+  const files = Object.fromEntries([...source.files].map(([name, bytes]) => [name, bytes.toString('base64')]));
+  return { kind, manifest: source.manifestBytes.toString('base64'), files };
+}
+
+async function transferFixture(t) {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { projectTransfers } = await import('../server/project-transfers.mjs');
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const open = () => projectTransfers(db, 'PS-01', '/projects/training');
+  const actor = { id: 'one', role: 'editor' };
+  const command = (kind, body = requestPacket(kind)) => ({
+    actor, method: 'POST', direction: ['E10', 'E14', 'E15'].includes(kind) ? 'outbound' : 'inbound', body
+  });
+  const api = open();
+  function review(options) {
+    const result = api({ ...options, preview: true });
+    assert.equal(result.status, 200);
+    const { previewId, expectedGeneration } = result.json;
+    return { ...options, body: { ...options.body, previewId, expectedGeneration } };
+  }
+  return { open, api, command, review, actor };
+}
+
+test('Project transfers require the current operator and review, then return the same receipt after reopening', async t => {
+  const { open, api, command, review, actor } = await transferFixture(t);
+  const source = command('E11');
+  const reviewed = review(source);
+  const read = { actor: { id: 'two', role: 'reader' }, method: 'GET', direction: 'inbound', query: new URLSearchParams() };
+  assert.equal(api(source).status, 409);
+  assert.equal(api({ ...reviewed, actor: read.actor }).status, 403);
+  assert.equal(api({ ...reviewed, actor: { ...actor, id: 'three' } }).status, 409);
+  assert.equal(open()(reviewed).status, 409);
+  assert.deepEqual(api(read).json, { generation: 0, receipts: [] });
+  const first = api(reviewed);
+  assert.equal(first.status, 201);
+  const saved = first.json.receipt;
+  assert.equal(saved.activated, false);
+  assert.equal(saved.summary.observations, 8);
+  assert.equal(saved.manifestSha256, PACKAGES[0][2]);
+  const reopened = open();
+  const replay = reopened(reviewed);
+  assert.equal(replay.status, 200);
+  assert.equal(replay.json.duplicate, true);
+  assert.deepEqual(replay.json.receipt, saved);
+  assert.equal(reopened({ ...reviewed, body: { ...reviewed.body, expectedGeneration: 1 } }).status, 409);
+  assert.equal(reopened({ ...reviewed, actor: read.actor }).status, 403);
+  const conflict = requestPacket('E11', changedPayload('AU8-E11-01', p => { p.observations[0].value = '321'; }));
+  assert.equal(reopened({ ...reviewed, body: { ...reviewed.body, ...conflict } }).status, 409);
+  assert.deepEqual(reopened(read).json, { generation: 1, receipts: [saved] });
+  const query = new URLSearchParams({ kind: 'E11', packageId: saved.packageId, revision: saved.revision });
+  assert.deepEqual(reopened({ ...read, query }).json, source.body);
+  assert.equal(reopened({ ...read, query, direction: 'outbound' }).status, 404);
+});
+
+test('Project transfers reject stale reviews, missing dependencies, bad evidence and tampered bytes', async t => {
+  const { api, command, review } = await transferFixture(t);
+  const preview = options => api({ ...options, preview: true });
+  const stale = review(command('E11'));
+  assert.equal(preview(command('E12')).status, 409);
+  assert.equal(preview(command('E14')).status, 409);
+  assert.equal(api(review(command('E10'))).status, 201);
+  assert.equal(api(stale).status, 409);
+  const wrong = changedPayload('AU8-E11-01', p => { p.observations[0].evidence.inputRevision = 'wrong'; });
+  assert.equal(preview(command('E11', requestPacket('E11', wrong))).status, 422);
+  const damaged = requestPacket('E11');
+  damaged.files['data/payload.json'] = 'e30=';
+  assert.equal(preview(command('E11', damaged)).status, 422);
+  assert.equal(api(review(command('E11'))).status, 201);
+  assert.equal(preview(command('E12')).status, 409);
+  assert.equal(preview(command('E13')).status, 409);
+  assert.equal(api(review(command('E14'))).status, 201);
+  assert.equal(api(review(command('E15'))).status, 201);
+});
+
+test('Record IDs survive round trips but cannot stand in for an element ID when linking a snapshot', async t => {
+  const { api, command, review, actor } = await transferFixture(t);
+  function facts(objects) {
+    return requestPacket('E10', changedPayload('AU8-E10-01', p => {
+      p.objects = objects;
+      p.snapshot = { synthetic: true };
+    }));
+  }
+  const repeated = facts([{ id: 'G-01' }, { elementId: 'G-01' }]);
+  assert.equal(api({ ...command('E10', repeated), preview: true }).status, 422);
+  const packet = facts([{ id: 'G-01' }, { id: 'record2', elementId: 'G-02' }]);
+  const result = api(review(command('E10', packet)));
+  assert.equal(result.status, 201);
+  const { receipt } = result.json;
+  assert.equal(receipt.summary.withoutElement, 1);
+  const query = new URLSearchParams({ kind: 'E10', packageId: receipt.packageId, revision: receipt.revision });
+  assert.deepEqual(api({ actor, direction: 'outbound', method: 'GET', query }).json, packet);
+  function links(elementId) {
+    return command('E14', requestPacket('E14', changedPayload('AU8-E14-01', p => {
+      p.snapshot.snapshotSha256 = receipt.manifestSha256;
+      p.links[0].elementId = elementId;
+    })));
+  }
+  assert.equal(api({ ...links('G-01'), preview: true }).status, 422);
+  assert.equal(api({ ...links('record2'), preview: true }).status, 422);
+  assert.equal(api(review(links('G-02'))).status, 201);
+});

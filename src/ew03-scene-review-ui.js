@@ -89,7 +89,7 @@ export function setupEw03SceneReview({ toaster } = {}) {
   }
   function setStatus(message, error = false) { const el = byId('ew03-status'); el.textContent = message || ''; el.classList.toggle('ew03-error', error); }
   function displayLabel(select, value) {
-    return [...byId(select).options].find(option => option.value === value)?.textContent ?? value ?? '—';
+    return [...byId(select).options].find(option => option.value === value)?.textContent ?? '—';
   }
   function renderSceneList(shown) {
     const list = byId('ew03-scene-list'); list.replaceChildren();
@@ -98,7 +98,7 @@ export function setupEw03SceneReview({ toaster } = {}) {
       card.dataset.elementId = e.elementId; card.dataset.color = e.color || '';
       const lines = [
         t('ew03.fieldRevision', { value: e.modelRevision }),
-        t('ew03.fieldObjectId', { value: e.objectId ?? '—' }),
+        t('ew03.fieldObjectId', { value: e.bindingStatus === 'confirmed-training' && e.objectId ? e.tag : '—' }),
         t('ew03.fieldBinding', { value: displayLabel('ew03-filter-binding', e.bindingStatus) }),
         t('ew03.fieldPower', { value: e.value ?? '—' }),
         ...(e.color ? [t('ew03.fieldColor', { value: displayLabel('ew03-filter-color', e.color) })] : [])
@@ -127,7 +127,6 @@ export function setupEw03SceneReview({ toaster } = {}) {
     for (const candidate of snap.candidates) {
       const item = document.createElement('li'); item.dataset.candidateId = candidate.candidateId;
       item.textContent = t('ew03.candidateItem', {
-        candidateId: candidate.candidateId,
         elementId: candidate.elementId,
         status: displayLabel('ew03-filter-binding', candidate.status),
         confirmed: candidate.confirmed ? t('ew03.yes') : t('ew03.no')
@@ -135,8 +134,10 @@ export function setupEw03SceneReview({ toaster } = {}) {
       candidateList.append(item);
     }
     byId('ew03-finding-open').dataset.finding = snap.findings[0]?.findingId || '';
+    byId('ew03-finding-reopen').disabled = !snap.savedFindingViews.some(v => v.findingId === snap.findings[0]?.findingId);
+    byId('ew03-finding-close').disabled = !snap.activeFindingId;
     const view = snap.savedFindingViews.find(x => x.findingId === snap.activeFindingId);
-    byId('ew03-finding-view').textContent = snap.activeFindingId ? JSON.stringify(view, null, 2) : t('ew03.noActive');
+    byId('ew03-finding-view').textContent = view ? t('ew03.view', { elementId: view.elementId, revision: view.revision }) : t('ew03.noActive');
     byId('ew03-filter-readout').textContent = matches ? t('ew03.filtered', { count: matches.length }) + ' · ' + matches.join(', ') : '';
   }
   function accept(data) { snap = data.state; render(); return data; }
@@ -162,17 +163,17 @@ export function setupEw03SceneReview({ toaster } = {}) {
       accept(send(''));
       setStatus(t('ew03.loaded'));
       dlg.showModal();
-    } catch (error) {
-      toaster?.show(t('ew03.error', { message: error.message }));
+    } catch {
+      toaster?.show(t('ew03.error'));
     }
   }
-  function act(path, body) { try { const data = send(path, body); matches = null; accept(data); setStatus(t('ew03.statusOk')); return data; } catch (e) { setStatus(t('ew03.error', { message: e.message }), true); toaster?.show(e.message); return null; } }
+  function act(path, body) { try { const data = send(path, body); matches = null; accept(data); setStatus(t('ew03.statusOk')); return data; } catch { setStatus(t('ew03.error'), true); toaster?.show(t('ew03.error')); return null; } }
   byId('ew03-close').addEventListener('click', () => dlg.close());
   byId('ew03-revision-R1').addEventListener('click', () => act('/revision', { revision: 'R1' }));
   byId('ew03-revision-R2').addEventListener('click', () => act('/revision', { revision: 'R2' }));
   byId('ew03-paint-submit').addEventListener('click', () => act('/paint', { elementId: byId('ew03-paint-element').value, color: byId('ew03-paint-color').value }));
   byId('ew03-clear-color').addEventListener('click', () => act('/clear-color', { elementId: byId('ew03-paint-element').value }));
-  byId('ew03-filter-submit').addEventListener('click', () => { try { const data = send('/filter', { text: byId('ew03-filter-text').value, color: byId('ew03-filter-color').value, bindingStatus: byId('ew03-filter-binding').value }); matches = data.matches.map(x => x.elementId); accept(data); setStatus(t('ew03.filtered', { count: matches.length })); } catch (e) { setStatus(t('ew03.error', { message: e.message }), true); } });
+  byId('ew03-filter-submit').addEventListener('click', () => { try { const data = send('/filter', { text: byId('ew03-filter-text').value, color: byId('ew03-filter-color').value, bindingStatus: byId('ew03-filter-binding').value }); matches = data.matches.map(x => x.elementId); accept(data); setStatus(t('ew03.filtered', { count: matches.length })); } catch { setStatus(t('ew03.error'), true); } });
   byId('ew03-filter-clear').addEventListener('click', () => { matches = null; byId('ew03-filter-text').value = ''; byId('ew03-filter-color').value = ''; byId('ew03-filter-binding').value = ''; render(); });
   byId('ew03-finding-open').addEventListener('click', () => { const data = act('/finding/open', { findingId: byId('ew03-finding-open').dataset.finding }); if (data?.view) setStatus(t('ew03.opened', { element: data.view.elementId })); });
   byId('ew03-finding-close').addEventListener('click', () => act('/finding/close', {}));
