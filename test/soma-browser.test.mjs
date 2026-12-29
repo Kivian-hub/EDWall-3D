@@ -70,7 +70,7 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
     await dialog.waitFor({state:'hidden'});
   };
   try{
-    await page.goto(portable?pathToFileURL(resolve('dist-portable/index.html')).href:portal.url+'/projects/soma/');
+    await page.goto(portable?pathToFileURL(process.env.IFC_PORTABLE_HTML||resolve('dist-portable/index.html')).href:portal.url+'/projects/soma/');
     if(portable){
       const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:/Открыть файл project\.sqlite/}).click()]);
       await picker.setFiles(database);
@@ -106,7 +106,8 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
     assert.ok(await page.locator('canvas[aria-label="Интерактивная 3D-модель"]').count());
     await openSoma();
     await dialog.locator('input[accept=".xlsx"]').setInputFiles(join(root,'negative','R2-without-ClassRules.xlsx'));
-    await byText(dialog,'ClassRules');
+    await byText(dialog,'Правила классов');
+    assert.doesNotMatch(await dialog.innerText(),/ClassRules|package_id/);
     assert.ok(await dialog.getByText('Применить',{exact:true}).isDisabled());
     await shot('rejected');
     const invalid=await JSZip.loadAsync(await kit.file('R2/R2.xlsx').async('nodebuffer'));
@@ -116,6 +117,34 @@ for(const portable of [false,true])test('Soma DEMO-02 in '+(portable?'Portable o
       mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer:await invalid.generateAsync({type:'nodebuffer'})});
     await byText(dialog,'формула запрещена');
+    const strings='xl/sharedStrings.xml';
+    async function tryBook(part,find,replacement){
+      const book=await JSZip.loadAsync(await kit.file('R2/R2.xlsx').async('nodebuffer'));
+      const xml=await book.file(part).async('string');
+      assert.ok(xml.includes(find));
+      book.file(part,xml.replace(find,replacement));
+      await dialog.locator('input[accept=".xlsx"]').setInputFiles({name:'Readings.xlsx',
+        mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        buffer:await book.generateAsync({type:'nodebuffer'})});
+    }
+    const plain='<t>package_id</t>',multi='<r><t>package</t></r><r><t>_id</t></r>';
+    const valid=multi+'<rPh sb="0" eb="2"><t>hint</t></rPh>';
+    const first='<c r="A1" t="s"><v>0</v></c>';
+    const inline=value=>'<c r="A1" t="inlineStr"><is>'+value+'</is></c>';
+    for(const [part,find,ok,bad] of [
+      [strings,plain,valid,'<t>package</t><r><t>_id</t></r>'],
+      [sheet,first,inline(valid),inline('<t>package</t><t>_id</t>')],
+      [sheet,first,inline(plain),inline(plain+'extra')],
+      [sheet,first,inline(plain),'<c r="A1" t="s"><v>0</v><v>1</v></c>'],
+      [sheet,first,inline(plain),'<c r="A1" t="s"><v>0</v><is>'+plain+'</is></c>']
+    ]){
+      await tryBook(part,find,ok);
+      await byText(dialog,'Строк — 237');
+      await tryBook(part,find,bad);
+      await byText(dialog,'ожидается текстовая ячейка');
+      assert.ok(await dialog.getByText('Применить',{exact:true}).isDisabled());
+      if(portable)assert.equal(await page.evaluate(()=>window.__TECTUM_RUNTIME__.getCatalog().soma.state().active),'DEMO-02-R1-Tectum-1');
+    }
     assert.ok(await dialog.getByText('Применить',{exact:true}).isDisabled());
     await dialog.getByText('Закрыть',{exact:true}).click();
     async function findTag(){

@@ -1,3 +1,4 @@
+import { runtimeManifestPlugin } from './scripts/runtime-manifest.mjs';
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { notices } from './scripts/notices.mjs';
@@ -38,7 +39,7 @@ export default defineConfig({
   publicDir: 'demo-build',
   base: './',
   worker: { format: 'iife' },
-  plugins: [demoHtmlPlugin()],
+  plugins: [runtimeManifestPlugin(), demoHtmlPlugin()],
   build: {
     outDir: 'dist-demo',
     emptyOutDir: true,

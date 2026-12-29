@@ -70,6 +70,50 @@ function makeResponse(res) {
   };
 }
 
+// A fresh intent belongs to one submission. Retry only when the server
+// advertised support, and only with a reusable body and the original key.
+let supportsIntentReplay = false;
+
+async function sendToServer(target, options, path) {
+  const method = (options.method || 'GET').toUpperCase();
+  const attachment = /^\/api\/models\/\d+\/att$/.test(path);
+  const eligible = method === 'POST' && (attachment ||
+    ['/api/projects','/api/models','/api/collab/proposals'].includes(path))
+    || method === 'DELETE' && attachment;
+  const reusable = options.body == null || typeof options.body === 'string' || options.body instanceof Blob;
+  const protectedRequest = eligible && reusable && supportsIntentReplay && globalThis.crypto?.getRandomValues;
+  if (protectedRequest) {
+    const headers = new Headers(options.headers);
+    if (!headers.has('Idempotency-Key')) {
+      let provided;
+      if (typeof options.body === 'string') {
+        try { provided = JSON.parse(options.body)?.idempotencyKey; } catch { /* Validated by the server. */ }
+      }
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      headers.set('Idempotency-Key', provided ?? Array.from(bytes, n => n.toString(16).padStart(2, '0')).join(''));
+    }
+    options = {...options, headers};
+  }
+  async function send() {
+    const reply = await netFetch(target, options);
+    if (reply.headers.get('X-EDWall-Request-Keys') === '1') supportsIntentReplay = true;
+    // Read the small receipt completely, even if the connection dropped
+    // after the HTTP status and before the last bytes of the response.
+    if (protectedRequest && reply.ok) await reply.clone().json();
+    return reply;
+  }
+  try { return await send(); }
+  catch (error) {
+    if (!protectedRequest || options.signal?.aborted || error.name === 'AbortError') throw error;
+    try { return await send(); }
+    catch (failure) {
+      if (options.signal?.aborted || failure.name === 'AbortError') throw failure;
+      throw Object.assign(new Error(t('transport.checkSaved'), {cause:failure}), {code:attachment ? 'ATT_UNCONFIRMED' : 'SAVE_UNCONFIRMED'});
+    }
+  }
+}
+
+
 export async function apiFetch(input, options = {}) {
   const urlStr = typeof input === 'string' ? input : input?.url || String(input);
   // Data URLs or blob URLs always go through native fetch
@@ -107,7 +151,7 @@ export async function apiFetch(input, options = {}) {
   const target = scoped ? projectPrefix + input : input;
   const url = new URL(typeof target === 'string' ? target : urlStr, location.href);
   if (location.protocol === 'file:' || url.origin !== location.origin) throw new Error(t('transport.networkForbidden'));
-  return netFetch(target, { ...options, purpose: options.purpose ?? 'app-api', connectorId: options.connectorId ?? 'app', redirect: 'error', mode: 'same-origin' });
+  return sendToServer(target, { ...options, purpose: options.purpose ?? 'app-api', connectorId: options.connectorId ?? 'app', redirect: 'error', mode: 'same-origin' }, urlStr);
 }
 
 export async function apiRead(path, options) {
@@ -125,4 +169,61 @@ export function apiWrite(path, method, value) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(value)
   });
+}
+
+// Keep large source reads in browser-managed Blob storage. Every range is
+// authorized separately and belongs to the same server file. Do not assemble
+// a multi-gigabyte ArrayBuffer, including when the project is reopened.
+const SOURCE_PART_BYTES = 32 * 1024 * 1024;
+
+export async function readModelSource(url, size, { read = apiFetch, signal, progress } = {}) {
+  const ranged = Number.isSafeInteger(size) && size > SOURCE_PART_BYTES && !isPortableMode()
+    && /\/api\/models\/[1-9]\d*\/(?:file|att)$/.test(url);
+  try {
+    return await readSourceParts(url, size, read, signal, progress, ranged);
+  } catch (error) {
+    if (!ranged || signal?.aborted || error.name === 'AbortError' ||
+        error.code === 'access' || error.code === 'MODEL_SOURCE_CHANGED') throw error;
+    // The browser can fail while receiving data or while allocating temporary
+    // storage, especially in a private window. Do not guess which one failed.
+    throw Object.assign(new Error(t('support.modelTransfer'), {cause:error}), {code:'MODEL_DOWNLOAD_FAILED'});
+  }
+}
+
+async function readSourceParts(url, size, read, signal, progress, ranged) {
+  const parts = [];
+  let offset = 0, tag, response;
+  function changed() {
+    return Object.assign(new Error(t('support.modelChanged')), { code:'MODEL_SOURCE_CHANGED' });
+  }
+  do {
+    signal?.throwIfAborted();
+    const end = Math.min(size - 1, offset + SOURCE_PART_BYTES - 1);
+    const headers = ranged ? { Range:`bytes=${offset}-${end}`, ...(tag ? { 'If-Match':tag } : {}) } : undefined;
+    const part = await read(url, {signal, headers});
+    if (part.status === 401 || part.status === 403) {
+      await part.body?.cancel();
+      throw Object.assign(new Error(t('support.modelAccess')), { code:'access' });
+    }
+    if (!response && part.status !== 206 && part.status !== 412 && part.status !== 416) {
+      // Portable hands back the File itself. Older servers may ignore Range.
+      if (!part.ok) return { response:part };
+      const source = await part.blob();
+      if (ranged && source.size !== size) throw changed();
+      return { response:part, source };
+    }
+    response ??= part;
+    tag ??= part.headers.get('ETag');
+    if (!ranged || part.status !== 206 || !tag || part.headers.get('ETag') !== tag ||
+        part.headers.get('Content-Range') !== `bytes ${offset}-${end}/${size}`) {
+      await part.body?.cancel();
+      throw changed();
+    }
+    const blob = await part.blob();
+    if (blob.size !== end - offset + 1) throw changed();
+    parts.push(blob);
+    offset = end + 1;
+    progress?.(Math.floor(offset / size * 100));
+  } while (offset < size);
+  return { response, source:new Blob(parts, { type:'application/octet-stream' }) };
 }

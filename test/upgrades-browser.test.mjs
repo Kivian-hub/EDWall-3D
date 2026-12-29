@@ -231,9 +231,19 @@ test('3D tools, HUD and tag editing work without project management requests', {
   await ortho.click();
   await page.getByText('Инструменты 3D', { exact: true }).click();
 
-  // ViewCube preset button
-  await page.getByRole('button', { name: 'Вид сверху', exact: true }).click();
-  await page.getByRole('button', { name: 'Изометрия', exact: true }).click();
+  // The same native orientation selector serves desktop and narrow viewports.
+  const orientation = page.getByRole('combobox', { name: 'Ориентация камеры', exact: true });
+  // The HUD updates the cube from the actual camera angles. Its vertical axis
+  // points out of the screen in plan view, then tilts back for isometric view.
+  const waitForView = (top) => page.waitForFunction(isTop => {
+    const cube = document.querySelector('.view-cube-3d');
+    const vertical = new window.DOMMatrixReadOnly(getComputedStyle(cube).transform).m22;
+    return isTop ? Math.abs(vertical) < 0.03 : vertical > 0.84 && vertical < 0.90;
+  }, top);
+  await orientation.selectOption({ label: 'Вид сверху' });
+  await waitForView(true);
+  await orientation.selectOption({ label: 'Изометрия' });
+  await waitForView(false);
 
   if (qaDir) await page.screenshot({ path: join(qaDir, 'registry-desktop.png') });
 

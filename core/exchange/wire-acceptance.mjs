@@ -166,12 +166,12 @@ function checkFindingPayload(data) {
 
 export function summarizeWirePayload(purpose, payload) {
   if (purpose === 'E11') {
-    const statuses = {};
+    const statuses = Object.create(null);
     for (const item of payload.observations) {
       const status = typeof item?.status === 'string' ? item.status : 'unspecified';
       statuses[status] = (statuses[status] ?? 0) + 1;
     }
-    return { sourceRevisions: payload.sourceRevisions.length, observations: payload.observations.length, statuses };
+    return { sourceRevisions: payload.sourceRevisions.length, observations: payload.observations.length, statuses: { ...statuses } };
   }
   if (purpose === 'E12') {
     const count = rows => rows.reduce((result, row) => { result[row.status] = (result[row.status] ?? 0) + 1; return result; }, {});
@@ -198,7 +198,11 @@ export function summarizeWirePayload(purpose, payload) {
   return null;
 }
 
-export function inspectWirePackage(manifestBytes, providedFiles, { projectId, purpose, training = false } = {}) {
+export function inspectWirePackage(manifestBytes, providedFiles, options) {
+  return readWirePackage(manifestBytes, providedFiles, options).checked;
+}
+
+function readWirePackage(manifestBytes, providedFiles, { projectId, purpose, training = false } = {}) {
   assert(manifestBytes instanceof Uint8Array, 'manifest', 'raw bytes');
   const profile = WIRE_PURPOSES[purpose];
   assert(profile !== undefined, 'manifest.purpose', 'registered 3D purpose (E10-E15)', 'UNSUPPORTED_SCHEMA');
@@ -273,16 +277,63 @@ export function inspectWirePackage(manifestBytes, providedFiles, { projectId, pu
     checkFindingPayload(payload);
   }
   const manifestSha256 = sha256(manifestBytes);
-  return {
+  const checked = {
     projectId: manifest.projectId, packageId: manifest.packageId, revision: manifest.revision,
     kind: manifest.kind, purpose: manifest.purpose, profileVersion: manifest.profileVersion,
     manifestSha256, payloadSha256: sha256(files.get(PAYLOAD_PATH)), synthetic: manifest.synthetic,
     inputs: manifest.inputs.map(item => ({ ...item })), limitations: [...manifest.limitations],
     summary: summarizeWirePayload(purpose, payload),
   };
+  return { checked, payload };
 }
 
 const receiptIdentity = reference => reference.projectId + '/' + reference.packageId + '/' + reference.revision;
+
+// Store only the facts needed to verify future links and direct row references.
+// Values may be converted by the producer, but the raw reading belongs to its original row.
+function observationKey(row, kind) {
+  if (!isObject(row) || !['value', 'link'].includes(kind)) return null;
+  const fields = kind === 'value' ? [row.propertyId, row.raw] : [row.relationId, row.targetId];
+  return sha256(JSON.stringify([kind, row.objectId, row.classId, ...fields]));
+}
+
+function receiptFacts(checked, payload, receipts) {
+  if (checked.purpose === 'E10') {
+    return { elementIds: [...new Set(payload.objects.map(row => row?.elementId).filter(text))] };
+  }
+  if (checked.purpose === 'E11') {
+    return { observationKeys: payload.observations.map(row => observationKey(row, row?.kind)) };
+  }
+  if (checked.purpose === 'E14') {
+    const source = Object.values(receipts).find(receipt => receipt.projectId === checked.projectId &&
+      receipt.purpose === 'E10' && receipt.sha256 === checked.summary.snapshotSha256);
+    assert(source, 'payload.snapshot.snapshotSha256', 'accepted model facts for this project', 'REVISION_UNAVAILABLE');
+    assert(source.summary.modelRevision === checked.summary.modelRevision,
+      'payload.snapshot.modelRevision', 'the accepted model revision', 'SNAPSHOT_MISMATCH');
+    const elements = new Set(source.elementIds);
+    for (const [index, link] of payload.links.entries()) {
+      assert(source.elementIds, 'payload.snapshot', 'model facts with element identifiers', 'REVISION_UNAVAILABLE');
+      assert(elements.has(link.elementId), 'payload.links[' + index + '].elementId',
+        'an element of the accepted revision', 'SNAPSHOT_MISMATCH');
+    }
+  }
+  if (checked.purpose === 'E12') {
+    for (const [collection, kind] of [['values', 'value'], ['links', 'link']]) {
+      for (const [index, row] of payload[collection].entries()) {
+        const { inputId, inputRevision, fileSha256, locator } = row.evidence;
+        // Other profiles can address a separate document within the package.
+        if (!locator.startsWith(PAYLOAD_PATH + '#/observations/')) continue;
+        const at = 'projection.' + collection + '[' + index + '].evidence';
+        const source = receipts[receiptIdentity({ projectId: checked.projectId, packageId: inputId, revision: inputRevision })];
+        assert(source?.purpose === 'E11' && source.observationKeys, at, 'accepted observations', 'REVISION_UNAVAILABLE');
+        const match = /^data\/payload\.json#\/observations\/(0|[1-9]\d*)$/.exec(locator);
+        assert(source.payloadSha256 === fileSha256 && match &&
+          source.observationKeys[match[1]] === observationKey(row, kind), at, 'matching source row', 'EVIDENCE_MISMATCH');
+      }
+    }
+  }
+  return {};
+}
 
 export class WireReceiptLedger {
   constructor(state = null) {
@@ -294,12 +345,33 @@ export class WireReceiptLedger {
   toJSON() { return this.state; }
   entries() { return Object.values(this.state.receipts); }
   get(projectId, packageId, revision) { return this.state.receipts[projectId + '/' + packageId + '/' + revision] ?? null; }
-  accept(manifestBytes, files, { purpose, projectId, training = false, now = new Date().toISOString(), resolvedReferences = [] } = {}) {
-    const checked = inspectWirePackage(manifestBytes, files, { projectId, purpose, training });
+  accept(manifestBytes, files, options) {
+    return this.#record(manifestBytes, files, options, false);
+  }
+  supersede(manifestBytes, files, options) {
+    return this.#record(manifestBytes, files, options, true);
+  }
+  #record(manifestBytes, files, { purpose, projectId, training = false, now = new Date().toISOString(),
+    resolvedReferences = [], reason = 'producer reissue' } = {}, replace) {
+    const { checked, payload } = readWirePackage(manifestBytes, files, { projectId, purpose, training });
     const key = receiptIdentity(checked);
     const known = this.state.receipts[key];
-    if (known) {
-      if (known.sha256 === checked.manifestSha256) return { outcome: 'replayed', receipt: known };
+    if (known?.sha256 === checked.manifestSha256) {
+      // Older receipts lack row indexes. Rebuild only from the identical checked bytes.
+      if ((purpose === 'E10' && !known.elementIds) || (purpose === 'E11' && !known.observationKeys)) {
+        Object.assign(known, receiptFacts(checked, payload, this.state.receipts));
+      }
+      return { outcome: 'replayed', receipt: structuredClone(known) };
+    }
+    if (replace) {
+      assert(known, 'identity', 'accepted predecessor receipt', 'REVISION_UNAVAILABLE');
+      assert(known.purpose === purpose, 'identity', 'the original package purpose', 'PROFILE_MISMATCH');
+      assert(!this.state.superseded.some(item => item.manifestSha256 === checked.manifestSha256),
+        'identity', 'a revision that has not already been replaced', 'STALE_REVISION');
+    } else if (known) {
+      const previous = this.state.conflicts.find(item => item.acceptedReceiptId === known.receiptId &&
+        item.manifestSha256 === checked.manifestSha256);
+      if (previous) return { outcome: 'conflict', receipt: structuredClone(previous) };
       const rejected = {
         receiptId: '3d-wire-conflict-' + sha256(Buffer.from(key + '\u0000' + checked.manifestSha256)).slice(0, 20),
         protocolVersion: WIRE_PROTOCOL_VERSION, recipient: WIRE_RECIPIENT, recipientId: 'EDWall-3D',
@@ -311,21 +383,15 @@ export class WireReceiptLedger {
         reason: 'same projectId/packageId/revision already accepted with different manifest bytes',
         recordedAt: now,
       };
-      this.state.conflicts.push({ ...rejected });
+      this.state.conflicts.push(structuredClone(rejected));
       return { outcome: 'conflict', receipt: rejected };
     }
-    if (checked.purpose === 'E14') {
-      const source = Object.values(this.state.receipts).find(receipt =>
-        receipt.purpose === 'E10' && receipt.sha256 === checked.summary.snapshotSha256);
-      if (!source) throw new WireAcceptanceError('REVISION_UNAVAILABLE', 'payload.snapshot.snapshotSha256',
-        'accepted E10 model-facts manifest in the recipient ledger');
-    }
     const unresolvedInputs = [];
     const matchedInputs = [];
     const externallyResolvedInputs = [];
     for (const input of checked.inputs) {
       const prior = this.state.receipts[receiptIdentity(input)];
-      if (prior && prior.sha256 === input.manifestSha256) { matchedInputs.push({ ...input }); continue; }
+      if (prior && prior.kind === input.kind && prior.sha256 === input.manifestSha256) { matchedInputs.push({ ...input }); continue; }
       if (prior) throw new WireAcceptanceError('STALE_REVISION', 'package.inputs', 'accepted parent with pinned manifest SHA-256');
       const externallyResolved = resolvedReferences.some(reference =>
         reference.projectId === input.projectId && reference.packageId === input.packageId &&
@@ -337,7 +403,9 @@ export class WireReceiptLedger {
       }
       unresolvedInputs.push({ ...input });
     }
+    const facts = receiptFacts(checked, payload, this.state.receipts);
     const receipt = {
+      ...facts,
       receiptId: '3d-wire-' + sha256(Buffer.from(key + '\u0000' + checked.manifestSha256)).slice(0, 24),
       protocolVersion: WIRE_PROTOCOL_VERSION, recipient: WIRE_RECIPIENT, recipientId: 'EDWall-3D',
       projectId: checked.projectId, packageId: checked.packageId, revision: checked.revision,
@@ -350,57 +418,13 @@ export class WireReceiptLedger {
         unresolvedInputs.map(item => item.packageId + '/' + item.revision).join(', ')] : [])],
       inputs: checked.inputs, matchedInputs, externallyResolvedInputs, unresolvedInputs, summary: checked.summary, recordedAt: now,
     };
-    this.state.receipts[key] = receipt;
-    return { outcome: 'accepted', receipt };
-  }
-  supersede(manifestBytes, files, { purpose, projectId, training = false, now = new Date().toISOString(),
-    resolvedReferences = [], reason = 'producer reissue' } = {}) {
-    const checked = inspectWirePackage(manifestBytes, files, { projectId, purpose, training });
-    const key = receiptIdentity(checked);
-    const known = this.state.receipts[key];
-    if (!known) throw new WireAcceptanceError('REVISION_UNAVAILABLE', 'identity', 'accepted predecessor receipt');
-    if (known.sha256 === checked.manifestSha256) return { outcome: 'replayed', receipt: known };
-    if (checked.purpose === 'E14') {
-      const source = Object.values(this.state.receipts).find(receipt =>
-        receipt.purpose === 'E10' && receipt.sha256 === checked.summary.snapshotSha256);
-      if (!source) throw new WireAcceptanceError('REVISION_UNAVAILABLE', 'payload.snapshot.snapshotSha256',
-        'accepted E10 model-facts manifest in the recipient ledger');
+    if (replace) {
+      receipt.supersedes = { receiptId: known.receiptId, manifestSha256: known.sha256, payloadSha256: known.payloadSha256 };
+      this.state.superseded.push({ ...receipt.supersedes, receipt: known,
+        supersededBy: receipt.receiptId, supersededAt: now, reason });
     }
-    const unresolvedInputs = [];
-    const matchedInputs = [];
-    const externallyResolvedInputs = [];
-    for (const input of checked.inputs) {
-      const prior = this.state.receipts[receiptIdentity(input)];
-      if (prior && prior.sha256 === input.manifestSha256) { matchedInputs.push({ ...input }); continue; }
-      if (prior) throw new WireAcceptanceError('STALE_REVISION', 'package.inputs', 'accepted parent with pinned manifest SHA-256');
-      const externallyResolved = resolvedReferences.some(reference =>
-        reference.projectId === input.projectId && reference.packageId === input.packageId &&
-        reference.revision === input.revision && reference.kind === input.kind &&
-        reference.manifestSha256 === input.manifestSha256);
-      if (externallyResolved) { matchedInputs.push({ ...input }); externallyResolvedInputs.push({ ...input }); continue; }
-      if (input.kind === 'observations') {
-        throw new WireAcceptanceError('REVISION_UNAVAILABLE', 'package.inputs', 'available pinned observations parent');
-      }
-      unresolvedInputs.push({ ...input });
-    }
-    const receipt = {
-      receiptId: '3d-wire-' + sha256(Buffer.from(key + '\u0000' + checked.manifestSha256)).slice(0, 24),
-      protocolVersion: WIRE_PROTOCOL_VERSION, recipient: WIRE_RECIPIENT, recipientId: 'EDWall-3D',
-      projectId: checked.projectId, packageId: checked.packageId, revision: checked.revision,
-      kind: checked.kind, purpose: checked.purpose, profileVersion: checked.profileVersion, profileState: 'draft',
-      sha: checked.manifestSha256, sha256: checked.manifestSha256, manifestSha256: checked.manifestSha256,
-      payloadSha256: checked.payloadSha256, result: 'accepted',
-      acceptance: training ? 'training-structural' : 'structural', training, synthetic: checked.synthetic,
-      closure: unresolvedInputs.length ? 'open' : 'complete',
-      supersedes: { receiptId: known.receiptId, manifestSha256: known.sha256, payloadSha256: known.payloadSha256 },
-      limitations: [...checked.limitations, ...(unresolvedInputs.length ? ['unresolved pinned inputs: ' +
-        unresolvedInputs.map(item => item.packageId + '/' + item.revision).join(', ')] : [])],
-      inputs: checked.inputs, matchedInputs, externallyResolvedInputs, unresolvedInputs, summary: checked.summary, recordedAt: now,
-    };
-    this.state.superseded.push({ receiptId: known.receiptId, manifestSha256: known.sha256,
-      payloadSha256: known.payloadSha256, supersededBy: receipt.receiptId, supersededAt: now, reason });
     this.state.receipts[key] = receipt;
-    return { outcome: 'superseded', receipt };
+    return { outcome: replace ? 'superseded' : 'accepted', receipt: structuredClone(receipt) };
   }
 }
 
@@ -425,7 +449,10 @@ export function buildE17ModelReleasePayload({
     assert(typeof row.objectId === 'string' && ID.test(row.objectId), at + '.objectId', 'identifier');
     assert(typeof row.elementId === 'string' && ID.test(row.elementId), at + '.elementId', 'identifier');
     const entry = { objectId: row.objectId, elementId: row.elementId, status: 'confirmed' };
-    if (typeof row.actorId === 'string' && ID.test(row.actorId)) entry.actorId = row.actorId;
+    if (row.actorId != null) {
+      assert(typeof row.actorId === 'string' && ID.test(row.actorId), at + '.actorId', 'identifier');
+      entry.actorId = row.actorId;
+    }
     if (text(row.reason)) entry.reason = row.reason;
     objects.push(entry);
   }
@@ -439,6 +466,34 @@ export function buildE17ModelReleasePayload({
   const checks = discrepancies.map(item => (isObject(item) ? structuredClone(item) : item));
 
   return { snapshot, modelRevision, objects, checks };
+}
+
+// Dedicated inspection subset. The ordinary model release keeps its existing
+// snapshot layout and filtering rules. A partial selection is invalid here.
+export function buildInspectionModelRelease(scene, bindings) {
+  assert(isObject(scene) && scene.schema === 'edwall.inspection.scene.v1' && scene.synthetic === true &&
+    scene.frame === 'viewer' && scene.unit === 'm' && Array.isArray(scene.elements),
+    'inspection.scene', 'synthetic model in viewer coordinates');
+  const bytes = Buffer.from(JSON.stringify(scene));
+  const core = buildE17ModelReleasePayload({ modelRevision: scene.modelRevision,
+    snapshotSha256: sha256(bytes), bindings });
+  const elements = new Map(scene.elements.map(item => [item.elementId, item]));
+  const used = new Set(), ids = new Set();
+  assert(elements.size === scene.elements.length && bindings.length === elements.size &&
+    core.objects.length === bindings.length, 'inspection.objects', 'exact confirmed selection');
+  const objects = bindings.map(({ objectId, elementId, evidenceId, instance, position, revision, site, sourceCode }) => {
+    const item = elements.get(elementId);
+    assert(!used.has(elementId) && !ids.has(objectId) && item && item.sourceCode === sourceCode &&
+      Number.isSafeInteger(item.triangles) && item.triangles > 0 &&
+      [evidenceId, instance, position, revision, site, sourceCode].every(text),
+      'inspection.binding', 'one reviewed object per body');
+    ids.add(objectId);
+    used.add(elementId);
+    return { objectId, elementId, evidenceId, instance, position, revision, site, status: 'confirmed' };
+  });
+  const checks = [...ids].sort().map(objectId => ({ objectId, status: 'passed' }));
+  const snapshot = { path: 'data/scene.json', sha256: core.snapshot.snapshotSha256 };
+  return { bytes, payload: { snapshot, modelRevision: scene.modelRevision, objects, checks } };
 }
 
 export function buildE31ConflictReviewPayload({

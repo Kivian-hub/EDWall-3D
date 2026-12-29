@@ -337,7 +337,8 @@ export function createTagCardController(ctx) {
       list.className = 'tag-history-list';
       for (const h of tag.history.slice(0, 15)) {
         const li = document.createElement('li');
-        li.textContent = `${h.changedAt.slice(0, 16)} · ${h.field}: «${h.oldValue || '—'}» → «${h.newValue || '—'}»`;
+        const field = h.field==='GlobalId' && h.source==='IFC' ? t('audit.linkDecision') : h.field;
+        li.textContent = `${h.changedAt.slice(0, 16)} · ${field}: «${h.oldValue || '—'}» → «${h.newValue || '—'}»`;
         list.append(li);
       }
       det.append(sum, list);

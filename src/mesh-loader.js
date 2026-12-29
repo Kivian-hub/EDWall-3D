@@ -237,7 +237,14 @@ export async function loadPreprocessedMesh(meshUrl, opts = {}) {
     const response = await apiFetch(meshUrl, {signal:opts.signal, headers:{Prefer:'wait=1'}});
     if (response.status !== 202) {
       if (!response.ok) throw new Error(t('meshLoader.unavailable', { status: response.status }));
-      return decodeMeshStream(response.body || await response.blob(), opts);
+      const revision = response.headers.get('X-EDWall-IFC-Revision');
+      if (opts.format === 'ifc' && !/^[0-9a-f]{64}$/.test(revision || '')) {
+        await response.body?.cancel();
+        return {processing:true};
+      }
+      const mesh = await decodeMeshStream(response.body || await response.blob(), opts);
+      if (opts.format === 'ifc') mesh.ifcRevision = revision;
+      return mesh;
     }
     const info = await response.json().catch(()=>({}));
     if (info.status !== 'processing' || info.meshStatus === 'error' || !/^(ifc|rvm)$/.test(opts.format)) {

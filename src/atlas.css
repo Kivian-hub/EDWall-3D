@@ -331,16 +331,6 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
   background: var(--tone);
 }
 
-[data-atlas] .view-preset-btn {
-  color: var(--ink);
-  min-height: 32px;
-}
-
-[data-atlas] .view-preset-btn:hover {
-  background: var(--tint);
-  color: var(--ink);
-}
-
 [data-atlas] .measure-pill {
   background: var(--accent);
   border-color: var(--rule);
@@ -358,12 +348,6 @@ html[data-atlas]:not(.compact-ui) .scene-tools-dock {
 
 [data-atlas] .viewer-tooltip span {
   color: var(--muted);
-}
-
-@media (pointer: coarse) {
-  [data-atlas] .view-preset-btn {
-    min-height: 40px;
-  }
 }
 
 [data-atlas] :is(.view-cube-mobile-btn:hover, .model-status #catalog-return-source, .model-status #excel-return-row) {
@@ -860,7 +844,7 @@ html[data-atlas] .portable-dialog-body :is(button, .hdr-icon-btn, .dialog-view, 
 }
 
 @media (pointer: coarse), (max-width: 768px) {
-  html[data-atlas].compact-ui :is(.portal-header button, .hdr-icon-btn, .scene-quick-bar button, .scene-tools-popover button, .view-preset-btn),
+  html[data-atlas].compact-ui :is(.portal-header button, .hdr-icon-btn, .scene-quick-bar button, .scene-tools-popover button),
   [data-atlas] #unload-tools > summary,
   [data-atlas] .report-page :is(button, summary, select) {
     min-height: 44px;
@@ -1027,3 +1011,19 @@ html[data-atlas].compact-ui :is(.catalog-rail-button, #expand-detail, .scene-too
   html[data-interface="eims"] .expanded-rail #project-rail .catalog-rail-button::after { text-align: left; }
   html[data-interface="eims"] .expanded-rail #project-rail .catalog-rail-button[aria-expanded="true"] { font-weight: 700; }
 }
+
+#issue-dialog { width:min(94vw, 34rem); max-height:90dvh; overflow:auto; overflow-wrap:anywhere; }
+#issue-form, #issue-form label { display:grid; gap:.55rem; min-width:0; }
+#issue-form > * { min-width:0; max-width:100%; }
+#issue-form input, #issue-form textarea { width:100%; min-width:0; font:inherit; }
+#issue-form textarea { resize:vertical; padding:.5rem; background:inherit; color:inherit; }
+#issue-form .set-dialog-actions { flex-wrap:wrap; }
+#issue-form :is(p,ol):empty { display:none; }
+#issue-preview { max-width:100%; max-height:28dvh; justify-self:center; }
+#issue-thread { max-height:10rem; white-space:pre-wrap; overflow:auto; }
+
+.revision-preview { min-width:0; margin-block:1rem; }
+.revision-preview h3 { overflow-wrap:anywhere; }
+.revision-preview > div { width:100%; height:clamp(180px,35vh,340px); position:relative; overflow:hidden; }
+.revision-preview canvas { display:block; width:100%; height:100%; }
+#audit-rows button { margin-block:.4rem; }

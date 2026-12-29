@@ -1,5 +1,7 @@
 import {activeRows,checkDesignations} from '../core/soma/soma-model.mjs';
 import { currentLanguage, t } from './i18n.js';
+import {attributeLabel,evidenceFor} from '../core/soma/evidence.mjs';
+import {publicationLabels,generatedKey} from '../core/soma/reading.mjs';
 
 function entries(source,values,scope=source){
   return Object.entries(values||{}).flatMap(([name,v])=>{
@@ -32,13 +34,16 @@ export async function nwdFields(selection,viewer){
 const display=v=>v==null?t('somaCard.noValue'):v===''?t('somaCard.emptyString'):String(v);
 export async function renderSomaCard({container,obj,fields,read,model,state,selection,openRow,spellings,evaluate,valid,choose,node,button,choice}){
   const d=state.data, h=d.Manifest[0];
-  const heading=node('h4',t('somaCard.standard', { project: h.project_id, revision: h.revision }));
+  const named=(id,label)=>generatedKey(id)?label:id;
+  const labels=publicationLabels(d,currentLanguage());
+  const evidence=new Map(evidenceFor(d).rows.map(r=>[r.id,r]));
+  const heading=node('h4',t('somaCard.standard', { project: named(h.project_id,t('somaTable.StandardSnapshot')), revision: h.revision }));
   const cls=model.resolveClass(obj), rules=model.rulesFor(obj);
-  const options=items=>items.map(r=>[r.id,r.name+' · '+r.id+(r.role?' / '+r.role:'')]);
+  const options=items=>items.map(r=>[r.id,[...new Set([r.name,named(r.id,r.code||attributeLabel(r))])].join(' · ')]);
   const label=(title,select)=>{const line=node('label',title);line.append(select);return line;};
   const selectClass=choice(t('somaCard.somaClass'),[['',t('somaCard.auto')],...options(activeRows(d.Classes).filter(c=>c.role!=='document'))],
     model.target(obj,''),id=>choose('',id));
-  const status=node('p',cls?cls.name+' · '+cls.id+' / '+cls.role:t('somaCard.classUndefined'),'soma-class');
+  const status=node('p',cls?cls.name+' · '+named(cls.id,cls.code):t('somaCard.classUndefined'),'soma-class');
   container.append(heading,status,label(t('somaCard.somaClass'),selectClass));
   if(obj.code!=null){
     const result=node('p',!cls?t('somaCard.classUndefined'):rules.length?t('somaCard.checkingDesignation'):t('somaCard.noRule'));
@@ -47,7 +52,7 @@ export async function renderSomaCard({container,obj,fields,read,model,state,sele
       const details=node('details');
       details.append(node('summary',t(rules.length===1?'somaCard.designationRule':'somaCard.designationRules')));
       for(const rule of rules){
-        details.append(node('p',t('somaCard.assignedFor',{rule:rule.rule_id,id:rule.assigned_at_id})),
+        details.append(node('p',t('somaCard.assignedFor',{rule:labels.name('Rules',rule.rule_id),id:labels.name('Classes',rule.assigned_at_id)})),
           rule.limitation?node('p',t('somaCard.maskLimitation.'+rule.limitation)):node('code',rule.expression));
       }
       container.append(details);
@@ -106,21 +111,26 @@ export async function renderSomaCard({container,obj,fields,read,model,state,sele
     if(!groups.length)content.append(node('p',t('somaCard.noStandardAttrs'),'form-note'));
     for(const {attr,row,unit,fields,source,overrides,effective,values} of groups){
       const group=node('section',null,'soma-attribute');
-      group.append(node('strong',attr.name+(unit?' · '+unit.symbol:'')),node('small',attr.id+' · '+(row?stateLabel(row.state):t('somaCard.noRequirementRow'))));
+      group.append(node('strong',attr.name+(unit?' · '+unit.symbol:'')),node('small',named(attr.id,attributeLabel(attr))+' · '+(row?stateLabel(row.state):t('somaCard.noRequirementRow'))));
+      const policy=evidence.get(row?.id);
+      if(policy)group.append(node('p',[t('somaUi.'+policy.evidence),t('somaUi.'+policy.criticality),t('somaUi.evidenceReview')].join(' · '),'soma-warning'));
       if(!fields.length)group.append(node('p',t('somaCard.noValue'),row?.state==='required'?'soma-warning':'form-note'));
       if(new Set(fields.map(f=>JSON.stringify(f.value))).size>1)group.append(node('p',t('somaCard.sourcesDiverge'),'soma-warning'));
       for(const field of fields)group.append(cellLine(field));
       const why=node('details');
       why.append(node('summary',t('somaCard.requirementsAndBasis')));
       if(row){
-        why.append(node('p',row.id+' · '+row.layer_id+' · '+(source?.name||'')+' '+(source?.version||'')));
+        const basis=[named(row.id,labels.name('Classes',row.class_id)),labels.name('Stages',row.stage_id),
+          labels.name('Layers',row.layer_id),[source && labels.name('Sources',source.id),source?.version].filter(Boolean).join(' ')];
+        why.append(node('p',basis.filter(Boolean).join(' · ')));
         if(row.data_source)why.append(node('p',t('somaCard.requiredSource', { source: row.data_source })));
       }
       for(const [key,title] of Object.entries({minimum:t('somaCard.minimum'),maximum:t('somaCard.maximum'),fixed_value:t('somaCard.fixedValue'),format:t('somaCard.format'),length:t('somaCard.length')}))
-        if(effective[key]!=null)why.append(node('p',title+' — '+effective[key]));
+        if(effective[key]!=null)why.append(node('p',title+' — '+(labels.value(key,effective[key])??t('somaRead.source'))));
       for(const v of values)why.append(node('p',v.code+' · '+v.name));
-      for(const change of overrides)why.append(node('p',[change.base_layer_id+' → '+change.layer_id,
-        stateLabel(change.old_value)+' → '+stateLabel(change.new_value),change.author,change.reason].join(' · ')));
+      for(const change of overrides)why.append(node('p',[labels.name('Layers',change.base_layer_id)+' → '+labels.name('Layers',change.layer_id),
+        [change.old_value,change.new_value].map(value=>labels.value(change.field,value)??t('somaRead.source')).join(' → '),
+        change.author,change.reason].filter(Boolean).join(' · ')));
       group.append(why);content.append(group);
     }
     if(others.length){
@@ -134,7 +144,8 @@ export async function renderSomaCard({container,obj,fields,read,model,state,sele
       };
       search.oninput=filter;filter();more.append(search,items);content.append(more);
     }
-    for(const r of documents)content.append(node('p',r.document.name+' · '+r.document_id+' · '+stateLabel(r.state)+' · '+r.layer_id));
+    for(const r of documents)content.append(node('p',[r.document.name,named(r.document_id,r.document.code),
+      stateLabel(r.state),labels.name('Layers',r.layer_id)].filter(Boolean).join(' · ')));
   }
   draw();
 }

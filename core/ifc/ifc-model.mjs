@@ -45,7 +45,7 @@ export function duplicateIfcKeys(api, modelId) {
   return duplicate;
 }
 
-function extractRelations(api, modelId) {
+export function extractRelations(api, modelId) {
   const storeyByExpress = new Map();
   const containerByExpress = new Map();
   const systemByExpress = new Map();

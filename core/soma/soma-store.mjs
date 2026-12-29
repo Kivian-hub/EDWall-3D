@@ -1,4 +1,6 @@
 import { sha256Hex } from '../sha256.mjs';
+import { reviewFor } from './evidence.mjs';
+import { readableChanges } from './reading.mjs';
 import { check, packageText, validateSoma, keyOf } from './soma-contract.mjs';
 
 export const somaSchema = `
@@ -35,7 +37,8 @@ export function somaStore(db){
       data:saved ? JSON.parse(saved.content) : null, version:digest([log[0],selected])};
   }
   function prepare(input,current){
-    const t=packageText(input.language);
+    const reading=input.reading===true;
+    const t=packageText(input.language,reading);
     let data, format;
     const restore=input.restore!=null;
     if(restore){
@@ -46,7 +49,7 @@ export function somaStore(db){
     }else{
       check(['CSV','XLSX'].includes(input.format),t('format'));
       format=input.format;
-      data=validateSoma(input.raw,input.language);
+      data=validateSoma(input.raw,input.language,reading);
     }
     const {package_id:id,project_id:project,revision,schema_version:schemaVersion,profile,profile_version:profileVersion}=data.Manifest[0];
     const existing=packageById.get(id);
@@ -60,6 +63,7 @@ export function somaStore(db){
     }
     check(!existing||hash===existing.digest,t('conflict',{id}),409);
     const details=[];
+    const describe=reading&&readableChanges(input.language,current.data,data);
     const changes=Object.keys(data).map(name=>{
       const old=new Map((current.data?.[name]||[]).map(r=>[keyOf(name,r),r]));
       let added=0,changed=0;
@@ -70,8 +74,12 @@ export function somaStore(db){
           const diff=Object.keys(row).filter(k=>k!=='package_id'&&prev[k]!==row[k]);
           if(diff.length){
             changed++;
-            if(details.length<80 && name!=='Manifest'&&name!=='StandardSnapshot')details.push({name,key,fields:diff.map(k=>
-              k+' · '+JSON.stringify(prev[k]).slice(0,160)+' → '+JSON.stringify(row[k]).slice(0,160))});
+            if(details.length<80 && name!=='Manifest'&&name!=='StandardSnapshot'){
+              const entry={name,key,fields:diff.map(k=>
+                k+' · '+JSON.stringify(prev[k]).slice(0,160)+' → '+JSON.stringify(row[k]).slice(0,160))};
+              if(describe)entry.reading=describe(name,prev,row,diff);
+              details.push(entry);
+            }
           }
         }
         old.delete(key);
@@ -98,6 +106,7 @@ export function somaStore(db){
     const unresolved=tags.filter(t=>!known.has(manual.get(t.code)||targets.get(t.category))).length;
     const token=digest([current.version,hash,format,restore,tags,input.raw??null]);
     return {data,carry,preview:{id,project,revision,format,schemaVersion,profile,profileVersion,changes,details,hash,skip,token,unresolved,total:tags.length,carried:carry.length,
+      ...reviewFor(data),
       mappingReview:current.active!==id?current.choices.length-carry.length:0,
       switching:!!current.data&&current.data.Manifest[0].project_id!==project}};
   }

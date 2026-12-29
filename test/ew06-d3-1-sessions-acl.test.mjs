@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startPortal } from '../server/server.mjs';
@@ -19,6 +20,56 @@ async function login(portal, actorId, token = TOKENS[actorId]) {
   return { response, status: response.status, json, setCookie, cookie: setCookie.split(';')[0] };
 }
 async function cookieGet(portal, cookie, path) { const r = await fetch(portal.url + path, { headers: { Cookie: cookie } }); let j = null; try { j = await r.json(); } catch {} return { status: r.status, json: j }; }
+
+test('A user can keep one refusal for lookup by an authorised project approver after restart', async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'access-record-'));
+  const rolePolicyFile=join(dir,'policy.json'),dbPath=join(dir,'tags.sqlite');
+  const journal=dbPath+'.refusals.sqlite';
+  const reader={id:'reader1',role:'reader',token:TOKENS.reader1,projects:['primary']};
+  const approver={id:'approver1',role:'approver',token:TOKENS.approver1,projects:['primary']};
+  const policy=()=>writeFile(rolePolicyFile,JSON.stringify({schema:V2,trainingOnly:true,actors:[reader,approver]}));
+  await policy();
+  const start=()=>startPortal({port:0,dbPath,rolePolicyFile});
+  let portal=await start();
+  t.after(async()=>{await portal.close(); await rm(dir,{recursive:true,force:true});});
+  const session=(await login(portal,reader.id)).cookie;
+  const deny=async()=>{
+    const r=await fetch(portal.url+'/api/export/tags.xlsx',{method:'POST',headers:{Cookie:session},
+      body:JSON.stringify({codes:['PRIVATE-700']})});
+    assert.equal(r.status,403);return (await r.json()).reference.id;
+  };
+  const form=async(Cookie,action,reference)=>{
+    const r=await fetch(portal.url+'/access?lang=en',{method:'POST',headers:{Cookie,Origin:portal.url},
+      body:new URLSearchParams({action,reference})});
+    assert.equal(r.headers.get('cache-control'),'no-store');
+    return r.text();
+  };
+  const id=await deny(),other=await deny();
+  const stranger=(await login(portal,reader.id)).cookie;
+  assert.doesNotMatch(await form(stranger,'keep',id),new RegExp(id));
+  reader.projects=['other'];await policy();
+  assert.doesNotMatch(await form(session,'keep',id),new RegExp(id));
+  await assert.rejects(readFile(journal),{code:'ENOENT'});
+  reader.projects=['primary'];await policy();
+  for(let i=0;i<2;i++)assert.match(await form(session,'keep',id),/Saved for the project approver/);
+  const db=new DatabaseSync(journal,{readOnly:true});
+  try{assert.equal(db.prepare('SELECT count(*) AS n FROM refusals').get().n,1);}
+  finally{db.close();}
+  const bytes=await readFile(journal);
+  for(const value of [other,reader.id,reader.token,session.split('=')[1],'PRIVATE-700','primary',dir]){
+    assert.ok(!bytes.includes(value));
+  }
+  await portal.close();portal=await start();
+  assert.doesNotMatch(await form(session,'find',id),new RegExp(id));
+  assert.doesNotMatch(await form((await login(portal,reader.id)).cookie,'find',id),new RegExp(id));
+  const reviewer=(await login(portal,approver.id)).cookie;
+  assert.match(await form(reviewer,'find',id),new RegExp('Export to Excel · '+id));
+  assert.doesNotMatch(await form(reviewer,'find',other),new RegExp(other));
+  approver.projects=['other'];await policy();
+  assert.doesNotMatch(await form(reviewer,'find',id),new RegExp(id));
+  approver.active=false;await policy();
+  assert.doesNotMatch(await form(reviewer,'find',id),new RegExp(id));
+});
 
 test('EW-06 D3-1 named login sessions and per-project ACL', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'ew06-d31-session-'));

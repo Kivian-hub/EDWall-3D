@@ -95,7 +95,7 @@ async function writeFileAtomic(dir, filename, data) {
   }
 }
 
-export function createProjectStore() {
+export function createProjectStore({ validateDatabase } = {}) {
   let dirHandle = null;
   let projectName = t('projectStore.localProject');
   let mode = 'memory'; // 'folder' | 'memory' | 'file'
@@ -226,6 +226,7 @@ export function createProjectStore() {
     await saves.drain();
     let dbBytes = await readFileIfExists(handle, 'project.sqlite');
     if (!dbBytes) dbBytes = await readFileIfExists(handle, 'tags.sqlite');
+    if (dbBytes) await validateDatabase?.(dbBytes);
     if (dbBytes?.length >= 100) {
       const version = new DataView(dbBytes.buffer,dbBytes.byteOffset).getUint32(60);
       if (version > 0 && version < schemaVersion) {

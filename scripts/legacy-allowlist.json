@@ -112,7 +112,7 @@
       ]
     },
     {
-      "path": "src/viewer.js",
+      "path": "src/scene-loader.js",
       "reason": "Reads legacy x-portal-model-revision response header as fallback.",
       "markers": [
         "x-portal-model-revision"

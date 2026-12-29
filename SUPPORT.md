@@ -1,6 +1,6 @@
 # Support
 
-EDWall-3D is an alpha build for testing. For usage questions, start with the documentation:
+For usage questions, start with the documentation:
 
 - [README.md](README.md) / [README.ru.md](README.ru.md)
 - [docs/QUICKSTART.md](docs/QUICKSTART.md)

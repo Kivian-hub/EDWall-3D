@@ -1,10 +1,26 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const workerPath = fileURLToPath(new URL('./ifc-preprocess-worker.mjs', import.meta.url));
+
+// A timestamp alone cannot distinguish a replacement that kept its name and date.
+// A missing or incomplete stamp makes the disposable geometry cache a miss.
+function fileIdentity(path) {
+  const { dev, ino, size, mtimeNs, ctimeNs } = statSync(path, { bigint:true });
+  return [dev, ino, size, mtimeNs, ctimeNs].join('/');
+}
+
+function ifcRevision(inputPath, outputPath) {
+  try {
+    const stamp = JSON.parse(readFileSync(outputPath + '.revision', 'utf8'));
+    if (typeof stamp.digest !== 'string' || !/^[0-9a-f]{64}$/.test(stamp.digest)) return null;
+    if (stamp.source !== fileIdentity(inputPath) || stamp.mesh !== fileIdentity(outputPath)) return null;
+    return stamp.digest;
+  } catch { return null; }
+}
 
 export function createMeshCacheManager() {
   const queue = [];
@@ -24,6 +40,7 @@ export function createMeshCacheManager() {
     try {
       await mkdir(dirname(outputPath), { recursive: true });
       if (latest.get(key) !== entry) return;
+      const source = /\.ifc$/i.test(inputPath) ? fileIdentity(inputPath) : null;
       const stats = await new Promise((resolve, reject) => {
         const child = entry.child = fork(workerPath, [], {
           execArgv: [],
@@ -58,6 +75,14 @@ export function createMeshCacheManager() {
         child.send({ inputPath, attPath: attPath || '', outputPath, coordinateToOrigin: coordinateToOrigin !== false });
       });
       if (latest.get(key) === entry) {
+        if (source) {
+          if (source !== fileIdentity(inputPath) || !stats.ifcRevision) {
+            throw new Error('The IFC file changed while opening. Reopen the model.');
+          }
+          writeFileSync(outputPath + '.revision', JSON.stringify({
+            source, mesh:fileIdentity(outputPath), digest:stats.ifcRevision
+          }));
+        }
         entry.job.onComplete?.(stats);
         entry.resolve(stats);
       }
@@ -105,7 +130,9 @@ export function createMeshCacheManager() {
         ]);
       } finally { clearTimeout(timer); }
     },
+    ifcRevision,
     isFresh(inputPath, outputPath, attPath = '') {
+      if (/\.ifc$/i.test(inputPath)) return Boolean(ifcRevision(inputPath, outputPath));
       if (!existsSync(inputPath) || !existsSync(outputPath)) return false;
       try {
         const inStat = statSync(inputPath);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import JSZip from 'jszip';
@@ -39,10 +39,20 @@ test('EW-06 D3-1 role-specific publish/export/recover with named sessions', asyn
   const editorExport = await call(portal, editor, '/api/export/tags.xlsx', { method: 'POST', body: { codes: ['V3_NE_HI', 'EL201'] } }); assert.equal(editorExport.status, 200); assert.equal(Buffer.from(editorExport.bytes.subarray(0, 2)).toString(), 'PK');
   const approverExport = await call(portal, approver, '/api/export/audit.xlsx', { method: 'POST', body: { differences: [{ code: 'V3_NW_LO', status: 'EW06 role', before: ['A'], after: ['B'] }] } }); assert.equal(approverExport.status, 200); assert.equal(Buffer.from(approverExport.bytes.subarray(0, 2)).toString(), 'PK');
   const mart = await call(portal, reader, '/api/datasets/' + dataset.id + '/mart.sqlite?revision=' + dataset.revision); assert.equal(mart.status, 200); assert.ok(mart.bytes.length > 4096); assert.equal(Buffer.from(mart.bytes.subarray(0, 6)).toString(), 'SQLite');
-  const backup = await call(portal, reader, '/api/backup.zip'); assert.equal(backup.status, 200); const archive = backup.bytes; const zip = await JSZip.loadAsync(archive); assert.equal(await zip.file('role-policy.json').async('string'), JSON.stringify(policy));
+  for (const session of [reader,editor]) {
+    const denied=await call(portal,session,'/api/backup.zip');
+    assert.equal(denied.status,403);
+    assert.equal(denied.json.code,'ROLE_FORBIDDEN');
+  }
+  const backup = await call(portal, approver, '/api/backup.zip');
+  assert.equal(backup.status, 200);
+  const archive = backup.bytes;
+  const zip = await JSZip.loadAsync(archive);
+  assert.equal(zip.file('role-policy.json'),null);
+  assert.ok(policy.actors.every(actor => !Buffer.from(archive).includes(Buffer.from(actor.token))));
   const target = join(dir, 'restored'); await restoreDesktop(archive, target);
-  assert.equal(await readFile(join(target, 'role-policy.json'), 'utf8'), JSON.stringify(policy)); await portal.close(); portal = null;
-  restored = await startPortal({ port: 0, dbPath: join(target, 'tags.sqlite'), rolePolicyFile: join(target, 'role-policy.json'), biDirectory: join(dir, 'bi-restored'), publicUrl: 'http://127.0.0.1:8775' });
+  assert.ok(!(await readdir(target)).includes('role-policy.json')); await portal.close(); portal = null;
+  restored = await startPortal({ port: 0, dbPath: join(target, 'tags.sqlite'), rolePolicyFile, biDirectory: join(dir, 'bi-restored'), publicUrl: 'http://127.0.0.1:8775' });
   assert.equal((await call(restored, reader, '/api/tags')).status, 401, 'pre-restore ephemeral session invalid');
   const rr = await login(restored, 'reader1'); const re = await login(restored, 'editor1'); const ra = await login(restored, 'approver1');
   assert.equal((await call(restored, rr, '/api/tags')).status, 200);

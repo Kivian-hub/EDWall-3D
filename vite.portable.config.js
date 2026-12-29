@@ -1,6 +1,7 @@
 import { notices } from './scripts/notices.mjs';
 import { readFileSync } from 'node:fs';
 import { portalCsp } from './server/local-policy.mjs';
+import { runtimeManifestPlugin } from './scripts/runtime-manifest.mjs';
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
@@ -29,7 +30,7 @@ export default defineConfig(({ mode }) => ({
   publicDir: mode === 'report' ? false : 'public',
   base: './',
   worker: { format: 'iife' },
-  plugins: [portableHtmlPlugin(mode === 'report'), viteSingleFile({ removeViteModuleLoader: true })],
+  plugins: [runtimeManifestPlugin(), portableHtmlPlugin(mode === 'report'), viteSingleFile({ removeViteModuleLoader: true })],
   build: {
     outDir: 'dist-portable',
     emptyOutDir: true,

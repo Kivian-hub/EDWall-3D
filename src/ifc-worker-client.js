@@ -44,7 +44,8 @@ function createWorkerChannel(onClose) {
       pending.delete(id);
       if (ok) entry.resolve(result);
       else {
-        const failure = new Error(error || t('workerClient.backgroundError'));
+        const failure = new Error(code === 'NAVISWORKS_CONVERSION_REQUIRED'
+          ? t('navisworks.conversionHint') : error || t('workerClient.backgroundError'));
         if (code) failure.code = code;
         if (details) failure.details = details;
         entry.reject(failure);
@@ -116,6 +117,10 @@ export function createNwdSessionWorker() {
 
 export function resetIfcWorker() {
   ifcChannel?.close();
+}
+
+export function needsNwdSession(source, signal) {
+  return callWorker('needsNwdSession', {source}, [], undefined, false, signal);
 }
 
 export function fingerprintBuffer(source, signal) {

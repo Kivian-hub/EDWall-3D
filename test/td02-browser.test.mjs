@@ -225,7 +225,39 @@ test('D2: NWD tree shows independent Selected/Hidden/Not loaded states, real sce
   page.on('pageerror', (e) => errors.push(e.message));
   page.setDefaultTimeout(20000);
 
+  // Hold only the first worker request so a tiny fixture has a deterministic
+  // cancellation window. The next open must use a new worker and real bytes.
+  await page.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    const terminate = Worker.prototype.terminate;
+    let paused;
+    Worker.prototype.postMessage = function (message, ...rest) {
+      if (!paused && message?.type === 'nwOpen' && !sessionStorage.getItem('held-first-open')) {
+        sessionStorage.setItem('held-first-open', '1');
+        paused = this;
+        window.firstOpenPaused = true;
+        return;
+      }
+      return send.call(this, message, ...rest);
+    };
+    Worker.prototype.terminate = function () {
+      if (this === paused) window.firstWorkerStopped = true;
+      return terminate.call(this);
+    };
+  });
   await page.goto(portal.url + projPath);
+  await page.waitForFunction(() => window.firstOpenPaused);
+  const stop = page.locator('#scene-stop-layer');
+  await stop.waitFor();
+  await stop.press('Enter');
+  await page.waitForFunction(() => window.firstWorkerStopped);
+  const retry = page.locator('#scene-retry-btn');
+  await retry.waitFor();
+  assert.equal(await page.locator('#show-model-support').isVisible(), false);
+  assert.equal(await page.locator('#model-fed-list input:checked').count(), 0);
+  assert.equal(await page.locator('#model-fed-list .model-fed-item').count(), 1);
+  assert.equal(await page.locator('#ifc-upload-btn').isEnabled(), true);
+  await retry.press('Enter');
   const tree = page.locator('#tag-tree');
   const rootRow = tree.locator('.nwd-row').filter({ hasText: 'TestPlant' }).first();
   await rootRow.waitFor({ state: 'visible' });

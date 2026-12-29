@@ -1,4 +1,6 @@
 import '../server/env-compat.mjs';
+import { runtimeManifest } from './runtime-manifest.mjs';
+import { runtimeDependency } from './windows-dependencies.mjs';
 import {root,notices,desktop,dependencies} from './notices.mjs';
 import {readFileSync,readdirSync,writeFileSync,mkdirSync,lstatSync,mkdtempSync,existsSync,rmSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -38,7 +40,11 @@ function tree(files,path,target,skipNested=false,skipTests=false){
     if(skipTests && item.name==='test')continue;
     const p=join(path,item.name),out=target+'/'+item.name;
     if(item.isDirectory()) tree(files,p,out,skipNested,skipTests);
-    else if(item.isFile())files[out]=readFileSync(p);
+    else if(item.isFile()){
+      const data=readFileSync(p);
+      const payload=out.startsWith('EDWall-3D/node_modules/') ? runtimeDependency(out.slice('EDWall-3D/'.length),data) : data;
+      if(payload)files[out]=payload;
+    }
     else throw Error('No symlinks in release: '+p);
   }
 }
@@ -117,7 +123,7 @@ for(const f of tracked.filter(f=>/^(?:server|core)\/.*\.(?:mjs|sql|json)$/.test(
           'launcher/portal.ico','public/manifest.webmanifest','public/sw.js','public/icon-192.png','public/icon-512.png',
           'data/tags.csv','data/scan-properties.json','data/plant-room.ifc'])){
   if(!lstatSync(join(root,f)).isFile())throw Error(f);
-  kit['EDWall-3D/'+f]=read(f);
+  kit['EDWall-3D/'+f]=f === 'package.json' ? Buffer.from(runtimeManifest) : read(f);
 }
 if(!kit['EDWall-3D/server/server.mjs'])throw Error('Package from a clean Git checkout');
 tree(kit,join(root,'dist'),'EDWall-3D/dist');

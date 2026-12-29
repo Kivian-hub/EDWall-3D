@@ -198,8 +198,9 @@ for (const portable of [false, true]) {
       const text = el.textContent;
       el.remove();
       return text;
-    }, "Не удалось открыть модель: Не удалось открыть NWD. Cannot read properties of null (reading 'offset') " + NAVISWORKS_CONVERSION_HINT);
-    assert.match(probe, /^Failed to open model: Failed to open NWD\. Cannot read properties of null \(reading 'offset'\) The built-in parser could not read this Navisworks model/);
+    }, "Не удалось открыть модель: " + NAVISWORKS_CONVERSION_HINT);
+    assert.match(probe, /^Failed to open model: This Navisworks file needs conversion/);
+    assert.doesNotMatch(probe, /NWCIO_PATH|runtime\\|Cannot read properties/);
     assert.doesNotMatch(probe, /[А-Яа-яЁё]/);
 
     assert.deepEqual(errors, []);

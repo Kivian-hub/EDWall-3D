@@ -28,6 +28,12 @@ test('EN and RU locale dictionaries have 100% key and placeholder parity without
   assert.equal(formatTranslation('quality.without3dHeading', 'en', { count: 7 }), 'Tags without 3D link (7)');
   assert.equal(formatTranslation('quality.without3dHeading', 'ru', { count: 7 }), 'Теги без привязки к 3D (7)');
 
+  for (const locale of Object.values(LOCALES)) {
+    for (const key of ['linkWizard.tagCodeOption', 'linkWizard.displayNameOption']) {
+      assert.doesNotMatch(locale[key], /\((?:code|displayName)\)/, key);
+    }
+  }
+
   const i18nSrc = readFileSync(new URL('../src/i18n.js', import.meta.url), 'utf8');
   assert.doesNotMatch(i18nSrc, /Could not open Synapse|large for Synapse/);
 

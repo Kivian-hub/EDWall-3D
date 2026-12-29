@@ -1032,7 +1032,8 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
     name: 'exact.ifc', mimeType: 'application/octet-stream', buffer: Buffer.from(exactIFC)
   });
   await audit.getByRole('button', { name: 'Сравнить ревизии', exact: true }).click();
-  await valve.getByText('Изменился GlobalId', { exact: true }).waitFor();
+  // The exact match also changed the IFC name, which is part of the property comparison.
+  await valve.getByText('Изменился GlobalId · Изменились свойства', { exact: true }).waitFor();
   await valve.getByText('2Demo00000000000000002', { exact:true }).waitFor();
   await audit.getByRole('button', { name: 'Закрыть аудит', exact: true }).click();
 

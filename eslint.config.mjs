@@ -69,7 +69,9 @@ const browserGlobals = {
   ...sharedGlobals,
   alert: 'readonly',
   AudioContext: 'readonly',
+  caches: 'readonly',
   confirm: 'readonly',
+  createImageBitmap: 'readonly',
   CSS: 'readonly',
   CustomEvent: 'readonly',
   devicePixelRatio: 'readonly',
@@ -94,6 +96,7 @@ const browserGlobals = {
   navigator: 'readonly',
   Node: 'readonly',
   NodeFilter: 'readonly',
+  OffscreenCanvas: 'readonly',
   Option: 'readonly',
   parent: 'readonly',
   Path2D: 'readonly',
@@ -197,7 +200,14 @@ export default [
     rules: baseRules
   },
   {
-    files: ['test/**/*.mjs', 'packages/*/test/**/*.mjs'],
+    files: ['core/ifc/issue-view.mjs'],
+    languageOptions: { globals: { DOMParser: 'readonly' } }
+  },
+  {
+    files: [
+      'test/**/*.mjs', 'packages/*/test/**/*.mjs',
+      'scripts/check-model-support.mjs', 'scripts/check-role-sessions.mjs', 'scripts/check-scene-opening.mjs'
+    ],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

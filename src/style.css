@@ -834,7 +834,7 @@ html:not(.compact-ui) #mobile-help-shortcut { display: none; }
 .scene-sliders-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
 .mini-dark-btn {
   justify-self: start; min-height: 30px !important; padding: 3px 10px !important; font-size: 12px !important;
-  border: 1px solid rgb(171 210 222 / 26%) !important; background: transparent !important; color: #d4e8f1 !important;
+  border: 1px solid currentColor !important; background: transparent !important; color: inherit !important;
 }
 .shortcuts-touch-note { margin-top: .75rem; padding-top: .55rem; border-top: 1px solid var(--line); }
 

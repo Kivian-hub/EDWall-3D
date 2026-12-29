@@ -92,9 +92,9 @@ export function inspectRevision(session, { tags, matches, previous = [], model, 
 }
 
 function sameIdentity(code, a, b) {
-  if (a.nativeGuid && b.nativeGuid) {
+  if (a.nativeGuid || b.nativeGuid) {
     if (a.nativeGuid !== b.nativeGuid || a.cls !== b.cls) return false;
-    if (a.nativeUnique && b.nativeUnique) return true;
+    return Boolean(a.cls && a.nativeUnique && b.nativeUnique);
   }
   if (!a.cls || a.cls !== b.cls || !a.path || a.path !== b.path || a.name !== b.name) return false;
   if (
@@ -116,17 +116,22 @@ export function classifyRevision(before, after, oldRows, newRows) {
     const result = { code: a.code, before: a.refs, candidates, accepted: [], history: [] };
     if (!candidates.length)
       return a.trusted && a.refs.length
-        ? { ...result, status: 'missing', reason: 'В новом выпуске объект по сохранённым признакам отсутствует.' }
-        : { ...result, status: 'review', reason: 'В исходном выпуске нет проверенной привязки для сравнения.' };
-    if (a.trusted && a.refs.length && before.sha256 === after.sha256) {
+        ? { ...result, status: 'missing', reasonKey: 'missing', reason: 'В новом выпуске объект по сохранённым признакам отсутствует.' }
+        : { ...result, status: 'review', reasonKey: 'noSource', reason: 'В исходном выпуске нет проверенной привязки для сравнения.' };
+    const oldIds = new Set(a.refs.map(ref => ref.id));
+    const newIds = new Set(candidates.map(ref => ref.id));
+    const oneToOne = a.trusted && a.refs.length === candidates.length &&
+      oldIds.size === a.refs.length && newIds.size === candidates.length;
+    const sameFile = before.sha256 && before.sha256 === after.sha256;
+    if (oneToOne && sameFile && candidates.every(ref => oldIds.has(ref.id))) {
       return {
         ...result,
         status: 'unchanged',
-        reason: 'Совпадают полные SHA-256 файлов и проверенные исходные привязки.',
+        reasonKey: 'sameFile', reason: 'Совпадают полные SHA-256 файлов и проверенные исходные привязки.',
         accepted: candidates.map((r) => r.id)
       };
     }
-    if (a.trusted && a.refs.length === candidates.length) {
+    if (oneToOne && !sameFile && before.sha256 && after.sha256) {
       const paired = a.refs.map((old) => candidates.filter((item) => sameIdentity(a.code, old, item)));
       if (
         paired.every((pairs) => pairs.length === 1) &&
@@ -135,7 +140,7 @@ export function classifyRevision(before, after, oldRows, newRows) {
         return {
           ...result,
           status: 'transferred',
-          reason: 'Каждому исходному объекту соответствует единственный объект по устойчивым признакам.',
+          reasonKey: 'unique', reason: 'Каждому исходному объекту соответствует единственный объект по устойчивым признакам.',
           accepted: paired.map((pairs) => pairs[0].id)
         };
       }
@@ -143,7 +148,7 @@ export function classifyRevision(before, after, oldRows, newRows) {
     return {
       ...result,
       status: 'review',
-      reason: 'Состав или признаки объектов изменились. Требуется выбор инженера.'
+      reasonKey: 'changed', reason: 'Состав или признаки объектов изменились. Требуется выбор инженера.'
     };
   });
 }

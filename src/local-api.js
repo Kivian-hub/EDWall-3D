@@ -4,6 +4,7 @@ import initSqlJs from 'sql.js/dist/sql-wasm-browser.js';
 import sqlWasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 import { openSqlJsDatabase } from '../core/db/sqljs-db.mjs';
 import { createCatalog } from '../core/catalog/catalog-core.mjs';
+import { schemaVersion } from '../core/catalog/schema-version.mjs';
 import { createApiRouter } from '../server/api-routes.mjs';
 import { createNwdCoverageReader } from '../core/nwd/nwd-coverage.mjs';
 import { createNwdRevisionService } from '../core/nwd/nwd-revisions.mjs';
@@ -89,8 +90,36 @@ const MIME_BY_EXT = {
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 };
 
+function projectOpenError(key) {
+  return Object.assign(new Error(t(key)), { projectOpenKey: key });
+}
+
+// Check a disposable in-memory database before switching storage, draining
+// the current save queue or closing the current catalog. Integrity alone
+// doesn't guarantee that this is an EDWall project with a usable schema.
+async function validateProjectDatabase(bytes) {
+  const SQL = await getSqlJs();
+  let probe;
+  try {
+    probe = openSqlJsDatabase(SQL, bytes);
+    if (probe.prepare('PRAGMA quick_check').get()?.quick_check !== 'ok' ||
+        !probe.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tags'").get()) {
+      throw projectOpenError('localApi.projectDbDamaged');
+    }
+    if (probe.prepare('PRAGMA user_version').get().user_version > schemaVersion) {
+      throw projectOpenError('localApi.newerProject');
+    }
+    createCatalog(probe, { documentBlobStore: createCachedDocumentBlobStore() });
+  } catch (error) {
+    if (error.projectOpenKey) throw error;
+    throw projectOpenError('localApi.projectDbDamaged');
+  } finally {
+    probe?.close();
+  }
+}
+
 export function createLocalPortalRuntime({ activeNwdSession = () => null } = {}) {
-  const store = createProjectStore();
+  const store = createProjectStore({ validateDatabase: validateProjectDatabase });
   const publisher = createPortableDatasetPublisher(store, { getSqlJs });
   let catalog = null;
   let documentBlobStore = null;
@@ -349,7 +378,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
           else if (isRvmBytes(headBytes)) detectedFormat = 'rvm';
           else if (isNavisworksBytes(headBytes)) detectedFormat = navisworksFormatFromName(rawName) || 'nwd';
           if (!detectedFormat) {
-            throw new TagSetError(400, t('localApi.modelFormatExpected'));
+            return { status:400, json:{code:'MODEL_FORMAT_EXPECTED',error:t('localApi.modelFormatExpected')} };
           }
           const saved = await store.addModelFile(rawName, file, detectedFormat);
           const models = await refreshModelsIndex();
@@ -620,23 +649,19 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
     },
     async openSqliteFile(file) {
       if (/\.zip$/i.test(file.name)) {
-        const restored = await store.restoreBackup(await file.arrayBuffer(), async bytes => {
-          const probe = openSqlJsDatabase(await getSqlJs(),bytes);
-          try {
-            if (probe.prepare('PRAGMA quick_check').get().quick_check !== 'ok' ||
-                !probe.prepare("SELECT 1 FROM sqlite_master WHERE name='tags'").get()) throw new Error(t('localApi.projectDbDamaged'));
-          } finally {probe.close();}
-        });
+        const restored = await store.restoreBackup(await file.arrayBuffer(), validateProjectDatabase);
         return openCatalogFromBytes(restored.dbBytes,restored.name);
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
       const name = file.name.replace(/\.(sqlite|db)$/i, '');
+      await validateProjectDatabase(bytes);
       await store.openInMemory({ name, dbBytes: bytes });
       return openCatalogFromBytes(bytes, name);
     },
     async openIdbSnapshot() {
       const snap = await store.loadIdbSnapshot();
       if (!snap) throw new Error(t('localApi.noSnapshot'));
+      await validateProjectDatabase(snap.dbBytes);
       await store.openInMemory({ name: snap.name, dbBytes: snap.dbBytes });
       await store.setDocumentBlobs(snap.documentBlobs || []);
       return openCatalogFromBytes(snap.dbBytes, snap.name);
@@ -663,7 +688,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
   for (const key of ['openReport','openFolder','resumeFolder','openRecentFolder','openOpfs','resumeOpfs','openEmptyProject','openDemo','openSqliteFile','openIdbSnapshot']) {
     const open = runtime[key];
     runtime[key] = async (...args) => {
-      if (switching || active || savingStandard) throw new Error(t('localApi.waitOperation'));
+      if (switching || active || savingStandard) throw projectOpenError('localApi.waitOperation');
       switching = true;
       try { return await open(...args); }
       finally { switching = false; }

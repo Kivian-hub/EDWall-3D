@@ -279,6 +279,78 @@ test('IFC revision candidates require the whole exact code and preserve ambiguit
   assert.equal(compare([{id:'a',tag:'PV-001'},{id:'b',tag:'PV-001'}]).status,'Неоднозначное совпадение');
 });
 
+test('Model evidence measures metres and millimetres at a rotated distant origin', async () => {
+  const {inspectionScene} = await import('../core/ifc/inspection-scene.mjs');
+  const {twoPumps} = await import('./scene-register.mjs');
+  const api = new IfcAPI();
+  await api.Init();
+  const evidence = raw => {
+    const bytes = new TextEncoder().encode(raw);
+    const id = api.OpenModel(bytes,ifcGeometrySettings(bytes,16,true));
+    try {
+      const data = readIfcModel(api, id);
+      const result = inspectionScene(data, 'G2');
+      assert.throws(() => inspectionScene({...data,parts:[]},'G2'));
+      return result.elements.find(r => r.sourceCode === 'P-002');
+    } finally { api.CloseModel(id); }
+  };
+  const source = twoPumps.buffer.toString();
+  const mm = source.replace('.LENGTHUNIT.,$,.METRE.', '.LENGTHUNIT.,.MILLI.,.METRE.')
+    .replace('$,1.,0.5)', '$,1000.,500.)').replace('#9,1.)', '#9,1000.)')
+    .replace('(2.,0.,0.)','(2000.,0.,0.)');
+  const original = evidence(source), converted = evidence(mm);
+  assert.equal(original.elementId,converted.elementId);
+  const errors = ['min','max'].flatMap(bound =>
+    original[bound].map((value, axis) => Math.abs(value - converted[bound][axis]) * 1000));
+  console.log('IFC unit conversion, maximum difference (mm)',Math.max(...errors));
+  assert(Math.max(...errors) < 0.001);
+  const far = source.replace('#14=', '#30=IFCDIRECTION((0.,1.,0.));\n#14=')
+    .replace('#14=IFCLOCALPLACEMENT($,#2);',
+      '#31=IFCCARTESIANPOINT((600000.,100000.,0.));\n#32=IFCAXIS2PLACEMENT3D(#31,$,#30);\n#14=IFCLOCALPLACEMENT($,#32);')
+    .replace('IFCLOCALPLACEMENT($,#17)', 'IFCLOCALPLACEMENT(#14,#17)');
+  const first = evidence(far);
+  assert.deepEqual(evidence(far), first);
+  assert.deepEqual(evidence(source),original);
+  for (const [axis, expected] of [500,1000,1000].entries()) {
+    assert(Math.abs((first.max[axis]-first.min[axis])*1000 - expected) < 0.1);
+  }
+});
+
+test('Revision review uses IFC graph contents across STEP renumbering', async () => {
+  const { revisionReader } = await import('../core/ifc/revision-facts.mjs');
+  const { compareRevisionLinks } = await import('../src/ifc-revision-links.js');
+  const api = new IfcAPI();
+  await api.Init();
+  const guid = '0000000000000000000011';
+  const file = makeBoxIfc({guid,name:'P-023',x:10,y:20,z:0}).replace('#38=', `#40=IFCPROPERTYSINGLEVALUE('Pressure',$,IFCINTEGER(0),$);
+#41=IFCPROPERTYSET('0000000000000000000012',#2,'Design',$,(#40));
+#42=IFCRELDEFINESBYPROPERTIES('0000000000000000000013',#2,$,$,(#37),#41);
+#38=`);
+  const read = revisionReader();
+  const parse = content => {
+    const model = api.OpenModel(new TextEncoder().encode(content));
+    try { return read(api, model); } finally { api.CloseModel(model); }
+  };
+  const tags = [{code:'P-023',geometryIds:[guid]}], before = parse(file);
+  const diff = content => compareRevisionLinks(tags,before,parse(content)).differences;
+  assert.deepEqual(diff(file.replace(/#(\d+)/g, (_,id) => '#' + (Number(id)+80))),[]);
+  assert.deepEqual(diff(file.replace('#33,2.', '#33,3.'))[0].changes,['shape']);
+  assert.deepEqual(diff(file.replace('(10,20,0)', '(10,22,0)'))[0].changes,['position']);
+  assert.deepEqual(diff(file.replace('IFCINTEGER(0)','IFCINTEGER(7)'))[0].changes,['attributes']);
+  assert.deepEqual(diff(file.replace('IFCBUILDINGELEMENTPROXY','IFCWALL'))[0].changes,['classification']);
+  assert.equal(diff(file.replace(guid,'0000000000000000000017'))[0].status,'Изменился GlobalId');
+  const replaced = file.replace(guid,'0000000000000000000017').replace('IFCINTEGER(0)','IFCINTEGER(9)')
+    .replace('(10,20,0)', '(10,22,0)').replace('#33,2.', '#33,3.');
+  assert.deepEqual(diff(replaced)[0].changes,['shape','position','attributes']);
+  assert.deepEqual(diff(file.replace('IFCINTEGER(0)','$'))[0].changes,['attributes']);
+  assert.deepEqual(diff(file.replace("IFCSITE('0000000000000000000002'", "IFCSITE('0000000000000000000019'"))[0].changes,['attributes']);
+  assert.deepEqual(diff(file.replace("#2,'S',$", "#2,'West',$"))[0].changes,['attributes']);
+  assert.deepEqual(compareRevisionLinks(tags,before,[]).differences[0].after,[]);
+  assert.equal(diff(file.replace('#38=',`#48=IFCWALL('${guid}',#2,'P-023',$,$,#21,#36,$);
+#38=`))[0].status,'Неоднозначное совпадение');
+  assert.deepEqual(diff(file.replace('#21,#36,$','#21,$,$'))[0].changes,['unverified']);
+});
+
 test('IFC early grid and later solids share the same origin after centering', async () => {
   const api = new IfcAPI();
   await api.Init();

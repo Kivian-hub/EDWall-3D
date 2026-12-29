@@ -120,6 +120,19 @@ test('v2: P3DM mesh cache, gzip, batch edit, attachments, backup, local access &
     const tagWithAtt = await req('/api/tags/V3_NE_HI');
     assert.equal(tagWithAtt.data.attachments.length, 1);
 
+    // Ordinary attachments also work across the model header buffer boundary.
+    const notes = Buffer.from('Maintenance record\n'.repeat(100));
+    const notesCreate = await req('/api/attachments?entityType=tag&entityId=V3_NE_HI', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain', 'X-File-Name': 'notes.txt' },
+      body: notes
+    });
+    assert.equal(notesCreate.status, 201);
+    assert.equal(notesCreate.data.sizeBytes, notes.length);
+    const notesFile = await req(notesCreate.data.url);
+    assert.equal(notesFile.status, 200);
+    assert.deepEqual(Buffer.from(notesFile.data), notes);
+
     // 7. Backup .zip contains SQLite DB and attachment
     const backup = await req('/api/backup.zip');
     assert.equal(backup.status, 200);
@@ -127,6 +140,10 @@ test('v2: P3DM mesh cache, gzip, batch edit, attachments, backup, local access &
     assert.ok(zip.file('tags.sqlite'));
     assert.ok(zip.file('backup-info.json'));
     assert.ok(zip.file('attachments/' + attCreate.data.filename));
+
+    assert.deepEqual(await zip.file('attachments/' + notesCreate.data.filename).async('nodebuffer'), notes);
+    const delNotes = await req('/api/attachments/' + notesCreate.data.id, { method: 'DELETE' });
+    assert.equal(delNotes.status, 200);
 
     // Delete attachment
     const delAtt = await req('/api/attachments/' + attCreate.data.id, { method: 'DELETE' });

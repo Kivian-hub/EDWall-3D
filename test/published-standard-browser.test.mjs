@@ -11,6 +11,7 @@ import { nwdWithProperties } from './nwd-properties-fixture.mjs';
 import { openCatalog } from '../core/catalog/catalog.mjs';
 import { startPortal } from '../server/server.mjs';
 import { somaCsv } from '../src/soma-input.js';
+import { LOCALES } from '../src/locale-core.js';
 
 const fixture=await JSZip.loadAsync(readFileSync(new URL('./fixtures/published-standard.zip',import.meta.url)));
 const expected=JSON.parse(await fixture.file('expected.json').async('string'));
@@ -25,7 +26,7 @@ const languages={
     repeat:'This edition is already saved',damage:'publication checksum does not match',open:/Open project\.sqlite/},
   ru:{apply:'Применить',close:'Закрыть',activate:'Активировать сохранённую редакцию',history:'Сохранённые редакции',
     className:'Класс стандарта',yes:'Соответствует',no:'Не соответствует',rules:/^Правил(?:о|а) обозначения$/,
-    repeat:'Эта редакция уже сохранена',damage:'контрольная сумма публикации не совпадает',open:/Открыть файл project\.sqlite/},
+    repeat:'Эта редакция уже сохранена',damage:'Контрольная сумма публикации не совпадает',open:/Открыть файл project\.sqlite/},
 };
 
 async function stagePackage(root,name){
@@ -131,9 +132,17 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
       await choose(name);
       const spec=expected.packages[name];
       await waitText(dialog.locator('.soma-preview'),name===legacyName?'1.0.0':'1.1.0');
-      const counts=await dialog.locator('tbody tr').evaluateAll(rows=>Object.fromEntries(
-        rows.map(row=>[row.cells[0].textContent,Number(row.cells[2].textContent)])));
-      assert.deepEqual(counts,spec.rows);
+      const entries=await dialog.locator('tbody tr').evaluateAll(rows=>rows.map(row=>
+        [row.dataset.table,row.cells[0].textContent,Number(row.cells[2].textContent)]));
+      assert.equal(entries.length,Object.keys(spec.rows).length);
+      assert.deepEqual(Object.fromEntries(entries.map(([key,,count])=>[key,count])),spec.rows);
+      const changes=dialog.locator('.soma-diff');
+      if(await changes.count())await changes.locator('summary').click();
+      assert.doesNotMatch(await dialog.innerText(),/[a-f0-9]{32}|StandardSnapshot|ClassRules|package_id|somaField\.|undefined/);
+      for(const [key,label] of entries){
+        assert.ok(label?.trim());
+        assert.equal(label,LOCALES[language]['somaTable.'+key]);
+      }
       await action(tr.apply).click();
       await dialog.waitFor({state:'hidden'});
       assert.equal((await state()).active,spec.packageId);
@@ -156,15 +165,17 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
       document.querySelector('#tag-card .soma-class + label + p')?.firstChild?.textContent===wanted,text);
     const chooseChild=async()=>{
       await card.getByLabel(tr.className,{exact:true}).selectOption(expected.child);
-      await card.locator('.soma-class').filter({hasText:expected.child}).waitFor();
+      await card.locator('.soma-class').filter({hasText:'Насос 2 · CHILD'}).waitFor();
+      assert.equal(await card.getByLabel(tr.className,{exact:true}).inputValue(),expected.child);
     };
     const rules=async count=>{
       const details=card.locator('details').filter({has:page.getByText(tr.rules)});
       await details.locator('summary').click();
       assert.equal(await details.locator('code').count(),count);
-      const origins=(await details.locator('p').allTextContents()).filter(text=>text.includes(expected.pump));
+      const origins=(await details.locator('p').allTextContents()).filter(text=>text.includes('Насос'));
       assert.equal(origins.length,count);
-      if(count===2) assert.ok(origins[1].startsWith(expected.alternate));
+      if(count===2) assert.ok(origins[1].startsWith('Alternate designation'));
+      assert.doesNotMatch(await details.innerText(),/[a-f0-9]{32}/);
     };
     async function assertSnapshot(revision){
       const current=await state();
@@ -175,7 +186,7 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
       return current;
     }
 
-    await page.goto(portable?pathToFileURL(resolve('dist-portable/index.html')).href:origin+'/projects/exchange/');
+    await page.goto(portable?pathToFileURL(process.env.IFC_PORTABLE_HTML||resolve('dist-portable/index.html')).href:origin+'/projects/exchange/');
     if(portable){
       await openPortable(database,languages.en.open);
       await page.setInputFiles('#ifc-upload-input',{name:'plant.nwd',mimeType:'application/octet-stream',buffer:model});
@@ -184,6 +195,17 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
     if(language==='ru') await page.locator('#header-utilities .language-switch').click();
     assert.equal(await page.locator('html').getAttribute('lang'),language);
 
+    // A close event is queued. Opening the next dialog in the same frame
+    // must not let that old event empty the new controls.
+    await open();
+    await dialog.evaluate(d=>new Promise(resolve=>{
+      d.addEventListener('close',()=>requestAnimationFrame(()=>resolve()),{once:true});
+      d.close();
+      document.getElementById('soma-open').click();
+    }));
+    assert.equal(await dialog.locator('.soma-lead').count(),1);
+    await action(tr.close).click();
+    await dialog.waitFor({state:'hidden'});
     await apply(packageName('R1'));
     await selectTag(primary);
     await maskStatus(tr.yes);
@@ -208,7 +230,7 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
         await maskStatus(tr.no);
         await card.getByLabel(tr.className,{exact:true}).selectOption(expected.child);
       } finally { releaseFirst.resolve(); }
-      await card.locator('.soma-class').filter({hasText:expected.child}).waitFor();
+      await card.locator('.soma-class').filter({hasText:'Насос 2 · CHILD'}).waitFor();
       assert.deepEqual((await state()).choices.map(choice=>choice.code).sort(),[primary,alternate].sort());
     }else{
       await chooseChild();
@@ -234,12 +256,32 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
         });
         try { await card.getByLabel(tr.className,{exact:true}).selectOption(expected.child); }
         finally { await page.evaluate(()=>window.finishFixtureSave()); }
-        await card.locator('.soma-class').filter({hasText:expected.child}).waitFor();
+        await card.locator('.soma-class').filter({hasText:'Насос 2 · CHILD'}).waitFor();
       }else await chooseChild();
       await maskStatus(tr.no);
     }
 
+    // A reset after commit must reconcile the current package once. It must
+    // never be described as a rollback or silently send a second write.
+    const dropReply=async action=>{
+      const statuses=[];
+      const path='**/api/soma/'+action;
+      const lose=async route=>{
+        const response=await route.fetch();
+        statuses.push(response.status());
+        await route.abort('connectionreset');
+      };
+      await context.route(path,lose);
+      return async message=>{
+        await page.locator('#portal-toast').filter({hasText:message}).waitFor();
+        await context.unroute(path,lose);
+        assert.deepEqual(statuses,[200]);
+        assert.doesNotMatch(await page.locator('body').innerText(),/Failed to fetch|Previous state kept|Сохранено прежнее состояние/);
+      };
+    };
+    const applied=!portable&&await dropReply('apply');
     await apply(packageName('R2'));
+    if(applied)await applied(language==='ru'?/Сервер подтвердил.*R2/:/server confirms.*R2/);
     if(portable){
       const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#portable-backup-quick').click()]);
       const backup=join(root,'R2.edwall.zip');
@@ -257,8 +299,13 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
     await selectTag(alternate);
     await maskStatus(tr.yes);
     await rules(2);
+    const cleared=!portable&&await dropReply('choose');
     await card.getByLabel(tr.className,{exact:true}).selectOption('');
-    await card.locator('.soma-class').filter({hasText:expected.pump}).waitFor();
+    await card.locator('.soma-class').filter({hasText:'Насос · PUMP'}).waitFor();
+    if(cleared){
+      await cleared(language==='ru'?/сохранён ваш выбор/:/saved selection matches your choice/);
+      assert(!(await state()).choices.some(c=>c.code===alternate && c.field===''));
+    }
     await maskStatus(tr.yes);
     await rules(2);
     for(const code of codes.slice(2)){
@@ -277,6 +324,7 @@ for(const portable of [false,true]) for(const kind of ['xlsx','csv']){
     await open();
     await dialog.locator('input[webkitdirectory]').setInputFiles(broken);
     await waitText(dialog.locator('[role=status]'),tr.damage);
+    assert.doesNotMatch(await dialog.innerText(),/StandardSnapshot|[0-9a-f]{32}/);
     assert.equal(await action(tr.apply).isDisabled(),true);
     await action(tr.close).click();
     assert.deepEqual(await state(),beforeRepeat);

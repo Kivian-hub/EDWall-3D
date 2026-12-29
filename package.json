@@ -40,6 +40,7 @@
     "test:browser": "node --test --test-concurrency=1 test/browser.test.mjs test/upgrades-browser.test.mjs test/nwd-review-browser.test.mjs test/dataset-browser.test.mjs test/themes-browser.test.mjs test/first-file-browser.test.mjs test/soma-browser.test.mjs test/published-standard-browser.test.mjs test/language-browser.test.mjs test/demo-browser.test.mjs test/network-ui.test.mjs test/snapshot-browser.test.mjs test/td02-browser.test.mjs test/model-hierarchy-browser.test.mjs",
     "test:local": "node --test test/local-network.test.mjs test/local-browser.test.mjs",
     "test:portable": "node --test test/portable.test.mjs",
+    "test:converter": "node scripts/test-nwcio-profile.mjs",
     "test:base": "node scripts/test-suite.mjs --base",
     "test:extended": "node scripts/test-suite.mjs",
     "benchmark": "node scripts/benchmark.mjs",

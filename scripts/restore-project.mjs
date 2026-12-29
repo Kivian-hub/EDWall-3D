@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdir, readFile, writeFile, statfs, rename, unlink } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, writeFile, statfs, rename, rm, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readArchive } from '../server/project-backup.mjs';
@@ -12,48 +12,97 @@ export async function restoreDesktop(bytes, destination, progress = () => {}) {
   const free = await statfs(dirname(folder), { bigint:true });
   const size = manifest.files.reduce((sum,f)=>sum + BigInt(f.size),0n);
   if (free.bavail * free.bsize < size) throw new Error('Insufficient disk space to restore.');
-  // Exclusive creation also protects an existing empty project or symlink.
-  await mkdir(folder);
-  const temporary = join(folder,'incomplete.sqlite');
-  async function save(path, target) {
-    const { data } = entries.get(path);
-    await writeFile(target,data,{flag:'wx'});
-    const digest = await contentSha256(await readFile(target));
-    if (digest !== manifest.files.find(f=>f.path===path).sha256)
-      throw new Error('Checksum verification failed for ' + path);
-    progress(path);
-  }
-  await save('tags.sqlite',temporary);
-  const files = registeredFiles(temporary);
-  const metadata = entries.has('project.json') ? 'project.json' : 'plant-room.ifc';
-  files.set(metadata,0);
-  for (const [path,size] of files) {
-    const item = entries.get(path);
-    if (!item || (size && size !== item.data.length)) throw new Error('Incomplete project archive. Check '+path);
-  }
-  const hasRolePolicy = entries.has('role-policy.json');
-  if (hasRolePolicy) {
+  // Prior Desktop backups included an access file. Validate the old format but
+  // never extract its credentials. The administrator supplies access separately.
+  const legacy = entries.get('role-policy.json');
+  if (legacy) {
     let policy;
-    try { policy = JSON.parse(Buffer.from(entries.get('role-policy.json').data).toString('utf8')); }
+    try { policy = JSON.parse(Buffer.from(legacy.data).toString('utf8')); }
     catch { throw new Error('Invalid role-policy.json in backup archive.'); }
-    const issue = collaborationRolePolicyIssue(policy);
-    if (issue) throw new Error('Invalid role-policy.json in backup archive: ' + issue);
+    if (collaborationRolePolicyIssue(policy)) throw new Error('Invalid role-policy.json in backup archive.');
   }
-  if (entries.size !== files.size+1+(hasRolePolicy?1:0)) throw new Error('Archive contains unregistered files.');
-  for (const dir of ['custom-models','attachments','document-blobs']) await mkdir(join(folder,dir));
-  for (const path of files.keys()) await save(path,join(folder,path));
-  if (hasRolePolicy) await save('role-policy.json',join(folder,'role-policy.json'));
-  for (const suffix of ['-wal','-shm']) await unlink(temporary+suffix).catch(()=>{});
-  await rename(temporary,join(folder,'tags.sqlite'));
-  return folder;
+  const metadata = entries.get('project.json');
+  const project = metadata ? JSON.parse(Buffer.from(metadata.data).toString('utf8')) : null;
+  if (metadata && (typeof project?.name !== 'string' || !project.name.trim())) throw new Error('Project name is missing.');
+  if (manifest.requiresRolePolicy && project?.requiresRolePolicy !== true)
+    throw new Error('Incomplete project archive. Access requirements are missing.');
+  return stageDesktopProject(folder, async stage => {
+    const temporary = join(stage,'incomplete.sqlite');
+    async function save(path, target) {
+      const { data } = entries.get(path);
+      await writeFile(target,data,{flag:'wx'});
+      const digest = await contentSha256(await readFile(target));
+      if (digest !== manifest.files.find(f=>f.path===path).sha256)
+        throw new Error('Checksum verification failed for ' + path);
+      await progress(path);
+    }
+    await save('tags.sqlite',temporary);
+    const files = registeredFiles(temporary);
+    if (!metadata || entries.has('plant-room.ifc')) files.set('plant-room.ifc',0);
+    if (metadata) files.set('project.json',0);
+    for (const [path,size] of files) {
+      const item = entries.get(path);
+      if (!item || (size && size !== item.data.length)) throw new Error('Incomplete project archive. Check '+path);
+    }
+    if (entries.size !== files.size+1+(legacy?1:0)) throw new Error('Archive contains unregistered files.');
+    for (const dir of ['custom-models','attachments','document-blobs']) await mkdir(join(stage,dir));
+    for (const path of files.keys()) {
+      if (path !== 'project.json') await save(path,join(stage,path));
+    }
+    if (legacy) {
+      const name = project?.name || manifest.projectName || 'Restored project';
+      await writeFile(join(stage,'project.json'),JSON.stringify({name,requiresRolePolicy:true}),{flag:'wx'});
+      await progress('project.json');
+    } else if (metadata) await save('project.json',join(stage,'project.json'));
+    for (const suffix of ['-wal','-shm']) {
+      await unlink(temporary+suffix).catch(error=>{if(error.code!=='ENOENT') throw error;});
+    }
+    await rename(temporary,join(stage,'tags.sqlite'));
+    return folder;
+  });
+}
+
+// Copy and restore use identical publication rules. A failed attempt can be retried
+// without clearing or overwriting an existing project.
+export async function stageDesktopProject(folder, build) {
+  async function requireUnusedTarget() {
+    try { await lstat(folder); }
+    catch (error) { if (error.code === 'ENOENT') return; throw error; }
+    throw Object.assign(new Error('Choose a new folder for the restored project.'),{code:'EEXIST'});
+  }
+  await requireUnusedTarget();
+  // Build on the same volume. The project picker ignores these private, dot-prefixed
+  // directories. Never expose a partial database or overwrite an existing project.
+  const stage = await mkdtemp(join(dirname(folder),'.restore-'));
+  try {
+    const result = await build(stage);
+    await requireUnusedTarget();
+    await rename(stage,folder);
+    return result;
+  } catch (error) {
+    await rm(stage,{recursive:true,force:true,maxRetries:3});
+    throw error;
+  }
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const [, , archive, target] = process.argv;
-  if (!archive || !target) throw new Error('Specify backup ZIP and target project folder.');
-  console.log('Verifying archive…');
-  const folder = await restoreDesktop(await readFile(archive),target,path=>console.log('Verified',path));
-  console.log('Project restored:', folder);
+  if (!archive || !target) {
+    console.error('Specify a backup ZIP and a new project folder. Укажите архив ZIP и новую папку проекта.');
+    process.exitCode = 1;
+  } else {
+    try {
+      await restoreDesktop(await readFile(archive),target);
+      console.log('Project restored. Проект восстановлен.');
+      console.log('For a protected project, connect trusted access settings before starting the server.');
+      console.log('Для защищённого проекта подключите настройки доступа перед запуском сервера.');
+    } catch (error) {
+      console.error(error.code === 'EEXIST'
+        ? 'Choose a new folder. Выберите новую папку проекта.'
+        : 'Recovery failed. Check the backup, available space and folder permissions. Не удалось восстановить проект. Проверьте архив, свободное место и доступ к папке.');
+      process.exitCode = 1;
+    }
+  }
 }
 
 export function registeredFiles(path) {

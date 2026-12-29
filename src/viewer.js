@@ -1,4 +1,4 @@
-import { createLayerLoader } from './layer-loader.js';
+import { createSceneLoader } from './scene-loader.js';
 import { setI18nAriaLabel, t } from './i18n.js';
 import {
   Box3, Box3Helper, BufferAttribute, BufferGeometry, CanvasTexture, DirectionalLight, DoubleSide,
@@ -14,15 +14,12 @@ import { createNwdBranchCache, NWD_BRANCH_ALGORITHM, NWD_BRANCH_DESCRIPTOR_VERSI
 import { INDEX_VERSION } from './nwd-session-cache.js';
 import { createSpatialRenderer } from './spatial-pages.js';
 import { buildMotionDetail, renderMotion } from './motion-detail.js';
-import { computeCoordinationAlignment, decodeMeshStream, pullNwdGeometry, loadPreprocessedMesh } from './mesh-loader.js';
-import { getCachedMesh, putCachedMesh } from './mesh-cache.js';
-import { fingerprintBuffer, parseIfcInWorker, createNwdSessionWorker } from './ifc-worker-client.js';
-import { estimateNwdComplexity } from '@edwall-3d/nwd-parser';
+import { computeCoordinationAlignment, pullNwdGeometry } from './mesh-loader.js';
+import { createNwdSessionWorker } from './ifc-worker-client.js';
 import { buildIfcBatches, updateIfcBatches, disposeIfcBatch, pruneIfcBatches } from './ifc-render-batches.js';
-import { apiFetch } from './transport.js';
 import { nwdOverviewBounds } from './nwd-view-bounds.js';
 import { fitsReportCube } from '../core/dataset/report-cube.mjs';
-import { ifcP3dmProfile, isMobileGeometryClient } from './p3dm-cache-profile.js';
+import { isMobileGeometryClient } from './p3dm-cache-profile.js';
 import { currentLanguage, t as translateUi } from './i18n.js';
 import { NWD_COMPLEXITY_REFUSAL_CODE, NWD_GEOMETRY_BUDGET_SAFE, formatNwdGeometryBudget, isNwdMemoryError, normalizeNwdGeometryBudget, readNwdGeometryBudget } from './nwd-geometry-budget.js';
 
@@ -56,9 +53,6 @@ const shellOnly = entries => entries.every(entry => shells.has(entry.ifcClass) |
 const knownClasses = new Map([...Object.keys(palette), ...shells, 'IfcDiscreteAccessory', 'IfcWallStandardCase']
   .map((name) => [name.toUpperCase(), name]));
 const normalizeIfcClass = (name) => knownClasses.get(name?.toUpperCase()) || name;
-const yieldBeforeDecoding = () => new Promise((resolve) => {
-  requestAnimationFrame(() => setTimeout(resolve, 0));
-});
 const overviewDirection = new Vector3(1, 0.86, 1.2).normalize();
 const presetDirections = {
   iso: overviewDirection,
@@ -214,7 +208,9 @@ export function createViewer(container, onPick, {
   let movingCamera = false;
   let interactivePixelRatio = fullPixelRatio;
   let sceneCoordinationMatrix = null;
-  const loader = createLayerLoader({ coordinateToOrigin, loadViaIfc, loadViaPreprocessed });
+  const loader = createSceneLoader({
+    coordinateToOrigin, persistentCache, isMobile, mountDecodedP3DM, loadViaNwdSession
+  });
   const { loadModel } = loader;
   const nwdSessions = new Map();
   // Build a reverse lookup only for a queried session. Appends grow entries,
@@ -361,7 +357,7 @@ export function createViewer(container, onPick, {
     });
   }
   function draw() {
-    if (pendingFrame) return;
+    if (disposed || pendingFrame) return;
     pendingFrame = true;
     drawFrame = requestAnimationFrame(() => {
       pendingFrame = false;
@@ -567,7 +563,7 @@ export function createViewer(container, onPick, {
     draw();
   }
 
-  async function mountDecodedP3DM(modelKey, decoded, classByGuid, { onProgress, onPercent, assertCurrent, append = false, allowEmpty = false, initiallyHidden = false } = {}) {
+  async function mountDecodedP3DM(modelKey, decoded, classByGuid, { onProgress, onPercent, assertCurrent, append = false, allowEmpty = false, initiallyHidden = false, ifcRevision = null } = {}) {
     assertCurrent();
     onProgress?.(t('viewer.buildingScene'));
     onPercent?.(85);
@@ -670,6 +666,9 @@ export function createViewer(container, onPick, {
       for (const geometry of decoded.geometries) geometry.dispose();
       throw error;
     }
+    // Remove the old entries before registering replacements with the same model key and GUID.
+    // Keep the old layer intact until the final cancellation check succeeds.
+    if (!existing) unloadModel(modelKey, true);
     if (!sceneCoordinationMatrix && refCoord) sceneCoordinationMatrix = refCoord.slice();
     for (const entry of modelEntries) {
       bounds.union(entry.bounds);
@@ -701,11 +700,10 @@ export function createViewer(container, onPick, {
       onPercent?.(100);
       return existing.stats;
     }
-    unloadModel(modelKey, true);
     group.visible = !initiallyHidden;
     model.add(group);
     loadedModels.set(modelKey, {
-      group, entries: modelEntries, bounds, geometries: decoded.geometries, batches, batchBytes, alignMatrix,
+      group, entries: modelEntries, bounds, geometries: decoded.geometries, batches, batchBytes, alignMatrix, ifcRevision,
       shellOnly: shellOnly(modelEntries),
       guids: new Set(modelEntries.map(({ guid }) => guid)),
       visible: group.visible, opacity: 1,
@@ -1048,101 +1046,6 @@ export function createViewer(container, onPick, {
     entry.stats = { ...entry.stats, elements: keep.length, geometries: entry.geometries.length, parts, triangles };
     recomputeBounds();
     draw();
-  }
-
-  async function loadViaPreprocessed(modelKey, meshUrl, classByGuid, opts) {
-    const decoded = await loadPreprocessedMesh(meshUrl, opts);
-    if (decoded.processing) return null;
-    return mountDecodedP3DM(modelKey, decoded, classByGuid, opts);
-  }
-
-  async function loadViaIfc(modelKey, url, classByGuid, opts = {}) {
-    const {
-      onProgress, onPercent, assertCurrent,
-      excludeClasses = ['IfcOpeningElement', 'IfcSpace'],
-      attUrl = '',
-      format = ''
-    } = opts;
-    const isRvm = format === 'rvm' || /\.rvm(\?|$)/i.test(url);
-    const nwFormat = ['nwd', 'nwf', 'nwc'].includes(format) ? format : (url.match(/\.(nwd|nwf|nwc)(\?|$)/i)?.[1] || '').toLowerCase();
-    const fmtLabel = nwFormat ? nwFormat.toUpperCase() : isRvm ? 'RVM' : 'IFC';
-    onProgress?.(t('viewer.readingFile', { format: fmtLabel }));
-    onPercent?.(null);
-    let attSource = null;
-    const read = opts.fetchModel || apiFetch;
-    const response = await read(url, {signal:opts.signal});
-    if (!response.ok) throw new Error(t('viewer.fileUnavailable', { format: fmtLabel, status: response.status }));
-    const sourceRevision = response.headers?.get('x-tectum-model-revision') || response.headers?.get('x-portal-model-revision');
-    const sourceModelFilename = response.headers?.get('x-tectum-model-filename') || opts.filename || '';
-    let source = await response.blob();
-    assertCurrent();
-    if (attUrl) {
-      const attRes = await read(attUrl, {signal:opts.signal});
-      if (!attRes.ok) throw new Error(t('viewer.attUnavailable'));
-      attSource = await attRes.blob();
-    }
-    if (nwFormat === 'nwd') {
-      return loadViaNwdSession(modelKey, source, classByGuid, { ...opts, sourceRevision });
-    }
-    const fileSize = source instanceof Blob ? source.size : source.byteLength;
-    if (nwFormat) {
-      const nwBytes = new Uint8Array(await source.arrayBuffer());
-      const est = estimateNwdComplexity(nwBytes);
-      if (est && est.estTriangles > 2000000) {
-        return await loadViaNwdSession(modelKey, nwBytes, classByGuid, { ...opts, sourceRevision });
-      }
-      source = nwBytes;
-    }
-    const profile = ifcP3dmProfile({
-      fileSize, navisworks: Boolean(nwFormat), mobile: isMobile, coordinateToOrigin, excludeClasses
-    });
-    const circleSegments = profile.circleSegments;
-    const projectStore = window.__TECTUM_RUNTIME__?.store;
-    const folderCache = persistentCache && projectStore?.getState().hasFolder;
-    let fp, cacheKey;
-    if (persistentCache) {
-      onProgress?.(t('viewer.checkingContent'));
-      const fingerprint = await fingerprintBuffer(source, opts.signal);
-      const attFp = attSource ? '-' + await fingerprintBuffer(attSource, opts.signal) : '';
-      fp = `${profile.signature}-${fingerprint}${attFp}`;
-      cacheKey = 'ifc-p3dm:' + fp;
-      onProgress?.(t('viewer.checkingCache'));
-      onPercent?.(19);
-      try {
-        const gz = folderCache ? await projectStore.readProjectCache(fp) : null;
-        const cached = gz ? gz.stream().pipeThrough(new DecompressionStream('gzip')) : await getCachedMesh(cacheKey);
-        if (cached) {
-          onProgress?.(t('viewer.openingCache'));
-          onPercent?.(83);
-          await yieldBeforeDecoding();
-          return await mountDecodedP3DM(modelKey, await decodeMeshStream(cached, opts), classByGuid, opts);
-        }
-      } catch {
-        // A corrupt or inaccessible cache is rebuilt from the source model.
-      }
-    }
-
-    assertCurrent();
-    const { p3dm } = await parseIfcInWorker(source, { attSource, format, coordinateToOrigin, circleSegments, excludeClasses }, ({ message, percent }) => {
-      onProgress?.(message);
-      onPercent?.(percent);
-    }, opts.signal);
-    onProgress?.(t('viewer.preparingScene'));
-    onPercent?.(83);
-    await yieldBeforeDecoding();
-    const stats = await mountDecodedP3DM(modelKey, await decodeMeshStream(p3dm, opts), classByGuid, opts);
-    if (folderCache) {
-      void projectStore.writeProjectCache(fp, p3dm, {
-        modelFilename: sourceModelFilename,
-        revision: sourceRevision || '',
-        options: profile.signature
-      }).then((saved) => {
-        if (!saved) void putCachedMesh(cacheKey, p3dm);
-      });
-    } else if (persistentCache) {
-      void putCachedMesh(cacheKey, p3dm);
-    }
-    return stats;
   }
 
   // Backward-compatible load(url, classByGuid, opts)
@@ -1897,6 +1800,7 @@ export function createViewer(container, onPick, {
     clear: clearModel, present, fit, setViewPreset, setProjection,
     getProjection: () => projection,
     hasGeometry: (id) => elements.has(id),
+    isGeometryVisible: id => elements.get(id)?.some(entry => entry.visible) ?? false,
     getElementCenter(guid, topBias = 0) {
       const list = elements.get(guid);
       if (!list?.length) return null;
@@ -1906,6 +1810,22 @@ export function createViewer(container, onPick, {
       return center;
     },
     projectPoint,
+    measurementState() {
+      if (!measurePending && !measurements.length) return null;
+      const revision = this.issueScene()?.revision;
+      if (!revision) return null;
+      const points = measurements.flatMap(({a,b}) => [[...a],[...b]]);
+      if (measurePending) points.push(measurePending.point.toArray());
+      return {revision,points};
+    },
+    restoreMeasurements(record) {
+      if (record && (record.revision !== this.issueScene()?.revision || !Array.isArray(record.points)
+          || record.points.length > 400 || !record.points.every(v => Array.isArray(v) && v.length===3
+              && v.every(n => Number.isFinite(n) && Math.abs(n)<=1e9)))) return false;
+      clearMeasurements();
+      for (const coords of record?.points ?? []) addMeasurePoint(new Vector3().fromArray(coords));
+      return true;
+    },
     getMeasurements: () => measurements.map((m) => ({ ...m, screen: projectPoint(m.mid) })),
     getCameraAngles() {
       const offset = camera.position.clone().sub(controls.target);
@@ -1973,9 +1893,11 @@ export function createViewer(container, onPick, {
       return renderer.domElement.toDataURL('image/png');
     },
     dispose() {
+      if (disposed) return;
       disposed = true;
       wanted = [];
       streamStatus.remove();
+      selectionRectangle.remove();
       cancelAnimationFrame(drawFrame);
       clearTimeout(restoreResolution);
       if (animFrame) cancelAnimationFrame(animFrame);
@@ -2001,6 +1923,7 @@ export function createViewer(container, onPick, {
       window.removeEventListener('tectum:theme', updateBackdrop);
       backdrop.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     },
     getElementMeta: (guid) => elements.get(guid)?.find(({ meta }) => meta)?.meta || null,
@@ -2015,6 +1938,24 @@ export function createViewer(container, onPick, {
       return [...out.values()];
     },
     getLoadedGuids: () => [...elements.keys()],
+    issueScene() {
+      if (loadedModels.size !== 1 || modelBounds.isEmpty()) return null;
+      const [layer] = loadedModels.values();
+      if (!layer.ifcRevision || !layer.visible || layer.entries.length !== layer.guids.size) return null;
+      const axes = sceneCoordinationMatrix;
+      if (axes && axes.some((n,i) => (i<12 || i===15) && Math.abs(n - Number(i%5===0)) > 1e-8)) return null;
+      return {
+        revision: layer.ifcRevision, ids: layer.guids,
+        min: modelBounds.min.toArray(), max: modelBounds.max.toArray(),
+        offset: axes ? axes.slice(12,15) : [0,0,0],
+        camera: this.captureCamera(), ortho: projection === 'ortho',
+        up: new Vector3(0,1,0).applyQuaternion(camera.quaternion).toArray(),
+        hidden: layer.entries.filter(entry => !entry.visible).map(entry => entry.guid),
+        planes: renderer.clippingPlanes.map(plane => ({
+          location: plane.coplanarPoint(new Vector3()).toArray(), normal: plane.normal.toArray()
+        }))
+      };
+    },
     captureCamera() {
       return { position: camera.position.toArray(), target: controls.target.toArray(), near: perspectiveCamera.near };
     },

@@ -34,6 +34,14 @@ function parseState(raw) {
     isolate,
     showShell
   };
+  if (raw.measurements !== undefined) {
+    const { revision, points } = raw.measurements ?? {};
+    if (typeof revision !== 'string' || !/^[0-9a-f]{64}$/.test(revision) ||
+        !Array.isArray(points) || !points.length || points.length > 400 || !points.every(validVector)) {
+      throw new TagSetError(400, 'Некорректные параметры 3D-вида.');
+    }
+    state.measurements = {revision, points};
+  }
   const nwdNodes = readNwdRefs(raw.nwdNodes);
   if (nwdNodes.length) state.nwdNodes = nwdNodes;
   if (style !== undefined) state.style = readViewStyle(style);

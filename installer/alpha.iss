@@ -16,15 +16,15 @@
 
 [Setup]
 AppId={#MyAppId}
-AppName={#MyAppName} Alpha
+AppName={#MyAppName} (Isolated)
 Uninstallable=not IsExtract
 UsePreviousAppDir=no
 AppVersion={#AppVersion}
 AppVerName={#MyAppName} {#AppVersion}
 AppPublisher=EDWall-3D contributors
-AppPublisherURL=https://github.com/Kivian-hub/EDWall-3D-Test
-AppSupportURL=https://github.com/Kivian-hub/EDWall-3D-Test/blob/main/SUPPORT.md
-AppUpdatesURL=https://github.com/Kivian-hub/EDWall-3D-Test/releases
+AppPublisherURL=https://github.com/Kivian-hub/EDWall-3D
+AppSupportURL=https://github.com/Kivian-hub/EDWall-3D/blob/main/SUPPORT.md
+AppUpdatesURL=https://github.com/Kivian-hub/EDWall-3D/releases
 AppCopyright=Copyright (c) EDWall-3D contributors
 VersionInfoVersion={#AppVersionNumeric}
 VersionInfoProductVersion={#AppVersionNumeric}
@@ -33,15 +33,15 @@ VersionInfoTextVersion={#AppVersion}
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription={#MyAppName} installer
 VersionInfoCompany=EDWall-3D contributors
-DefaultDirName={autopf}\EDWall-3D Alpha
-DefaultGroupName={#MyAppName} Alpha
+DefaultDirName={autopf}\EDWall-3D Isolated
+DefaultGroupName={#MyAppName} (Isolated)
 UsePreviousGroup=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=EDWall-3D-Setup-Alpha
+OutputBaseFilename=EDWall-3D-Setup-Isolated
 SetupIconFile=..\launcher\portal.ico
 UninstallDisplayIcon={app}\EDWall-3D.exe
 UninstallDisplayName={#MyAppName} {#AppVersion}
@@ -69,7 +69,7 @@ Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\EDWall-3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\EDWall-3D.exe"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName} Alpha"; Filename: "{app}\EDWall-3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\EDWall-3D.exe"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName} (Isolated)"; Filename: "{app}\EDWall-3D.exe"; WorkingDir: "{app}"; IconFilename: "{app}\EDWall-3D.exe"; Tasks: desktopicon
 
 [Code]
 function IsExtract(): Boolean;
@@ -86,5 +86,5 @@ begin
   if FileExists(D + 'Kladis3D.exe') or FileExists(D + 'Tectum3D.exe') or
      (FileExists(D + 'EDWall-3D.exe') and not FileExists(D + 'alpha-desktop.ini') and
       not FileExists(D + 'tectum-installed.ini')) or FileExists(D + 'data\tags.sqlite') then
-    Result := 'Choose a new folder for Alpha. Выберите новую папку для Alpha.';
+    Result := 'Choose a new folder for EDWall-3D. Выберите новую папку для EDWall-3D.';
 end;

@@ -1,5 +1,6 @@
 import { exportTagsWorkbookBytes } from '../core/excel/excel-export.mjs';
 import { currentLanguage, setI18nText, t } from './i18n.js';
+import { auditScope } from './audit-scope.js';
 
 const limit = 32 * 1024 * 1024;
 const receiptType = 'edwall.portable.receipt.v1';
@@ -66,12 +67,13 @@ function connectAudit(nonce) {
   });
 }
 
-async function deliver(port, nonce, tags, standard) {
+async function deliver(port, nonce, tags, standard, recheck) {
   const count = tags.length;
   const xlsx = await exportTagsWorkbookBytes(tags, 'en');
   if (xlsx.byteLength > limit) throw new Error(t('exchange.size'));
   const bytes = xlsx.buffer.slice(xlsx.byteOffset, xlsx.byteOffset + xlsx.byteLength);
   const sha256 = await digest(bytes);
+  await recheck();
   await new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error(t('exchange.timeout'))), 180000);
     port.onmessage = ({ data }) => {
@@ -84,7 +86,7 @@ async function deliver(port, nonce, tags, standard) {
   });
 }
 
-export function startExchange({ soma, getTags, open, initialize, notify }) {
+export function startExchange({ soma, getTags, store, sceneCounts, confirmDialog, open, initialize, notify }) {
   if (location.protocol !== 'file:' || window.top !== window) return initialize();
   const button = document.createElement('button');
   button.type = 'button';
@@ -106,15 +108,47 @@ export function startExchange({ soma, getTags, open, initialize, notify }) {
     const tags = getTags();
     if (!tags.length || tags.length > 100000) return show('error', t('exchange.rows'));
     const standard = soma.identity();
-    const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const folder = store.getFolderHandle();
+    const { projectName } = store.getState();
     button.disabled = true;
     let port;
     try {
-      show('sending', t('exchange.sending', { count: tags.length }));
+      const scope = () => auditScope(tags, folder).catch(() => { throw new Error(t('exchange.accessError')); });
+      const { rows, policy } = await scope();
+      const unchanged = () => {
+        if (getTags() !== tags || store.getFolderHandle() !== folder ||
+            store.getState().projectName !== projectName || JSON.stringify(soma.identity()) !== JSON.stringify(standard)) {
+          throw new Error(t('exchange.changed'));
+        }
+      };
+      unchanged();
+      if (!rows.length) return show('error', t('exchange.noAccess', { total: tags.length }));
+      const message = [
+        t('exchange.project', { project: projectName }),
+        standard ? t('exchange.standard', standard) : t('exchange.noStandard'),
+        '',
+        t('exchange.scope', { total: tags.length, ...sceneCounts() }),
+        t('exchange.allowed', { excluded: tags.length - rows.length, count: rows.length }),
+        t(policy ? 'exchange.policy' : 'exchange.local'),
+        '',
+        t('exchange.contents')
+      ].join('\n');
+      if (!await confirmDialog({
+        title: t('exchange.preview'), message, confirmLabel: t('exchange.send'), danger: false
+      })) return;
+      unchanged();
+      const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
+      show('sending', t('exchange.sending', { count: rows.length }));
       port = await connectAudit(nonce);
-      if (getTags() !== tags || JSON.stringify(soma.identity()) !== JSON.stringify(standard)) throw new Error(t('exchange.changed'));
-      await deliver(port, nonce, tags, standard);
-      show('received', t('exchange.received', { count: tags.length }));
+      unchanged();
+      await deliver(port, nonce, rows, standard, async () => {
+        const next = await scope();
+        unchanged();
+        if (policy !== next.policy || next.rows.length !== rows.length || next.rows.some((row, i) => row !== rows[i])) {
+          throw new Error(t('exchange.changed'));
+        }
+      });
+      show('received', t('exchange.received', { count: rows.length }));
     } catch (error) { show('error', error.message); }
     finally { port?.close(); button.disabled = false; }
   };

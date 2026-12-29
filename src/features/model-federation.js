@@ -7,6 +7,54 @@ import { formatNwdGeometryBudget, readNwdGeometryBudget } from '../nwd-geometry-
 export function createModelFederationController(ctx) {
   const { get } = ctx;
 
+  function layerControl(loading, stop) {
+    const cancel = get('scene-stop-layer');
+    if (!cancel) return;
+    setI18nText(cancel, 'modelFederation.stopOpening');
+    cancel.hidden = false;
+    cancel.disabled = false;
+    const interrupt = () => {
+      loading.cancelled = true;
+      cancel.disabled = true;
+      stop();
+    };
+    cancel.addEventListener('click', interrupt);
+    return () => {
+      cancel.removeEventListener('click', interrupt);
+      cancel.hidden = true;
+    };
+  }
+
+  const sceneTools = [
+    'measure-toggle', 'ortho-toggle', 'xray-toggle', 'sec-x', 'sec-y', 'sec-z', 'sec-x-min', 'sec-y-min', 'sec-z-min',
+    'sec-around', 'screenshot-btn', 'dim-opacity', 'scene-quick-measure'
+  ];
+
+  function stoppedScene() {
+    ctx.activeModelUrl = '';
+    ctx.openingModel = false;
+    ctx.federatedUrls = new Set();
+    ctx.syncNwdTree();
+    // Refresh selection and frame counts after the prior scene was cleared.
+    ctx.showModel();
+    ctx.modelReady = false;
+    get('overview').hidden = true;
+    renderFederationList();
+    ctx.renderTree();
+    ctx.connection.textContent = t('main.noModel');
+    ctx.connection.dataset.state = 'ready';
+    ctx.resetButton.disabled = true;
+    for (const id of sceneTools) {
+      const node = get(id);
+      if (node) node.disabled = true;
+    }
+    get('ifc-upload-btn').disabled = false;
+    ctx.setSceneProgress(t('modelFederation.stoppedOpening'), 0);
+    const retry = get('scene-retry-btn');
+    retry.hidden = false;
+    retry.focus({preventScroll:true});
+  }
+
   function showModelLimitFallback(error) {
     document.getElementById('model-limit-fallback')?.remove();
     const dialog = document.createElement('dialog');
@@ -37,7 +85,7 @@ export function createModelFederationController(ctx) {
           await window.__TECTUM_RUNTIME__.downloadBackupZip();
         } else {
           const response = await apiFetch('/api/backup.zip');
-          if (!response.ok) throw new Error('HTTP ' + response.status);
+          if (!response.ok) throw new Error(t(response.status === 413 ? 'network.backupSize' : 'transport.dataUnavailable'));
           downloadBlob(await response.blob(), 'EDWall-3D.edwall.zip');
         }
       } catch (exportError) {
@@ -213,10 +261,12 @@ export function createModelFederationController(ctx) {
     }
   }
 
+  let limits;
   async function loadModelList() {
     const select = get('ifc-model-select');
     try {
-      const { models, storage } = await ctx.read('/api/models');
+      const { models, storage, uploadLimits } = await ctx.read('/api/models');
+      limits = uploadLimits;
       ctx.availableModels = models;
       if (select) {
         select.replaceChildren(...models.map((m) => new Option(m.name, m.url)));
@@ -255,19 +305,20 @@ export function createModelFederationController(ctx) {
       if (ctx.cachedNavigationLayers.delete(m.url) && ctx.viewer.getLoadedModels().some((layer) => layer.key === m.url)) {
         ctx.viewer.setModelVisibility(m.url, true);
       } else {
-        await loadFederatedGeometry(m);
+        await loadFederatedGeometry(m, {
+          ...ctx.modelLoadProgress,
+          onLayerStart: stop => layerControl(loading, stop)
+        });
       }
       if (loads !== ctx.pendingLayerLoads) return false;
       ctx.federatedUrls.add(m.url);
+      if (!ctx.activeModelUrl) ctx.activeModelUrl = m.url;
       if (!ctx.modelReady) {
         ctx.modelReady = true;
         ctx.connection.textContent = t('modelFederation.modelLoaded');
         ctx.connection.dataset.state = 'ready';
         ctx.resetButton.disabled = false;
-        for (const id of [
-          'measure-toggle', 'ortho-toggle', 'xray-toggle', 'sec-x', 'sec-y', 'sec-z', 'sec-x-min', 'sec-y-min', 'sec-z-min',
-          'sec-around', 'screenshot-btn', 'dim-opacity', 'ifc-model-select', 'ifc-upload-btn'
-        ]) {
+        for (const id of [...sceneTools, 'ifc-model-select', 'ifc-upload-btn']) {
           const node = get(id);
           if (node) node.disabled = false;
         }
@@ -282,9 +333,16 @@ export function createModelFederationController(ctx) {
       if (loading.link) await ctx.runAutoLink({ notify: true }).catch(() => {});
       return true;
     } catch (error) {
-      if (error.name === 'AbortError' || loads !== ctx.pendingLayerLoads) return false;
-      ctx.setSceneProgress(t('modelFederation.openModelFailed', { message: error.message }), 0);
-      ctx.toaster.show(t('modelFederation.openModelFailed', { message: error.message }));
+      if (loads !== ctx.pendingLayerLoads) return false;
+      if (loading.cancelled) {
+        ctx.setSceneProgress('', 0);
+        renderFederationList();
+        ctx.toaster.show(t('modelFederation.stoppedOpening'));
+        if (!ctx.modelReady) ctx.showFileStart(true);
+        return false;
+      }
+      if (error.name === 'AbortError') return false;
+      ctx.modelSupport.failed(error.code,error.details);
       return false;
     }
   }
@@ -297,7 +355,8 @@ export function createModelFederationController(ctx) {
       return;
     }
     ctx.activeModelUrl = url;
-    ctx.pendingLayerLoads = new Map();
+    const loads = ctx.pendingLayerLoads = new Map();
+    const loading = {};
     const target = ctx.availableModels.find((m) => m.url === url);
     ctx.setSceneProgress(t('modelFederation.switchingModel'), 5);
     try {
@@ -305,7 +364,10 @@ export function createModelFederationController(ctx) {
       ctx.syncNwdTree();
       ctx.federatedUrls = new Set([url]);
       const classByGuid = new Map(ctx.tags.flatMap((tag) => tag.geometryIds.map((id) => [id, tag.ifcClass])));
-      await ctx.viewer.loadModel(url, { url, meshUrl: target?.meshUrl, attUrl: target?.attUrl || '', format: target?.format || '' }, classByGuid, ctx.modelLoadProgress);
+      await ctx.viewer.loadModel(url, { ...target, url }, classByGuid, {
+        ...ctx.modelLoadProgress, onLayerStart: stop => layerControl(loading, stop)
+      });
+      if (loads !== ctx.pendingLayerLoads) return;
       ctx.setSceneProgress('', 100);
       renderFederationList();
       ctx.syncNwdTree();
@@ -315,8 +377,10 @@ export function createModelFederationController(ctx) {
       await ctx.runAutoLink({ notify: true }).catch(() => {});
       ctx.promptIfcImportForLayer(target?.name || '', url);
     } catch (error) {
+      if (loads !== ctx.pendingLayerLoads) return;
+      if (loading.cancelled) return stoppedScene();
       if (error.name === 'AbortError') return;
-      ctx.setSceneProgress(t('modelFederation.openModelFailed', { message: error.message }), 0);
+      ctx.modelSupport.failed(error.code);
       if (error.code === 'NWD_MODEL_TOO_LARGE') showModelLimitFallback(error);
     }
   }
@@ -358,12 +422,18 @@ export function createModelFederationController(ctx) {
     });
     let payload = {};
     try { payload = await res.json(); } catch {}
-    if (!res.ok) throw new Error(payload.error || t('modelFederation.ifcUploadFailed', { status: res.status }));
+    if (!res.ok) {
+      const denied = res.status===401 || res.status===403;
+      const format = payload.code==='MODEL_FORMAT_EXPECTED';
+      throw Object.assign(new Error(t('modelFederation.ifcUploadFailed', { status: res.status })),
+        {code:denied?'access':format?'format':payload.code,reference:denied?payload.reference:null});
+    }
     onPct?.(100);
     return payload;
   }
 
   async function uploadModelAttWithProgress(modelId, file, onPct) {
+    if (file.size > limits?.attBytes) throw Object.assign(new Error(t('support.attSize')), { code:'ATT_UPLOAD_LIMIT' });
     const endpoint = `/api/models/${modelId}/att`;
     onPct?.(0);
     const res = await apiFetch(endpoint, {
@@ -376,7 +446,8 @@ export function createModelFederationController(ctx) {
     });
     let payload = {};
     try { payload = await res.json(); } catch {}
-    if (!res.ok) throw new Error(payload.error || t('modelFederation.attUploadFailed', { status: res.status }));
+    if (!res.ok) throw Object.assign(new Error(t('modelFederation.attUploadFailed', { status:res.status })),
+      {code:payload.code || 'attributes'});
     onPct?.(100);
     return payload;
   }
@@ -399,9 +470,7 @@ export function createModelFederationController(ctx) {
       }
       ctx.toaster.show(t('modelFederation.attLinked', { name: fresh.name }));
     } catch (error) {
-      ctx.setSceneProgress('', 0);
-      ctx.selectionStatus.textContent = error.message;
-      ctx.toaster.show(error.message);
+      ctx.modelSupport.failed(['ATT_UPLOAD_LIMIT','MODEL_STORAGE','ATT_UNCONFIRMED'].includes(error.code) ? error.code : 'attributes');
     }
   }
 
@@ -428,15 +497,23 @@ export function createModelFederationController(ctx) {
     const usedAtts = new Set();
 
     try {
+      if (modelFiles.some(file => file.size > limits?.modelBytes)) {
+        ctx.modelSupport.failed('MODEL_UPLOAD_LIMIT');
+        return;
+      }
+      if (attFiles.some(file => file.size > limits?.attBytes)) {
+        ctx.modelSupport.failed('ATT_UPLOAD_LIMIT');
+        return;
+      }
       for (const file of modelFiles) {
         if (isPortableMode() && /\.(nwd|nwc|nwf)$/i.test(file.name)) {
           ctx.setSceneProgress(t('model.nwdUploadPreflight', {
             name: file.name, size: formatBytes(file.size), limit: formatNwdGeometryBudget(readNwdGeometryBudget())
           }), null);
         } else if (isPortableMode()) ctx.setSceneProgress(t('modelFederation.connectingFile', { name: file.name, size: formatBytes(file.size) }), null);
-        else ctx.setSceneProgress(t('modelFederation.uploadingFile', { name: file.name, size: formatBytes(file.size) }), 2);
+        else ctx.setSceneProgress(t('modelFederation.uploadingFile', { name: file.name, size: formatBytes(file.size) }), null);
         let payload = await uploadIfcWithProgress(file, (pct) => {
-          if (isPortableMode() && pct === 0 && /\.(nwd|nwc|nwf)$/i.test(file.name)) return;
+          if (pct === 0 && (!isPortableMode() || /\.(nwd|nwc|nwf)$/i.test(file.name))) return;
           ctx.setSceneProgress(t('modelFederation.uploadingProgress', { name: file.name, size: formatBytes(file.size), percent: pct }), pct);
         });
 
@@ -468,22 +545,23 @@ export function createModelFederationController(ctx) {
         await loadModelList();
         const rvmModels = ctx.availableModels.filter((m) => m.format === 'rvm');
         if (!rvmModels.length) {
-          throw new Error(t('modelFederation.rvmRequired'));
+          ctx.modelSupport.failed('attributes');
+          return;
         }
         for (const attFile of remainingAtts) {
           const stem = fileStem(attFile.name);
           const target = rvmModels.find((m) => fileStem(m.name) === stem)
             || (rvmModels.length === 1 ? rvmModels[0] : null);
           if (!target) {
-            throw new Error(t('modelFederation.rvmNotFound', { stem }));
+            ctx.modelSupport.failed('attributes');
+            return;
           }
           await attachAttToModel(target, attFile);
         }
       }
     } catch (error) {
-      ctx.setSceneProgress('', 0);
-      ctx.selectionStatus.textContent = error.message;
-      ctx.toaster.show(error.message);
+      if (error.name === 'AbortError') return;
+      ctx.modelSupport.failed(error.code,error.details,error.reference);
       if (error.code === 'NWD_MODEL_TOO_LARGE') showModelLimitFallback(error);
     } finally {
       uploadButton.disabled = false;
@@ -495,6 +573,8 @@ export function createModelFederationController(ctx) {
 
   return {
     allFormats,
+    layerControl,
+    stoppedScene,
     activeModelTypes,
     syncModelPanel,
     renderFederationList,
