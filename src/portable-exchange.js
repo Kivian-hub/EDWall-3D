@@ -67,9 +67,9 @@ function connectAudit(nonce) {
   });
 }
 
-async function deliver(port, nonce, tags, standard, recheck) {
+async function deliver(port, nonce, tags, standard, project, recheck) {
   const count = tags.length;
-  const xlsx = await exportTagsWorkbookBytes(tags, 'en');
+  const xlsx = await exportTagsWorkbookBytes(tags, 'en', project);
   if (xlsx.byteLength > limit) throw new Error(t('exchange.size'));
   const bytes = xlsx.buffer.slice(xlsx.byteOffset, xlsx.byteOffset + xlsx.byteLength);
   const sha256 = await digest(bytes);
@@ -82,7 +82,7 @@ async function deliver(port, nonce, tags, standard, recheck) {
           data.status === 'received' && data.count === count) resolve();
       else reject(new Error(t('exchange.rejected')));
     };
-    const payload = { type: sendType, sender: '3D', receiver: 'Audit', nonce, sha256, standard, count, bytes };
+    const payload = { type: sendType, sender: '3D', receiver: 'Audit', nonce, sha256, standard, project, count, bytes };
     payload.source = 'model';
     port.postMessage(payload, [bytes]);
   });
@@ -116,20 +116,23 @@ export function startExchange({ runtime, soma, modelTags, getTags, store, sceneC
     button.disabled = true;
     let port;
     try {
+      const { projectKey } = await import('../core/documents/registry-store.mjs');
+      const key = projectKey(project.db, projectName);
+      if (!key) throw new Error(t('exchange.changed'));
       const tags = await modelTags();
       if (!tags.length || tags.length > 100000) return show('error', t('exchange.rows'));
       const scope = input => auditScope(input, folder).catch(() => { throw new Error(t('exchange.accessError')); });
       const { rows, policy } = await scope(tags);
       const unchanged = () => {
         if (runtime.getCatalog() !== project || getTags() !== catalog || store.getFolderHandle() !== folder ||
-            store.getState().projectName !== projectName || JSON.stringify(soma.identity()) !== JSON.stringify(standard)) {
+            store.getState().projectName !== projectName || projectKey(project.db, projectName) !== key || JSON.stringify(soma.identity()) !== JSON.stringify(standard)) {
           throw new Error(t('exchange.changed'));
         }
       };
       unchanged();
       if (!rows.length) return show('error', t('exchange.noAccess', { total: tags.length }));
       const message = [
-        t('exchange.project', { project: projectName }),
+        t('exchange.project', { project: key }),
         standard ? t('exchange.standard', standard) : t('exchange.noStandard'),
         '',
         t('exchange.scope', { total: tags.length, ...sceneCounts() }),
@@ -147,7 +150,7 @@ export function startExchange({ runtime, soma, modelTags, getTags, store, sceneC
       show('sending', t('exchange.sending', { count: rows.length }));
       port = await connectAudit(nonce);
       unchanged();
-      const sha256 = await deliver(port, nonce, rows, standard, async () => {
+      const sha256 = await deliver(port, nonce, rows, standard, key, async () => {
         const latest = await modelTags();
         const next = await scope(latest);
         unchanged();

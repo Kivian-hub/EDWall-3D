@@ -43,7 +43,7 @@ function nativeEvents(db) {
 
 // The project database owns the append-only register. Native links remain available
 // in their original tables, including those from earlier versions of EDWall.
-function projectKey(db, fallback) {
+export function projectKey(db, fallback) {
   return db.prepare("SELECT json_extract(payload,'$.project') AS name FROM document_link_register " +
     "UNION ALL SELECT json_extract(payload,'$.project') FROM document_pdf_review LIMIT 1").get()?.name || fallback;
 }

@@ -126,7 +126,7 @@ export function buildXlsxBytes(sheet) {
   return buildWorkbookBytes([sheet]);
 }
 
-function tagsSheet(tags, lang = 'ru') {
+function tagsSheet(tags, lang = 'ru', project) {
   const en = lang === 'en';
   const headers = en
     ? ['Tag', 'Name', 'Category', 'IFC Class', 'Discipline', 'Module', 'PBS', 'Storey', 'Status', 'GlobalId', '3D']
@@ -137,13 +137,21 @@ function tagsSheet(tags, lang = 'ru') {
     (tag.geometryIds || []).join(', '),
     tag.geometryIds?.length || tag.nwdLinked ? (en ? 'Yes' : 'Да') : tag.unverified ? (en ? 'Unverified' : 'Не проверено') : (en ? 'No' : 'Нет')
   ]);
-  const widths = headers.map((_, i) => (i === 1 || i === 9 ? 34 : 18));
+  if (project !== undefined) {
+    if (typeof project !== 'string' || !project.trim() || project !== project.trim() || /[\x00-\x1f\x7f]/.test(project))
+      throw new TypeError('Invalid model project');
+    headers.push(en ? 'Model project' : 'Проект модели');
+    for (const row of rows) row.push(project);
+  }
+  const widths = headers.map((_, i) => (i === 1 || i === 9 || i === 11 ? 34 : 18));
   return { sheetName: en ? 'Tag Register' : 'Реестр тегов', headers, rows, widths };
 }
 
-export function exportModelCsv(tags, lang) {
-  const {headers,rows}=tagsSheet(tags,lang);
-  const cell=value=>{
+export function exportModelCsv(tags, lang, project) {
+  const {headers,rows}=tagsSheet(tags,lang,project);
+  const cell=(value,index)=>{
+    // Keep a literal apostrophe distinguishable from CSV formula escaping.
+    if(index===11 && value.startsWith("'"))value="'"+value;
     let text=String(value??'');
     if(/^[\s\uFEFF]*[=+@-]/.test(text))text="'"+text;
     return '"'+text.replaceAll('"','""')+'"';
@@ -151,8 +159,8 @@ export function exportModelCsv(tags, lang) {
   return '\uFEFF'+[headers,...rows].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
 }
 
-export function exportTagsWorkbookBytes(tags, lang = 'ru') {
-  return buildXlsxBytes(tagsSheet(tags, lang));
+export function exportTagsWorkbookBytes(tags, lang = 'ru', project) {
+  return buildXlsxBytes(tagsSheet(tags, lang, project));
 }
 
 export function exportNwdWorkbookBytes(objects, properties, tags = [], lang = 'ru') {

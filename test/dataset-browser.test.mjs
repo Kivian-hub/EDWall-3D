@@ -293,10 +293,19 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   await page.evaluate(() => window.__TECTUM_DOCUMENT_WORKSPACE__.show('PV-001'));
   await page.locator('#documents-list button').filter({ hasText: 'test.pdf' }).first().click();
   await page.locator('#documents-pdf-preview').waitFor();
+  // The native viewer may take focus or scroll its parent as it loads.
+  // Open the text layer only once this PDF frame has navigated.
+  await page.waitForFunction(() => window.frames.length > 0 &&
+    document.getElementById('documents-pdf-preview')?.contentWindow);
+  const pdfFrame = await page.locator('#documents-pdf-preview').elementHandle();
+  const viewer = await pdfFrame.contentFrame();
+  await viewer.waitForURL(/^blob:/, { waitUntil: 'load' });
   await page.locator('#documents-pdf-text summary').click();
   const pdfMention = page.locator('#documents-pdf-text mark[data-mention="PV-001"]').first();
   await pdfMention.waitFor({ timeout: 30000 });
   assert.equal(await pdfMention.getAttribute('role'), 'button');
+  await pdfMention.scrollIntoViewIfNeeded();
+  await pdfMention.hover();
   await pdfMention.click();
   await page.locator('#documents-dialog').waitFor({ state: 'hidden' });
   await page.waitForFunction(() => window.__TECTUM_ACTIVE_TAG__?.()?.code === 'PV-001', null, { timeout: 30000 });
