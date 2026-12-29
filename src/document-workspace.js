@@ -1,4 +1,4 @@
-import { tagLanguage } from '../core/documents/ocr-language.mjs';
+import { ocrIndex } from '../core/documents/ocr-language.mjs';
 import JSZip from 'jszip';
 import { setupDocumentRegister } from './document-register-ui.js';
 import readExcelFile from 'read-excel-file/web-worker';
@@ -94,7 +94,7 @@ async function extractPdf(bytes, { signal, onProgress, page } = {}) {
 async function indexPdf(bytes, tags, options = {}) {
   const locations = await extractPdf(bytes, options);
   if (!locations.some(row => !row.text.trim())) return locations;
-  const language = tagLanguage(tags);
+  const indexText = ocrIndex(tags);
   await import('../core/documents/offline-ocr.mjs');
   let length = locations.reduce((n,row) => n + row.text.length, 0);
   for (const row of locations) {
@@ -102,9 +102,9 @@ async function indexPdf(bytes, tags, options = {}) {
     checkAbort(options.signal);
     const {image} = await extractPdf(bytes, {page:row.page,signal:options.signal});
     try {
-      const words = await globalThis.EDWallOCR(image, {language});
+      const words = await globalThis.EDWallOCR(image, {language:'eng+rus'});
       checkAbort(options.signal);
-      row.text = words.map(word => word.text).join(' ').trim();
+      row.text = indexText(words.map(word => word.text).join(' ').trim());
       if (row.text) row.label += ' · OCR';
       length += row.text.length;
       if (length > 2000000) throw new Error(t('documents.pdfReadError'));
