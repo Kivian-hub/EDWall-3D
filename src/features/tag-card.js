@@ -141,6 +141,8 @@ export function createTagCardController(ctx) {
         ctx.modelColors.open({ codes: [tag.code] }, t('main.tagLabel', { code: tag.code }))),
       button(t('main.edit'), 'secondary-action', () => ctx.openTagEdit(tag)),
       documentsButton,
+      ...(!ctx.report ? [button(t('documents.register'), 'secondary-action card-register', () =>
+        void ctx.documentWorkspace.openRegister(tag.code))] : []),
       button(t('main.qrLabel'), 'secondary-action', () => openTagQrDialog(tag.code, label))
     );
     if (!tag.geometryIds.length && !registryGeometry.length && !ctx.activeNwd && ctx.modelReady && !ctx.indexingNwdLinks) {
@@ -237,7 +239,13 @@ export function createTagCardController(ctx) {
         });
         const payload = await res.json();
         if (!res.ok) throw new Error(payload.error || t('main.fileUploadFailed'));
-        ctx.toaster.show(t('main.fileAttached', { name: file.name }));
+        let message = t('main.fileAttached', { name: file.name });
+        if (/[.]pdf$/i.test(file.name)) {
+          try {
+            if (!await ctx.documentWorkspace.indexAttachment(file,tag.code)) message += ' ' + t('documents.scanPending');
+          } catch { message += ' ' + t('documents.scanFailed'); }
+        }
+        ctx.toaster.show(message);
         await ctx.chooseTag(tag.code, false, false);
       } catch (error) {
         ctx.toaster.show(error.message);

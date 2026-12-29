@@ -28,6 +28,12 @@ Extract the whole ZIP to a writable folder and open `EDWall-3D.html` in Edge or 
 
 If you chose an in-memory project, use **Download backup** before closing the tab. Keep the archive with the models and attachments. [Restore a project](docs/PORTABLE-PROJECT-ARCHIVE.md)
 
+## Document links and PDF checks
+
+Open Documents and apply your Standard rules before adding PDFs. The PDF tag check lists exact matches, possible naming errors and pages without a text layer. Check saved PDFs to apply new rules to earlier revisions. Choose Save report for Audit and open the report in Audit to record comments and proposed corrections. Findings do not create equipment tags.
+
+Document links shows the source page, revision and decision history for each tag. Confirm or reject a finding, or link a document to several tags, one per line. Save the register to exchange it with the same project in Audit, Handover or Hub. The register and the PDF report include excerpts and comments, without the original files. Share them only with authorized recipients.
+
 ## Downloads
 
 | File | When to use it |

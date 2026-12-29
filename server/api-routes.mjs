@@ -57,7 +57,7 @@ export function createApiRouter({
     return { status: 200, bytes, contentType, filename };
   }
 
-  return async function handleApi({ method, pathname, searchParams = new URLSearchParams(), body = undefined, portalUrl, ifMatch = '' }) {
+  return async function handleApi({ method, pathname, searchParams = new URLSearchParams(), body = undefined, portalUrl, ifMatch = '', readOnly = false }) {
     const ew03Scene = ew03SceneApi.handle(method, pathname, body || {}, { ifMatch, requirePrecondition: strictEditPreconditions });
     if (ew03Scene) return ew03Scene;
     if (pathname === '/api/soma/active-revision' && method === 'GET') return ok(activeRevisionProjection(catalog.soma.state()));
@@ -72,6 +72,20 @@ export function createApiRouter({
     if (sqlSource && postgresSources && method === 'POST') {
       return sqlSource[2] === 'preview' ? ok(await postgresSources.preview(sqlSource[1])) :
         ok(await postgresSources.import(sqlSource[1], body), 201);
+    }
+    if (pathname === '/api/documents/register/review') {
+      const { readReview, writeReview } = await import('../core/documents/registry-store.mjs');
+      if (method === 'GET') return ok({ ...readReview(catalog.db, getProject().name), readOnly });
+      if (method === 'POST') {
+        if (readOnly) throw new TagSetError(403,'Editor access required.');
+        return ok(writeReview(catalog.db, getProject().name, body));
+      }
+    }
+    if (pathname === '/api/documents/register') {
+      const { readRegister, writeRegister } = await import('../core/documents/registry-store.mjs');
+      if (method === 'GET') return ok({ ...readRegister(catalog.db, getProject().name), readOnly });
+      if (readOnly) throw new TagSetError(403,'Editor access required.');
+      if (method === 'POST') return ok(writeRegister(catalog.db, getProject().name, body));
     }
     if (pathname === '/api/documents') {
       if (method === 'POST') { const document = catalog.documents.add(body); await catalog.documents.flush?.(); return ok(document, 201); }

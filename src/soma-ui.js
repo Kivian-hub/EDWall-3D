@@ -65,7 +65,7 @@ function reviewNotice({evidence:summary,masks,separate}) {
   return block;
 }
 
-export function setupSoma({read,write,refresh,report,openRow,notify}){
+export function setupSoma({read,write,refresh,report,openRow,notify,onPublication}){
   const launch=document.getElementById('soma-open');
   launch.hidden=!!report;
   let state={},model,version=0,generation=0,tags=[],project='',selection={};
@@ -157,6 +157,7 @@ export function setupSoma({read,write,refresh,report,openRow,notify}){
     await checkTags(tags);
     if(ticket!==version || state!==next)return;
     refresh();
+    if(action==='apply' && next.data)onPublication?.(next.data);
     if(!recovered)return 'saved';
     // A revision label can refer to another project. A choice also belongs
     // to one activation, object and field, including a cleared override.

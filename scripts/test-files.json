@@ -68,6 +68,7 @@
   "test/document-model-migration.test.mjs",
   "test/server-docker.test.mjs",
   "test/document-versioning.test.mjs",
+  "test/document-register.test.mjs",
   "test/ew03-scene-review.test.mjs",
   "test/ew03-scene-api.test.mjs",
   "test/wire-acceptance.test.mjs",

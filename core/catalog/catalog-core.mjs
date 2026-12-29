@@ -134,6 +134,9 @@ function migrate(db, seedData) {
     }
     if (version < 25) migrateParentMetadata(db);
     if (version < 26) migrateDocumentModel(db);
+    // Optional, additive side table. Older catalogs retain their original document rows.
+    db.exec('CREATE TABLE IF NOT EXISTS document_link_register (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload))) STRICT');
+    db.exec('CREATE TABLE IF NOT EXISTS document_pdf_review (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload))) STRICT');
     if (version > schemaVersion) throw new Error('Откройте проект в более новой версии EDWall-3D.');
     db.exec('COMMIT');
   } catch (error) {

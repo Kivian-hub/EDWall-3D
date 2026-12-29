@@ -9,6 +9,8 @@ import { openCatalog } from '../core/catalog/catalog.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import PDFDocument from 'pdfkit';
 import JSZip from 'jszip';
+import { tables } from '../core/soma/soma-contract.mjs';
+import { somaCsv } from '../src/soma-input.js';
 
 test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions', { timeout: 120_000 }, async t => {
   const folder = await mkdtemp(join(tmpdir(), 'portal-file-sources-'));
@@ -463,4 +465,66 @@ test('document indexing exposes progress and cancels without saving a document',
   await page.locator('#documents-list button').filter({ hasText: 'after-cancel.pdf' }).waitFor({ timeout: 35_000 });
   assert.match(await page.locator('#documents-status').innerText(), /Сохранена версия 1/);
   assert.equal((await (await page.request.get(portal.url + '/api/documents')).json()).documents.length, 1);
+});
+
+test('A PDF upload checks Standard masks and persists the reviewed link to its source page', {timeout:90000}, async t => {
+  const folder = await mkdtemp(join(tmpdir(),'pdf-check-'));
+  const dbPath = join(folder,'project.sqlite');
+  const catalog = openCatalog(dbPath,{seedDemo:false});
+  const kit = await JSZip.loadAsync(await readFile(new URL('./fixtures/soma-demo.zip',import.meta.url)));
+  const input = {format:'CSV',raw:Object.fromEntries(await Promise.all(tables.map(async key => {
+    const csv = await kit.file('R1/CSV/' + key + '.csv').async('string');
+    return [key,somaCsv(csv,key)];
+  })))};
+  catalog.soma.apply({...input,token:catalog.soma.preview(input).token});
+  catalog.importExcel({name:'Equipment',source:'Input.xlsx',sheet:'Pumps',headerRow:1,tagColumn:0,
+    headers:['Tag'],rows:[['1140-UP-001']]});
+  catalog.close();
+  const portal = await startPortal({port:0,dbPath});
+  const browser = await chromium.launch({channel:process.env.IFC_BROWSER || 'msedge'});
+  t.after(async () => { await browser.close(); await portal.close(); await rm(folder,{recursive:true,force:true}); });
+  const page = await browser.newPage({locale:'en-US'});
+  const errors = [];
+  page.on('pageerror',error => errors.push(error.message));
+  page.setDefaultTimeout(12000);
+  const pdf = new PDFDocument();
+  const chunks = [];
+  const complete = new Promise(resolve => pdf.on('end',() => resolve(Buffer.concat(chunks))));
+  pdf.on('data',chunk => chunks.push(chunk));
+  pdf.text('Pump 1140-UP-001');
+  pdf.addPage().text('Pump 1140-UP-01');
+  pdf.end();
+  const buffer = await complete;
+  await page.goto(portal.url+'?lang=en');
+  await page.locator('#catalog-toggle-data').click();
+  await page.locator('#documents-open').click();
+  await page.locator('#documents-file').setInputFiles({name:'sheet.pdf',buffer,mimeType:'application/pdf'});
+  await page.locator('#documents-submit').click();
+  await page.locator('#documents-list button').filter({hasText:'sheet.pdf'}).waitFor();
+  const endpoint = portal.url + '/api/documents/register';
+  const {report} = await (await page.request.get(endpoint+'/review')).json();
+  assert.ok(report,await page.locator('#documents-status').innerText());
+  assert.equal(report.documents[0].origin,'3D');
+  assert.deepEqual(report.documents[0].items.map(item => [item.tag,item.kind,item.page]),
+    [['1140-UP-001','exact',1],['1140-UP-01','near',2]]);
+  await page.locator('[data-pdf-tags="3D"]').click();
+  const draft = page.locator('[data-pdf-review="3D"]');
+  await draft.getByRole('button',{name:'Show in PDF'}).last().click();
+  await draft.locator('canvas').first().waitFor();
+  assert.ok(await draft.locator('canvas').first().evaluate(canvas => canvas.width > 1000));
+  await draft.getByRole('button',{name:'Close',exact:true}).click();
+  await page.locator('#documents-register').click();
+  const register = page.locator('[data-document-register="3D"]');
+  const confirm = () => register.getByRole('button',{name:'Confirm',exact:true}).first().click();
+  await confirm();
+  await register.getByLabel('Reviewed by').fill('Engineer');
+  await register.getByLabel('Note').fill('Verified against pump sheet');
+  await confirm();
+  await register.locator('article').getByText('Confirmed',{exact:true}).first().waitFor();
+  const saved = await (await page.request.get(endpoint)).json();
+  assert.equal(saved.registry.events.at(-1).action,'confirm');
+  assert.equal(saved.registry.events.at(-1).author,'Engineer');
+  await register.getByRole('button',{name:'Open source'}).first().click();
+  await page.locator('#documents-pdf-preview').waitFor();
+  assert.deepEqual(errors,[]);
 });

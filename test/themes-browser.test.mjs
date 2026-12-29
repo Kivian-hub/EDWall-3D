@@ -384,7 +384,7 @@ test('Portable Audit receiver sees only permitted rows and a late permission cha
     '<!doctype html><script>',
     'const nonce = location.hash.split("=")[1], channel = new MessageChannel();',
     'channel.port1.onmessage = ({data}) => {',
-    '  window.packet = { count: data.count, bytes: Array.from(new Uint8Array(data.bytes)) };',
+    '  window.packet = { count: data.count, bytes: Array.from(new Uint8Array(data.bytes)), links: data.documentLinks };',
     '  channel.port1.postMessage({type:"edwall.portable.receipt.v1", nonce, sha256:data.sha256, count:data.count, status:"received"});',
     '};',
     'opener.postMessage({ type:"edwall.portable.ready.v1", receiver:"Audit", nonce }, "*", [channel.port2]);',
@@ -401,6 +401,13 @@ test('Portable Audit receiver sees only permitted rows and a late permission cha
   // Emulate the browser folder handle only. The policy reader and transport run in the app.
   await page.evaluate(() => {
     window.allowed = ['P-001'];
+    const project = window.__TECTUM_RUNTIME__.getCatalog();
+    for (const code of ['P-001','P-002']) {
+      const text = code + ' data';
+      project.documents.addBytes({name:code+'.pdf',bytes:new TextEncoder().encode('%PDF-'+text),locations:[{label:'Page 1',page:1,text}]});
+    }
+    project.documents.addBytes({name:'shared.pdf',bytes:new TextEncoder().encode('%PDF-mixed'),
+      locations:[{label:'Page 2',page:2,text:'P-001 and P-002'}]});
     const folder = {
       queryPermission: async () => 'granted',
       async getFileHandle(name) {
@@ -427,6 +434,8 @@ test('Portable Audit receiver sees only permitted rows and a late permission cha
   assert.equal(await page.locator('#ifc-audit-status').textContent(), '');
   const packet = await first.evaluate(() => window.packet);
   assert.equal(packet.count, 1);
+  assert.deepEqual(packet.links.registry.events.map(e => [e.tag,e.document,e.page]),[['P-001','P-001.pdf',1]]);
+  assert.doesNotMatch(JSON.stringify(packet.links),/P-002/);
   const zip = await JSZip.loadAsync(Uint8Array.from(packet.bytes));
   const sheet = await zip.file('xl/worksheets/sheet1.xml').async('string');
   assert.match(sheet, />P-001</);

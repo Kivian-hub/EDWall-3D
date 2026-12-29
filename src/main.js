@@ -465,6 +465,7 @@ function write(path, method, value) {
 
 const soma = setupSoma({read,write,report,notify:message=>toaster.show(message),
   refresh:()=>{renderTree();renderCard();},
+  onPublication:data=>documentWorkspace.applyPublication(data).catch(()=>toaster.show(t('documents.scanFailed'))),
   openRow:(id,row)=>{if(compactMode)setDrawer('none');void excelTables.openRow(id,row);}
 });
 function standardCard(obj,fields){
@@ -1661,6 +1662,9 @@ let pendingLayerLoads = new Map();
 function initialize() {
   app.modelSupport.clear();
   soma.reset();
+  documentWorkspace.reset();
+  documentAnchorsCache.clear();
+  documentCountCache.clear();
   modelHierarchy.reset();
   datasetWorkspace.reset();
   hiddenGeometry.clear();
@@ -2683,7 +2687,7 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
   } else {
     if (!isPortableMode()) void setupServerProjects({get, write, toaster, confirmDialog, clearSessionContext}).catch((error) => toaster.show(error.message));
     if (isPortableMode()) void startExchange({
-      soma, getTags: () => tags, initialize, notify: text => toaster.show(text),
+      soma, read, getTags: () => tags, initialize, notify: text => toaster.show(text),
       runtime: localRuntime, store: localRuntime.store, confirmDialog,
       sceneCounts: () => ({
         selected: selectedTags().length,
