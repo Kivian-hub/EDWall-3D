@@ -51,7 +51,7 @@ export function setupDocumentRegister({ read, write, apiFetch, extractPdf, openA
     await openAnchor(row.tag, { ...file, page:row.page, location:row.locator, excerpt:row.fragment });
   }
   async function initialize(token) {
-    const [data] = await Promise.all([read(reviewPath), import('../core/documents/registry-store.mjs')]);
+    const [data] = await Promise.all([read(reviewPath), import('../core/documents/registry-store.mjs'), import('../core/documents/offline-ocr.mjs')]);
     current(token);
     review = data;
     scanButton.hidden = !!data.readOnly;

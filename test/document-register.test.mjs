@@ -122,3 +122,29 @@ test('PDF report uses the applied Standard masks, separates approximate hits and
     assert.equal(pdf.toLinks(report,'3D').events.length,2);
   } finally { opened.close(); }
 });
+
+test('PDF review retains selection geometry and excludes draft and proposed corrections from Handover', async () => {
+  const pdf = globalThis.EDWallPDF;
+  const standard = {Manifest:{project_id:project, revision:2, package_id:'Issue-2'},
+    Classes:[{id:'pump',name:'Pump'}],ClassRules:[{class_id:'pump',expression:'^P-[0-9]{3}$'}]};
+  const box = [0.02,0.1,0.1,0.05];
+  const source = pdf.scan({name,project,standard,sha256:'0'.repeat(64),origin:'3D',
+    locations:[{page:1,text:'P-101 P-1O2',boxes:[{at:0,length:5,box}]}]});
+  assert.deepEqual(source.documents[0].items[0].box,box);
+  const added = pdf.manual(source,0,1,[0.2,0.2,0.4,0.1],'P-109','^P-[0-9]{3}$');
+  const reviewer='Engineer', at='2026-12-20T12:00:00.000Z';
+  const reviewed = pdf.accept(added,0,reviewer,'Drawing checked');
+  assert.equal(L.forHandover(pdf.toLinks(reviewed,'Audit')).events.length,0);
+  const decision={author:reviewer,at,action:'correct',suggestion:'P-102',note:'Letter in number'};
+  assert.throws(()=>pdf.review(reviewed,0,1,{...decision,action:'confirm'}));
+  const resolved = pdf.review(reviewed,0,1,decision);
+  assert.throws(()=>pdf.update(resolved,0,{at,reviewer}));
+  const done = pdf.update(resolved,0,{seen:[1],at,reviewer});
+  assert.throws(()=>pdf.review(done,0,1,decision));
+  const clean = pdf.checkedRegistry(done);
+  assert.deepEqual(L.rows(clean).map(r=>r.tag),['P-101','P-109']);
+  assert.deepEqual(L.forHandover(pdf.toLinks(done,'Audit')),clean);
+  assert.ok(!JSON.stringify(clean).includes('P-1O2'));
+  const data=await new JSZip().loadAsync(await pdf.workbook(done.documents[0],project,true).arrayBuffer(),{checkCRC32:true});
+  assert.match(await data.file('xl/worksheets/sheet3.xml').async('string'),/P-102/);
+});
