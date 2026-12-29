@@ -1,14 +1,15 @@
+import { downloadBlob } from './features/dom-helpers.js';
 import { currentLanguage, t, onLanguageChange } from './i18n.js';
 
 const endpoint = '/api/documents/register';
 
 // One set of presenters per open project. A stale dialog or worker completion
 // must never save to a project selected after the operation started.
-export function setupDocumentRegister({ read, write, openAnchor, show, onDocumentsChanged }) {
+export function setupDocumentRegister({ read, write, modelExport, openAnchor, show, onDocumentsChanged, onSelectTag }) {
   const get = id => document.getElementById(id);
   const status = get('documents-status');
   const launcher = get('documents-register');
-  let generation = 0, view, presenter, loading;
+  let generation = 0, view, presenter, loading, timer;
   const current = token => {
     if (generation !== token) throw new Error(t('documents.changed'));
   };
@@ -20,6 +21,7 @@ export function setupDocumentRegister({ read, write, openAnchor, show, onDocumen
   onLanguageChange(labels);
   function reset() {
     generation++;
+    clearTimeout(timer);
     presenter?.destroy();
     view = presenter = loading = null;
   }
@@ -51,6 +53,19 @@ export function setupDocumentRegister({ read, write, openAnchor, show, onDocumen
     current(token);
     const L = globalThis.EDWallLinks;
     presenter = L.mount({
+      hub:()=>view?.hub,sources:()=>view?.hub?.sources,model:onSelectTag,
+      exportModel:modelExport&& (async format=>{
+        const rows=await modelExport();
+        if(!rows.length||rows.length>100000)throw new Error(t('exchange.rows'));
+        const { exportTagsWorkbookBytes,exportModelCsv }=await import('../core/excel/excel-export.mjs');
+        const lang=currentLanguage();
+        const bytes=format==='xlsx'?await exportTagsWorkbookBytes(rows,lang):exportModelCsv(rows,lang);
+        const latest=await modelExport();
+        current(token);
+        if(view.hub||JSON.stringify(rows)!==JSON.stringify(latest))throw new Error(t('exchange.changed'));
+        const blob=new Blob([bytes],{type:format==='csv'?'text/csv;charset=utf-8':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+        downloadBlob(blob,(lang==='ru'?'Теги модели':'Model tags')+'.'+format);
+      }),
       module:'3D',language:currentLanguage,get:() => view?.registry,readOnly:() => !!view?.readOnly,
       hasSource:row => !!sourceFor(view,row),
       set:snapshot => saveLinks(snapshot,token), open:row => openSource(row,token)
@@ -75,6 +90,22 @@ export function setupDocumentRegister({ read, write, openAnchor, show, onDocumen
       current(token);
       view = result;
       presenter.show(tag,auditOnly);
+      clearTimeout(timer);
+      if(view.hub){
+        const pull=async()=>{
+          if(token!==generation||!presenter?.isOpen())return;
+          try{
+            const next=await read(endpoint);
+            if(token!==generation||!presenter?.isOpen())return;
+            if(!next.hub||next.registry.project!==view.registry.project){reset();return;}
+            if(next.version!==view.version||next.hub.online!==view.hub.online){
+              view=next;presenter.refresh();
+            }
+          }catch{if(token===generation)reset();return;}
+          timer=setTimeout(pull,4000);
+        };
+        timer=setTimeout(pull,4000);
+      }
     } catch {
       if (token !== generation) return;
       if (!get('documents-dialog').open) await show(tag);

@@ -129,12 +129,14 @@ export function setupSoma({read,write,refresh,report,openRow,notify,onPublicatio
     else setI18nText(launch, 'somaUi.importStandard');
     launch.disabled=false;
   }
+  let shared=false;
   async function init(){
     reset();
     if(report)return;
     const ticket=version;
     const initial=await read('/api/soma');
     if(version!==ticket)return;
+    shared=!!initial.hub;
     project=initial.project;update(initial);
   }
   async function change(action,body,preview){
@@ -261,6 +263,23 @@ export function setupSoma({read,write,refresh,report,openRow,notify,onPublicatio
         };
         return true;
       }catch(e){if(active()){error(e);message.prepend(t('somaUi.checkPrefix', { label }));}}
+    }
+    if(shared){
+      const fromHub=button(currentLanguage()==='ru'?'Публикация из Hub':'Publication from Hub',async()=>{
+        if(busy)return;
+        try{
+          const {standard}=await read('/api/soma/shared');
+          if(ticket!==version||!head.isConnected)return;
+          if(!standard){
+            message.textContent=currentLanguage()==='ru'?'В Hub пока нет публикации Standard.':'No Standard publication in Hub yet.';
+            return;
+          }
+          const bytes=Uint8Array.from(atob(standard.workbook),c=>c.charCodeAt(0));
+          const file=new File([bytes],'Standard.xlsx');
+          await inspect(()=>readSomaFiles([file]),'Hub · '+standard.revision);
+        }catch(e){if(head.isConnected)error(e);}
+      });
+      tools.append(fromHub);
     }
     for(const [name,folder] of [[t('somaUi.chooseXlsx'),false],[t('somaUi.csvFolder'),true]]){
       const input=node('input');input.type='file';input.hidden=true;

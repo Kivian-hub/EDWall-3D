@@ -125,7 +125,7 @@ function assertZipBudget(zip) {
 }
 
 
-export function setupDocumentWorkspace({ read, write, apiFetch, getTags = () => [], onSaveSet, onSelectTag, onDocumentsChanged, getReturnRow, onReturnRow }) {
+export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, getTags = () => [], onSaveSet, onSelectTag, onDocumentsChanged, getReturnRow, onReturnRow }) {
   const get = id => document.getElementById(id);
   const dialog = get('documents-dialog'), fileInput = get('documents-file');
   const list = get('documents-list'), status = get('documents-status'), upload = get('documents-upload'), cancelButton = get('documents-cancel');
@@ -136,7 +136,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, getTags = () => 
   const previewPrev = get('documents-prev-mention'), previewNext = get('documents-next-mention');
   const previewMentionPosition = get('documents-preview-mention-position');
   let currentCode = '', previewUrl = '', previewItem = null, previewMarks = [], previewMentionIndex = 0, previewPdfPages = [], previewPdfIndex = 0, listRevision = 0;
-  const register = setupDocumentRegister({ read, write, openAnchor, show, onDocumentsChanged });
+  const register = setupDocumentRegister({ read, write, modelExport, openAnchor, show, onDocumentsChanged, onSelectTag:code=>{dialog.close();onSelectTag?.(code);} });
   get('documents-register').onclick = () => void register.openRegister(currentCode);
   const audit = get('documents-audit');
   audit.onclick = () => void register.openRegister(currentCode,true);
