@@ -1055,7 +1055,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
           const collab = handleCollaborationApi({ catalog, request, method: request.method, pathname, body, actor: request.tectumActor, jobs: jobRuntime });
           if (collab) return json(response, collab.json, collab.status, request);
         }
-        const result = await handleSharedApi({ method: request.method, pathname, searchParams, body,portalUrl, ifMatch: request.headers['if-match'] || '' });
+        const result = await handleSharedApi({ method: request.method, pathname, searchParams, body,portalUrl, readOnly: request.tectumActor?.role === 'reader', ifMatch: request.headers['if-match'] || '' });
         if (result) {
           if (result.bytes) {
             return sendBinary(response, Buffer.from(result.bytes), result.contentType, result.filename);

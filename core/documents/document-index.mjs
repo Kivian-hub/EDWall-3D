@@ -99,6 +99,10 @@ export function documentQueries(db, { blobStore = null } = {}) {
   const blockMeta = db.prepare('SELECT id,document_id AS documentId FROM document_blocks WHERE id=?');
   const tagExists = db.prepare('SELECT 1 AS found FROM tags WHERE code=?');
   function writeBlocks(documentId, locations) {
+    // A repeat import or a tag refresh may regenerate block IDs. Rebind only
+    // identical text at the same source location, never a similarly named page.
+    const anchors = db.prepare('SELECT l.id,b.ordinal,b.text,b.label,b.page FROM document_links l ' +
+      'JOIN document_blocks b ON b.id=l.block_id WHERE l.document_id=?').all(documentId);
     deleteBlocks.run(documentId);
     const blocks = [];
     let cursor = 0;
@@ -109,6 +113,13 @@ export function documentQueries(db, { blobStore = null } = {}) {
       const result = insertBlock.run(documentId, index + 1, String(location.label ?? ''), page, text, cursor, cursor + text.length);
       blocks.push({ id: Number(result.lastInsertRowid) });
       cursor += text.length + 1;
+    }
+    const restore = db.prepare('UPDATE document_links SET block_id=? WHERE id=?');
+    for (const anchor of anchors) {
+      const i = anchor.ordinal - 1;
+      const location = locations[i];
+      if (location && location.text.normalize('NFC') === anchor.text && (location.page ?? null) === anchor.page &&
+          (location.page != null || location.label === anchor.label)) restore.run(blocks[i].id,anchor.id);
     }
     return blocks;
   }

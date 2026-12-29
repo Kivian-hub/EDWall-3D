@@ -92,6 +92,10 @@ Use Microsoft Edge or Google Chrome. No installation, administrator rights or in
 3. To use your own files, select "Choose project folder" or "New empty project".
 4. Follow START.md to compare Excel and CSV and explore the sample models.
 
+Open Documents and apply your Standard rules before adding PDFs. The PDF tag check lists exact matches, possible naming errors and pages without a text layer. Check saved PDFs to apply new rules to earlier revisions. Choose Save report for Audit and open the report in Audit to record comments and proposed corrections. Findings do not create equipment tags.
+
+Document links shows the source page, revision and decision history for each tag. Confirm or reject a finding, or link a document to several tags, one per line. Save the register to exchange it with the same project in Audit, Handover or Hub. The register and the PDF report include excerpts and comments, without the original files. Share them only with authorized recipients.
+
 If you work in browser memory, click "Download backup" before closing the tab.
 To continue, choose "Open project.sqlite or ZIP backup…". A database file alone does not include models or attachments.
 If you want to stop opening a model, choose "Stop opening layer". The file stays in the model list.
@@ -106,6 +110,10 @@ If a model cannot open, choose Review support details. Check the text, then choo
 2. Нажмите «RU», затем «Демо», чтобы посмотреть насосную станцию. Если браузер запросит папку, укажите «Demo-Project».
 3. Для своих файлов нажмите «Выбрать папку проекта» или «Новый пустой проект».
 4. В START.md описаны примеры загрузки моделей и сравнения данных Excel и CSV.
+
+Примените правила Standard и добавьте PDF в раздел «Документы». В окне «Теги в PDF» видны точные совпадения, возможные ошибки в обозначениях и страницы без текстового слоя. После изменения правил нажмите «Проверить сохранённые PDF». Выберите «Сохранить отчёт для Audit» и откройте его в Audit, чтобы записать замечания и предложить исправления. Найденные обозначения не добавляются в реестр оборудования автоматически.
+
+В окне «Связи с документами» видны страница источника, редакция и история решений по каждому тегу. Подтвердите или отклоните находку. Для связи документа с несколькими тегами укажите их по одному в строке. Сохраните реестр для передачи в тот же проект в Audit, Handover или Hub. Реестр и отчёт содержат фрагменты текста и комментарии без исходных файлов. Передавайте их только тем, кому разрешён доступ.
 
 Если проект открыт в памяти браузера, перед закрытием вкладки нажмите «Скачать копию».
 Для продолжения работы нажмите «Открыть файл project.sqlite или копию ZIP…». В отдельном файле базы нет моделей и вложений.

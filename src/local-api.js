@@ -337,6 +337,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
           const input = decodeDocumentBinary(raw);
           const added = catalog.documents.addBytes(input);
           await catalog.documents.flush?.();
+          triggerAutosave();
           return { status: 201, json: added };
         } catch (error) { throw error instanceof TagSetError ? error : new TagSetError(400, error.message); }
       }
@@ -528,7 +529,7 @@ export function createLocalPortalRuntime({ activeNwdSession = () => null } = {})
         return { status: 201, json: saved };
       }
       if (hydrateReportTag && /^\/api\/tags\/[^/]+$/.test(pathname)) await hydrateReportTag(pathname);
-      if (reportModel && pathname.startsWith('/api/soma')) return {status:403,json:{error:t('localApi.readOnlyShowcase')}};
+      if (reportModel && (pathname.startsWith('/api/soma') || pathname.startsWith('/api/documents/register'))) return {status:403,json:{error:t('localApi.readOnlyShowcase')}};
       const change = method==='POST' && ['/api/soma/apply','/api/soma/choose'].includes(pathname);
       const previous = change && catalog.exportBytes();
       const result = await sharedRouter({ method, pathname, searchParams, body,portalUrl:window.location.href });

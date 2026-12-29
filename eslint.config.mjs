@@ -66,6 +66,7 @@ const nodeGlobals = {
 };
 
 const browserGlobals = {
+  CSSStyleSheet: 'readonly',
   ...sharedGlobals,
   alert: 'readonly',
   AudioContext: 'readonly',
@@ -119,6 +120,7 @@ const browserGlobals = {
 };
 
 const workerGlobals = {
+  OffscreenCanvas: 'readonly',
   ...sharedGlobals,
   FileReaderSync: 'readonly',
   IDBKeyRange: 'readonly',
@@ -216,7 +218,7 @@ export default [
     rules: baseRules
   },
   {
-    files: ['src/**/*.js'],
+    files: ['src/**/*.js', 'core/documents/document-register.mjs', 'core/documents/pdf-review.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
