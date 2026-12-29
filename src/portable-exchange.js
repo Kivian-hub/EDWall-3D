@@ -1,6 +1,6 @@
 import { exportTagsWorkbookBytes } from '../core/excel/excel-export.mjs';
 import { currentLanguage, setI18nText, t } from './i18n.js';
-import { auditScope, allowedDocumentLinks } from './audit-scope.js';
+import { auditScope } from './audit-scope.js';
 
 const limit = 32 * 1024 * 1024;
 const receiptType = 'edwall.portable.receipt.v1';
@@ -67,7 +67,7 @@ function connectAudit(nonce) {
   });
 }
 
-async function deliver(port, nonce, tags, standard, documentLinks, recheck) {
+async function deliver(port, nonce, tags, standard, recheck) {
   const count = tags.length;
   const xlsx = await exportTagsWorkbookBytes(tags, 'en');
   if (xlsx.byteLength > limit) throw new Error(t('exchange.size'));
@@ -83,13 +83,13 @@ async function deliver(port, nonce, tags, standard, documentLinks, recheck) {
       else reject(new Error(t('exchange.rejected')));
     };
     const payload = { type: sendType, sender: '3D', receiver: 'Audit', nonce, sha256, standard, count, bytes };
-    if (documentLinks) payload.documentLinks = documentLinks;
+    payload.source = 'model';
     port.postMessage(payload, [bytes]);
   });
   return sha256;
 }
 
-export function startExchange({ runtime, soma, read, getTags, store, sceneCounts, confirmDialog, open, initialize, notify }) {
+export function startExchange({ runtime, soma, modelTags, getTags, store, sceneCounts, confirmDialog, open, initialize, notify }) {
   if (location.protocol !== 'file:' || window.top !== window) return initialize();
   const button = document.createElement('button');
   button.type = 'button';
@@ -109,30 +109,25 @@ export function startExchange({ runtime, soma, read, getTags, store, sceneCounts
   }
   button.onclick = async () => {
     const project = runtime.getCatalog();
-    const tags = getTags();
-    if (!tags.length || tags.length > 100000) return show('error', t('exchange.rows'));
+    const catalog = getTags();
     const standard = soma.identity();
     const folder = store.getFolderHandle();
     const { projectName } = store.getState();
     button.disabled = true;
     let port;
     try {
-      const scope = () => auditScope(tags, folder).catch(() => { throw new Error(t('exchange.accessError')); });
-      const { rows, policy } = await scope();
+      const tags = await modelTags();
+      if (!tags.length || tags.length > 100000) return show('error', t('exchange.rows'));
+      const scope = input => auditScope(input, folder).catch(() => { throw new Error(t('exchange.accessError')); });
+      const { rows, policy } = await scope(tags);
       const unchanged = () => {
-        if (runtime.getCatalog() !== project || getTags() !== tags || store.getFolderHandle() !== folder ||
+        if (runtime.getCatalog() !== project || getTags() !== catalog || store.getFolderHandle() !== folder ||
             store.getState().projectName !== projectName || JSON.stringify(soma.identity()) !== JSON.stringify(standard)) {
           throw new Error(t('exchange.changed'));
         }
       };
       unchanged();
       if (!rows.length) return show('error', t('exchange.noAccess', { total: tags.length }));
-      const register = await read('/api/documents/register');
-      const { links, withheld } = allowedDocumentLinks(register.registry, tags, rows, policy);
-      const documentLinks = links.events.length ? await globalThis.EDWallLinks.seal(links) : null;
-      if (documentLinks && new TextEncoder().encode(JSON.stringify(documentLinks)).byteLength > limit)
-        throw new Error(t('exchange.size'));
-      unchanged();
       const message = [
         t('exchange.project', { project: projectName }),
         standard ? t('exchange.standard', standard) : t('exchange.noStandard'),
@@ -141,8 +136,7 @@ export function startExchange({ runtime, soma, read, getTags, store, sceneCounts
         t('exchange.allowed', { excluded: tags.length - rows.length, count: rows.length }),
         t(policy ? 'exchange.policy' : 'exchange.local'),
         '',
-        ...(documentLinks ? [t('documents.sendLinks', { count: links.events.length })] : []),
-        ...(withheld ? [t('documents.withheld', { count: withheld })] : []),
+        t('exchange.excluded', { count:catalog.length - tags.length }),
         t('exchange.contents')
       ].join('\n');
       if (!await confirmDialog({
@@ -153,12 +147,12 @@ export function startExchange({ runtime, soma, read, getTags, store, sceneCounts
       show('sending', t('exchange.sending', { count: rows.length }));
       port = await connectAudit(nonce);
       unchanged();
-      const sha256 = await deliver(port, nonce, rows, standard, documentLinks, async () => {
-        const latest = await read('/api/documents/register');
-        if (latest.version !== register.version) throw new Error(t('exchange.changed'));
-        const next = await scope();
+      const sha256 = await deliver(port, nonce, rows, standard, async () => {
+        const latest = await modelTags();
+        const next = await scope(latest);
         unchanged();
-        if (policy !== next.policy || next.rows.length !== rows.length || next.rows.some((row, i) => row !== rows[i])) {
+        if (policy !== next.policy || JSON.stringify(latest) !== JSON.stringify(tags) ||
+            JSON.stringify(next.rows) !== JSON.stringify(rows)) {
           throw new Error(t('exchange.changed'));
         }
       });

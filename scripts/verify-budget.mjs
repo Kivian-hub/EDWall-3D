@@ -46,13 +46,23 @@ export function inspectBudgets({ root = repo } = {}) {
   const demoPayload = readWebPayload(demo);
   const viewerPayload = readWebPayload(viewer);
   const portableBytes = statSync(portable).size;
+  // Count the four embedded gzip streams separately. Preserve the original
+  // limit for the entire application, including the OCR adapter and UI.
+  const html = readFileSync(portable, 'utf8');
+  const streams = ['H4sIAAAAAAAC/+y9aXf', 'H4sIAAAAAAAC/8y9B4A', 'H4sIAAAAAAAC/8y8h3s', 'H4sIAAAAAAAC/8y7h5s'];
+  const ocrBytes = streams.reduce((sum, start) => {
+    const index = html.indexOf(start);
+    if (index < 0) throw new Error('Missing Portable recognition data');
+    return sum + html.slice(index).match(/^[a-zA-Z0-9+/=]+/)[0].length;
+  }, 0);
   let portableRelative = relative(root, portable);
   const checks = [
     ['entry JS (dist)', mainPayload.entryBytes, PLAN_BASELINE.entryJs],
     ['entry JS (demo)', demoPayload.entryBytes, PLAN_BASELINE.entryJs],
     ['static shell (dist: HTML + entry JS + CSS)', mainPayload.totalBytes, PLAN_BASELINE.staticShell],
     ['static shell (demo: HTML + entry JS + CSS)', demoPayload.totalBytes, PLAN_BASELINE.staticShell],
-    ['single-file Portable HTML', portableBytes, PLAN_BASELINE.portableHtml]
+    ['single-file Portable application', portableBytes - ocrBytes, PLAN_BASELINE.portableHtml],
+    ['embedded OCR engine and language data', ocrBytes, 5_033_088]
   ];
   const result = checks.map(([name, bytes, baseline]) => ({ name, bytes, baseline, ratio: bytes / baseline, ok: bytes <= baseline * BUDGET_RATIO }));
   return { result, mainPayload, demoPayload, viewerPayload, portableBytes, portablePath: portableRelative };

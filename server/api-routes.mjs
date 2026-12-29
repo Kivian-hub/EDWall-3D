@@ -73,14 +73,6 @@ export function createApiRouter({
       return sqlSource[2] === 'preview' ? ok(await postgresSources.preview(sqlSource[1])) :
         ok(await postgresSources.import(sqlSource[1], body), 201);
     }
-    if (pathname === '/api/documents/register/review') {
-      const { readReview, writeReview } = await import('../core/documents/registry-store.mjs');
-      if (method === 'GET') return ok({ ...readReview(catalog.db, getProject().name), readOnly });
-      if (method === 'POST') {
-        if (readOnly) throw new TagSetError(403,'Editor access required.');
-        return ok(writeReview(catalog.db, getProject().name, body));
-      }
-    }
     if (pathname === '/api/documents/register') {
       const { readRegister, writeRegister } = await import('../core/documents/registry-store.mjs');
       if (method === 'GET') return ok({ ...readRegister(catalog.db, getProject().name), readOnly });

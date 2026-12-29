@@ -5,10 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openCatalog } from '../core/catalog/catalog.mjs';
 import { readRegister, writeRegister } from '../core/documents/registry-store.mjs';
-import JSZip from 'jszip';
-import { readFileSync } from 'node:fs';
-import { tables } from '../core/soma/soma-contract.mjs';
-import { somaCsv } from '../src/soma-input.js';
 import { createApiRouter } from '../server/api-routes.mjs';
 
 const L = globalThis.EDWallLinks;
@@ -56,7 +52,7 @@ test('Register import and approval are additive, revision checked and survive re
   catalog.documents.addBytes(file('P-01 only'));
   const current = readRegister(catalog.db,project);
   let updated = L.add(current.registry,{module:'Audit',origin:'manual',tag:'P-01',document:'P-01.docx',revision:'B'});
-  updated = L.decide(updated,updated.events[0].id,'confirm',{module:'Audit',author:'Verifier',note:'Checked'});
+  updated = L.decide(updated,updated.events[1].id,'confirm',{module:'Audit',author:'Verifier',note:'Checked'});
   const saved = writeRegister(catalog.db,project,{version:current.version,registry:updated});
   assert.throws(() => writeRegister(catalog.db,project,current),e => e.status === 409);
   assert.throws(() => writeRegister(catalog.db,project,{...saved,registry:L.empty('Unit B')}),e => e.status === 400);
@@ -85,40 +81,34 @@ test('Shared API rejects changes from a reader, even without a browser',async t 
   assert.equal(view.readOnly,true);
   await assert.rejects(api({method:'POST',pathname,body:view,readOnly:true}),e => e.status === 403);
   const body = {version:view.version,registry:L.add(view.registry,{module:'Hub',origin:'manual',tag:'P-01',document:'Pump.docx'})};
+  await assert.rejects(api({method:'POST',pathname,body}), e => e.status === 400);
+  body.registry = L.add(view.registry,{module:'Audit',origin:'manual',tag:'P-01',document:'Pump.docx'});
   const result = await api({method:'POST',pathname,body});
   assert.deepEqual(result.json.registry,body.registry);
 });
 
-test('PDF report uses the applied Standard masks, separates approximate hits and persists in the project', async t => {
-  const {catalog,dbPath} = await fixture(t);
-  const kit = await JSZip.loadAsync(readFileSync(new URL('./fixtures/soma-demo.zip', import.meta.url)));
-  const input = {format:'CSV',raw:Object.fromEntries(await Promise.all(tables.map(async key => {
-    const csv = await kit.file('R1/CSV/' + key + '.csv').async('string');
-    return [key,somaCsv(csv,key)];
-  })))};
-  catalog.soma.apply({...input,token:catalog.soma.preview(input).token});
-  const pathname = '/api/documents/register/review';
-  const api = createApiRouter({catalog,getProject:()=>({name:project})});
-  const {json:before} = await api({method:'GET',pathname});
-  const pdf = globalThis.EDWallPDF;
-  const report = pdf.scan({name,project,origin:'3D',revision:'D2',sha256:'a'.repeat(64),standard:catalog.soma.state().data,
-    locations:[{page:1,text:'Pump 1140-UP-001 and 1140-UP-01'},{page:2,text:''}]});
-  const doc = report.documents[0];
-  assert.deepEqual(doc.items.map(item => [item.tag,item.kind]),[['1140-UP-001','exact'],['1140-UP-01','near']]);
-  assert.equal(doc.items[0].classes[0].code,'PUMP');
-  assert.deepEqual(doc.unreadable,[2]);
-  assert.equal(doc.standard.revision,'R1');
-  const body = {report,version:before.version};
-  await assert.rejects(api({pathname,method:'POST',body,readOnly:true}),e => e.status === 403);
-  await assert.rejects(api({pathname,method:'POST',body:{...body,report:{...report,project:'other'}}}),e => e.status === 400);
-  const {json:result} = await api({pathname,method:'POST',body});
-  assert.deepEqual(result.report,report);
-  await assert.rejects(api({pathname,method:'POST',body}),e => e.status === 409);
-  const opened = openCatalog(dbPath,{seedDemo:false});
-  try {
-    const second = createApiRouter({catalog:opened,getProject:()=>({name:project})});
-    assert.deepEqual((await second({pathname,method:'GET'})).json.report,report);
-    assert.deepEqual(opened.tags().map(tag => tag.code).sort(),['M-102','P-001','P-01']);
-    assert.equal(pdf.toLinks(report,'3D').events.length,2);
-  } finally { opened.close(); }
+
+test('Document mentions stay local and cannot be approved through the import endpoint',async t => {
+  const {catalog} = await fixture(t);
+  catalog.documents.addBytes(file('P-01'));
+  const view = readRegister(catalog.db,project);
+  const row = view.registry.events[0];
+  for (const module of ['3D','Audit']) {
+    const registry = L.decide(view.registry,row.id,'confirm',{module,author:'Engineer'});
+    assert.throws(() => writeRegister(catalog.db,project,{...view,registry}),e => e.status === 400);
+  }
+  assert.deepEqual(readRegister(catalog.db,project),view);
+  assert.equal(globalThis.EDWallPDF,undefined);
+});
+
+test('OCR reads both alphabets without changing existing model keys', async () => {
+  const {latinTag,ocrIndex} = await import('../core/documents/ocr-language.mjs');
+  const latin = {code:'1234-P-104'}, cyrillic = {code:'1234-Р-104'};
+  assert.equal(latinTag('1234-Р-10В'),'1234-P-10B');
+  assert.equal(latinTag('ЖТ-20'),'ZHT-20');
+  assert.equal(ocrIndex([latin])('Схема 1234-Р-104'),'Схема 1234-P-104');
+  assert.equal(ocrIndex([latin,cyrillic])(cyrillic.code),latin.code);
+  assert.equal(ocrIndex([cyrillic])(latin.code),cyrillic.code);
+  assert.equal(ocrIndex([])(cyrillic.code),latin.code);
+  assert.notEqual(latin.code,cyrillic.code);
 });

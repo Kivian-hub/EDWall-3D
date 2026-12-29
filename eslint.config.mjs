@@ -218,7 +218,7 @@ export default [
     rules: baseRules
   },
   {
-    files: ['src/**/*.js', 'core/documents/document-register.mjs', 'core/documents/pdf-review.mjs'],
+    files: ['src/**/*.js', 'core/documents/document-register.mjs', 'core/documents/pdf-review.mjs', 'core/documents/offline-ocr.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

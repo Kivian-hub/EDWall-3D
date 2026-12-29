@@ -26,28 +26,46 @@ export async function auditScope(tags, folder) {
   return { rows: tags.filter(tag => allowed.has(tag.code)), policy: true };
 }
 
-// A permitted link may quote a restricted tag in an excerpt or review note.
-// Withhold the entire history of that link so its identifiers stay immutable.
-export function allowedDocumentLinks(registry, tags, rows, policy) {
-  const allowed = new Set(rows.map(row => row.code));
-  const links = globalThis.EDWallLinks.select(registry,allowed);
-  if (!policy || !links.events.length) return {links,withheld:0};
-  const denied = new Set([...tags.map(tag => tag.code), ...registry.events.map(event => event.tag)]
-    .filter(code => !allowed.has(code) && code));
-  if (!denied.size) return {links,withheld:0};
-  const roots = new Map(), blocked = new Set();
-  for (const event of links.events) roots.set(event.id, roots.get(event.parent) || event.id);
-  const codes = [...denied];
-  for (let start=0; start<codes.length; start+=400) {
-    const terms = codes.slice(start,start+400).map(code => code.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
-    const pattern = new RegExp('(?<![\\p{L}\\p{N}])(?:' + terms.join('|') + ')(?![\\p{L}\\p{N}])','u');
-    if (pattern.test(links.project)) return {links:{...links,events:[]},withheld:links.events.length};
-    for (const event of links.events) {
-      const root = roots.get(event.id);
-      if (!blocked.has(root) && pattern.test([event.id,event.document,event.revision,event.fragment,
-        event.locator,event.author,event.note].join('\n'))) blocked.add(root);
+// The register supplies identity and access scope only. Read values from the
+// active model again: a spreadsheet can override every label on a tag card.
+export async function modelRows(tags, layers, locations, readNodes) {
+  const requested = new Map();
+  for (const tag of tags) for (const id of tag.geometryIds || []) requested.set(id,tag.code);
+  const verified = new Map(), ambiguous = new Set();
+  for (const {elements} of layers) for (const element of elements) {
+    const id = element.guid;
+    if (!requested.has(id)) continue;
+    if (verified.has(id)) ambiguous.add(id);
+    verified.set(id,element);
+  }
+  const objects = new Map(), batches = new Map();
+  for (const {code,geometryIds} of tags) {
+    for (const id of geometryIds || []) {
+      const el = verified.get(id);
+      if (!el || ambiguous.has(id)) continue;
+      const matches = value => value != null && String(value).normalize('NFC') === code;
+      if (![el.tag,el.name,el.guid,el.objectType,el.description,el.storey,el.system,el.ifcClass].some(matches)
+          && !Object.values(el.psets || {}).some(matches)) continue;
+      if (!objects.has(code)) objects.set(code,{code,ifcName:el.name,ifcClass:el.ifcClass,
+        category:el.ifcClass,storey:el.storey,geometryIds:[]});
+      objects.get(code).geometryIds.push(id);
+    }
+    const loc = locations.get(code);
+    if (objects.has(code) || !loc) continue;
+    if (!batches.has(loc.view)) batches.set(loc.view,[]);
+    batches.get(loc.view).push({code,id:loc.nodeId});
+  }
+  for (const [view,batch] of batches) {
+    for (let i=0;i<batch.length;i+=1000) {
+      const group = batch.slice(i,i+1000);
+      const nodes = await readNodes(view,group.map(row => row.id));
+      const byId = new Map(nodes.map(node => [node.id,node]));
+      for (const {id,code} of group) {
+        const node = byId.get(id);
+        if (node?.name?.normalize('NFC') === code)
+          objects.set(code,{code,ifcName:node.name,category:node.cls,nwdLinked:true});
+      }
     }
   }
-  const events = links.events.filter(event => !blocked.has(roots.get(event.id)));
-  return {links:{...links,events},withheld:links.events.length-events.length};
+  return tags.flatMap(tag => objects.get(tag.code) || []);
 }

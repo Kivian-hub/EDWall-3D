@@ -467,7 +467,7 @@ test('document indexing exposes progress and cancels without saving a document',
   assert.equal((await (await page.request.get(portal.url + '/api/documents')).json()).documents.length, 1);
 });
 
-test('A PDF upload checks Standard masks and persists the reviewed link to its source page', {timeout:90000}, async t => {
+test('PDF mentions link to a local page without a review or an exchange action', {timeout:90000}, async t => {
   const folder = await mkdtemp(join(tmpdir(),'pdf-check-'));
   const dbPath = join(folder,'project.sqlite');
   const catalog = openCatalog(dbPath,{seedDemo:false});
@@ -502,29 +502,41 @@ test('A PDF upload checks Standard masks and persists the reviewed link to its s
   await page.locator('#documents-submit').click();
   await page.locator('#documents-list button').filter({hasText:'sheet.pdf'}).waitFor();
   const endpoint = portal.url + '/api/documents/register';
-  const {report} = await (await page.request.get(endpoint+'/review')).json();
-  assert.ok(report,await page.locator('#documents-status').innerText());
-  assert.equal(report.documents[0].origin,'3D');
-  assert.deepEqual(report.documents[0].items.map(item => [item.tag,item.kind,item.page]),
-    [['1140-UP-001','exact',1],['1140-UP-01','near',2]]);
-  await page.locator('[data-pdf-tags="3D"]').click();
-  const draft = page.locator('[data-pdf-review="3D"]');
-  await draft.getByRole('button',{name:'Show in PDF'}).last().click();
-  await draft.locator('canvas').first().waitFor();
-  assert.ok(await draft.locator('canvas').first().evaluate(canvas => canvas.width > 1000));
-  await draft.getByRole('button',{name:'Close',exact:true}).click();
+  assert.equal(await page.locator('[data-pdf-tags],[data-pdf-review],#documents-scan').count(),0);
   await page.locator('#documents-register').click();
   const register = page.locator('[data-document-register="3D"]');
-  const confirm = () => register.getByRole('button',{name:'Confirm',exact:true}).first().click();
-  await confirm();
-  await register.getByLabel('Reviewed by').fill('Engineer');
-  await register.getByLabel('Note').fill('Verified against pump sheet');
-  await confirm();
-  await register.locator('article').getByText('Confirmed',{exact:true}).first().waitFor();
+  await register.locator('article').first().waitFor();
+  assert.equal(await register.getByRole('button',{name:/Confirm|Reject|Save register|Add link/}).count(),0);
   const saved = await (await page.request.get(endpoint)).json();
-  assert.equal(saved.registry.events.at(-1).action,'confirm');
-  assert.equal(saved.registry.events.at(-1).author,'Engineer');
+  assert.deepEqual(saved.registry.events.map(r => [r.module,r.action,r.tag,r.page]),[['3D','found','1140-UP-001',1]]);
   await register.getByRole('button',{name:'Open source'}).first().click();
   await page.locator('#documents-pdf-preview').waitFor();
+  const related = page.locator('#documents-audit');
+  await related.click();
+  await register.getByText(/No other documents/).waitFor();
+  const packet = await page.evaluate(async project => {
+    const L = globalThis.EDWallLinks;
+    const link = {module:'Audit',origin:'mention',revision:'C',page:7,document:'Schedule.pdf',tag:'1140-UP-001'};
+    const first = L.add(L.empty(project),link);
+    const accepted = L.decide(first,first.events[0].id,'confirm',{module:'Audit',author:'Engineer'});
+    return L.seal(L.add(accepted,{...link,tag:'1140-UP-0010',document:'Different.pdf'}));
+  },saved.registry.project);
+  await register.locator('input[type=file]').setInputFiles({name:'Audit.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+  await register.getByRole('button',{name:'Import register'}).click();
+  const entry = register.locator('article');
+  await entry.getByText('Confirmed',{exact:true}).waitFor();
+  assert.equal(await entry.count(),1);
+  assert.match(await entry.innerText(),/Schedule.pdf/);
+  assert.match(await entry.innerText(),/Page 7/);
+  assert.equal(await entry.getByRole('button',{name:'Open source'}).count(),0);
+  await register.getByRole('button',{name:'Close',exact:true}).click();
+  await page.locator('#documents-pdf-preview').waitFor();
+  await page.locator('#documents-preview-back').click();
+  await page.locator('#documents-close').click();
+  await page.locator('#documents-open').click();
+  await page.locator('#documents-list .document-tags summary').first().click();
+  await page.getByRole('button',{name:'Documents from Audit · 1140-UP-001',exact:true}).click();
+  await register.locator('article').getByText('Confirmed',{exact:true}).waitFor();
+  assert.equal(await register.locator('article').count(),1);
   assert.deepEqual(errors,[]);
 });

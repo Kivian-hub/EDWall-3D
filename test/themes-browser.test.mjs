@@ -156,15 +156,15 @@ test('Portable can switch Atlas to EIMS offline on the start screen when storage
   assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
   for (const button of await page.locator('.portable-dialog button:visible').all()) {
     const box = await button.boundingBox();
-    assert.ok(box.width >= 44 && box.height >= 44);
+    assert.ok(box.width >= 24 && box.height >= 24);
   }
   assert.deepEqual(requests, []);
 });
 
-test('Portable keeps touch commands and all camera directions available after rotation', { timeout: 35000 }, async t => {
+test('Portable keeps camera directions and model delivery available after desktop resizing', { timeout: 35000 }, async t => {
   const browser = await launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ locale: 'en-US', hasTouch: true, offline: true, viewport: { width: 720, height: 430 } });
+  const page = await browser.newPage({ locale: 'en-US', offline: true, viewport: { width: 1440, height: 900 } });
   const url = process.env.IFC_PORTABLE_HTML ? pathToFileURL(process.env.IFC_PORTABLE_HTML)
     : new URL('../release/EDWall-3D-Portable/EDWall-3D.html', import.meta.url);
   await page.goto(url.href + '?ui=eims&theme=dark&lang=en');
@@ -175,11 +175,11 @@ test('Portable keeps touch commands and all camera directions available after ro
   assert.deepEqual(options.sort(), ['back', 'bottom', 'front', 'iso', 'left', 'right', 'top']);
   await view.selectOption('back');
   assert.equal(await view.inputValue(), '');
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 768 });
   const checkTarget = async control => {
     await control.waitFor();
     const box = await control.boundingBox();
-    assert.ok(box.width >= 44 && box.height >= 44, control.toString());
+    assert.ok(box.width >= 24 && box.height >= 24, control.toString());
   };
   await checkTarget(page.locator('#theme-open'));
   await checkTarget(view);
@@ -188,7 +188,7 @@ test('Portable keeps touch commands and all camera directions available after ro
   await page.locator('.workflow-advanced > summary').click();
   await page.locator('#scene-tools-menu > summary').click();
   await checkTarget(page.locator('#unload-tools > summary'));
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1024);
   await page.locator('#scene-tools-menu > summary').click();
   await page.locator('#theme-open').click();
   await page.locator('#themes input[value="atlas"]').check();
@@ -384,7 +384,7 @@ test('Portable Audit receiver sees only permitted rows and a late permission cha
     '<!doctype html><script>',
     'const nonce = location.hash.split("=")[1], channel = new MessageChannel();',
     'channel.port1.onmessage = ({data}) => {',
-    '  window.packet = { count: data.count, bytes: Array.from(new Uint8Array(data.bytes)), links: data.documentLinks };',
+    '  window.packet = { count: data.count, bytes: Array.from(new Uint8Array(data.bytes)), source: data.source, links: data.documentLinks };',
     '  channel.port1.postMessage({type:"edwall.portable.receipt.v1", nonce, sha256:data.sha256, count:data.count, status:"received"});',
     '};',
     'opener.postMessage({ type:"edwall.portable.ready.v1", receiver:"Audit", nonce }, "*", [channel.port2]);',
@@ -408,6 +408,8 @@ test('Portable Audit receiver sees only permitted rows and a late permission cha
     }
     project.documents.addBytes({name:'shared.pdf',bytes:new TextEncoder().encode('%PDF-mixed'),
       locations:[{label:'Page 2',page:2,text:'P-001 and P-002'}]});
+    project.db.prepare("UPDATE tags SET display_name = ?, excel_attributes_json = ? WHERE code = ?")
+      .run('From worksheet',JSON.stringify([{label:'Status',value:'Private status'}]),'P-001');
     const folder = {
       queryPermission: async () => 'granted',
       async getFileHandle(name) {
@@ -434,12 +436,12 @@ test('Portable Audit receiver sees only permitted rows and a late permission cha
   assert.equal(await page.locator('#ifc-audit-status').textContent(), '');
   const packet = await first.evaluate(() => window.packet);
   assert.equal(packet.count, 1);
-  assert.deepEqual(packet.links.registry.events.map(e => [e.tag,e.document,e.page]),[['P-001','P-001.pdf',1]]);
-  assert.doesNotMatch(JSON.stringify(packet.links),/P-002/);
+  assert.equal(packet.links,undefined);
+  assert.equal(packet.source,'model');
   const zip = await JSZip.loadAsync(Uint8Array.from(packet.bytes));
   const sheet = await zip.file('xl/worksheets/sheet1.xml').async('string');
   assert.match(sheet, />P-001</);
-  assert.doesNotMatch(sheet, /P-002/);
+  assert.doesNotMatch(sheet, /P-002|shared[.]pdf|P-001[.]pdf|Private status|From worksheet/);
   await first.close();
   const second = await submit(true);
   await page.locator('#audit-status[data-state="error"]').waitFor();

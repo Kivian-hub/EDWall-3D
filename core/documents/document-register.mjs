@@ -118,6 +118,22 @@
     }
     return Array.from(tips.values(),row => ({...row,conflict:row.action !== "remove" && count.get(roots.get(row.id)) > 1}));
   }
+  // A draft or a corrected proposal is never a delivery. Include the
+  // complete ancestry only for an accepted occurrence of this revision.
+  function forHandover(state) {
+    const byId=index(state), keep=new Set(), roots=new Map();
+    for(const event of state.events)roots.set(event.id,event.parent?roots.get(event.parent):event.id);
+    for(const row of rows(state)) {
+      const root=roots.get(row.id);
+      if(!root.startsWith("review-pdf:")&&!root.startsWith("pdf:"))continue;
+      if(row.conflict||row.action!=="confirm"||!row.id.startsWith("checked:review-pdf:"))continue;
+      for(let e=row;e;e=byId.get(e.parent))keep.add(e.id);
+    }
+    return packet(state.project,state.events.filter(e=>{
+      const root=roots.get(e.id);
+      return keep.has(e.id)||(!root.startsWith("review-pdf:")&&!root.startsWith("pdf:"));
+    }));
+  }
   function decide(state,id,action,meta) {
     const prior = index(state).get(id);
     check(prior && choices.includes(action) && !state.events.some(e => e.parent === id),"changed");
@@ -147,6 +163,7 @@
   }
   const copy = {
     en:{
+      auditRelated:"Documents from Audit", auditEmpty:"No other documents for this tag. Import a register from Audit for this project.",
       title:"Document links", project:"Project", tag:"Equipment tag", document:"Document",
       revision:"Revision",page:"Page",fragment:"Excerpt",locator:"Location",author:"Reviewed by",
       note:"Note", confirm:"Confirm", reject:"Reject", remove:"Unlink", linked:"Linked manually",
@@ -160,15 +177,16 @@
       projectError:"Different project. Open the matching project first.", duplicate:"A record with this identifier differs. No changes applied.",
       limit:"The register exceeds the size limit.",changed:"The register changed. Reopen it and try again.",
       failed:"Could not save changes. Check your access and the active project.",
-      tip:"Save a copy before leaving. The register includes references, excerpts and history, without document files.",
+      tip:"To review a document, open the original in Audit.",
       decision:"Record decision", same:"The register already contains these links.", tagList:"Equipment tags, one per line",
       file:"Choose source file for name and checksum", details:"Details",busy:"Working…",manual:"Manual link",mention:"Text match",
       importLabel:"Import links and history",review:"Check the project and the number of events before importing.",
       from:"Module",unknown:"Unspecified",missing:"Enter a project and check the required fields.",events:"Events",
       conflictFilter:"Conflicting decisions",conflictHelp:"Unlink the superseded branch to keep the other decision.",
-      available:"Save a copy to continue in another application.", decisionHint:"The decision applies to this link and revision only."
+      available:"Viewing links only.", decisionHint:"The decision applies to this link and revision only."
     },
     ru:{
+      auditRelated:"Документы из Audit", auditEmpty:"Других документов для этого тега нет. Загрузите реестр из Audit для этого проекта.",
       title:"Связи с документами",project:"Проект",tag:"Тег оборудования",document:"Документ",
       revision:"Редакция",page:"Страница",fragment:"Фрагмент",locator:"Место в документе",author:"Проверяющий",
       note:"Комментарий",confirm:"Подтвердить",reject:"Отклонить",remove:"Снять связь",linked:"Привязано вручную",
@@ -182,13 +200,13 @@
       projectError:"Другой проект. Сначала откройте соответствующий проект.",duplicate:"Запись с этим номером отличается. Изменения не внесены.",
       limit:"Реестр превышает допустимый размер.",changed:"Реестр изменился. Откройте его заново.",
       failed:"Не удалось сохранить изменения. Проверьте права и выбранный проект.",
-      tip:"Перед выходом сохраните копию. В реестр входят ссылки, фрагменты и история без файлов документов.",
+      tip:"Для нормоконтроля откройте оригинал в Audit.",
       decision:"Записать решение",same:"Эти связи уже есть в реестре.",tagList:"Теги оборудования, по одному в строке",
       file:"Выбрать файл для имени и контрольной суммы",details:"Сведения",busy:"Обработка…",manual:"Ручная связь",mention:"Совпадение в тексте",
       importLabel:"Загрузить связи и историю",review:"Перед загрузкой проверьте проект и количество событий.",
       from:"Приложение",unknown:"Не указано",missing:"Укажите проект и проверьте обязательные поля.",events:"События",
       conflictFilter:"Противоречивые решения",conflictHelp:"Снимите устаревшую связь, чтобы оставить другое решение.",
-      available:"Сохраните копию для работы в другом приложении.",decisionHint:"Решение относится только к выбранной связи и редакции."
+      available:"Только просмотр связей.",decisionHint:"Решение относится только к выбранной связи и редакции."
     }
   };
   const css = `
@@ -262,6 +280,7 @@
     dialog.append(header,message,content,el("footer"));
     shadow.append(dialog);
     document.body.append(shell);
+    let auditTag = "";
     let state, busy = false, generation = 0, query = "", mode = "tag", status = "all", exactMatch = false, offset = 0;
     const launcher = host ? button(t("title"),() => show()) : null;
     if (launcher) {
@@ -353,57 +372,6 @@
       content.replaceChildren(el("h3",title));
       dialog.scrollTop = 0;
     }
-    function formView(row,action) {
-      top(row ? t("decision") : t("add"));
-      const form = el("form");
-      const fields = el("div",null,"fields");
-      const project = field("text",state?.project,true);
-      project.readOnly = !!state;
-      const tags = field("textarea",mode === "tag" && exactMatch ? query : "",true,32768);
-      const name = field("text","",true), revision = field("text"), page = field("number");
-      page.min = "1";
-      const locator = field("text"), fragment = field("textarea","",false,4096);
-      const file = field("file"), author = field("text","",true), note = field("textarea","",false,4096);
-      file.onchange = () => { if (file.files[0]) name.value = file.files[0].name; };
-      if (row) {
-        info(form,[["project",state.project],["tag",row.tag],["document",row.document],["revision",row.revision],["page",row.page],
-          ["locator",row.locator],["fragment",row.fragment],["SHA-256",row.sha256]]);
-        form.append(el("p",t("decisionHint")));
-      } else {
-        fields.append(label(t("project"),project),label(t("tagList"),tags),label(t("document"),name),
-          label(t("revision"),revision),label(t("page"),page),label(t("locator"),locator),
-          label(t("file"),file),label(t("fragment"),fragment));
-      }
-      fields.append(label(t("author"),author),label(t("note"),note));
-      const submit = el("button",t(row ? action : "create"),"primary");
-      submit.type = "submit";
-      form.append(fields,group(submit,button(t("cancel"),list)));
-      form.onsubmit = event => {
-        event.preventDefault();
-        run(async token => {
-          const meta = {module,author:author.value.trim(),note:note.value};
-          check(meta.author,"missing");
-          if (row) return update(decide(state,row.id,action,meta),token);
-          const keys = [...new Set(tags.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean))];
-          check(keys.length && project.value.trim() && name.value.trim(),"missing");
-          let sha256 = "";
-          const source = file.files[0];
-          if (source) {
-            check(source.size > 0 && source.size <= 128 * 1024 * 1024,"limit");
-            const hash = await global.crypto.subtle.digest("SHA-256",await source.arrayBuffer());
-            sha256 = Array.from(new Uint8Array(hash),b => b.toString(16).padStart(2,"0")).join("");
-          }
-          if (source && /[.]pdf$/i.test(source.name) && options.onFile) await options.onFile(source,revision.value.trim(),project.value.trim());
-          const next = addMany(state || empty(project.value.trim()),keys.map(tag => ({
-            ...meta,tag,document:name.value.trim(),revision:revision.value.trim(),origin:"manual",sha256,
-            page:page.value ? Number(page.value) : null,fragment:fragment.value,locator:locator.value
-          })));
-          return update(next,token);
-        });
-      };
-      content.append(form);
-      (row ? author : state ? tags : project).focus();
-    }
     function card(row) {
       const item = el("article");
       const line = el("div",null,"line");
@@ -430,29 +398,12 @@
       };
       item.append(log);
       const buttons = group();
-      if (options.open) buttons.append(button(t("source"),() => run(async () => {
+      if (options.open && options.hasSource?.(row)) buttons.append(button(t("source"),() => run(async () => {
         dialog.close();
         await options.open(row);
       })));
-      if (!ro()) for (const action of choices) {
-        if (action !== row.action) buttons.append(button(t(action),() => formView(row,action)));
-      }
       if (buttons.childElementCount) item.append(buttons);
       return item;
-    }
-    async function download(token) {
-      const data = await seal(state);
-      const file = new Blob([JSON.stringify(data)],{type:"application/json"});
-      check(file.size <= 256 * 1024 * 1024,"limit");
-      fresh(token);
-      const a = el("a");
-      const url = URL.createObjectURL(file);
-      a.href = url;
-      a.download = options.language?.() === "ru" ? "Связи с документами.json" : "Document links.json";
-      shadow.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url),30000);
     }
     async function upload(file,token) {
       check(file && file.size <= 256 * 1024 * 1024,"limit");
@@ -461,6 +412,7 @@
         body = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer()));
       } catch { throw new Error("invalid"); }
       const incoming = await open(body);
+      check(incoming.events.every(event => event.module === "Audit"),"invalid");
       fresh(token);
       const next = state ? merge(state,incoming) : incoming;
       if (next.events.length === state?.events.length) return announce("same");
@@ -483,17 +435,42 @@
           file.value = "";
           if (selected) run(token => upload(selected,token));
         };
-        toolbar.append(button(t("add"),() => formView(null),"primary"),
-          button(t("load"),() => file.click()),file);
+        toolbar.append(button(t("load"),() => file.click()),file);
       }
-      if (state) toolbar.append(button(t("save"),() => run(download)));
+      content.append(el("p",options.language?.() === "ru"
+        ? "Документы и связи остаются в этом проекте 3D. Для нормоконтроля загрузите оригинал в Audit. Здесь можно открыть реестр из Audit."
+        : "Documents and links stay in this 3D project. Start document review in Audit with the original file. You can load its register here."));
       if (state) content.append(el("strong",t("project") + " · " + state.project));
       content.append(toolbar);
-      if (!state?.events.length) {
+      if (!state?.events.length && !auditTag) {
         content.append(el("p",t("empty")));
         return;
       }
+      // Only show histories that started in Audit, never a local attachment
+      // or an older 3D mention with a later decision from a different module.
       const allRows = rows(state).reverse();
+      if (auditTag) {
+        const roots = new Map();
+        for (const event of state.events)
+          roots.set(event.id,event.parent ? roots.get(event.parent) : event.module);
+        const matches = allRows.filter(row => row.tag === auditTag && roots.get(row.id) === "Audit" && row.action !== "remove");
+        const bar = group();
+        const render = () => {
+          const size = 25;
+          const output = el("div");
+          const move = delta => {offset += delta;render();dialog.scrollTop = 0;};
+          bar.replaceChildren(el("strong",matches.length
+            ? t("active")+" "+(offset+1)+"–"+Math.min(offset+size,matches.length)+" / "+matches.length : t("auditEmpty")));
+          if (offset) bar.append(button(t("back"),() => move(-size)));
+          if (offset+size < matches.length) bar.append(button(t("more"),() => move(size)));
+          output.append(...matches.slice(offset,offset+size).map(card));
+          while (bar.nextSibling) bar.nextSibling.remove();
+          content.append(output);
+        };
+        content.append(bar);
+        render();
+        return;
+      }
       const selector = selectBox([["tag","byTag"],["document","byDocument"]],mode);
       const search = field("search",query);
       const filter = selectBox([["all","all"],["conflict","conflictFilter"],...Object.entries(actions)],status);
@@ -534,15 +511,17 @@
       message.textContent = "";
     }
     dialog.addEventListener("close",() => { if (!dialog.open) clear(); });
-    function show(tag) {
+    function show(tag,fromAudit = false) {
+      auditTag = fromAudit && tag ? tag : "";
       generation++;
       const theme = document.documentElement;
       const dark = theme.dataset.theme === "dark" || theme.dataset.mode === "dark" ||
         theme.classList.contains("dark") || (!theme.dataset.theme && global.matchMedia?.("(prefers-color-scheme: dark)").matches);
       dialog.dataset.dark = String(!!dark);
       dialog.lang = options.language?.() === "ru" ? "ru" : "en";
-      dialog.setAttribute("aria-label",t("title"));
-      header.replaceChildren(el("h2",t("title")),button(t("close"),() => dialog.close()));
+      const title = auditTag ? t("auditRelated")+" · "+auditTag : t("title");
+      dialog.setAttribute("aria-label",title);
+      header.replaceChildren(el("h2",title),button(t("close"),() => dialog.close()));
       shadow.querySelector("footer").textContent = t(ro() ? "available" : "tip");
       mode = "tag"; query = typeof tag === "string" ? tag : ""; exactMatch = !!query; offset = 0; status = "all";
       if (!dialog.open) dialog.showModal();
@@ -557,7 +536,7 @@
     }
     function refresh() {
       if (launcher) launcher.textContent = t("title");
-      if (dialog.open) show();
+      if (dialog.open) show(auditTag || query,!!auditTag);
     }
     function destroy() {
       if (dialog.open) dialog.close();
@@ -567,5 +546,5 @@
     }
     return {show,refresh,destroy};
   }
-  global.EDWallLinks = Object.freeze({empty,validate,merge,select,rows,add,addMany,decide,history,seal,open,mount});
+  global.EDWallLinks = Object.freeze({empty,validate,merge,select,forHandover,rows,add,addMany,decide,history,seal,open,mount});
 })(globalThis);
