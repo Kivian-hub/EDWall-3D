@@ -12,3 +12,24 @@
 }
 .start-examples legend { padding: 0 8px 0 0; font-size: 13px; color: var(--ink); }
 .start-examples button { white-space: normal; overflow-wrap: anywhere; }
+
+.portable-history summary, .portable-name summary, .portable-forget summary {
+  cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 600; color: var(--ink);
+}
+.portable-history form, .portable-history label { display: grid; gap: 6px; min-width: 0; }
+.portable-history form { gap: 12px; margin-block: 8px; }
+.portable-history :is(input, textarea), .portable-name input {
+  width: 100%; max-width: 100%; box-sizing: border-box; min-height: 44px;
+  padding: 8px; font: inherit; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 6px;
+}
+.portable-history button, .portable-forget button {
+  white-space: normal; overflow-wrap: anywhere; min-height: 44px; margin-inline-end: 6px;
+}
+.portable-history [role="status"]:not(:empty) {
+  padding: 8px 12px; border-inline-start: 3px solid currentColor; font-weight: bold;
+}
+.portable-history [role="status"]:empty { display: none; }
+.portable-history section > strong { display: block; margin-bottom: 6px; }
+.portable-history section { padding-bottom: 8px; }
+.portable-forget { grid-column: 1 / -1; overflow-wrap: anywhere; }

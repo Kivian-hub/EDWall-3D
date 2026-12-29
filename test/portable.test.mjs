@@ -142,6 +142,65 @@ async function clearNwdSessionIndexIdb(page) {
 }
 
 
+test('Portable restores local decisions and checked file receipts from the project ZIP without network access', { timeout: 90000 }, async t => {
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true, locale: 'en-US', viewport: { width: 390, height: 820 } });
+  const external = [];
+  page.on('request', request => { if (/^https?:/i.test(request.url())) external.push(request.url()); });
+  await page.goto(pathToFileURL(portableHtml).href + '?lang=en');
+  await page.click('.portable-name summary');
+  await page.fill('#portable-project-name', 'PS-01');
+  await page.getByRole('button', { name: /New empty project/ }).click();
+  await page.locator('#portable-project-dialog').waitFor({ state: 'hidden' });
+  await page.click('#portable-project-btn');
+  await page.click('#portable-history-open');
+  const history = page.locator('#portable-history');
+  await history.getByText('New proposal', { exact: true }).click();
+  await history.locator('[name=author]').fill('Alex');
+  await history.locator('[name=topic]').fill('Check tag');
+  await history.getByRole('button', { name: 'Record proposal' }).click();
+  await history.getByText('Record a decision').click();
+  await history.locator('[name=reviewer]').fill('Анна');
+  await history.locator('[name=reason]').fill('Совпадает');
+  await history.getByRole('button', { name: 'Accept proposal' }).click();
+  await history.getByText('Review a training package', { exact: true }).click();
+  const fixture = join(root, 'test/fixtures/au8-wire/AU8-E11-01');
+  const manifest = readFileSync(join(fixture, 'manifest.json'));
+  const files = Object.fromEntries(JSON.parse(manifest).files.map(({ path }) =>
+    [path, readFileSync(join(fixture, 'files', path)).toString('base64')]));
+  const packet = { kind: 'E11', manifest: manifest.toString('base64'), files };
+  await history.locator('[type=file]').setInputFiles({
+    name: 'transfer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(packet))
+  });
+  await history.getByRole('button', { name: 'Record package' }).click();
+  await history.getByText(/AU8-E11-01/).waitFor();
+  assert.equal(await history.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth + 1), true);
+  await history.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('#portable-project-dialog [data-i18n="common.close"]').click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#portable-backup-quick')]);
+  const archive = await download.path();
+  // Restore into a separate browser context with no recovery snapshot.
+  const fresh = await browser.newPage({ offline: true, locale: 'ru-RU' });
+  fresh.on('request', request => { if (/^https?:/i.test(request.url())) external.push(request.url()); });
+  await fresh.goto(pathToFileURL(portableHtml).href + '?lang=ru');
+  await fresh.locator('#portable-project-dialog[open]').waitFor();
+  await fresh.setInputFiles('#portable-open-file', {
+    name: 'copy.edwall.zip', mimeType: 'application/zip', buffer: readFileSync(archive)
+  });
+  await fresh.locator('#portable-project-dialog').waitFor({ state: 'hidden' });
+  await fresh.click('#portable-project-btn');
+  await fresh.click('#portable-history-open');
+  const restored = fresh.locator('#portable-history');
+  await restored.getByText('История проекта', { exact: true }).waitFor();
+  assert.equal(await restored.locator('section').count(), 2);
+  const text = await restored.innerText();
+  for (const value of ['PS-01', 'Check tag', 'Анна', 'Совпадает', 'AU8-E11-01']) assert.ok(text.includes(value), value);
+  const [file] = await Promise.all([fresh.waitForEvent('download'), restored.getByText('Сохранить комплект в JSON').click()]);
+  assert.deepEqual(JSON.parse(readFileSync(await file.path())), packet);
+  assert.deepEqual(external, []);
+});
+
 test('Portable search badges remain readable before and after exact selection in EN and RU', { timeout: 60000 }, async (t) => {
   const browser = await chromium.launch({
     channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge',

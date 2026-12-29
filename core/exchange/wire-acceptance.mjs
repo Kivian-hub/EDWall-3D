@@ -1,7 +1,7 @@
 // Minimal 3D recipient boundary for the EDWall 0.1.0 Audit wire packages (E11-E13).
 // It mirrors the relevant Contracts 0.1.0 rules and adds the recipient receipt ledger.
 // This is a structural/training acceptance slice, not an activation or business decision.
-import { createHash } from 'node:crypto';
+import { sha256Hex as sha256 } from '../sha256.mjs';
 
 export const WIRE_PROTOCOL_VERSION = '0.1.0';
 export const WIRE_PROFILE_VERSION = '0.1.0';
@@ -32,7 +32,6 @@ const PAYLOAD_FIELDS = Object.freeze({
   links: ['snapshot', 'links'],
   finding: ['subjectId', 'actorId', 'reason', 'status'],
 });
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export class WireAcceptanceError extends Error {
@@ -373,7 +372,7 @@ export class WireReceiptLedger {
         item.manifestSha256 === checked.manifestSha256);
       if (previous) return { outcome: 'conflict', receipt: structuredClone(previous) };
       const rejected = {
-        receiptId: '3d-wire-conflict-' + sha256(Buffer.from(key + '\u0000' + checked.manifestSha256)).slice(0, 20),
+        receiptId: '3d-wire-conflict-' + sha256(key + '\u0000' + checked.manifestSha256).slice(0, 20),
         protocolVersion: WIRE_PROTOCOL_VERSION, recipient: WIRE_RECIPIENT, recipientId: 'EDWall-3D',
         projectId: checked.projectId, packageId: checked.packageId, revision: checked.revision,
         sha: checked.manifestSha256, sha256: checked.manifestSha256, manifestSha256: checked.manifestSha256,
@@ -406,7 +405,7 @@ export class WireReceiptLedger {
     const facts = receiptFacts(checked, payload, this.state.receipts);
     const receipt = {
       ...facts,
-      receiptId: '3d-wire-' + sha256(Buffer.from(key + '\u0000' + checked.manifestSha256)).slice(0, 24),
+      receiptId: '3d-wire-' + sha256(key + '\u0000' + checked.manifestSha256).slice(0, 24),
       protocolVersion: WIRE_PROTOCOL_VERSION, recipient: WIRE_RECIPIENT, recipientId: 'EDWall-3D',
       projectId: checked.projectId, packageId: checked.packageId, revision: checked.revision,
       kind: checked.kind, purpose: checked.purpose, profileVersion: checked.profileVersion, profileState: 'draft',

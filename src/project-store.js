@@ -203,6 +203,22 @@ export function createProjectStore({ validateDatabase } = {}) {
     return result;
   }
 
+  async function forgetRecentFolder(index, version) {
+    const list = await readRecentFolders();
+    if (version !== recentVersion || !list[index]) throw new Error(t('projectStore.recentFolderMissing'));
+    const kept = list.filter((_, i) => i !== index);
+    await idbOp('readwrite', s => {
+      if (kept.length) s.put(kept[0].handle, KEY_DIR);
+      else s.delete(KEY_DIR);
+      return s.put(kept, KEY_RECENT);
+    });
+    if (recentVersion === version) {
+      recentFolders = kept;
+      recentVersion++;
+      emit();
+    }
+  }
+
   async function openRecentFolder(index) {
     const list = await readRecentFolders();
     const entry = list[Number(index)];
@@ -1050,6 +1066,7 @@ export function createProjectStore({ validateDatabase } = {}) {
     },
     getSavedFolderInfo,
     getRecentFolders,
+    forgetRecentFolder,
     openRecentFolder,
     pickFolder,
     resumeSavedFolder,

@@ -441,6 +441,12 @@ test('Portable Audit receiver sees only permitted rows and a late permission cha
   await page.locator('#audit-send').click();
   await page.getByText(/Tags excluded by access rules/).first().waitFor();
   assert.equal(page.context().pages().length, 1);
+  await page.click('#portable-project-btn');
+  await page.click('#portable-history-open');
+  const history = page.locator('#portable-history');
+  await history.getByText('Audit confirmed receipt', { exact: true }).waitFor();
+  assert.equal(await history.locator('section').count(), 1);
+  assert.match(await history.innerText(), /Records — 1/);
 });
 
 test('IFC issue exchange reopens a pinned view, discussion and visibility in a new local session', {timeout:80000}, async t => {

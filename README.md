@@ -2,25 +2,31 @@
 
 # EDWall-3D
 
-The equipment register says the valve is **Ready**. The crew on site says **In progress**. With EDWall-3D you can find the valve in the model, compare the two sources and check the relevant page of the equipment passport.
+EDWall-3D connects the equipment you see in a 3D model to the engineering records that describe it. Engineers and model coordinators can check which physical object a register entry refers to, trace a value back to its source and review what changed when a new model arrived.
 
 **[Download Portable for Edge or Chrome](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip)** · [Other downloads](#downloads) · [User guide](docs/README.md)
 
-**This is an early alpha version of the product, tested on synthetic data.** Start with the included example or a copy of your files.
+## What you can check in the model
 
-## Find the valve
+- **Does the register match the model?** Link Excel or CSV rows to equipment by tag. Select a row to locate its object, or select the object to see its records. Rows with several possible matches and rows with no geometry stay visible for review.
+- **Where did a value come from?** If sources disagree, compare the original cells and open the relevant page of an attached PDF. You can see the evidence before choosing which value to use.
+- **Did a link survive a revision?** Compare two IFC files, inspect objects that disappeared from the newer version and review proposed replacements before accepting them.
+- **Can a colleague see the same issue?** Isolate the equipment, cut a section and save the viewpoint. Share the view with a comment or export an interactive HTML report that opens offline.
+- **Who suggested a change and why?** Open **Project → Project history** in Portable to record proposals, decisions and their reasons. The history travels with the project backup. If your register lives in a database, you can work offline with a CSV, Excel or SQLite export.
 
-1. Extract the entire ZIP to a folder you can write to. Open `EDWall-3D.html` in Edge or Chrome. It runs offline without an installer or administrator rights.
-2. Under **Built-in examples**, choose **Demo**. When the pump station appears, open **Search** and enter `V3_NE_HI`, the valve’s equipment tag. Select that result to highlight one valve.
-3. Expand **Value sources** on the valve card. Follow the cell links to compare **Ready** in `register-en.xlsx` (Register, A3) with **In progress** in `site-update.csv` (B2 and B3).
+You can work directly with your own model, register and documents. In an EDWall project, [Standard](https://github.com/Kivian-hub/EDWall-Standard) supplies the data definitions. [Audit](https://github.com/Kivian-hub/EDWall-Audit) is where the team reviews the engineering values. In 3D, the team checks that those records point to the right objects.
 
-![From the pump station to the selected valve, its conflicting status values and the linked Excel row](docs/images/demo-walkthrough.gif)
+**This is an early alpha version of the product, tested on synthetic data.** Work on copies of your files.
 
-[See the valve card at full size](docs/images/valve-en.png) · [Open the passport on page 2](docs/images/passport-pdf-en.png) · [Try the sample files](docs/QUICKSTART.md#try-your-own-files)
+## Open a project
 
-Now search for `NEW-007`. This spare pump is listed in the register. It has no geometry to highlight in the model.
+Extract the whole ZIP to a writable folder and open `EDWall-3D.html` in Edge or Chrome. Portable works offline without installation or administrator rights. Choose a project folder to keep your work, or select **Demo** under **Built-in examples** to explore the interface.
 
-**Keep your work.** Use **Choose project folder** to work in a folder. If you chose an in-memory project, click **Download backup** before closing the tab. Keep the full archive with the models and attachments. [Restore a project](docs/PORTABLE-PROJECT-ARCHIVE.md)
+![Selecting equipment in the model, comparing two sources and opening the original Excel row](docs/images/demo-walkthrough.gif)
+
+[Equipment card](docs/images/valve-en.png) · [Linked passport page](docs/images/passport-pdf-en.png) · [Import your own files](docs/QUICKSTART.md#try-your-own-files)
+
+If you chose an in-memory project, use **Download backup** before closing the tab. Keep the archive with the models and attachments. [Restore a project](docs/PORTABLE-PROJECT-ARCHIVE.md)
 
 ## Downloads
 

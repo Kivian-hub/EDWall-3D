@@ -387,6 +387,16 @@ test('Portable receives a validated edition once and keeps activation explicit',
     assert.equal(new URL(child.url()).hash,'');
     assert.ok(!await child.evaluate(()=>window.__TECTUM_RUNTIME__.getCatalog().soma.state().active));
     assert.equal(await child.locator('.soma-dialog > button').isEnabled(),revision==='R2');
+    await child.keyboard.press('Escape');
+    await child.locator('.soma-dialog').waitFor({state:'hidden'});
+    await child.click('#portable-project-btn');
+    await child.click('#portable-history-open');
+    const history=child.locator('#portable-history');
+    assert.equal(await history.locator('section').count(),revision==='R2'?1:0);
+    if(revision==='R2'){
+      await history.getByText('View receipt').click();
+      assert.ok((await history.innerText()).includes(sha256));
+    }
     await child.close();
   }
 });

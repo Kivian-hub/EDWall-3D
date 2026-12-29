@@ -25,6 +25,14 @@ Extract the entire ZIP to a writable folder. Open `EDWall-3D.html` in Microsoft 
 
 Select **Choose project folder** if you want to work in a local folder. In memory mode, click **Download backup** in the header before closing the tab. The `.edwall.zip` file contains your database, models and attachments. Reopen a copy of the archive and check a known tag and document. Opening the app from disk supports folder and archive storage.
 
+### Keep a local history in Portable
+
+Before opening a new empty project, expand **Name the new project** to give it a name. To suggest a change, open **Project → Project history → New proposal**. Enter a name and the change you want to make. Use **Record a decision** to save the reviewer’s name and reason. These entries stay in the project and its backup. They do not change server permissions or approve a release.
+
+For a training transfer, use the exact project ID as the project name. Open **Review a training package**, select the complete transfer JSON file (up to 16 MB), check the revision and checksum, then choose **Record package**. Use **Save package as JSON** to pass a copy to a colleague. This step does not send it automatically. The history also records workbooks received from Standard for review and deliveries confirmed by Audit.
+
+If your register comes from PostgreSQL, export the table or query as CSV, Excel or SQLite. Open **Database export** in the data panel, choose the file and check the tag column. Import a new export when the source changes.
+
 ### Try your own files
 
 Start a **New empty project** for each exercise. Use **Import model** in the action bar. To choose a format-specific picker, open **Model files** from the workspace rail. If the file picker shows only some extensions, use the button for the format you need.
@@ -104,6 +112,14 @@ To restrict this route in a project folder, place `audit-access.json` at its roo
 ### Сохраните проект
 
 Для работы в папке нажмите **Выбрать папку проекта**. Если проект открыт в памяти, перед закрытием вкладки нажмите **Скачать копию**. Архив `.edwall.zip` содержит базу, модели и вложения. Откройте копию архива и проверьте знакомый тег и документ. При запуске с диска сохраняйте проект в папке или архиве.
+
+### Ведите историю проекта в Portable
+
+Перед созданием пустого проекта раскройте **Название нового проекта** и введите имя. Чтобы предложить изменение, откройте **Проект → История проекта → Новое предложение**. Укажите имя и опишите, что нужно изменить. Нажмите **Записать решение**, укажите автора решения и его обоснование. Записи сохраняются в проекте и резервной копии. Они не меняют права на сервере и не утверждают выпуск.
+
+Для учебного обмена дайте проекту имя, совпадающее с его идентификатором. Нажмите **Проверить учебный комплект**, выберите полный файл обмена JSON размером до 16 МБ, сверьте редакцию и контрольную сумму. Нажмите **Записать комплект**. Чтобы передать копию коллеге, нажмите **Сохранить комплект в JSON** и отправьте файл самостоятельно. В историю также попадают книги, полученные для проверки из Standard, и передачи, получение которых подтвердил Audit.
+
+Если реестр хранится в PostgreSQL, выгрузите таблицу или результат запроса в CSV, Excel или SQLite. На панели данных выберите **Выгрузка из БД**, откройте файл и проверьте столбец с тегами. При изменении исходных данных загрузите свежую выгрузку.
 
 ### Загрузите свои файлы
 

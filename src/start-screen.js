@@ -353,11 +353,21 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       if (st.canUseFolderApi) void runAction(() => runtime.openFolder());
       else sqliteInput.click();
     });
+    const nameOptions = document.createElement('details');
+    nameOptions.className = 'portable-name';
+    const nameCaption = document.createElement('summary');
+    setI18nText(nameCaption, 'journal.name');
+    const projectName = document.createElement('input');
+    projectName.id = 'portable-project-name';
+    projectName.maxLength = 96;
+    projectName.autocomplete = 'off';
+    setI18nAriaLabel(projectName, 'journal.name');
+    nameOptions.append(nameCaption, projectName);
     const newPrimary = document.createElement('button');
     newPrimary.type = 'button'; newPrimary.className = 'secondary-action';
     setI18nText(newPrimary, 'start.newEmpty');
     setI18nTitle(newPrimary, 'start.newEmptyTitle');
-    newPrimary.addEventListener('click', () => void runAction(() => runtime.openEmptyProject(t('start.newProjectDefault'))));
+    newPrimary.addEventListener('click', () => void runAction(() => runtime.openEmptyProject(projectName.value.trim() || t('start.newProjectDefault'))));
     const demoPrimary = document.createElement('button');
     demoPrimary.type = 'button'; demoPrimary.className = 'secondary-action';
     setI18nText(demoPrimary, 'start.demoPrimary');
@@ -369,7 +379,7 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
       if (st.canUseFolderApi) void runAction(() => runtime.openFolder());
       else sqliteInput.click();
     });
-    primary.append(openPrimary, newPrimary);
+    primary.append(openPrimary, nameOptions, newPrimary);
     const examples = document.createElement('fieldset');
     examples.className = 'start-examples';
     const caption = document.createElement('legend');
@@ -382,6 +392,33 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     exercise.addEventListener('click', openExercise);
     examples.append(caption, exercise, demoPrimary);
 
+    if (savedFolder) {
+      const recent = document.createElement('details');
+      recent.className = 'portable-forget';
+      const caption = document.createElement('summary');
+      setI18nText(caption, 'journal.recent');
+      const help = document.createElement('p');
+      setI18nText(help, 'journal.recentNote');
+      recent.append(caption, help);
+      for (const item of await runtime.store.getRecentFolders()) {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'secondary-action';
+        setI18nText(remove, 'journal.forget', { name: item.name });
+        remove.onclick = async () => {
+          for (const button of recent.querySelectorAll('button')) button.disabled = true;
+          try {
+            await runtime.store.forgetRecentFolder(item.index, st.recentVersion);
+            if (dlg.open) await openDialog(blocking);
+          } catch {
+            for (const button of recent.querySelectorAll('button')) button.disabled = false;
+            toaster?.show(t('journal.removeError'));
+          }
+        };
+        recent.append(remove);
+      }
+      grid.append(recent);
+    }
     if (savedFolder && !st.hasFolder) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -464,6 +501,19 @@ export function setupPortableStartScreen({ runtime, onProjectOpened, mountHeader
     }
 
     if (runtime.isReady) {
+      const history = document.createElement('button');
+      history.id = 'portable-history-open';
+      history.type = 'button';
+      history.className = 'secondary-action';
+      history.setAttribute('aria-haspopup', 'dialog');
+      setI18nText(history, 'journal.title');
+      history.onclick = async () => {
+        try {
+          const { showPortableHistory } = await import('./portable-history.js');
+          if (dlg.open && history.isConnected) showPortableHistory(runtime);
+        } catch { toaster?.show(t('journal.readError')); }
+      };
+      primary.prepend(history);
       const toolsRow = document.createElement('div');
       toolsRow.className = 'set-dialog-actions';
       toolsRow.style.marginTop = '16px';

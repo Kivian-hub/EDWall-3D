@@ -32,7 +32,7 @@ function receiveStandard(sender, nonce, accept) {
             ![standard?.project, standard?.revision].every(x => typeof x === 'string' && x.trim()) ||
             !(bytes instanceof ArrayBuffer) || !bytes.byteLength || bytes.byteLength > limit ||
             await digest(bytes) !== sha256) return finish(false);
-        finish(await accept(new File([bytes], 'EDWall-Standard.xlsx'), standard));
+        finish(await accept(new File([bytes], 'EDWall-Standard.xlsx'), standard, sha256));
       } catch { finish(false); }
     };
     sender.postMessage({ type: readyType, receiver: '3D', nonce }, '*', [port2]);
@@ -84,9 +84,10 @@ async function deliver(port, nonce, tags, standard, recheck) {
     };
     port.postMessage({ type: sendType, sender: '3D', receiver: 'Audit', nonce, sha256, standard, count, bytes }, [bytes]);
   });
+  return sha256;
 }
 
-export function startExchange({ soma, getTags, store, sceneCounts, confirmDialog, open, initialize, notify }) {
+export function startExchange({ runtime, soma, getTags, store, sceneCounts, confirmDialog, open, initialize, notify }) {
   if (location.protocol !== 'file:' || window.top !== window) return initialize();
   const button = document.createElement('button');
   button.type = 'button';
@@ -105,6 +106,7 @@ export function startExchange({ soma, getTags, store, sceneCounts, confirmDialog
     notify(message);
   }
   button.onclick = async () => {
+    const project = runtime.getCatalog();
     const tags = getTags();
     if (!tags.length || tags.length > 100000) return show('error', t('exchange.rows'));
     const standard = soma.identity();
@@ -116,7 +118,7 @@ export function startExchange({ soma, getTags, store, sceneCounts, confirmDialog
       const scope = () => auditScope(tags, folder).catch(() => { throw new Error(t('exchange.accessError')); });
       const { rows, policy } = await scope();
       const unchanged = () => {
-        if (getTags() !== tags || store.getFolderHandle() !== folder ||
+        if (runtime.getCatalog() !== project || getTags() !== tags || store.getFolderHandle() !== folder ||
             store.getState().projectName !== projectName || JSON.stringify(soma.identity()) !== JSON.stringify(standard)) {
           throw new Error(t('exchange.changed'));
         }
@@ -141,17 +143,26 @@ export function startExchange({ soma, getTags, store, sceneCounts, confirmDialog
       show('sending', t('exchange.sending', { count: rows.length }));
       port = await connectAudit(nonce);
       unchanged();
-      await deliver(port, nonce, rows, standard, async () => {
+      const sha256 = await deliver(port, nonce, rows, standard, async () => {
         const next = await scope();
         unchanged();
         if (policy !== next.policy || next.rows.length !== rows.length || next.rows.some((row, i) => row !== rows[i])) {
           throw new Error(t('exchange.changed'));
         }
       });
-      show('received', t('exchange.received', { count: rows.length }));
+      const saved = await log(project, { direction: 'outbound', sha256, count: rows.length, standard });
+      show('received', t('exchange.received', { count: rows.length }) + saved);
     } catch (error) { show('error', error.message); }
     finally { port?.close(); button.disabled = false; }
   };
+
+  async function log(project, receipt) {
+    try {
+      const { recordHandoff } = await import('./portable-journal.js');
+      runtime.updateJournal(project, db => recordHandoff(db, receipt));
+      return '';
+    } catch { return ' ' + t('journal.noReceipt'); }
+  }
 
   const match = /^#edwall-standard=([0-9a-f]{32})$/.exec(location.hash);
   if (!match) return initialize();
@@ -160,10 +171,16 @@ export function startExchange({ soma, getTags, store, sceneCounts, confirmDialog
   history.replaceState(null, '', location.href.split('#')[0]);
   if (!sender) return initialize();
   notify(t('exchange.loading'));
-  return receiveStandard(sender, match[1], async (file, standard) => {
+  return receiveStandard(sender, match[1], async (file, standard, sha256) => {
     if (!await open()) return false;
     await initialize();
-    return soma.receive(file, standard);
+    const project = runtime.getCatalog();
+    const accepted = await soma.receive(file, standard);
+    if (accepted) {
+      const warning = await log(project, { direction: 'inbound', sha256, count: 23, standard });
+      if (warning) notify(warning);
+    }
+    return accepted;
   }).catch(() => false).then(ok => {
     if (!ok) {
       notify(t('exchange.invalid'));

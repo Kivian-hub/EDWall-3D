@@ -465,6 +465,7 @@ html.compact-ui body.presenting .workspace #detail-panel { display: none !import
   padding: .28rem .4rem; border: 1px solid var(--border-control);
   border-radius: var(--r-md); background: var(--surface-input);
 }
+.set-dialog input.file-picker-input.sr-only { width: 1px; padding: 0; border: 0; }
 .file-picker:focus-within { outline: 2px solid var(--teal); outline-offset: 1px; }
 .file-picker-btn { flex: 0 0 auto; min-height: 30px; padding: .24rem .62rem; font-size: .88rem; }
 .file-picker-name {
