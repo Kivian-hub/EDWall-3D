@@ -11,7 +11,7 @@ Outgoing HTTP(S) URLs must use a numeric local-network IPv4 address, `localhost`
 
 ## Isolated project access
 
-The Metabase integration is currently **experimental (beta)**. Run a dedicated viewer process, a private collection, and a dedicated restricted Metabase question for each project. Access to that question authorizes reading the entire configured 3D model and register. For user groups with different row-level permissions, prepare separate filtered exports. Never connect a full working project to a shared general question.
+Run a dedicated viewer process, a private collection, and a dedicated restricted Metabase question for each project. Access to that question authorizes reading the entire configured 3D model and register. For user groups with different row-level permissions, prepare separate filtered exports. Never connect a full working project to a shared general question.
 
 When serving the viewer on a LAN address, **HTTPS** and a numeric question ID in `TECTUM_MB_ACCESS_CARD_ID` are mandatory. Before every request (except `/health`), the service checks the user's session cookie and access to that question via the local Metabase API. Your reverse proxy must enforce access on all routes, forward the Metabase session cookie only to the trusted viewer service, and preserve the `Host` header. Sharing the same host with Metabase is required for the session cookie. Running without `TECTUM_MB_ACCESS_CARD_ID` is allowed only on `127.0.0.1` for local development without a proxy. Never reverse-proxy your personal Desktop server as a read endpoint.
 
@@ -43,7 +43,7 @@ For SQLite data marts in Metabase, configure read-only access (`read-only?` in t
 
 The service listens on loopback (`127.0.0.1`) by default; `TECTUM_VIEWER_HOST` selects another local listener only when set explicitly. Check `http://127.0.0.1:8776/health` locally. Keep deployment strictly inside your local infrastructure — never publish to the public internet. Access over LAN is supported through an internal HTTPS reverse proxy at `TECTUM_VIEWER_ORIGIN`, preserving the original `Host` or `127.0.0.1:8776`. That proxy must be listed in `TECTUM_TRUSTED_PROXY_CIDRS` and must replace (not extend) client-supplied forwarding headers.
 
-### Docker Compose example (beta)
+### Docker Compose example
 
 [metabase/docker-compose.example.yml](../metabase/docker-compose.example.yml) starts Metabase, the 3D viewer and a local Caddy TLS proxy. It expects `npm run build:report` to have produced `dist-report/` and two files in `metabase/data/`: `tags.sqlite` and `plant.nwd`.
 
