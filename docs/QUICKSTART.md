@@ -18,7 +18,7 @@ Extract the entire ZIP to a writable folder. Open `EDWall-3D.html` in Microsoft 
 4. Open the valve passport from the card. The reference is on page 2. Search for `NEW-007` to see a spare pump listed in the register without a model object.
 
 <!-- repository-only -->
-![Portable shows the selected valve and its status sources in Excel and CSV](images/valve-en.png)
+![Portable shows the selected valve and its status sources in Excel and CSV](images/conflict-origins-en.png)
 <!-- /repository-only -->
 
 ### Save a project
@@ -106,7 +106,7 @@ To restrict this route in a project folder, place `audit-access.json` at its roo
 4. Из карточки откройте паспорт клапана. Упоминание находится на второй странице. Найдите `NEW-007` — это запасной насос, который внесли в реестр, но пока не добавили в модель.
 
 <!-- repository-only -->
-![В Portable видны выбранный клапан и источники статуса в Excel и CSV](images/valve-ru.png)
+![В Portable видны выбранный клапан и источники статуса в Excel и CSV](images/conflict-origins-ru.png)
 <!-- /repository-only -->
 
 ### Сохраните проект
@@ -132,6 +132,10 @@ To restrict this route in a project folder, place `audit-access.json` at its roo
 | **RVM** | Выберите вместе `Examples/unit-02.rvm` и `Examples/unit-02.att` | Отметьте `ATT.SPEC` и нажмите **Импортировать элементы**. У `V-205` проверьте `/A150`. У своих файлов используйте одинаковое имя до расширения. |
 
 Для проверки спорных совпадений используйте `Examples/review.ifc` и `Examples/review.csv`. В окне проверки будет одна связанная строка, одна спорная и одна без 3D. Сохраняйте регистр букв, пробелы и ведущие нули. Используйте текстовые ячейки для кодов.
+
+<!-- repository-only -->
+![Предпросмотр импорта реестра с одной связанной строкой, одной спорной и одной без 3D](images/linking-review-ru.png)
+<!-- /repository-only -->
 
 Откройте **Модель**, чтобы увидеть иерархию каждого файла. Фильтр над деревом оставляет подходящие объекты и ветки, ведущие к ним. Для произвольного свойства введите имя из карточки объекта. Кнопка с глазом показывает или скрывает геометрию. В NWD она загружает ветку в пределах лимита памяти. При неполной загрузке над деревом модели появляется предупреждение. Чтобы остановить загрузку, нажмите **Прервать открытие слоя**. Файл останется в списке моделей. Вы сможете открыть его позже.
 

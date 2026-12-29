@@ -22,9 +22,9 @@ You can work directly with your own model, register and documents. In an EDWall 
 
 Extract the whole ZIP to a writable folder and open `EDWall-3D.html` in Edge or Chrome. Portable works offline without installation or administrator rights. Choose a project folder to keep your work, or select **Demo** under **Built-in examples** to explore the interface.
 
-![Selecting equipment in the model, comparing two sources and opening the original Excel row](docs/images/demo-walkthrough.gif)
+![In Portable, find V3_NE_HI, compare its status in Excel and CSV, then open the original Excel row](docs/images/demo-walkthrough.gif)
 
-[Equipment card](docs/images/valve-en.png) · [Linked passport page](docs/images/passport-pdf-en.png) · [Import your own files](docs/QUICKSTART.md#try-your-own-files)
+[Model overview](docs/images/overview-en.png) · [Valve card](docs/images/valve-en.png) · [Status sources](docs/images/conflict-origins-en.png) · [Passport, page 2](docs/images/passport-pdf-en.png)
 
 If you chose an in-memory project, use **Download backup** before closing the tab. Keep the archive with the models and attachments. [Restore a project](docs/PORTABLE-PROJECT-ARCHIVE.md)
 
@@ -42,10 +42,10 @@ The **Source code** archives on the [release page](https://github.com/Kivian-hub
 
 ## Working with your own model
 
-- **Open a model.** Use IFC2x3 or IFC4, Navisworks NWD/NWC with embedded geometry (DbCache), or AVEVA RVM with optional ATT. Export a self-contained model first if you have an NWF. [Examples and format limits](examples/README.md)
+- **Open a model.** Use IFC2x3 or IFC4, Navisworks NWD/NWC with embedded geometry (DbCache), or AVEVA RVM with optional ATT. Export a self-contained model first if you have an NWF. [Try your own files](docs/QUICKSTART.md#try-your-own-files) · [Examples and format limits](examples/README.md)
 - **Match a register.** Import Excel or CSV. Check case, spaces and leading zeros before accepting a match. Keep unmatched rows for review. [Review ambiguous links](docs/images/linking-review-en.png) · [Import an EDWall-Standard package](docs/SOMA.md)
-- **Inspect equipment.** Hide nearby objects, [cut a section](docs/images/tools-dark-en.png) or save a view. Under [Themes → Interface](docs/images/chooser-en.png), try [Atlas](docs/images/overview-en.png) or [EIMS](docs/images/conflict-origins-en.png). Click **Apply** to save your choice.
-- **Share a view.** A [report focused on one valve](docs/images/dashboard-viewer-en.png) can contain the entire model. Check the [report contents](docs/SNAPSHOT-REPORT.md) before sharing. [Dashboard integrations](docs/INTEGRATIONS.md)
+- **Inspect equipment.** Hide nearby objects, [cut a section](docs/images/section-en.png) or save a view. The screenshots use [Atlas with the light theme](docs/QUICKSTART.md#choose-a-layout).
+- **Share a view.** A [read-only report](docs/VIEWER-QUICKSTART.md#english) focused on one valve can contain the entire model. Check the [report contents](docs/SNAPSHOT-REPORT.md) before sharing. [Dashboard integrations](docs/INTEGRATIONS.md)
 
 ## Help and development
 
