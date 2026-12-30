@@ -1,3 +1,4 @@
+import { exportTagsWorkbookBytes, exportModelCsv } from '../core/excel/excel-export.mjs';
 import { downloadBlob } from './features/dom-helpers.js';
 import { currentLanguage, t, onLanguageChange } from './i18n.js';
 
@@ -59,7 +60,6 @@ export function setupDocumentRegister({ read, write, modelExport, openAnchor, sh
         if(!project||view.hub)throw new Error(t('exchange.changed'));
         const rows=await modelExport();
         if(!rows.length||rows.length>100000)throw new Error(t('exchange.rows'));
-        const { exportTagsWorkbookBytes,exportModelCsv }=await import('../core/excel/excel-export.mjs');
         const lang=currentLanguage();
         const bytes=format==='xlsx'?await exportTagsWorkbookBytes(rows,lang,project):exportModelCsv(rows,lang,project);
         const latest=await modelExport();

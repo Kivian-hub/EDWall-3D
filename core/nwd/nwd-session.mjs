@@ -1,4 +1,4 @@
-import { altCode, assemblyFor, sameAssembly } from './nwd-assembly.mjs';
+import { createTagSearch } from './nwd-session-tags.mjs';
 /**
  * Память-эффективная сессия над огромными NWD/NWC: компактные индексы вместо
  * полной материализации модели. Геометрия читается только для выбранных
@@ -14,7 +14,6 @@ import {
 } from '@edwall-3d/nwd-parser';
 
 import { exactTagKey } from '../catalog/tag-identity.mjs';
-import { mergeNwdTagMatches, nwdIdentityProperty, nwdPropertyCodeKey, nwdTagMatcher } from './nwd-tag-matcher.mjs';
 import { fitsReportCube } from '../dataset/report-cube.mjs';
 
 const DROP = { dropped: true };
@@ -903,46 +902,22 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
     return { branches, elements, triangles, batches };
   }
 
-  function registryNodes(rows) {
-    const groups = new Map(), selections = new Map();
-    for (const row of rows) {
-      const branch = row.branch.trim().toLowerCase();
-      if (!groups.has(branch)) groups.set(branch, { exact: new Map(), partial: new Map() });
-      const group = groups.get(branch);
-      const lookup = row.kind === 'Частичное' ? group.partial : group.exact;
-      const key = exactTagKey(row.kind === 'Частичное' ? row.code : row.name || '');
-      if (!lookup.has(key)) lookup.set(key, []);
-      selections.set(row.code, lookup.get(key));
-    }
-    const partitions = treeChildren(0, 0, childCount(0));
-    for (const [branch, group] of groups) {
-      const roots = partitions.filter((n) => n.name.trim().toLowerCase() === branch);
-      if (roots.length !== 1) continue;
-      const pending = [roots[0].id];
-      while (pending.length) {
-        const id = pending.pop();
-        const e = occToElem[id];
-        if (e >= 0 && drawable[e]) {
-          const name = occName(id);
-          group.exact.get(exactTagKey(name))?.push(e);
-          group.partial.get(exactTagKey(name))?.push(e);
-        }
-        for (let i = occ.childStart[id]; i < occ.childStart[id + 1]; i++) pending.push(occ.children[i]);
-      }
-    }
-    return rows.map(({code}) => {
-      const ids = selections.get(code);
-      return { code, ids, guids: ids.map(guidOfElem) };
-    });
-  }
   function childCount(id) {
     return occ.childStart[id + 1] - occ.childStart[id];
+  }
+  function subtreeEnd(id) {
+    while (childCount(id)) id = occ.children[occ.childStart[id + 1] - 1];
+    return id;
+  }
+  function pathNames(id) {
+    const names = [];
+    for (let node = id; node > 0; node = occ.parent[node]) names.push(occName(node));
+    return names.reverse();
   }
   function treeNode(id, name = occName(id)) {
     const state = nodeState(id);
     const nativeGuid = state.isElement ? ancestorGuidOf(state.e) : '';
-    let end = id;
-    while (childCount(end)) end = occ.children[occ.childStart[end + 1] - 1];
+    const end = subtreeEnd(id);
     return {
       ...state,
       end,
@@ -959,94 +934,6 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
     const path = [];
     for (let node = id; node > 0; node = occ.parent[node]) path.push(treeNode(node));
     return path.reverse();
-  }
-  function tagSearchRanges(branch) {
-    const scope = branch.trim().toLowerCase();
-    if (!scope) return [{ start: 1, end: occ.parent.length - 1 }];
-    const partitions = treeChildren(0, 0, childCount(0)).filter(({ name }) => name.trim().toLowerCase() === scope);
-    if (partitions.length) return partitions.map(({ id, end }) => ({ start: id, end }));
-    const ranges = [];
-    for (let id = 1; id < occ.parent.length; id++) {
-      if (!childCount(id)) continue;
-      const name = occName(id);
-      if (name.trim().toLowerCase() === scope) {
-        const { end } = treeNode(id, name);
-        ranges.push({ start: id, end });
-        id = end;
-      }
-    }
-    return ranges;
-  }
-
-  function tagCandidate(id, name = occName(id)) {
-    const guid = guids[occ.x[id] - 1];
-    return { id, name, path: treePath(id).map((node) => node.name).join(' › '), geometry: totalCount[id],
-      cls: occClass(id), ...(guid && { nativeGuid: guidToIfcGlobalId(guid) }) };
-  }
-
-  function tagsInProperties(codes, ranges) {
-    const wanted = new Map(codes.map((code) => [nwdPropertyCodeKey(code), new Map()]));
-    wanted.delete('');
-    if (!wanted.size) return [];
-    scanNodeProperties(ranges, (id, group) => {
-      if (group.appearance) return;
-      for (const { name, value } of group.properties) {
-        const match = wanted.get(nwdPropertyCodeKey(value));
-        if (!match) continue;
-        const property = { group: group.name ?? '', name: name ?? '', value };
-        const safe = totalCount[id] > 0 && nwdIdentityProperty(property);
-        if (!match.has(id) || (safe && !match.get(id).safe)) match.set(id,{...tagCandidate(id),end:treeNode(id).end,property,safe});
-      }
-    });
-    return codes.flatMap((code) => {
-      const match = wanted.get(nwdPropertyCodeKey(code));
-      return match?.size ? [{ code, score: 3, count: match.size, candidates:[...match.values()] }] : [];
-    });
-  }
-
-  function matchImportedTags(codes, branch = '', stage = 'all') {
-    if (!codes.length) return [];
-    const ranges = tagSearchRanges(branch);
-    if (stage === 'properties') return tagsInProperties(codes, ranges);
-    const matcher = nwdTagMatcher(codes);
-    const wanted = new Set(codes);
-    const alternatives = new Map();
-    for (const { start, end } of ranges) {
-      for (let id = start; id <= end; id++) {
-        if (!totalCount[id]) continue;
-        const name = occName(id);
-        const alt = altCode(name);
-        if (alt && wanted.has(alt)) {
-          const subset = assemblyFor(session,alt,id);
-          if (subset) {
-            if (!alternatives.has(alt)) alternatives.set(alt,[]);
-            alternatives.get(alt).push({...tagCandidate(id,name),...subset,geometry:subset.parts.length,safe:false});
-          }
-        }
-        matcher.visit(name, () => tagCandidate(id, name));
-      }
-    }
-    const names = matcher.matches();
-    for (const row of names) {
-      for (const ref of row.candidates) {
-        const node = treeNode(ref.id);
-        ref.end = node.end;
-        if (row.score !== 1 || node.cls !== 'lcldrvm_container') continue;
-        const group = assemblyFor(session,row.code,ref.id);
-        // A prefixed equipment parent may include other tagged equipment.
-        ref.safe = false;
-        if (group) Object.assign(ref,group,{geometry:group.parts.length});
-      }
-    }
-    const named = new Set(names.map(row=>row.code));
-    for (const [code, refs] of alternatives) if (!named.has(code))
-      names.push({code,score:2,count:refs.length,candidates:refs.slice(0,12)});
-    if (stage === 'name') return names;
-    const matches = new Map(names.map(match => [match.code, match]));
-    for (const match of tagsInProperties(codes.filter(code => matches.get(code)?.score !== 0), ranges)) {
-      matches.set(match.code, mergeNwdTagMatches(matches.get(match.code), match));
-    }
-    return [...matches.values()];
   }
   function nodeProperties(id, groupsFor) {
     const element = occToElem[id];
@@ -1077,12 +964,11 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
     }
     const propertyGroups = readNodeProperties(ancestors);
     return ids.map((id) => {
-      const path = [];
-      for (let node = id; node > 0; node = occ.parent[node]) path.push(occName(node));
+      const path = pathNames(id);
       const element = occToElem[id];
       const guid = guids[occ.x[id] - 1];
       return {
-        id, name: path[0], cls: occClass(id), path: path.reverse().join(' › '),
+        id, name: path.at(-1), cls: occClass(id), path: path.join(' › '),
         directNativeGuid: guid ? guidToIfcGlobalId(guid) : '',
         nativeGuid: element >= 0 ? ancestorGuidOf(element) : '',
         ...nodeProperties(id, (node) => propertyGroups.get(node))
@@ -1156,8 +1042,7 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
       const cls = classOfElem(e) || 'NwdElement';
       elemIndex.set(e, elements.length);
       elements.push([guid, cls]);
-      const path = [];
-      for (let p = occ.parent[elementOcc[e]]; p > 0; p = occ.parent[p]) path.unshift(occName(p));
+      const path = pathNames(occ.parent[elementOcc[e]]);
       extraMeta[guid] = { ifcClass: cls, name, tag: name, objectType: '', description: '', storey: '', system: '', nwdOccurrence: elementOcc[e], psets: { 'NWD.Path': path.join('/'), 'NWD.Class': cls, 'NWD.Guid': ancestorGuidOf(e) } };
       for (let i = elemFragStart[e]; i < elemFragStart[e + 1]; i++) {
         const f = elemFrags[i];
@@ -1208,6 +1093,10 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
     return { elements, parts, totalTriangles: triangles, extraMeta, coordinationMatrix, stats };
   }
 
+  const { tagSearchRanges, tagCandidate, matchImportedTags, registryNodes } = createTagSearch({
+    occ, occName, occClass, guids, totalCount, scanNodeProperties, childCount, subtreeEnd, pathNames,
+    occToElem, drawable, guidOfElem
+  });
   const session = {
     visitSearchMetadata({node,property,progress}) {
       const encoded=guids.map(guidToIfcGlobalId);
@@ -1298,7 +1187,7 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
     findBranches,
     treeNode: (id) => id > 0 && id < occ.parent.length ? treeNode(id) : null,
     treePath,
-    matchImportedTags,
+    matchImportedTags: (...args) => matchImportedTags(session, ...args),
     tagCandidate,
     findNativeReferences(wanted) {
       const byX = new Map();
@@ -1319,14 +1208,15 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
       return rows.map(({ code, ids }) => {
         const elements = new Set();
         for (const root of ids) {
-          const node = root > 0 && root < occ.parent.length ? treeNode(root) : null;
-          if (!node) continue;
-          for (let id = root; id <= node.end; id++) {
+          if (!(root > 0 && root < occ.parent.length)) continue;
+          const end = subtreeEnd(root);
+          for (let id = root; id <= end; id++) {
             const e = occToElem[id];
             if (e >= 0 && drawable[e]) elements.add(e);
           }
         }
-        return { code, ids: [...elements], guids: [...elements].map(guidOfElem) };
+        const selected = [...elements];
+        return { code, ids: selected, guids: selected.map(guidOfElem) };
       });
     },
     nodeProperties: (id) => nodeProperties(id, (node) => readNodeProperties([node]).get(node)),
