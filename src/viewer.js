@@ -1,22 +1,19 @@
+import { createSceneLayers } from './scene-layers.js';
+import { createNwdBranchLoader } from './nwd-branch-loader.js';
 import { createSceneLoader } from './scene-loader.js';
 import { setI18nAriaLabel, t } from './i18n.js';
 import {
-  Box3, Box3Helper, BufferAttribute, BufferGeometry, CanvasTexture, DirectionalLight, DoubleSide,
-  Frustum, Group, HemisphereLight, Line, LineBasicMaterial, LineSegments, Points, PointsMaterial, Matrix4,
-  Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PerspectiveCamera,
-  Plane, Raycaster, Scene, Sphere, SphereGeometry, SRGBColorSpace,
-  Vector2, Vector3, WebGLRenderer
+  Box3, Box3Helper, BufferGeometry, CanvasTexture, DirectionalLight, DoubleSide, Frustum,
+  Group, HemisphereLight, Line, LineBasicMaterial, PointsMaterial, Matrix4, Mesh,
+  MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PerspectiveCamera, Plane,
+  Raycaster, Scene, Sphere, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { storeGeometryPages, withOriginals, restoreSplitPages, occluderParts } from './geometry-stream.js';
-import { createGeometryPageCache } from './geometry-page-cache.js';
-import { createNwdBranchCache, NWD_BRANCH_ALGORITHM, NWD_BRANCH_DESCRIPTOR_VERSION } from './nwd-branch-cache.js';
-import { INDEX_VERSION } from './nwd-session-cache.js';
+import { withOriginals, restoreSplitPages, occluderParts } from './geometry-stream.js';
 import { createSpatialRenderer } from './spatial-pages.js';
-import { buildMotionDetail, renderMotion } from './motion-detail.js';
-import { computeCoordinationAlignment, pullNwdGeometry } from './mesh-loader.js';
+import { renderMotion } from './motion-detail.js';
 import { createNwdSessionWorker } from './ifc-worker-client.js';
-import { buildIfcBatches, updateIfcBatches, disposeIfcBatch, pruneIfcBatches } from './ifc-render-batches.js';
+import { updateIfcBatches, disposeIfcBatch, pruneIfcBatches } from './ifc-render-batches.js';
 import { nwdOverviewBounds } from './nwd-view-bounds.js';
 import { fitsReportCube } from '../core/dataset/report-cube.mjs';
 import { isMobileGeometryClient } from './p3dm-cache-profile.js';
@@ -207,9 +204,10 @@ export function createViewer(container, onPick, {
   let restoreResolution;
   let movingCamera = false;
   let interactivePixelRatio = fullPixelRatio;
-  let sceneCoordinationMatrix = null;
+  const coordination = { matrix: null };
   const loader = createSceneLoader({
-    coordinateToOrigin, persistentCache, isMobile, mountDecodedP3DM, loadViaNwdSession
+    coordinateToOrigin, persistentCache, isMobile, loadViaNwdSession,
+    mountDecodedP3DM: (...args) => mountDecodedP3DM(...args)
   });
   const { loadModel } = loader;
   const nwdSessions = new Map();
@@ -546,7 +544,7 @@ export function createViewer(container, onPick, {
     loadedModels.delete(modelKey);
     nwdSessions.get(modelKey)?.worker.close();
     nwdSessions.delete(modelKey);
-    if (!loadedModels.size) sceneCoordinationMatrix = null;
+    if (!loadedModels.size) coordination.matrix = null;
     recomputeBounds();
     draw();
     return true;
@@ -556,164 +554,20 @@ export function createViewer(container, onPick, {
     loader.clear();
     for (const worker of openingNwdWorkers) worker.close();
     for (const key of [...loadedModels.keys()]) unloadModel(key);
-    sceneCoordinationMatrix = null;
+    coordination.matrix = null;
     modelBounds = new Box3();
     renderer.clippingPlanes = [];
     clearMeasurements();
     draw();
   }
 
-  async function mountDecodedP3DM(modelKey, decoded, classByGuid, { onProgress, onPercent, assertCurrent, append = false, allowEmpty = false, initiallyHidden = false, ifcRevision = null } = {}) {
-    assertCurrent();
-    onProgress?.(t('viewer.buildingScene'));
-    onPercent?.(85);
-    const existing = append ? loadedModels.get(modelKey) : null;
-    if (append && !existing) throw new Error(t('viewer.layerNotFound'));
-    const hasOtherLayers = [...loadedModels.keys()].some((key) => key !== modelKey);
-    const modelCoord = decoded.coordinationMatrix || null;
-    const refCoord = existing ? (sceneCoordinationMatrix || modelCoord) : (hasOtherLayers ? (sceneCoordinationMatrix || modelCoord) : modelCoord);
-    const alignMatrix = refCoord && modelCoord ? computeCoordinationAlignment(refCoord, modelCoord) : null;
-
-    const group = new Group();
-    group.name = modelKey;
-    group.matrixAutoUpdate = false;
-    const bounds = new Box3();
-    const box = new Box3();
-    const entries = decoded.elements.map(([guid, rawClass]) => {
-      const ifcClass = normalizeIfcClass(classByGuid?.get(guid) || rawClass);
-      return {
-        guid, modelKey, ifcClass,
-        parts: [], bounds: new Box3(), visible: true, meta: decoded.meta?.[guid] || null
-      };
-    });
-    let frameStart = performance.now();
-    async function yieldForPaint() {
-      assertCurrent();
-      if (performance.now() - frameStart < 12) return;
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      frameStart = performance.now();
-    }
-    const labelIndices = new Map();
-    for (let i = 0; i < decoded.parts.length; i++) {
-      const part = decoded.parts[i];
-      const target = entries[part.elemIdx];
-      const geo = decoded.geometries[part.gIdx];
-      if (!target || !geo) continue;
-      if (alignMatrix) part.matrix.premultiply(alignMatrix);
-      const mode = geo.userData.mode;
-      const Shape = mode === 'lines' ? LineSegments : mode ? Points : Mesh;
-      const base = materialFor(target.ifcClass, 1, part.rgba);
-      const mesh = new Shape(geo, base);
-      if (mode === 'text') {
-        const index = labelIndices.get(target) || 0;
-        mesh.userData.label = target.meta?.nwdLabels?.[index];
-        labelIndices.set(target, index + 1);
-      }
-      if (mode) target.hasAnnotations = true;
-      mesh.userData.baseMaterial = base;
-      mesh.material = displayMaterial(mesh, base);
-      mesh.userData.rgba = part.rgba;
-      mesh.matrixAutoUpdate = false;
-      mesh.matrix.copy(part.matrix);
-      mesh.matrixWorld.copy(part.matrix);
-      mesh.userData.guid = target.guid;
-      target.parts.push(mesh);
-      if (!geo.boundingBox) geo.computeBoundingBox();
-      target.bounds.union(box.copy(geo.boundingBox).applyMatrix4(part.matrix));
-      if (i % 256 === 0) {
-        onPercent?.(85 + 8 * i / decoded.parts.length);
-        await yieldForPaint();
-      }
-    }
-    const modelEntries = entries.filter(({ parts }) => parts.length);
-    if (!modelEntries.length && !allowEmpty) throw new Error(t('viewer.cacheEmpty'));
-    const retainedBytes = [...loadedModels.values()].reduce((sum, entry) => sum + entry.batchBytes, 0)
-      - (existing ? 0 : (loadedModels.get(modelKey)?.batchBytes || 0));
-    const availableBudget = Math.max(0, batchBudget - retainedBytes);
-    const { batches, bytes, batched } = decoded.parts.length >= 100
-      ? await buildIfcBatches(modelEntries, group, availableBudget, yieldForPaint, { spatial: true })
-      : { batches: [], bytes: 0, batched: new Set() };
-    const allowance = Math.min(availableBudget - bytes, (isMobile ? 2 : 12) * 1024 * 1024);
-    const batchBytes = bytes + (decoded.stats?.triangles >= 100000
-      ? await buildMotionDetail(batches, allowance, yieldForPaint) : 0);
-    if (persistentCache && bytes >= 8*mib) {
-      const folder = projectFolderHandle();
-      let pageCache = null;
-      if (folder) {
-        try { pageCache = createGeometryPageCache({ folder }); } catch { pageCache = null; }
-      }
-      await storeGeometryPages(batches, modelEntries.flatMap(entry=>entry.parts.map(p=>p.geometry)), {
-        assertCurrent,
-        store: pageCache?.store,
-        // A failed folder write keeps CPU release available through IndexedDB.
-        fallback: Boolean(pageCache),
-        progress(done,total) {
-          onProgress?.(t('viewer.geometryDiskProgress', { done, total }));
-          onPercent?.(93 + 6*done/total);
-        }
-      });
-    }
-    for (const entry of modelEntries) {
-      for (const part of entry.parts) {
-        if (!batched.has(part)) group.add(part);
-      }
-    }
-
-    try {
-      assertCurrent();
-    } catch (error) {
-      for (const batch of batches) disposeIfcBatch(batch);
-      for (const geometry of decoded.geometries) geometry.dispose();
-      throw error;
-    }
-    // Remove the old entries before registering replacements with the same model key and GUID.
-    // Keep the old layer intact until the final cancellation check succeeds.
-    if (!existing) unloadModel(modelKey, true);
-    if (!sceneCoordinationMatrix && refCoord) sceneCoordinationMatrix = refCoord.slice();
-    for (const entry of modelEntries) {
-      bounds.union(entry.bounds);
-      const list = elements.get(entry.guid) || [];
-      list.push(entry);
-      elements.set(entry.guid, list);
-    }
-    if (existing) {
-      existing.shellOnly = existing.shellOnly && shellOnly(modelEntries);
-      for (const child of group.children.slice()) existing.group.add(child);
-      for (const entry of modelEntries) {
-        existing.entries.push(entry);
-        existing.guids.add(entry.guid);
-      }
-      for (const batch of batches) existing.batches.push(batch);
-      existing.batchBytes += batchBytes;
-      existing.geometries = existing.geometries.concat(decoded.geometries);
-      existing.bounds.union(bounds);
-      const prev = existing.stats || { elements: 0, triangles: 0, parts: 0 };
-      const add = decoded.stats || { elements: modelEntries.length, triangles: 0, parts: decoded.parts.length };
-      existing.stats = {
-        ...prev,
-        elements: (prev.elements || 0) + (add.elements || 0),
-        triangles: (prev.triangles || 0) + (add.triangles || 0),
-        parts: (prev.parts || 0) + (add.parts || 0)
-      };
-      recomputeBounds();
-      draw();
-      onPercent?.(100);
-      return existing.stats;
-    }
-    group.visible = !initiallyHidden;
-    model.add(group);
-    loadedModels.set(modelKey, {
-      group, entries: modelEntries, bounds, geometries: decoded.geometries, batches, batchBytes, alignMatrix, ifcRevision,
-      shellOnly: shellOnly(modelEntries),
-      guids: new Set(modelEntries.map(({ guid }) => guid)),
-      visible: group.visible, opacity: 1,
-      stats: decoded.stats || { elements: modelEntries.length, triangles: 0 }
-    });
-    recomputeBounds();
-    draw();
-    onPercent?.(100);
-    return decoded.stats;
-  }
+  const {
+    mountDecodedP3DM
+  } = createSceneLayers({
+    loadedModels, batchBudget, isMobile, persistentCache, mib, unloadModel, model, shellOnly,
+    recomputeBounds, draw, normalizeIfcClass, materialFor, displayMaterial, projectFolderHandle,
+    elements, coordination
+  });
 
   async function appendModelData(modelKey, decoded, classByGuid, opts = {}) {
     return await mountDecodedP3DM(modelKey, decoded, classByGuid, { ...opts, append: true });
@@ -787,222 +641,13 @@ export function createViewer(container, onPick, {
     }
   }
 
-  function queueNwdChange(session, change) {
-    const assertCurrent = () => {
-      if (!session || nwdSessions.get(session.modelKey) !== session) {
-        throw new DOMException(t('viewer.nwdLayerClosed'), 'AbortError');
-      }
-    };
-    const task = (session?.queue ?? Promise.resolve()).then(() => {
-      assertCurrent();
-      return change(assertCurrent);
-    });
-    if (session) session.queue = task.catch(() => {});
-    return task;
-  }
-
-  function reportNeighborhood(session, box, selectedIds, all = false) {
-    return session.worker.call('nwReportNeighborhood', { box: [...box.min.toArray(), ...box.max.toArray()], selectedIds, all,
-      alignment: loadedModels.get(session.modelKey)?.alignMatrix?.elements });
-  }
-
-  function openNwdBranchCache() {
-    if (!persistentCache) return null;
-    try {
-      return createNwdBranchCache({ folder: projectFolderHandle(), ...(nwdBranchCacheOptions || {}) });
-    } catch {
-      return null;
-    }
-  }
-
-  // Capture the decoded branch before appendModelData applies a coordination
-  // alignment or geometry-stream detaches source arrays from the attributes.
-  // The typed arrays stay referenced here; only matrices need copying.
-  function snapshotNwdBranchPayload(decoded, session, lod) {
-    return {
-      contentHash: session.contentHash,
-      algorithm: NWD_BRANCH_ALGORITHM,
-      descriptorVersion: NWD_BRANCH_DESCRIPTOR_VERSION,
-      indexVersion: INDEX_VERSION,
-      lod,
-      ids: decoded.ids.slice(),
-      sourceTriangles: decoded.sourceTriangles,
-      sourceCosts: Array.isArray(decoded.sourceCosts) ? decoded.sourceCosts.slice() : null,
-      effectiveTriangles: decoded.renderedTriangles,
-      elements: decoded.elements.map(([guid, cls]) => [guid, cls]),
-      parts: decoded.parts.map((part) => ({
-        elemIdx: part.elemIdx, gIdx: part.gIdx,
-        matrix: new Float32Array(part.matrix.elements), rgba: part.rgba
-      })),
-      meta: decoded.meta,
-      stats: {
-        elements: decoded.stats.elements, geometries: decoded.stats.geometries,
-        parts: decoded.stats.parts, triangles: decoded.stats.triangles
-      },
-      coordinationMatrix: [...decoded.coordinationMatrix],
-      geometries: decoded.geometries.map((geometry) => ({
-        mode: geometry.userData.mode ?? null,
-        positions: geometry.attributes.position.array,
-        normals: geometry.attributes.normal ? geometry.attributes.normal.array : null,
-        indices: geometry.index.array
-      }))
-    };
-  }
-
-  function decodedNwdBranchFromPayload(payload) {
-    const geometries = payload.geometries.map((entry) => {
-      const geometry = new BufferGeometry();
-      if (entry.mode) geometry.userData.mode = entry.mode;
-      geometry.setAttribute('position', new BufferAttribute(entry.positions, 3));
-      if (entry.normals) geometry.setAttribute('normal', new BufferAttribute(entry.normals, 3, true));
-      geometry.setIndex(new BufferAttribute(entry.indices, 1));
-      return geometry;
-    });
-    const parts = payload.parts.map((part) => ({
-      elemIdx: part.elemIdx, gIdx: part.gIdx,
-      matrix: new Matrix4().fromArray(part.matrix), rgba: part.rgba
-    }));
-    return {
-      geometries, elements: payload.elements, parts, meta: payload.meta,
-      coordinationMatrix: payload.coordinationMatrix, stats: payload.stats,
-      renderedTriangles: payload.effectiveTriangles
-    };
-  }
-
-  // Restore a previously loaded branch from its validated descriptor page.
-  // The worker is only asked to validate the exact plan and commit the loaded
-  // bookkeeping; it never runs NWD record decode or LOD simplification on this
-  // path. Any cache or validation failure returns null so the caller falls
-  // back to the normal nwLoad flow without touching session state.
-  async function adoptNwdBranchFromCache(session, target, triangleCap, cache, assertCurrent, manual) {
-    if (!session.contentHash || !(await cache.hasEntries(session.contentHash))) return null;
-    const plan = await session.worker.call('nwAdoptPlan', { ...target, triangleCap, lod: nwdDetailLevel });
-    assertCurrent();
-    if (!plan?.adoptable || !Array.isArray(plan.ids) || !plan.ids.length) return null;
-    const requested = {
-      contentHash: session.contentHash,
-      algorithm: NWD_BRANCH_ALGORITHM,
-      descriptorVersion: NWD_BRANCH_DESCRIPTOR_VERSION,
-      indexVersion: INDEX_VERSION,
-      lod: plan.lod,
-      ids: plan.ids,
-      // Extra live-plan facts used to validate chunked entries per chunk. They
-      // are not part of the cache key; the whole plan is still checked by nwAdopt.
-      ...(Array.isArray(plan.guids) ? { guids: plan.guids } : {}),
-      ...(Array.isArray(plan.sourceCosts) ? { sourceCosts: plan.sourceCosts } : {})
-    };
-    const payload = await cache.read(requested);
-    assertCurrent();
-    if (!payload || payload.sourceTriangles !== plan.sourceTriangles) return null;
-    const decoded = decodedNwdBranchFromPayload(payload);
-    let mounted = null;
-    try {
-      if (decoded.elements.length) {
-        await appendModelData(session.modelKey, decoded, session.classByGuid, { assertCurrent });
-        mounted = decoded.elements.map(([guid]) => guid);
-      }
-      const adopted = await session.worker.call('nwAdopt', {
-        token: plan.token, contentHash: session.contentHash,
-        algorithm: NWD_BRANCH_ALGORITHM, descriptorVersion: NWD_BRANCH_DESCRIPTOR_VERSION,
-        indexVersion: INDEX_VERSION, lod: plan.lod, ids: plan.ids,
-        sourceTriangles: plan.sourceTriangles, effectiveTriangles: payload.effectiveTriangles,
-        guids: payload.elements.map(([guid]) => guid)
-      });
-      assertCurrent();
-      session.lastRenderedTriangles = payload.effectiveTriangles;
-      if (!session.loadedTriangles && mounted?.length) fit([], { resetDirection: false });
-      session.loadedTriangles = adopted.loadedTriangles;
-      if (manual) session.cap = Math.max(session.cap, adopted.loadedTriangles);
-      return { stats: decoded.stats };
-    } catch (error) {
-      if (mounted && nwdSessions.get(session.modelKey) === session) {
-        await removeElements(session.modelKey, mounted).catch(() => {});
-      }
-      await session.worker.call('nwDiscard').catch(() => {});
-      if (error?.name === 'AbortError' || isNwdMemoryError(error)) throw error;
-      return null;
-    }
-  }
-
-  async function mountNwdGeometry(session, target, assertCurrent) {
-    const { modelKey, worker, classByGuid } = session;
-    // Manual tree loads have the same budget as explicitly selected search
-    // results. Keep the lower Portable budget for automatic previews.
-    const manual = target.subtree != null && !target.preview;
-    const triangleCap = manual ? session.branchCap : session.cap;
-    const cache = openNwdBranchCache();
-    let mounted = null;
-    try {
-      assertCurrent();
-      if (cache) {
-        let adopted = null;
-        try {
-          adopted = await adoptNwdBranchFromCache(session, target, triangleCap, cache, assertCurrent, manual);
-        } catch (error) {
-          if (error?.name === 'AbortError' || isNwdMemoryError(error)) throw error;
-          adopted = null; // a cache problem never replaces the normal load path
-        }
-        if (adopted) return adopted.stats;
-      }
-      const decoded = await pullNwdGeometry(worker, { ...target, triangleCap, lod: nwdDetailLevel }, assertCurrent);
-      // Snapshot before appendModelData can align matrices and detach arrays.
-      // The cache decides between a single page and chunked pages from the
-      // actual encoded size, so large branches are persisted too.
-      const pendingBranch = cache && Array.isArray(decoded.ids) && decoded.ids.length
-        && Number.isFinite(decoded.lod) && Number.isFinite(decoded.sourceTriangles)
-        && decoded.stats && Array.isArray(decoded.coordinationMatrix)
-        ? snapshotNwdBranchPayload(decoded, session, decoded.lod) : null;
-      session.lastRenderedTriangles = decoded.renderedTriangles;
-      if (decoded.elements.length) {
-        await appendModelData(modelKey, decoded, classByGuid, { assertCurrent });
-        mounted = decoded.elements.map(([guid]) => guid);
-      }
-      const { loadedTriangles } = await worker.call('nwCommit', { effectiveTriangles: decoded.renderedTriangles });
-      assertCurrent();
-      if (!session.loadedTriangles && mounted?.length) fit([], { resetDirection: false });
-      session.loadedTriangles = loadedTriangles;
-      if (manual) session.cap = Math.max(session.cap, loadedTriangles);
-      if (pendingBranch) {
-        // Persisting is an optimization after a committed load; it must never
-        // change the result of the load or delay the UI.
-        void cache.storeBranch(pendingBranch).then((saved) => {
-          if (!saved) console.debug('NWD branch cache: entry was not persisted');
-        }).catch(() => {});
-      }
-      return decoded.stats;
-    } catch (error) {
-      if (mounted && nwdSessions.get(modelKey) === session) await removeElements(modelKey, mounted);
-      await worker.call('nwDiscard').catch(() => {});
-      if (isNwdMemoryError(error)) {
-        const reduced = reportNwdMemoryError(error);
-        throw Object.assign(new Error(reduced ? translateUi('nwd.memoryFallback') : error.message, { cause: error }),
-          { code: 'NWD_MEMORY', reduced });
-      }
-      throw error;
-    }
-  }
-
-  async function dropNwdGeometry(session, target, assertCurrent) {
-    const res = await session.worker.call('nwUnload', target);
-    assertCurrent();
-    await removeElements(session.modelKey, res.guids);
-    assertCurrent();
-    session.loadedTriangles = res.loadedTriangles;
-    return res;
-  }
-
-  function showNwdBranches(session, { batches, triangles }, onProgress) {
-    return queueNwdChange(session, async (assertCurrent) => {
-      await dropNwdGeometry(session, { keep: batches.flat() }, assertCurrent);
-      session.cap = Math.max(session.defaultCap, triangles);
-      onProgress(session.loadedTriangles);
-      for (const ids of batches) {
-        await mountNwdGeometry(session, { ids }, assertCurrent);
-        onProgress(session.loadedTriangles);
-      }
-      if (session.loadedTriangles !== triangles) throw new Error(t('viewer.nwdPartialLoaded'));
-    });
-  }
+  const {
+    showNwdBranches, reportNeighborhood, queueNwdChange, mountNwdGeometry, dropNwdGeometry
+  } = createNwdBranchLoader({
+    nwdSessions, loadedModels, persistentCache, projectFolderHandle, fit, appendModelData,
+    removeElements, reportNwdMemoryError, getBranchCacheOptions: () => nwdBranchCacheOptions,
+    getDetailLevel: () => nwdDetailLevel
+  });
 
   async function removeElements(modelKey, guids) {
     const entry = loadedModels.get(modelKey);
@@ -1942,7 +1587,7 @@ export function createViewer(container, onPick, {
       if (loadedModels.size !== 1 || modelBounds.isEmpty()) return null;
       const [layer] = loadedModels.values();
       if (!layer.ifcRevision || !layer.visible || layer.entries.length !== layer.guids.size) return null;
-      const axes = sceneCoordinationMatrix;
+      const axes = coordination.matrix;
       if (axes && axes.some((n,i) => (i<12 || i===15) && Math.abs(n - Number(i%5===0)) > 1e-8)) return null;
       return {
         revision: layer.ifcRevision, ids: layer.guids,
