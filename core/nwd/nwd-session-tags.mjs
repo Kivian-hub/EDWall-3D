@@ -1,10 +1,12 @@
+import { exactTagKey } from '../catalog/tag-identity.mjs';
 import { guidToIfcGlobalId } from '@edwall-3d/nwd-parser';
 import { altCode, assemblyFor } from './nwd-assembly.mjs';
 import { mergeNwdTagMatches, nwdIdentityProperty, nwdPropertyCodeKey, nwdTagMatcher } from './nwd-tag-matcher.mjs';
 
 // Query the compact hierarchy without materializing scene nodes or loading geometry.
 export function createTagSearch({
-  occ, occName, occClass, guids, totalCount, scanNodeProperties, childCount, subtreeEnd, pathNames
+  occ, occName, occClass, guids, totalCount, scanNodeProperties, childCount, subtreeEnd, pathNames,
+  occToElem, drawable, guidOfElem
 }) {
   function tagSearchRanges(branch) {
     const scope = branch.trim().toLowerCase();
@@ -98,5 +100,44 @@ export function createTagSearch({
     return [...matches.values()];
   }
 
-  return { tagSearchRanges, tagCandidate, matchImportedTags };
+  function registryNodes(rows) {
+    const groups = new Map(), selections = new Map();
+    for (const row of rows) {
+      const branch = row.branch.trim().toLowerCase();
+      if (!groups.has(branch)) groups.set(branch, { exact: new Map(), partial: new Map() });
+      const group = groups.get(branch);
+      const lookup = row.kind === 'Частичное' ? group.partial : group.exact;
+      const key = exactTagKey(row.kind === 'Частичное' ? row.code : row.name || '');
+      if (!lookup.has(key)) lookup.set(key, []);
+      selections.set(row.code, lookup.get(key));
+    }
+    // A duplicate partition name is ambiguous, even if only one branch has geometry.
+    const partitions = new Map();
+    for (let i = occ.childStart[0]; i < occ.childStart[1]; i++) {
+      const id = occ.children[i];
+      const name = occName(id).trim().toLowerCase();
+      partitions.set(name, partitions.has(name) ? null : id);
+    }
+    for (const [branch, group] of groups) {
+      const root = partitions.get(branch);
+      if (root == null) continue;
+      const pending = [root];
+      while (pending.length) {
+        const id = pending.pop();
+        const e = occToElem[id];
+        if (e >= 0 && drawable[e]) {
+          const key = exactTagKey(occName(id));
+          group.exact.get(key)?.push(e);
+          group.partial.get(key)?.push(e);
+        }
+        for (let i = occ.childStart[id]; i < occ.childStart[id + 1]; i++) pending.push(occ.children[i]);
+      }
+    }
+    return rows.map(({code}) => {
+      const ids = selections.get(code);
+      return { code, ids, guids: ids.map(guidOfElem) };
+    });
+  }
+
+  return { tagSearchRanges, tagCandidate, matchImportedTags, registryNodes };
 }

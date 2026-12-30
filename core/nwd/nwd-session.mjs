@@ -902,44 +902,6 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
     return { branches, elements, triangles, batches };
   }
 
-  function registryNodes(rows) {
-    const groups = new Map(), selections = new Map();
-    for (const row of rows) {
-      const branch = row.branch.trim().toLowerCase();
-      if (!groups.has(branch)) groups.set(branch, { exact: new Map(), partial: new Map() });
-      const group = groups.get(branch);
-      const lookup = row.kind === 'Частичное' ? group.partial : group.exact;
-      const key = exactTagKey(row.kind === 'Частичное' ? row.code : row.name || '');
-      if (!lookup.has(key)) lookup.set(key, []);
-      selections.set(row.code, lookup.get(key));
-    }
-    // A duplicate partition name is ambiguous, even if only one branch has geometry.
-    const partitions = new Map();
-    for (let i = occ.childStart[0]; i < occ.childStart[1]; i++) {
-      const id = occ.children[i];
-      const name = occName(id).trim().toLowerCase();
-      partitions.set(name, partitions.has(name) ? null : id);
-    }
-    for (const [branch, group] of groups) {
-      const root = partitions.get(branch);
-      if (root == null) continue;
-      const pending = [root];
-      while (pending.length) {
-        const id = pending.pop();
-        const e = occToElem[id];
-        if (e >= 0 && drawable[e]) {
-          const key = exactTagKey(occName(id));
-          group.exact.get(key)?.push(e);
-          group.partial.get(key)?.push(e);
-        }
-        for (let i = occ.childStart[id]; i < occ.childStart[id + 1]; i++) pending.push(occ.children[i]);
-      }
-    }
-    return rows.map(({code}) => {
-      const ids = selections.get(code);
-      return { code, ids, guids: ids.map(guidOfElem) };
-    });
-  }
   function childCount(id) {
     return occ.childStart[id + 1] - occ.childStart[id];
   }
@@ -1131,8 +1093,9 @@ export function openNwdSession(bytes, { onProgress = () => {}, spatialIndex = fa
     return { elements, parts, totalTriangles: triangles, extraMeta, coordinationMatrix, stats };
   }
 
-  const { tagSearchRanges, tagCandidate, matchImportedTags } = createTagSearch({
-    occ, occName, occClass, guids, totalCount, scanNodeProperties, childCount, subtreeEnd, pathNames
+  const { tagSearchRanges, tagCandidate, matchImportedTags, registryNodes } = createTagSearch({
+    occ, occName, occClass, guids, totalCount, scanNodeProperties, childCount, subtreeEnd, pathNames,
+    occToElem, drawable, guidOfElem
   });
   const session = {
     visitSearchMetadata({node,property,progress}) {
