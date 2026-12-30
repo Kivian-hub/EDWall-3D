@@ -1,15 +1,18 @@
+import { createMeasurements } from './scene-measurements.js';
+import { createMaterialCache } from './scene-materials.js';
+import { createScenePicker } from './scene-picking.js';
 import { createSceneLayers } from './scene-layers.js';
 import { createNwdBranchLoader } from './nwd-branch-loader.js';
 import { createSceneLoader } from './scene-loader.js';
 import { setI18nAriaLabel, t } from './i18n.js';
 import {
-  Box3, Box3Helper, BufferGeometry, CanvasTexture, DirectionalLight, DoubleSide, Frustum,
-  Group, HemisphereLight, Line, LineBasicMaterial, PointsMaterial, Matrix4, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PerspectiveCamera, Plane,
-  Raycaster, Scene, Sphere, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer
+  Box3, Box3Helper, CanvasTexture, DirectionalLight, DoubleSide,
+  Group, HemisphereLight,
+  MeshLambertMaterial, OrthographicCamera, PerspectiveCamera, Plane,
+  Raycaster, Scene, Sphere, SRGBColorSpace, Vector2, Vector3, WebGLRenderer
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { withOriginals, restoreSplitPages, occluderParts } from './geometry-stream.js';
+import { restoreSplitPages, occluderParts } from './geometry-stream.js';
 import { createSpatialRenderer } from './spatial-pages.js';
 import { renderMotion } from './motion-detail.js';
 import { createNwdSessionWorker } from './ifc-worker-client.js';
@@ -148,10 +151,7 @@ export function createViewer(container, onPick, {
 
   const model = new Group();
   scene.add(model);
-  const measureGroup = new Group();
-  measureGroup.renderOrder = 10;
-  scene.add(measureGroup);
-
+  const measurement = createMeasurements(scene, renderer.domElement, draw, projectPoint);
   const perspectiveCamera = new PerspectiveCamera(42, 1, 0.005, 10000);
   perspectiveCamera.position.copy(overviewDirection);
   const orthoCamera = new OrthographicCamera(-5, 5, 5, -5, -1000, 10000);
@@ -167,12 +167,9 @@ export function createViewer(container, onPick, {
   const loadedModels = new Map();
   // guid -> selectable parts and metadata, one entry per layer.
   const elements = new Map();
-  const materials = new Map();
-  const paintMaterials = new Map();
-  const translucentMaterials = new Map();
+  const { materialFor, displayMaterial, paintedMaterial, disposeMaterials } = createMaterialCache(palette);
   let sceneRevision = 0;
   let clickSequence = 0;
-  const mouse = new Vector2();
   const selectedMaterial = new MeshLambertMaterial({
     color: '#ffcb6d', emissive: '#d78422', emissiveIntensity: 0.35, side: DoubleSide
   });
@@ -187,15 +184,7 @@ export function createViewer(container, onPick, {
     color: '#78909d', opacity: 0.1, transparent: true, depthWrite: false, side: DoubleSide
   });
   let occluderGuids = new Set();
-  const measureDotGeo = new SphereGeometry(0.045, 14, 14);
-  const measureDotMat = new MeshBasicMaterial({ color: '#38e8c6', depthTest: false });
-  const measureLineMat = new LineBasicMaterial({ color: '#5df5d8', depthTest: false });
-
   let sections = { minX: 0, x: 100, minY: 0, y: 100, minZ: 0, z: 100 };
-  let measureMode = false;
-  let measurePending = null;
-  let measureCallback = null;
-  let measurements = [];
   let modelBounds = new Box3();
   let animFrame = null;
 
@@ -344,7 +333,7 @@ export function createViewer(container, onPick, {
     throw Error(t('viewer.snapshotBlocksFailed'));
   }
   function renderScene(snapshot = false) {
-    const moving = !snapshot && movingCamera && !measureMode && !reportRegion && !renderer.clippingPlanes.length;
+    const moving = !snapshot && movingCamera && !measurement.enabled && !reportRegion && !renderer.clippingPlanes.length;
     return drawPages(loadedModels.values(), camera, moving, reads => {
       requestPages(reads);
       const render = () => renderer.render(scene, camera);
@@ -415,62 +404,6 @@ export function createViewer(container, onPick, {
     draw();
   });
   size();
-
-  function materialFor(ifcClass, layerOpacity = 1, rgba) {
-    const baseColor = rgba === undefined ? (palette[ifcClass] ?? '#8aa7b5') : rgba >>> 8;
-    const alpha = Math.round(layerOpacity * (rgba === undefined ? 255 : rgba & 255));
-    if (alpha === 255) {
-      if (!materials.has(baseColor)) {
-        materials.set(baseColor, new MeshLambertMaterial({
-          color: baseColor,
-          side: DoubleSide
-        }));
-      }
-      return materials.get(baseColor);
-    }
-    const opKey = `${baseColor}@${alpha}`;
-    if (!translucentMaterials.has(opKey)) {
-      translucentMaterials.set(opKey, new MeshLambertMaterial({
-        color: baseColor,
-        opacity: alpha / 255,
-        transparent: true,
-        depthWrite: false,
-        side: DoubleSide
-      }));
-    }
-    return translucentMaterials.get(opKey);
-  }
-
-  // Keep colour, selection and opacity consistent across solids, lines and markers.
-  const primitiveMaterials = new Map();
-  function displayMaterial(part, source) {
-    if (part.isMesh) return source;
-    const label = part.userData.label;
-    const key = JSON.stringify([part.type, source.id, label]);
-    if (primitiveMaterials.has(key)) return primitiveMaterials.get(key);
-    const options = { color: source.color, opacity: source.opacity, transparent: source.transparent,
-      depthWrite: source.depthWrite, depthTest: source.depthTest };
-    let material;
-    if (part.isLine) material = new LineBasicMaterial(options);
-    else {
-      let size = 4;
-      if (label) {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = 'white';
-        ctx.font = 'bold 32px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, 128, 138, 250);
-        options.map = new CanvasTexture(canvas);
-        options.alphaTest = 0.2;
-        size = Math.min(200, Math.max(96, label.length * 9));
-      }
-      material = new PointsMaterial({ ...options, size, sizeAttenuation: false });
-    }
-    primitiveMaterials.set(key, material);
-    return material;
-  }
 
   function recomputeBounds() {
     const box = new Box3();
@@ -557,7 +490,7 @@ export function createViewer(container, onPick, {
     coordination.matrix = null;
     modelBounds = new Box3();
     renderer.clippingPlanes = [];
-    clearMeasurements();
+    measurement.api.clearMeasurements();
     draw();
   }
 
@@ -698,13 +631,6 @@ export function createViewer(container, onPick, {
     const modelKey = opts.modelKey || url;
     const meshUrl = opts.meshUrl || (url === '/model.ifc' && coordinateToOrigin ? '/api/models/default/mesh' : undefined);
     return await loadModel(modelKey, { url, meshUrl, attUrl: opts.attUrl || '', format: opts.format || '' }, classByGuid, opts);
-  }
-
-  function paintedMaterial(color) {
-    if (!paintMaterials.has(color)) {
-      paintMaterials.set(color, new MeshLambertMaterial({ color, side: DoubleSide }));
-    }
-    return paintMaterials.get(color);
   }
 
   function setModelVisibility(modelKey, visible) {
@@ -1005,108 +931,15 @@ export function createViewer(container, onPick, {
     return projection;
   }
 
-  function clearMeasurements() {
-    for (const child of [...measureGroup.children]) {
-      if (child.isLine && child.geometry) child.geometry.dispose();
-      measureGroup.remove(child);
-    }
-    measurePending = null;
-    measurements = [];
-    measureCallback?.(null);
-    draw();
-  }
-
-  function addMeasurePoint(point) {
-    const dot = new Mesh(measureDotGeo, measureDotMat);
-    dot.position.copy(point);
-    measureGroup.add(dot);
-    if (!measurePending) {
-      measurePending = { point: point.clone(), dot };
-      measureCallback?.({ pending: true, a: point.toArray(), count: measurements.length });
-      draw();
-      return;
-    }
-    const a = measurePending.point;
-    const b = point.clone();
-    const lineGeo = new BufferGeometry().setFromPoints([a, b]);
-    const line = new Line(lineGeo, measureLineMat);
-    measureGroup.add(line);
-    const distance = a.distanceTo(b);
-    const entry = {
-      a: a.toArray(),
-      b: b.toArray(),
-      mid: a.clone().add(b).multiplyScalar(0.5),
-      distance,
-      dx: Math.abs(b.x - a.x),
-      dy: Math.abs(b.y - a.y),
-      dz: Math.abs(b.z - a.z)
-    };
-    measurements.push(entry);
-    measurePending = null;
-    measureCallback?.({ ...entry, count: measurements.length, measurements });
-    draw();
-  }
-
-  const pickHitPoint = new Vector3();
-  const pickPartSphere = new Sphere();
-  const pickBounds = new Box3();
-  async function pickHit(event) {
-    const ray = new Raycaster();
-    const revision = sceneRevision;
-    const rect = renderer.domElement.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    mouse.set((event.clientX - rect.left) / rect.width * 2 - 1,
-      1 - (event.clientY - rect.top) / rect.height * 2);
-    ray.setFromCamera(mouse, camera);
-    const tolerance = 4 * (camera.isOrthographicCamera
-      ? (camera.top - camera.bottom) / camera.zoom
-      : 2 * camera.position.distanceTo(controls.target) * Math.tan(camera.fov * Math.PI / 360)) / rect.height;
-    ray.params.Line.threshold = ray.params.Points.threshold = tolerance;
-    const candidates = [];
-    for (const layer of loadedModels.values()) {
-      if (!layer.visible || !ray.ray.intersectsBox(pickBounds.copy(layer.bounds).expandByScalar(tolerance))) continue;
-      for (const entry of layer.entries) {
-        if (!entry.visible) continue;
-        const bounds = entry.hasAnnotations ? pickBounds.copy(entry.bounds).expandByScalar(tolerance) : entry.bounds;
-        if (bounds.containsPoint(ray.ray.origin)) {
-          candidates.push({ entry, distSq: 0 });
-        } else if (ray.ray.intersectBox(bounds, pickHitPoint)) {
-          candidates.push({ entry, distSq: ray.ray.origin.distanceToSquared(pickHitPoint) });
-        }
-      }
-    }
-    if (!candidates.length) return null;
-    candidates.sort((a, b) => a.distSq - b.distSq);
-    const planes = renderer.clippingPlanes;
-    let bestHit = null;
-    let bestDistSq = Infinity;
-    for (const { entry, distSq } of candidates) {
-      if (distSq > bestDistSq) break;
-      const parts = entry.parts.length === 1 ? entry.parts : entry.parts.filter((part) => {
-        if (!part.geometry.boundingSphere) part.geometry.computeBoundingSphere();
-        pickPartSphere.copy(part.geometry.boundingSphere).applyMatrix4(part.matrixWorld);
-        if (!part.isMesh) pickPartSphere.radius += tolerance;
-        return ray.ray.intersectsSphere(pickPartSphere);
-      });
-      if (!parts.length) continue;
-      const result = withOriginals(parts,()=>ray.intersectObjects(parts,false));
-      const hits = Array.isArray(result) ? result : await result;
-      if (disposed || revision !== sceneRevision) return;
-      for (const hit of hits) {
-        if (hit.distance * hit.distance >= bestDistSq) break;
-        if (reportRegion && hit.object.material === dimmedMaterial && !reportRegion.containsPoint(hit.point)) continue;
-        if (!planes.length || planes.every((plane) => plane.distanceToPoint(hit.point) >= 0)) {
-          bestHit = hit;
-          bestDistSq = hit.distance * hit.distance;
-          break;
-        }
-      }
-    }
-    return bestHit;
-  }
+  const { pickHit, objectsInRectangle } = createScenePicker({
+    renderer, controls, loadedModels, dimmedMaterial,
+    getRevision: () => sceneRevision,
+    isDisposed: () => disposed,
+    getRegion: () => reportRegion
+  });
 
   async function pick(event) {
-    return (await pickHit(event))?.object.userData.guid;
+    return (await pickHit(event, camera))?.object.userData.guid;
   }
 
   let boxSelection = false;
@@ -1126,33 +959,6 @@ export function createViewer(container, onPick, {
     const endX = Math.max(0, Math.min(bounds.width, event.clientX - bounds.left));
     const endY = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top));
     return { left:Math.min(x,endX), right:Math.max(x,endX), top:Math.min(y,endY), bottom:Math.max(y,endY), crossing:endX < x };
-  }
-
-  function objectsInRectangle(rect, bounds) {
-    const width = rect.right - rect.left, height = rect.bottom - rect.top;
-    const screen = new Matrix4().set(
-      bounds.width/width, 0, 0, (bounds.width-rect.left-rect.right)/width,
-      0, bounds.height/height, 0, (rect.top+rect.bottom-bounds.height)/height,
-      0, 0, 1, 0,
-      0, 0, 0, 1);
-    camera.updateMatrixWorld();
-    screen.multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
-    const frustum = new Frustum().setFromProjectionMatrix(screen);
-    const reachesPlane = (plane, box, farthest) => {
-      const n = plane.normal;
-      const {min,max} = box;
-      return plane.constant + n.x*((n.x >= 0) === farthest ? max.x : min.x) +
-        n.y*((n.y >= 0) === farthest ? max.y : min.y) + n.z*((n.z >= 0) === farthest ? max.z : min.z) >= 0;
-    };
-    const ids = new Set();
-    for (const layer of loadedModels.values()) {
-      if (!layer.visible || !frustum.intersectsBox(layer.bounds)) continue;
-      for (const entry of layer.entries) {
-        if (entry.visible && frustum.planes.every(plane=>reachesPlane(plane,entry.bounds,rect.crossing)) &&
-          renderer.clippingPlanes.every(plane=>reachesPlane(plane,entry.bounds,true))) ids.add(entry.guid);
-      }
-    }
-    return [...ids];
   }
 
   renderer.domElement.addEventListener('pointerdown', event=>{
@@ -1180,7 +986,7 @@ export function createViewer(container, onPick, {
     const rect = rectangleFor(event);
     const bounds = boxDrag.bounds;
     setBoxSelection(false);
-    const ids = rect.right-rect.left > 5 && rect.bottom-rect.top > 5 ? objectsInRectangle(rect,bounds) : [];
+    const ids = rect.right-rect.left > 5 && rect.bottom-rect.top > 5 ? objectsInRectangle(rect, bounds, camera) : [];
     onBoxSelect?.(ids, event.ctrlKey || event.metaKey);
   }, true);
   renderer.domElement.addEventListener('lostpointercapture', () => {
@@ -1202,7 +1008,7 @@ export function createViewer(container, onPick, {
     }
     const guid = await pick(event).catch(readError);
     if (disposed || lastHoverEvent !== event || movingCamera) return;
-    renderer.domElement.style.cursor = measureMode ? 'crosshair' : guid ? 'pointer' : 'grab';
+    renderer.domElement.style.cursor = measurement.enabled ? 'crosshair' : guid ? 'pointer' : 'grab';
     if (onHover) {
       if (guid) {
         const rect = container.getBoundingClientRect();
@@ -1219,7 +1025,7 @@ export function createViewer(container, onPick, {
     const heavy = elements.size > 2500 || visibleTriangleCount() >= 500000;
     if (event.buttons || movingCamera) {
       if (hoverFrame) { clearTimeout(hoverFrame); hoverFrame = null; }
-      renderer.domElement.style.cursor = event.buttons ? 'grabbing' : (measureMode ? 'crosshair' : 'grab');
+      renderer.domElement.style.cursor = event.buttons ? 'grabbing' : (measurement.enabled ? 'crosshair' : 'grab');
       onHover?.(null);
       return;
     }
@@ -1259,14 +1065,14 @@ export function createViewer(container, onPick, {
       pointerStart = null;
       if (distance === undefined || distance > 6) return;
       let hit;
-      try { hit = await pickHit(event); }
+      try { hit = await pickHit(event, camera); }
       catch { readError(); return; }
       if (disposed || revision !== sceneRevision || click !== clickSequence) return;
       if (!hit) {
-        if (!measureMode && !event.ctrlKey && !event.metaKey && !event.shiftKey) onEmptyPick?.();
+        if (!measurement.enabled && !event.ctrlKey && !event.metaKey && !event.shiftKey) onEmptyPick?.();
         return;
       }
-      if (measureMode) addMeasurePoint(hit.point);
+      if (measurement.enabled) measurement.add(hit.point);
       else onPick(hit.object.userData.guid, { ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey });
     } else if (event.button === 2) {
       const distance = rightStart?.distanceTo(new Vector2(event.clientX, event.clientY));
@@ -1455,23 +1261,7 @@ export function createViewer(container, onPick, {
       return center;
     },
     projectPoint,
-    measurementState() {
-      if (!measurePending && !measurements.length) return null;
-      const revision = this.issueScene()?.revision;
-      if (!revision) return null;
-      const points = measurements.flatMap(({a,b}) => [[...a],[...b]]);
-      if (measurePending) points.push(measurePending.point.toArray());
-      return {revision,points};
-    },
-    restoreMeasurements(record) {
-      if (record && (record.revision !== this.issueScene()?.revision || !Array.isArray(record.points)
-          || record.points.length > 400 || !record.points.every(v => Array.isArray(v) && v.length===3
-              && v.every(n => Number.isFinite(n) && Math.abs(n)<=1e9)))) return false;
-      clearMeasurements();
-      for (const coords of record?.points ?? []) addMeasurePoint(new Vector3().fromArray(coords));
-      return true;
-    },
-    getMeasurements: () => measurements.map((m) => ({ ...m, screen: projectPoint(m.mid) })),
+    ...measurement.api,
     getCameraAngles() {
       const offset = camera.position.clone().sub(controls.target);
       const r = Math.max(0.0001, offset.length());
@@ -1500,17 +1290,6 @@ export function createViewer(container, onPick, {
       applySections();
       draw();
     },
-    setMeasureMode(enabled, callback) {
-      measureMode = Boolean(enabled);
-      if (callback !== undefined) measureCallback = callback;
-      if (!measureMode && measurePending) {
-        measureGroup.remove(measurePending.dot);
-        measurePending = null;
-        draw();
-      }
-      renderer.domElement.style.cursor = measureMode ? 'crosshair' : 'grab';
-    },
-    clearMeasurements,
     async snapshot() {
       await completeFrame();
       const source = renderer.domElement;
@@ -1552,15 +1331,9 @@ export function createViewer(container, onPick, {
       regionOutline.dispose();
       reportHighlight.dispose();
       clearModel();
-      measureDotGeo.dispose();
-      measureDotMat.dispose();
-      measureLineMat.dispose();
-      for (const material of primitiveMaterials.values()) {
-        material.map?.dispose();
-        material.dispose();
-      }
-      primitiveMaterials.clear();
-      for (const material of [...materials.values(), ...paintMaterials.values(), ...translucentMaterials.values(), selectedMaterial, dimmedMaterial, xrayOccluderMaterial]) {
+      measurement.dispose();
+      disposeMaterials();
+      for (const material of [selectedMaterial, dimmedMaterial, xrayOccluderMaterial]) {
         material.dispose();
       }
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);

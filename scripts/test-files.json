@@ -31,6 +31,8 @@
   "test/snapshot-access-server.test.mjs",
   "test/project-archive.test.mjs",
   "test/viewer-state.test.mjs",
+  "test/scene-picking.test.mjs",
+  "test/scene-measurements.test.mjs",
   "test/constitution.test.mjs",
   "test/dataset-engine.test.mjs",
   "test/dual-db.test.mjs",

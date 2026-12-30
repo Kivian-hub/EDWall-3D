@@ -838,3 +838,33 @@ test('cacheNwdSessionIndex writes the folder copy even when IndexedDB is unavail
   assert.equal(memoryOnly.folder, false);
   assert.equal(memoryOnly.packed.version, INDEX_VERSION);
 });
+
+
+test('compact tag paths agree with the tree and exported occurrences without loading geometry', () => {
+  const model = openNwdSession(nwdWithProperties({ linkedBranchDepth: 3 }));
+  const matches = model.matchImportedTags(['V-101', 'Сталь', 'ZONE']);
+  const refs = matches.flatMap(match => match.candidates);
+  assert.ok(refs.length >= 3);
+  for (const ref of refs) {
+    const node = model.treeNode(ref.id);
+    assert.equal(ref.path, model.treePath(ref.id).map(item => item.name).join(' › '));
+    assert.equal(ref.path, model.exportNodes([ref.id])[0].path);
+    assert.equal(ref.end, node.end);
+    assert.equal(ref.cls, node.cls);
+  }
+  assert.deepEqual(model.matchImportedTags(['V-101'], 'absent'), []);
+  assert.equal(model.loadedTriangles, 0);
+});
+
+test('геометрия ревизии не повторяет элементы пересекающихся ветвей NWD', () => {
+  const session = openNwdSession(nwdWithProperties({ extraLevels: 4 }));
+  const [whole, overlap, empty] = session.revisionGeometry([
+    { code: 'A', ids: [1] },
+    { code: 'A', ids: [0, 1, 2, 1, -1, 999999] },
+    { code: 'B', ids: [] }
+  ]);
+  assert.ok(whole.ids.length);
+  assert.equal(whole.guids.length, whole.ids.length);
+  assert.deepEqual(overlap, whole);
+  assert.deepEqual(empty, { code: 'B', ids: [], guids: [] });
+});
