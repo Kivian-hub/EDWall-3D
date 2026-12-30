@@ -1,4 +1,5 @@
 // This module is imported only by the local server, never the Portable router.
+import { isDeepStrictEqual } from 'node:util';
 import { createReadStream } from 'node:fs';
 import { readFile, writeFile, rename, stat } from 'node:fs/promises';
 import { createGunzip } from 'node:zlib';
@@ -87,14 +88,60 @@ export async function sourceElements(path,wanted) {
   } finally {input.destroy();stream.destroy();}
 }
 
-async function send(config,body){
+// Hub accepts the same project document either in one request or in
+// numbered blocks. Do not acknowledge a partially received document.
+async function send(config, body) {
+  const part = 4 * 1024 * 1024;
+  const limit = 512 * 1024 * 1024;
+  const raw = Buffer.from(JSON.stringify(body));
+  requireValue(raw.length <= limit);
+  const {installation, project, scope} = body;
+  const requestPart = (transfer, token, index = 0, payload = '') =>
+    post(config, {installation, project, scope, transfer, token, part: index, payload});
+  let reply;
+  if (raw.length <= part) {
+    try {
+      reply = await post(config, {...body, transfer: 'stream'});
+    } catch (error) {
+      if (error.status !== 400) throw error;
+      reply = await post(config, body);
+    }
+  } else {
+    const token = createHash('sha256').update(raw).digest('hex');
+    const {position, token: returned} = await requestPart('position', token);
+    const count = Math.ceil(raw.length / part);
+    requireValue(returned === token && Number.isInteger(position) && position >= 0 && position <= count);
+    for (let i = position; i < count; i++) {
+      const chunk = raw.subarray(i * part, (i + 1) * part).toString('base64');
+      const ack = await requestPart('write', token, i, chunk);
+      requireValue(ack.token === token && ack.position === i + 1);
+    }
+    reply = await requestPart('finish', token, count);
+  }
+  if (!Object.hasOwn(reply, 'parts')) return reply;
+  const {size, parts, token, projects} = reply;
+  requireValue(Number.isSafeInteger(size) && size > 0 && size <= limit && parts === Math.ceil(size / part));
+  const chunks = [];
+  for (let i = 0; i < parts; i++) {
+    const row = await requestPart('read', token, i);
+    requireValue(row.token === token && row.part === i);
+    const chunk = Buffer.from(row.payload, 'base64');
+    requireValue(chunk.length === Math.min(part, size - i * part));
+    chunks.push(chunk);
+  }
+  const result = Buffer.concat(chunks);
+  requireValue(createHash('sha256').update(result).digest('hex') === token);
+  return {...JSON.parse(result.toString('utf8')), projects};
+}
+
+async function post(config,body){
   const bytes=Buffer.from(JSON.stringify(body));
   requireValue(bytes.length<=max);
   return await new Promise((resolve,reject)=>{
     const transport=config.host?secureRequest:request;
     const req=transport({hostname:config.host||'127.0.0.1',ca:config.ca||undefined,port:config.port,path:'/api/project-sync',method:'POST',
       headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json','Content-Length':bytes.length}},res=>{
-      if(res.statusCode!==200){res.resume();reject(new Error('Hub could not confirm this revision.'));return;}
+      if(res.statusCode!==200){res.resume();reject(Object.assign(new Error('Hub could not confirm this revision.'), {status: res.statusCode}));return;}
       const parts=[];let size=0;
       res.on('error',reject);
       res.on('data',chunk=>{size+=chunk.length;if(size>max*2)res.destroy(new Error('Hub response too large.'));else parts.push(chunk);});
@@ -164,6 +211,47 @@ export function modelSource({catalog,baseDataDir,meshCacheDir}){
   return publishable;
 }
 
+// A delta may contain a decision whose parent was received in a previous
+// publication. Only the combined history is a standalone document register.
+async function auditUpdate(state, row, config, fetchSnapshot) {
+  let {data} = row;
+  let version = row.version;
+  const previous = state.registry;
+  const project = config.project;
+  if (Object.hasOwn(data, 'append')) {
+    requireValue(Number.isSafeInteger(data.append) && data.append > 0 &&
+      data.append < version && Array.isArray(data.events) &&
+      Array.isArray(data.editions) && Object.keys(data).length === 3);
+    if (!previous || data.append !== state.seen.Audit) {
+      // Never repeat the model publication just to rehydrate a missing base.
+      const snapshot = await fetchSnapshot();
+      requireValue(snapshot && Number.isSafeInteger(snapshot.version) &&
+        snapshot.version >= version && !Object.hasOwn(snapshot.data, 'append'));
+      version = snapshot.version;
+      data = snapshot.data;
+    } else {
+      const editions = [...(previous.editions || []), ...data.editions];
+      data = {
+        ...previous,
+        events: [...previous.events, ...data.events],
+        ...(editions.length ? {editions} : {})
+      };
+    }
+  }
+  const registry = L.validate(data);
+  requireValue(registry.project === project && registry.events.every(e => e.module === 'Audit'));
+  // A full refresh must not discard or rewrite a decision already recorded.
+  if (previous) {
+    for (const key of ['events', 'editions']) {
+      const prior = previous[key] || [];
+      const current = registry[key] || [];
+      requireValue(current.length >= prior.length &&
+        prior.every((item, index) => item === current[index] || isDeepStrictEqual(item, current[index])));
+    }
+  }
+  return {registry, version};
+}
+
 export async function connectHub({publishable,project,prefix,configPath=process.env.EDWALL_HUB_CONFIG}){
   if(!configPath)return null;
   const config=JSON.parse(await readFile(configPath,'utf8'));
@@ -179,7 +267,11 @@ export async function connectHub({publishable,project,prefix,configPath=process.
     const previous=JSON.parse(await readFile(cache,'utf8'));
     requireValue(previous.data.binding===binding&&previous.digest===hash(previous.data));
     state=previous.data;
-    if(state.registry)L.validate(state.registry);
+    if(state.registry){
+      L.validate(state.registry);
+      requireValue(state.registry.project===config.project &&
+        state.registry.events.every(e=>e.module==='Audit'));
+    }
   }catch(error){if(error.code!=='ENOENT')throw error;}
   async function sync(){
     const message={incremental:true,installation,scope,project:config.project,base:state.version,seen:state.seen,publish:null};
@@ -197,14 +289,19 @@ export async function connectHub({publishable,project,prefix,configPath=process.
     for(const [source,row] of Object.entries(reply.incoming)){
       requireValue(Number.isSafeInteger(row.version)&&row.version>(state.seen[source]||0));
       if(source==='Audit'){
-        let audit=row.data;
-        if(audit.append){
-          requireValue(state.registry&&state.seen.Audit===audit.append);
-          audit=L.merge(state.registry,{...L.empty(config.project),events:audit.events,editions:audit.editions});
-        }
-        const registry=L.validate(audit);
-        requireValue(registry.project===config.project&&registry.events.every(e=>e.module==='Audit'));
-        next.registry=registry;
+        const update = await auditUpdate(state, row, config, async () => {
+          const seen = {...state.seen};
+          delete seen.Audit;
+          const full = await send(config, {
+            ...message, seen, base:reply.version, publish:null, incremental:false
+          });
+          requireValue(full.installation === installation && full.version === reply.version);
+          return full.incoming.Audit;
+        });
+        if(stopped)return;
+        next.registry=update.registry;
+        next.seen.Audit=update.version;
+        continue;
       }else if(source==='Handover'){
         next.delivery=row.data;
       }else{
@@ -228,6 +325,7 @@ export async function connectHub({publishable,project,prefix,configPath=process.
   run();
   return {
     project:config.project,
+    ready:pending,
     apply(view){
       requireValue(view.registry.project===config.project);
       const local=L.empty(config.project);

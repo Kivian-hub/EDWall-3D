@@ -1,3 +1,6 @@
+import { createRegistryActions } from './features/registry-actions.js';
+import { createSavedSetActions } from './features/saved-set-actions.js';
+import { createSceneSelection } from './features/scene-selection.js';
 import { captureSceneSession, hierarchyVisible, toggleHierarchy, collectHidden, projectSession, loadInitialScene } from './features/scene-session.js';
 import { createTagCardController } from './features/tag-card.js';
 import { createCatalogTreeController } from './features/catalog-tree.js';
@@ -124,7 +127,9 @@ const app = {
   get searchScopeRevision() { return searchScopeRevision; },
   get searchingOtherModels() { return searchingOtherModels; }, set searchingOtherModels(value) { searchingOtherModels = value; },
   get setRegistry() { return setRegistry; },
-  get setsReady() { return setsReady; },
+  get setsReady() { return setsReady; }, set setsReady(value) { setsReady = value; },
+  get deferredTag() { return deferredTag; }, set deferredTag(value) { deferredTag = value; },
+  get applySavedSet() { return applySavedSet; },
   get similarResults() { return similarResults; },
   get tagButtons() { return tagButtons; },
   get toggleManualTag() { return toggleManualTag; },
@@ -384,8 +389,6 @@ let nwdExportPending = false;
 let activeSetId;
 let savedSets = [];
 let setsReady = false;
-let setOperation;
-let setPending = false;
 let isolated = false;
 let reportCubeSide = 0;
 let reportActive = false, cubeGeneration = 0, cubeBusy = false, revealCube = false;
@@ -413,6 +416,20 @@ let compactCatalogW = 260;
 const sceneProgressWrap = get('scene-progress-wrap');
 const sceneProgressFill = get('scene-progress-fill');
 const sceneProgressBar = sceneProgressFill?.parentElement;
+Object.assign(app, { renderSavedSets, rememberSet, setName, setDialog, setCancel, setSubmit, setError });
+const {
+  showImportedRegistry, runAutoLink
+} = createRegistryActions(app);
+
+const {
+  saveResult, openSetDialog, toggleManualTag, activateSavedSet, finishManualSelection,
+  applySavedSet, loadSavedSets
+} = createSavedSetActions(app);
+
+const {
+  chooseGeometry, chooseTag, resolveDeferredTag
+} = createSceneSelection(app);
+
 // Keep file selection separate from loading, errors and the unloaded NWD state.
 function showFileStart(enabled) {
   get('first-file').hidden = !enabled || Boolean(report);
@@ -750,363 +767,6 @@ function setRegistry(latest) {
   void syncNwdTagBindings();
 }
 
-async function runAutoLink({ targetTags = null, notify = true } = {}) {
-  const loadedElements = viewer?.getAllElementsMeta?.() || [];
-  const elements = loadedElements.filter(({ nwdOccurrence }) => nwdOccurrence == null);
-  if (!elements.length) return { matchedTags: 0, matchedElements: 0 };
-  const pool = targetTags || tags;
-  const hasUnlinked = pool.some((t) => !t.geometryIds || !t.geometryIds.length);
-  if (!hasUnlinked) return { matchedTags: 0, matchedElements: 0 };
-
-  let savedRules = [];
-  try {
-    const res = await read('/api/link-rules');
-    if (!Array.isArray(res.rules)) throw new Error(t('main.invalidRules'));
-    savedRules = res.rules;
-  } catch (error) {
-    toaster.show(t('main.rulesReadFailed'));
-    return { matchedTags: 0, matchedElements: 0, skipped: true };
-  }
-
-  const auto = autoLinkTagsToElements({ tags: pool, elements, savedRules });
-  return applyAutoLinks(auto,notify);
-}
-
-async function applyAutoLinks(auto,notify=false) {
-  if (!auto.links.length) return { matchedTags: 0, matchedElements: 0 };
-  const applied = await write('/api/geometry/apply-links', 'POST', { links: auto.links, replaceExisting: false });
-  if (applied.skipped) {
-    auto.matchedTags = auto.matchedElements = applied.linked;
-    toaster.show(t('main.partialAlreadyLinked', { count: applied.skipped }));
-  }
-  const { tags: latest } = await read('/api/tags');
-  setRegistry(latest);
-  renderTree();
-  renderSelection();
-  renderCard();
-  showModel();
-  if (notify) {
-    toaster.show(t('main.autoLinkedToast', { tags: auto.matchedTags, elements: auto.matchedElements }));
-  }
-  return auto;
-}
-
-async function showImportedRegistry({ kind, set, tableId, tags: importedTags, stats }, nwdBranch = '', plan) {
-  if (kind === 'table-source') {
-    toaster.show(t('main.sourceSavedRows', { count: stats.rows }));
-    await excelTables.openRow(tableId);
-    return;
-  }
-  if (kind === 'nwd-export') {
-    const message = [t('main.tableNodesCount', { count: stats.objects }), t('main.propertyRowsCount', { count: stats.properties })];
-    const display = get('excel-result');
-    display.textContent = message.join(' · ');
-    display.hidden = false;
-    toaster.show(display.textContent);
-    void excelTables.openRow(tableId, 2);
-    return;
-  }
-  for (const tag of importedTags) tagsByCode.set(tag.code, tag);
-  setRegistry([...tagsByCode.values()].sort((a, b) => a.code.localeCompare(b.code, 'ru', { numeric: true })));
-  search.value = '';
-  clearExactResults();
-  renderTree();
-  if (set) {
-    rememberSet(set);
-    applySavedSet(set);
-    toaster.show(t('main.setSavedToast', { name: set.name }));
-  }
-  excelTables.remember(tableId);
-
-  let autoLinked = 0;
-  let nwd = { linked: 0, pending: 0, found: new Set() };
-  if (nwdTreeViews.size) {
-    const result = get('excel-result');
-    result.textContent = t('main.searchingTagCodesNwd');
-    result.hidden = false;
-  }
-  try {
-    nwd = plan ? await applyNwdProposals(importedTags,plan.proposed) : await matchImportedNwdTags(importedTags, nwdBranch);
-    const auto = plan ? await applyAutoLinks(plan.auto) :
-      await runAutoLink({ targetTags: importedTags.filter(({ code }) => !nwd.found.has(code)), notify: false });
-    autoLinked = auto.matchedTags;
-    if (autoLinked > 0 && set) {
-      applySavedSet(set);
-    }
-  } catch (error) {
-    if (error.name !== 'AbortError') toaster.show(t('main.autoLinkFailed', { message: error.message }));
-  }
-
-  const remainingWithout = Math.max(0, stats.withoutGeometry - autoLinked - nwd.linked - nwd.pending);
-  const result = get('excel-result');
-  const parts = [t('main.importedTagsCount', { count: stats.total })];
-  if (autoLinked > 0) parts.push(t('main.autoLinkedTo3d', { count: autoLinked }));
-  if (nwd.linked) parts.push(t('main.linkedWithNwd', { count: nwd.linked }));
-  if (nwd.pending) parts.push(t('main.pendingNwdReview', { count: nwd.pending }));
-  parts.push(t('main.withoutGeometryCount', { count: remainingWithout }));
-  if (stats.conflicts) parts.push(t('main.conflictingFieldsCount', { count: stats.conflicts }));
-  if (stats.noTag || stats.invalidTags) parts.push(t('main.rowsWithoutRecognizedTag', { count: stats.noTag + stats.invalidTags }));
-  result.textContent = parts.join(', ') + '.';
-  result.hidden = false;
-  if (!set) await excelTables.openRow(tableId);
-  if (autoLinked > 0) {
-    toaster.show(t('main.importCompleteAutoLinked', { linked: autoLinked, total: stats.total }));
-  }
-}
-
-async function loadSavedSets() {
-  try {
-    const { sets } = await read('/api/tag-sets');
-    savedSets = sets;
-    setsReady = true;
-    updateProjectSearchActions();
-    renderSavedSets();
-    renderSelection();
-  } catch (error) {
-    setList.replaceChildren(element('p', error.message));
-  }
-}
-
-async function activateSavedSet(set) {
-  const revision = ++selectionRevision;
-  await releaseScenePreviews();
-  if (revision !== selectionRevision) return;
-  try {
-    if (set.rules) {
-      const [{ tags: latest }, current] = await Promise.all([
-        read('/api/tags'), read('/api/tag-sets/' + set.id)
-      ]);
-      if (revision !== selectionRevision) return;
-      setRegistry(latest);
-      savedSets = savedSets.map((item) => item.id === current.id ? current : item);
-      set = current;
-    }
-    const missing = new Set();
-    for (const ref of set.nwdNodes ?? []) {
-      const model = availableModels.find(({ filename, sizeBytes }) => filename === ref.model && sizeBytes === ref.size);
-      if (model && !federatedUrls.has(model.url)) missing.add(model);
-    }
-    for (const model of missing) {
-      if (revision !== selectionRevision) return;
-      await addFederatedModel(model);
-    }
-    if (revision !== selectionRevision) return;
-    const views = new Map([...nwdTreeViews.values()].map(v => [v.filename, v]));
-    if (set.nwdNodes?.some(ref => ref.revision && views.get(ref.model)?.session.contentHash !== ref.revision)) {
-      toaster.show(t('main.setRequiresOriginalNwd'));
-      return;
-    }
-    applySavedSet(set, false, true);
-  } catch (error) {
-    if (revision === selectionRevision) selectionStatus.textContent = error.message;
-  }
-}
-
-function applySavedSet(set, preserveView = false, load = false) {
-  selectionRevision++;
-  activeNwd = undefined;
-  const wasScoped = Boolean(queryResult);
-  clearQueryContext();
-  checkedSelection = new Set(set.codes);
-  setCheckedNwd(set.nwdNodes);
-  bulkSearchGeometry = set.geometryIds?.length
-    ? { revision: selectionRevision, ids: set.geometryIds, source: 'saved' } : undefined;
-  if (set.rules) {
-    queryResult = { source: 'set', rules: set.rules, codes: new Set(set.codes) };
-    search.value = '';
-    clearExactResults();
-  }
-  activeSetId = set.id;
-  activeGroup = undefined;
-  if (!preserveView) {
-    activeTag = undefined;
-    isolated = false;
-  }
-  tagLink();
-  if (wasScoped || set.rules) renderTree();
-  else syncTree();
-  syncSavedSets();
-  renderSelection({ activate: true });
-  renderCard();
-  showModel({ focus: !preserveView });
-  const loading = refreshCheckedNwd({ load, focus: !preserveView });
-  if (compactMode && activeDrawer === 'catalog') setDrawer('none');
-  return loading;
-}
-
-function toggleManualTag(code, enabled) {
-  checkedSelection ??= new Set();
-  if (enabled) checkedSelection.add(code);
-  else checkedSelection.delete(code);
-  finishManualSelection();
-}
-
-function finishManualSelection() {
-  selectionRevision++;
-  activeNwd = undefined;
-  if (queryResult) {
-    if (queryResult.source === 'set') activeSetId = undefined;
-    queryResult = { ...queryResult, rules: [], source: 'manual' };
-  }
-  if (!checkedSelection?.size && !activeSetId) checkedSelection = undefined;
-  checkedNwdGuids = [];
-  activeGroup = undefined;
-  tagLink();
-  syncTree();
-  renderSelection({ activate: true });
-  renderCard();
-  showModel();
-  void refreshCheckedNwd({ focus: true });
-  saveSessionContext();
-}
-
-function saveResult(result) {
-  if (result.codes.length || result.geometryIds?.length || result.nwdNodes?.length) openSetDialog('create', undefined, result);
-}
-
-const destination = get('set-existing');
-function setDestination(append) {
-  get('set-new').setAttribute('aria-pressed', String(!append));
-  get('set-append').setAttribute('aria-pressed', String(append));
-  get('set-existing-field').hidden = destination.disabled = !append;
-  get('set-name-field').hidden = setName.disabled = append;
-  setSubmit.textContent = append ? t('main.add') : t('main.save');
-  const selected = savedSets.find(set => set.id === Number(destination.value));
-  const note = get('set-append-note');
-  note.hidden = !append;
-  note.textContent = selected?.rules
-    ? t('main.appendRulesNote')
-    : t('main.appendItemsNote');
-  if (append && selected && !selected.rules && setOperation.codes.length &&
-      !setOperation.nwdNodes.length && !setOperation.geometryIds.length) {
-    const current = new Set(selected.codes);
-    const codes = new Set(setOperation.codes);
-    const added = [...codes].filter(code => !current.has(code)).length;
-    note.textContent = added
-      ? t('main.newTagsSummary', { added, duplicates: codes.size - added, total: current.size + added })
-      : t('main.allTagsAlreadyInSet');
-  }
-  setError.hidden = true;
-}
-get('set-new').onclick = () => { setDestination(false); setName.select(); };
-get('set-append').onclick = () => { setDestination(true); destination.focus(); };
-destination.onchange = () => setDestination(true);
-
-function openSetDialog(action, set, result) {
-  const deleting = action === 'delete';
-  const rename = action === 'rename';
-  const singleNode = activeNwd && !checkedNwd.size && !checkedSelection;
-  const bulk = bulkSearchGeometry?.revision === selectionRevision ? bulkSearchGeometry : null;
-  const snapshot = result ?? (rename || deleting ? set : {
-    codes: checkedNwd.size ? [...(checkedSelection ?? [])] : singleNode ? [] : selectedTags().map(t => t.code),
-    nwdNodes: singleNode ? [nwdNodeRef(activeNwd.view, activeNwd.node)] : [...checkedNwd.values()],
-    geometryIds: bulk?.ids ?? []
-  });
-  const { codes, nwdNodes = [], geometryIds = [], rules } = snapshot;
-  setOperation = { action, set, codes, nwdNodes, geometryIds, rules, result };
-  get('set-dialog-title').textContent = deleting ? t('main.deleteSet') : rename ? t('main.renameSet') :
-    action === 'update' ? t('main.editSet') : t('main.saveSet');
-  get('set-dialog-note').textContent = deleting ? t('main.deleteSetConfirm', { name: set.name }) :
-    rules ? describeRules(rules) : [
-      codes.length && t('main.tagsCountLong', { count: codes.length }),
-      nwdNodes.length && t('main.nwdNodesCount', { count: countNwdRanges(groupNwdRanges(nwdNodes)) }),
-      geometryIds.length && t('main.objects3dCount', { count: geometryIds.length }),
-      result?.partial && t('main.withoutUnavailableNwd'),
-      result?.skipped && t('main.rowsWithoutValidTag', { count: result.skipped }),
-      result?.unlinked && t('main.codesForRegistry', { count: result.unlinked })
-    ].filter(Boolean).join(' · ');
-  get('set-destination').hidden = action !== 'create';
-  destination.replaceChildren(...savedSets.map(item => new Option(item.name, String(item.id))));
-  if (activeSetId != null && savedSets.some(s => s.id === activeSetId)) destination.value = String(activeSetId);
-  get('set-append').disabled = !savedSets.length;
-  get('set-append').title = savedSets.length ? '' : t('main.noSetsYet');
-  setDestination(false);
-  get('set-name-field').hidden = deleting;
-  setName.disabled = deleting;
-  setName.value = deleting ? '' : (set?.name ?? result?.name ?? '').slice(0,80);
-  setSubmit.textContent = deleting ? t('main.delete') : t('main.save');
-  setSubmit.classList.toggle('danger-submit', deleting);
-  setError.hidden = true;
-  setDialog.showModal();
-  if (deleting) setCancel.focus();
-  else setName.select();
-}
-
-get('set-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!setOperation || setPending) return;
-  const { action, set, codes, nwdNodes, geometryIds, rules, result } = setOperation;
-  const deleting = action === 'delete';
-  const appendTo = action === 'create' && !destination.disabled ? Number(destination.value) : undefined;
-  setPending = true;
-  get('set-destination').inert = true;
-  setName.readOnly = true;
-  setSubmit.disabled = true;
-  setCancel.disabled = true;
-  setError.hidden = true;
-  try {
-    const path = '/api/tag-sets' + (set ? '/' + set.id : '');
-    if (result?.importSheet) {
-      await result.importSheet({ createSet:true, appendTo, setName:setName.value });
-      setDialog.close();
-      return;
-    }
-    if (deleting) {
-      await read(path, { method: 'DELETE' });
-      savedSets = savedSets.filter((item) => item.id !== set.id);
-      activeSetId = undefined;
-      if (queryResult?.source === 'set') queryResult.source = 'rules';
-      renderSavedSets();
-      renderSelection();
-      toaster.show(t('main.setDeletedToast', { name: set.name }));
-    } else {
-      const name = setName.value;
-      const saved = result?.path
-        ? await write(result.path, 'POST', { ...result.options, save: { name, appendTo, codes, unlinked:result.unlinked } })
-        : await write(path, action === 'create' ? 'POST' : 'PUT',
-            { name, appendTo, ...(rules ? { rules } : { codes, nwdNodes, geometryIds }) });
-      rememberSet(saved);
-      if (result?.unlinked) {
-        try {
-          setRegistry((await read('/api/tags')).tags);
-          renderTree();
-          result.reload();
-        } catch {
-          toaster.show(t('main.setSavedPageRefresh'));
-        }
-      }
-      if (result && appendTo === activeSetId && appendTo != null) {
-        // Keep the source filters and the current selection, but don't let a stale
-        // selection overwrite the expanded set via “Save changes”.
-        activeSetId = undefined;
-        syncSavedSets();
-      }
-      if (!result && action !== 'rename') applySavedSet(saved, true);
-      else renderSelection();
-      toaster.show(action === 'create' && !appendTo ? t('main.setSavedName', { name: saved.name }) : t('main.setUpdatedName', { name: saved.name }));
-    }
-    setDialog.close();
-    const details = setList.closest('details');
-    if (savedSets.length) details.open = true;
-    if (result) return;
-    const focus = setList.querySelector('[aria-pressed="true"]') ?? details.querySelector('summary');
-    focus.focus({ preventScroll: true });
-  } catch (error) {
-    setError.textContent = error.message;
-    setError.hidden = false;
-  } finally {
-    setPending = false;
-    get('set-destination').inert = false;
-    setName.readOnly = false;
-    setSubmit.disabled = false;
-    setCancel.disabled = false;
-  }
-});
-setCancel.addEventListener('click', () => setDialog.close());
-setDialog.addEventListener('cancel', (event) => {
-  if (setPending) event.preventDefault();
-});
-
 function geometryFor(records) {
   const linked = [];
   const missing = [];
@@ -1281,145 +941,6 @@ function chooseGroup(name) {
   renderCard();
   showModel({ focus: true });
   if (compactMode && activeDrawer === 'catalog') setDrawer('none');
-}
-
-async function chooseTag(code, focus, reveal = false, nwdSelection, current = () => true) {
-  const location = nwdTagLocations.get(code);
-  if (!nwdSelection && location && isCurrentNwdView(location.view)) {
-    if (focus && !report) {
-      const pending = ++selectionRevision;
-      const { view, nodeId } = location;
-      const stillCurrent = () => current() && pending === selectionRevision && isCurrentNwdView(view);
-      try {
-        const [node] = await viewer.nwdStates(view.session, [nodeId], true);
-        if (!stillCurrent()) return;
-        if (node.loadedCount < node.totalCount) {
-          selectionStatus.textContent = t('main.loadingTagGeometry');
-          const plan = await viewer.nwdSearchGeometry(view.session, undefined, [nodeId], []);
-          if (!stillCurrent()) return;
-          if (plan.overLimit) throw new Error(t('main.tagGeometryLimit'));
-          await viewer.loadNwdSearchGeometry(view.session, plan, stillCurrent, ++scenePreviewGeneration);
-          if (!stillCurrent()) return;
-          await refreshNwdGeometryRows(view);
-          if (!stillCurrent()) return;
-        }
-      } catch (error) {
-        if (stillCurrent()) toaster.show(error.message);
-        if (!stillCurrent()) return;
-      }
-    }
-    return selectNwdLocation(location, { focus, reveal: true, current });
-  }
-  const revision = ++selectionRevision;
-  const selectedDuringIndexing = !nwdSelection && !report && (openingModel || indexingNwdLinks);
-  try {
-    const result = await read('/api/tags/' + encodeURIComponent(code));
-    if (report && !nwdSelection) await report.loadCodes([code]);
-    if (!nwdSelection && revision === selectionRevision) {
-      await loadRegistryNwdGeometry([code], () => revision === selectionRevision);
-    }
-    if (!current() || revision !== selectionRevision || (nwdSelection && !isCurrentNwdView(nwdSelection.view))) return;
-    activeNwd = nwdSelection;
-    activeTag = result;
-    activeGroup = undefined;
-    if (!checkedSelection?.size && activeSetId === undefined) checkedSelection = undefined;
-    if (!checkedSelection && !checkedNwd.size) isolated = false;
-    tagLink(checkedSelection || checkedNwd.size ? undefined : result.code);
-    if (reveal) {
-      const branch = [...branches.values()].find(({ codes }) => codes.includes(result.code));
-      branch?.reveal(result);
-    }
-    if (!nwdSelection) {
-    let location;
-      for (const id of result.geometryIds) {
-        location = nwdLocationFor(id);
-        if (location) break;
-      }
-      if (location) void revealNwdLocation(location, revision);
-    }
-    syncTree();
-    renderSelection();
-    renderCard({ activate: true });
-    showModel({ focus: focus && !checkedSelection && !checkedNwd.size });
-    if (compactMode && activeDrawer === 'catalog') setDrawer('none');
-    if (selectedDuringIndexing) {
-      deferredTag = { code, focus, reveal, revision };
-      resolveDeferredTag();
-    }
-  } catch (error) {
-    if (revision === selectionRevision) {
-      card.replaceChildren(element('p', error.message, 'empty-card'));
-    }
-  }
-}
-
-function resolveDeferredTag() {
-  if (!deferredTag || openingModel || indexingNwdLinks) return;
-  const { code, focus, reveal, revision } = deferredTag;
-  deferredTag = undefined;
-  if (revision !== selectionRevision || activeTag?.code !== code) return;
-  if (modelReady && (nwdTagLocations.has(code) || nwdRegistryMatches.has(code))) {
-    void chooseTag(code, focus, reveal);
-  } else {
-    renderCard();
-    showModel({ focus });
-  }
-}
-
-async function chooseGeometry(guid, mods = {}) {
-  if (clearingScene) return;
-  if (linkingTagCode) {
-    const code = linkingTagCode;
-    linkingTagCode = null;
-    try {
-      await write('/api/tags/' + encodeURIComponent(code) + '/geometry', 'POST', { globalId: guid });
-      const { tags: latest } = await read('/api/tags');
-      setRegistry(latest);
-      renderTree();
-      await chooseTag(code, true, true);
-      selectionStatus.textContent = t('main.objectLinkedTo', { guid, code });
-      toaster.show(t('main.linkSaved', { code }));
-    } catch (error) {
-      selectionStatus.textContent = error.message;
-    }
-    return;
-  }
-  const location = viewer?.getNwdLocation(guid);
-  const multi = mods.ctrlKey || mods.metaKey || mods.shiftKey;
-  if (location) {
-    await selectNwdLocation(location, { multi });
-    return;
-  }
-  if (!tagByGuid.has(guid) || (multi && (bulkSearchGeometry?.revision === selectionRevision ||
-      tagByGuid.get(guid).geometryIds.length > 1))) {
-    const ids = new Set(multi ? selectedGeometryIds() : []);
-    if (ids.has(guid)) ids.delete(guid);
-    else ids.add(guid);
-    if (ids.size) selectSceneRectangle([...ids], false);
-    else resetSelection({ overview:false });
-    return;
-  }
-  const revision = ++selectionRevision;
-  try {
-    const { code } = await read('/api/geometry/' + encodeURIComponent(guid));
-    if (revision !== selectionRevision) return;
-    if (multi) {
-      if (!checkedSelection) {
-        checkedSelection = new Set(activeTag ? [activeTag.code] : []);
-      }
-      const next = !checkedSelection.has(code);
-      toggleManualTag(code, next);
-      toaster.show(next ? t('main.addedToSelection', { code, count: checkedSelection.size }) : t('main.removedFromSelection', { code }));
-      return;
-    }
-    await chooseTag(code, false, true);
-    if (activeTag?.code === code && !checkedSelection && !checkedNwd.size && activeTag.geometryIds.length > 1) {
-      bulkSearchGeometry = { revision:selectionRevision, ids:[guid], source:'pick' };
-      showModel();
-    }
-  } catch (error) {
-    if (revision === selectionRevision) selectionStatus.textContent = error.message;
-  }
 }
 
 function refreshSearchTree() {

@@ -140,6 +140,11 @@ function tagsSheet(tags, lang = 'ru', project) {
   if (project !== undefined) {
     if (typeof project !== 'string' || !project.trim() || project !== project.trim() || /[\x00-\x1f\x7f]/.test(project))
       throw new TypeError('Invalid model project');
+    const code=/^\[([A-Za-z0-9][A-Za-z0-9_.-]{0,63})\] +\S/u.exec(project);
+    if (code) {
+      headers.push(en ? 'Project ID (v2)' : 'Код проекта (v2)');
+      for (const row of rows) row.push(code[1]);
+    }
     headers.push(en ? 'Model project' : 'Проект модели');
     for (const row of rows) row.push(project);
   }
@@ -151,7 +156,7 @@ export function exportModelCsv(tags, lang, project) {
   const {headers,rows}=tagsSheet(tags,lang,project);
   const cell=(value,index)=>{
     // Keep a literal apostrophe distinguishable from CSV formula escaping.
-    if(index===11 && value.startsWith("'"))value="'"+value;
+    if(index>=11 && value.startsWith("'"))value="'"+value;
     let text=String(value??'');
     if(/^[\s\uFEFF]*[=+@-]/.test(text))text="'"+text;
     return '"'+text.replaceAll('"','""')+'"';
