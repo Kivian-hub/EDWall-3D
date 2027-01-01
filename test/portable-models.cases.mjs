@@ -46,7 +46,7 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
     await page.getByRole('dialog', { name: 'Импорт элементов IFC' }).getByRole('button', { name: 'Позже' }).click({ timeout: 3000 });
 
     // Only the exact name can be linked without review.
-    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Данные', exact: true }).click();
     await page.click('#excel-open');
     const excelDialog = page.getByRole('dialog', { name: 'Импорт реестра из Excel', exact: true });
     await excelDialog.waitFor({ state: 'visible' });
@@ -72,7 +72,7 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
       { timeout: 10000 }
     );
 
-    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Дерево', exact: true }).click();
     // Click V3_NE_HI in tree -> verify card shows Excel attribute AND 3D highlights 1 of 1!
     const hierarchy = page.locator('#tag-tree');
     await hierarchy.getByRole('button', { name: 'Раскрыть EDWall-3D Lab', exact: true }).click();
@@ -93,7 +93,7 @@ test('portable single-file HTML runs on file:// with zero network requests, Exce
     assert.ok(tagCountAfterImport > 0, 'Excel import should populate tags in sql.js');
 
     // 4. Open Tag-to-IFC Linking Wizard and verify IFC elements metadata were extracted
-    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Файлы моделей', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Инструменты модели', exact: true }).click();
     await page.click('#link-wizard-open');
     await page.waitForSelector('#link-wizard-dialog[open]', { timeout: 10000 });
     const lwText = await page.$eval('#link-wizard-dialog', (el) => el.textContent);

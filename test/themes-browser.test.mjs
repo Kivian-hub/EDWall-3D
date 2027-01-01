@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import JSZip from 'jszip';
 import { startPortal } from '../server/server.mjs';
-import { appearanceKey } from '../src/atlas-appearance.js';
+import { appearanceKey } from '../src/appearance.js';
 import { twoPumps } from './scene-register.mjs';
 
 const appearance = page => page.evaluate(() => {
@@ -17,7 +17,8 @@ const appearance = page => page.evaluate(() => {
 });
 const preference = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), appearanceKey);
 const family = page => page.locator('html').getAttribute('data-interface');
-const eims = page => page.locator('#themes input[value="eims"]').check();
+const compact = page => page.locator('#themes input[name=compact]').check();
+const density = page => page.locator('html').getAttribute('data-density');
 const apply = page => page.locator('#themes [data-save]').click();
 const choose = (page, mode) => page.locator('#themes select').selectOption(mode);
 
@@ -42,8 +43,8 @@ async function saveView(page, name) {
   if (await menu.evaluate(node => node.open)) await menu.locator(':scope > summary').click();
 }
 
-test('Desktop migrates appearance and keeps the scene state when switching from Atlas to EIMS', { timeout: 45000 }, async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'edwall-atlas-'));
+test('Desktop migrates appearance and keeps the scene state when changing density', { timeout: 45000 }, async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'edwall-studio-'));
   const portal = await startPortal({ port: 0, dbPath: join(dir, 'tags.sqlite') });
   const browser = await launch();
   t.after(async () => {
@@ -72,36 +73,36 @@ test('Desktop migrates appearance and keeps the scene state when switching from 
   await page.locator('#tab-sections-btn').click();
   await page.locator('#sec-x').fill('65');
   await page.locator('#tab-scene-btn').click();
-  await saveView(page, 'Before Atlas');
+  await saveView(page, 'Before density');
 
   const trigger = page.locator('#theme-open');
   await trigger.click();
   assert.deepEqual(await page.locator('#themes option').evaluateAll(options => options.map(option => option.value)), ['auto', 'light', 'dark']);
-  assert.equal(await family(page), 'atlas');
-  assert.equal(await page.locator('html').getAttribute('data-interface-chosen'), null);
-  await eims(page);
-  assert.equal(await family(page), 'eims');
+  assert.equal(await family(page), 'studio');
+  assert.equal(await page.locator('#themes input[name=interface]').count(), 0);
+  await compact(page);
+  assert.equal(await density(page), 'compact');
   await choose(page, 'light');
   assert.deepEqual(await appearance(page), ['light', 'light', 'plain']);
   await page.keyboard.press('Escape');
-  assert.equal(await family(page), 'atlas');
+  assert.equal(await density(page), 'regular');
   assert.deepEqual(await appearance(page), ['dark', 'dark', 'plain']);
   assert.equal(await trigger.evaluate(node => node === document.activeElement), true);
   await trigger.click();
   await choose(page, 'light');
-  await eims(page);
+  await compact(page);
   await apply(page);
-  await saveView(page, 'After Atlas');
+  await saveView(page, 'After density');
   const { views } = await (await fetch(portal.url + '/api/views')).json();
-  const before = views.find(view => view.name === 'Before Atlas').state;
-  assert.deepEqual(views.find(view => view.name === 'After Atlas').state, before);
+  const before = views.find(view => view.name === 'Before density').state;
+  assert.deepEqual(views.find(view => view.name === 'After density').state, before);
   assert.deepEqual(before.codes, ['V3_NE_HI']);
   assert.equal(before.section.x, 65);
   assert.equal(before.isolate, true);
 
   await page.reload();
   await trigger.waitFor();
-  assert.equal(await family(page), 'eims');
+  assert.equal(await density(page), 'compact');
   assert.deepEqual(await appearance(page), ['light', 'light', 'plain']);
   assert.equal(await page.evaluate(() => localStorage.getItem('3d-portal-theme')), 'macos');
   await trigger.click();
@@ -110,13 +111,13 @@ test('Desktop migrates appearance and keeps the scene state when switching from 
   for (const colorScheme of ['dark', 'light']) {
     await page.emulateMedia({ colorScheme });
     await page.waitForFunction(tone => document.documentElement.dataset.theme === tone, colorScheme);
-    assert.equal(await family(page), 'eims');
+    assert.equal(await density(page), 'compact');
     assert.deepEqual(await preference(page), { version: 1, mode: 'auto', background: false });
   }
   assert.deepEqual(external, []);
 });
 
-test('Portable can switch Atlas to EIMS offline on the start screen when storage is denied', { timeout: 35000 }, async t => {
+test('Portable can change density offline on the start screen when storage is denied', { timeout: 35000 }, async t => {
   const browser = await launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', colorScheme: 'light', offline: true, viewport: { width: 800, height: 768 } });
@@ -141,17 +142,17 @@ test('Portable can switch Atlas to EIMS offline on the start screen when storage
   assert.equal(await page.locator('#ew03-scene-list article').count(), 2);
   await page.locator('#ew03-close').click();
   await page.locator('.portable-brand .theme-trigger').click();
-  await eims(page);
+  await compact(page);
   await choose(page, 'dark');
   await page.locator('#themes input[name="background"]').uncheck();
   await apply(page);
   await page.getByRole('button', { name: 'New empty project (in browser memory)', exact: true }).click();
   await page.locator('#first-file').waitFor();
   assert.deepEqual(await appearance(page), ['dark', 'dark', 'plain']);
-  assert.equal(await family(page), 'eims');
+  assert.equal(await density(page), 'compact');
   await page.goto(url.href + '?ui=eims&theme=light&lang=ru');
   await page.locator('.portable-brand').waitFor();
-  assert.equal(await family(page), 'eims');
+  assert.equal(await family(page), 'studio');
   assert.deepEqual(await appearance(page), ['light', 'light', 'theme']);
   assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
   for (const button of await page.locator('.portable-dialog button:visible').all()) {
@@ -191,7 +192,7 @@ test('Portable keeps camera directions and model delivery available after deskto
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1024);
   await page.locator('#scene-tools-menu > summary').click();
   await page.locator('#theme-open').click();
-  await page.locator('#themes input[value="atlas"]').check();
+  await compact(page);
   await apply(page);
   const launchAudit = async () => {
     await page.evaluate(() => {
@@ -206,11 +207,11 @@ test('Portable keeps camera directions and model delivery available after deskto
     await page.locator('#confirm-submit').click();
     return page.evaluate(() => new URL(window.auditTarget).searchParams.get('ui'));
   };
-  assert.equal(await launchAudit(), 'atlas');
+  assert.equal(await launchAudit(), null);
   await page.goto(url.href + '?ui=eims&theme=light');
   await page.locator('#portable-start-primary').getByRole('button', { name: 'Demo', exact: true }).click();
   await page.getByText('Model loaded', { exact: true }).waitFor();
-  assert.equal(await launchAudit(), 'eims');
+  assert.equal(await launchAudit(), null);
   await page.goto(url.href + '?ui=eims&theme=dark&lang=ru');
   await page.locator('#portable-start-primary').getByRole('button', { name: /Демо/ }).first().click();
   await page.getByText('Модель загружена', { exact: true }).waitFor();
@@ -739,7 +740,6 @@ test('Spatial Studio follows the system and keeps the model available across den
   await page.goto(url.href + '?lang=en');
   await page.locator('.portable-brand .theme-trigger').click();
   assert.deepEqual(await appearance(page), ['auto','dark','theme']);
-  await page.locator('#themes input[value=studio]').click();
   await page.locator('#themes input[name=compact]').click();
   await apply(page);
   await page.locator('#portable-start-primary').getByRole('button',{name:'Demo',exact:true}).click();

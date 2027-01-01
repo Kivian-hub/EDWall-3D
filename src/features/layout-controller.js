@@ -10,13 +10,12 @@ const COMPACT_LAYOUT_KEY = '3d-portal-compact-layout-v1';
 export function createLayoutController(ctx) {
   const { get } = ctx;
   const catalogSections = [...document.querySelectorAll('[data-catalog-section]')];
-  for (const control of catalogSections) control.dataset.compactLabel = control.getAttribute('aria-label');
   const networkAvailable = !isPortableMode();
   get('catalog-toggle-network').hidden = !networkAvailable;
 
-  const atlasPhone = () => document.documentElement.hasAttribute('data-atlas') && window.innerWidth <= 560;
-  const catalogPinned = () => ctx.catalogPinned && !atlasPhone();
-  const detailPinned = () => ctx.detailPinned && !atlasPhone();
+  const narrowWindow = () => window.innerWidth <= 560;
+  const catalogPinned = () => ctx.catalogPinned && !narrowWindow();
+  const detailPinned = () => ctx.detailPinned && !narrowWindow();
 
   function isCatalogOpen() {
     return ctx.compactMode ? catalogPinned() || ctx.activeDrawer === 'catalog' : !workspaceEl.classList.contains('collapse-catalog');
@@ -179,7 +178,7 @@ export function createLayoutController(ctx) {
   }
 
   function closeDetail() {
-    if (!atlasPhone()) ctx.detailPinned = false;
+    if (!narrowWindow()) ctx.detailPinned = false;
     if (ctx.compactMode) setDrawer('none');
     else setCollapsed('detail', true);
     syncDetailVisibility();
@@ -224,7 +223,7 @@ export function createLayoutController(ctx) {
 
   let drawerReturnFocus = null;
   function focusDrawerTrigger(trigger) {
-    const more = atlasPhone() && trigger?.closest('#mobile-more:not([open])');
+    const more = narrowWindow() && trigger?.closest('#mobile-more:not([open])');
     (more ? more.querySelector('summary') : trigger)?.focus({ preventScroll: true });
   }
 
@@ -285,7 +284,7 @@ export function createLayoutController(ctx) {
 
   document.addEventListener('keydown', (event) => {
     if (!ctx.compactMode || ctx.activeDrawer === 'none' || document.querySelector('dialog[open]')) return;
-    if (event.key === 'Escape' && atlasPhone()) {
+    if (event.key === 'Escape' && narrowWindow()) {
       event.preventDefault();
       event.stopImmediatePropagation();
       setDrawer('none');
@@ -357,13 +356,7 @@ export function createLayoutController(ctx) {
   function syncCompactMode() {
     if (!workspaceEl?.isConnected) return;
     const nextCompact = isCompactViewport();
-    const expandedRail = !nextCompact && !ctx.report && document.documentElement.dataset.interface !== 'studio';
     arrangeMobileNavigation(window.innerWidth <= 560);
-    workspaceEl.classList.toggle('expanded-rail', expandedRail);
-    for (const control of catalogSections) {
-      const label = expandedRail ? control.dataset.caption : control.dataset.compactLabel;
-      if (control.getAttribute('aria-label') !== label) control.setAttribute('aria-label', label);
-    }
     const changed = nextCompact !== ctx.compactMode;
     ctx.compactMode = nextCompact;
     document.documentElement.classList.toggle('compact-ui', ctx.compactMode);
@@ -386,7 +379,7 @@ export function createLayoutController(ctx) {
   }
 
   pinCatalogBtn?.addEventListener('click', () => {
-    if (!ctx.compactMode || atlasPhone()) return;
+    if (!ctx.compactMode || narrowWindow()) return;
     if (ctx.catalogPinned) {
       ctx.catalogPinned = false;
       setDrawer('catalog');
@@ -399,7 +392,7 @@ export function createLayoutController(ctx) {
   });
 
   pinDetailBtn.addEventListener('click', () => {
-    if (atlasPhone()) return;
+    if (narrowWindow()) return;
     ctx.detailPinned = !ctx.detailPinned;
     ctx.detailCollapsedPreference = false;
     if (ctx.compactMode) setDrawer(ctx.detailPinned ? 'none' : 'detail');

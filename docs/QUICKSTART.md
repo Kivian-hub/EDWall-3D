@@ -55,7 +55,7 @@ The local server accepts individual model files up to 16 GiB. Use a regular brow
 
 ### Choose a layout
 
-Open **Themes** on the start screen or in the model toolbar. Try **Atlas** for a document view or **EIMS** for compact panels with an engineering sidebar on wide screens. Select **Light**, **Dark** or **System** independently of the language. Use **Apply** to remember the setting or press **Esc** to leave the preview. If the browser blocks storage, the choice lasts for this tab. Switching layouts keeps the model, camera, selection, section and table open. On a phone or tablet, open **View** in the lower-right corner of the scene and choose one of seven camera directions.
+Open **Themes** on the start screen or in the model toolbar. Choose compact rows to fit more data in the inspector. Select **Light**, **Dark** or **System** independently of the language. Use **Apply** to remember the setting or press **Esc** to leave the preview. If the browser blocks storage, the choice lasts for this tab. Changing density keeps the model, camera, selection, section and table open.
 
 ### Compare two IFC revisions
 
@@ -143,7 +143,7 @@ To restrict this route in a project folder, place `audit-access.json` at its roo
 
 ### Выберите оформление
 
-Нажмите **Темы** на начальном экране или в панели модели. В **Atlas** заголовки напоминают оформление документов. В **EIMS** на широком экране рядом со значками видны названия разделов. Выберите светлую, тёмную или системную тему независимо от языка. Нажмите **Применить**, чтобы запомнить настройки, или **Esc**, чтобы отменить предпросмотр. Если браузер блокирует хранение настроек, выбор действует в текущей вкладке. При смене интерфейса сохраняются модель, ракурс, выделение, сечение и открытая таблица. На телефоне и планшете откройте меню **Ракурс** в правом нижнем углу сцены и выберите одно из семи направлений камеры.
+Нажмите **Темы** на начальном экране или в панели модели. Включите компактные строки, чтобы видеть больше свойств объекта. Выберите светлую, тёмную или системную тему независимо от языка. Нажмите **Применить**, чтобы запомнить настройки, или **Esc**, чтобы отменить предпросмотр. Если браузер блокирует хранение настроек, выбор действует в текущей вкладке. При смене плотности сохраняются модель, ракурс, выделение, сечение и открытая таблица.
 
 ### Сравните две ревизии IFC
 

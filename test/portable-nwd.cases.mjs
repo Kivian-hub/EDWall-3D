@@ -311,7 +311,7 @@ test('единая выборка сохраняет ветку NWD и пока�
     await verifyBranchHint(0);
     await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Наборы', exact: true }).click();
     await page.getByRole('button', { name: 'Показать набор Ветка NWD', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Дерево', exact: true }).click();
     await page.getByText('В кадре 0 объектов', { exact: true }).waitFor();
     assert.equal(await branch.evaluate(input => input.indeterminate), true);
     assert.equal(await child.isChecked(), false);
@@ -370,7 +370,7 @@ test('выборка без тегов окрашивает скрытые об�
 
     await page.locator('#object-actions > summary').click();
     await page.locator('#clear-scene-selection').click();
-    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Данные', exact: true }).click();
     await page.click('#excel-open');
     const importer = page.getByRole('dialog', { name: 'Импорт реестра из Excel' });
     await importer.getByLabel('Файл Excel').setInputFiles({
@@ -383,7 +383,7 @@ test('выборка без тегов окрашивает скрытые об�
     await importNwd.click();
     await importer.waitFor({ state: 'hidden' });
     await page.locator('#excel-tables-close').click();
-    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Дерево', exact: true }).click();
     assert.equal(await tree.getByRole('checkbox', { name: 'Добавить в выборку TestPlant', exact: true }).isChecked(), false);
     assert.deepEqual(await page.evaluate(() => window.__TECTUM_RUNTIME__.getCatalog().tagSets.list()), []);
     assert.equal(await eye.getAttribute('aria-pressed'), 'false');

@@ -1,4 +1,10 @@
-# EDWall-3D · 2026.12.29
+# EDWall-3D · 2027.01.02
+
+Spatial Studio opens directly. In **Themes**, adjust the spacing, color scheme and scene background. **Apply** saves the settings. **Esc** cancels the preview. Use **Ctrl+K** to search with either keyboard layout.
+
+Spatial Studio открывается сразу. В разделе **Темы** настройте плотность, цвета и фон сцены. Нажмите **Применить**, чтобы сохранить настройки, или **Esc**, чтобы отменить просмотр. Поиск по **Ctrl+K** работает в русской и английской раскладках.
+
+## EDWall-3D · 2026.12.29
 
 Portable groups the built-in examples below the project and recovery options. The training scene opens a temporary copy of the saved exercise, if one exists. Closing the exercise discards changes. NWD assembly lookup now indexes the verified codes. Scene shortcuts and buttons use the same actions, and opacity changes are grouped by frame.
 

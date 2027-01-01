@@ -1,6 +1,4 @@
 export const appearanceKey = 'edwall-3d-atlas-appearance';
-export const interfaceKey = 'edwall.interface.v1';
-export const interfaces = ['atlas', 'eims', 'studio'];
 const legacyThemeKey = '3d-portal-theme';
 const legacyOptionsKey = '3d-portal-appearance';
 const version = 1;
@@ -20,21 +18,6 @@ function read(storage, key, decode) {
     return decode(storage.getItem(key));
   } catch {
     return null;
-  }
-}
-
-export function readInterface(storage, fallback = 'atlas') {
-  const value = read(storage, interfaceKey, text => text);
-  return interfaces.includes(value) ? value : fallback;
-}
-
-export function saveInterface(storage, value) {
-  if (!interfaces.includes(value)) return false;
-  try {
-    storage.setItem(interfaceKey, value);
-    return true;
-  } catch {
-    return false;
   }
 }
 

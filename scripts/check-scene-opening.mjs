@@ -89,7 +89,7 @@ async function open(ctx,lang='en') {
     }
   });
   const ru=lang==='ru';
-  await page.goto(url+'?lang='+lang+'&ui='+(ru?'eims':'atlas')+'&theme='+(ru?'dark':'light'));
+  await page.goto(url+'?lang='+lang+'&theme='+(ru?'dark':'light'));
   await page.getByRole('button',{name:ru?/Новый пустой проект/:/New empty project/}).click();
   await page.waitForFunction(()=>!document.querySelector('#ifc-upload-btn').disabled);
   return page;

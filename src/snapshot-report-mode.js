@@ -1,4 +1,4 @@
-import './atlas.css';
+import './workspace.css';
 import './snapshot-report.css';
 import { onLanguageChange, setupLanguage, setupSettings, t } from './i18n.js';
 import { initTheme } from './themes.js';

@@ -122,7 +122,7 @@ test('Portable search badges remain readable before and after exact selection in
   await assertReadable();
   await page.setViewportSize({ width: 800, height: 768 });
   // The resize listener collapses the drawer after switching to compact layout.
-  await page.waitForFunction(() => window.innerWidth === 800 && !document.querySelector('.workspace.expanded-rail'));
+  await page.waitForFunction(() => window.innerWidth === 800 && document.querySelector('.workspace.compact-ui'));
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   if (!await row.isVisible()) await page.locator('#catalog-toggle-search').click();
   await assertReadable();

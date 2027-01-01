@@ -2,7 +2,7 @@
 export const reviewPage = `<!doctype html><html lang="en"><meta charset="utf-8">
 <title>EDWall 3D · Model review</title>
 <link rel="stylesheet" href="/review.css">
-<main><a class="skip" href="#project"></a><header><strong>EDWall · 3D</strong><button id="theme">◐</button><button id="auto"></button><button id="density"></button><button id="family"></button><button id="lang">RU</button><a href="/access" id="account">Account</a></header>
+<main><a class="skip" href="#project"></a><header><strong>EDWall · 3D</strong><button id="theme">◐</button><button id="auto"></button><button id="density"></button><button id="lang">RU</button><a href="/access" id="account">Account</a></header>
 <h1 id="title"></h1>
 <form><label><span id="projectLabel"></span><input id="project" required></label><label><span id="revisionLabel"></span><input id="revision" required></label>
 <label><span id="queryLabel"></span><input type="search" id="query"></label><button id="submit"></button></form>
@@ -19,9 +19,7 @@ export const reviewPage = `<!doctype html><html lang="en"><meta charset="utf-8">
 </main><script type="module" src="/review.js"></script></html>`;
 export const reviewStyles = `
 :root{color-scheme:light;--paper:#fff;--text:#17332e;--accent:#006445;--line:#9bafa4;--radius:2px}
-:root[data-family=eims]{--accent:#185bb8;--radius:9px}
 :root[data-dark=yes]{color-scheme:dark;--text:#ebf5f1;--paper:#182122;--line:#506765;--accent:#80e2be}
-:root[data-family=eims][data-dark=yes]{--paper:#20242d;--accent:#93c3ff}
 @media screen{
 :root[data-family=studio]{--paper:#f6f7f9;--text:#09090b;--accent:#174fb7;--line:#818b99;--radius:8px}
 :root[data-family=studio][data-dark=yes]{--paper:#0d0e12;--text:#f3f4f6;--accent:#93bcff;--line:#737e93}
@@ -80,7 +78,7 @@ export function reviewClient(netFetch,initCoordination,initOffice,drawings) {
   }
   const url=new URL(window.location.href);
   const requested=url.searchParams;
-  const choices={family:['atlas','eims','studio'],density:['normal','compact'],theme:['auto','light','dark'],lang:['ru','en']};
+  const choices={density:['normal','compact'],theme:['auto','light','dark'],lang:['ru','en']};
   let changed=false;
   for(const [key,values] of Object.entries(choices)){
     const value=requested.get(key);
@@ -94,23 +92,20 @@ export function reviewClient(netFetch,initCoordination,initOffice,drawings) {
   const t=(en,ru)=>pref('lang')==='ru'?ru:en;
   let generation=0,selected=[],account='',panel,office;
   const media=window.matchMedia('(prefers-color-scheme: dark)');
-  const nextFamily=()=>({atlas:'eims',eims:'studio',studio:'atlas'})[html.dataset.family];
   function render(){
     panel?.render();
     office?.render();
     html.lang=t('en','ru');
-    html.dataset.family=['atlas','eims','studio'].includes(pref('family'))?pref('family'):'atlas';
+    html.dataset.family='studio';
     const automatic=!['yes','no'].includes(pref('dark'));
     html.dataset.dark=automatic?(media.matches?'yes':'no'):pref('dark');
     html.dataset.density=pref('density')==='compact'?'compact':'normal';
     const theme=automatic?'auto':html.dataset.dark==='yes'?'dark':'light';
-    el('account').href='/access?'+new URLSearchParams({lang:html.lang,family:html.dataset.family,density:html.dataset.density,theme});
+    el('account').href='/access?'+new URLSearchParams({lang:html.lang,density:html.dataset.density,theme});
     document.querySelector('.skip').textContent=t('Go to project','Перейти к проекту');
     el('auto').textContent=t('System theme','Как в системе');
     el('auto').setAttribute('aria-pressed',String(automatic));
     el('density').textContent=html.dataset.density==='compact'?t('Normal spacing','Обычная плотность'):t('Compact spacing','Компактно');
-    el('family').textContent={atlas:'Atlas',eims:'EIMS',studio:'Spatial Studio'}[html.dataset.family];
-    el('family').title=t('Switch interface','Сменить интерфейс');
     el('lang').textContent=t('RU','EN');
     el('theme').textContent=html.dataset.dark==='yes'?t('Light theme','Светлая тема'):t('Dark theme','Тёмная тема');
     el('account').textContent=t('Account','Учётная запись');
@@ -136,7 +131,6 @@ export function reviewClient(netFetch,initCoordination,initOffice,drawings) {
   });
   el('auto').onclick=()=>{set('dark',null);render();};
   el('density').onclick=()=>{set('density',html.dataset.density==='compact'?'normal':'compact');render();};
-  el('family').onclick=()=>{set('family',nextFamily());render();};
   el('theme').onclick=()=>{set('dark',html.dataset.dark==='yes'?'no':'yes');render();};
   el('lang').onclick=()=>{set('lang',t('ru','en'));render();};
   function clear(){

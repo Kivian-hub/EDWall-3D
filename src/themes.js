@@ -1,5 +1,5 @@
 import { setI18nAriaLabel, setI18nText } from './i18n.js';
-import { initAtlasTheme } from './atlas-theme.js';
+import { initWorkspaceTheme } from './workspace-theme.js';
 
 export function initTheme(mount) {
   const trigger = document.createElement('button');
@@ -30,5 +30,5 @@ export function initTheme(mount) {
   icon.append(ring, half);
   trigger.append(icon, label);
   mount.append(trigger);
-  return initAtlasTheme(trigger, matchMedia('(prefers-color-scheme: dark)'));
+  return initWorkspaceTheme(trigger, matchMedia('(prefers-color-scheme: dark)'));
 }

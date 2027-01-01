@@ -142,7 +142,7 @@ test('Project access carries only display choices through sign-in without script
   await writeFile(rolePolicyFile,JSON.stringify({schema:V2,trainingOnly:true,actors:[reader]}));
   const portal=await startPortal({port:0,dbPath,rolePolicyFile});
   t.after(async()=>{await portal.close();await rm(dir,{recursive:true,force:true});});
-  const path='/access?lang=ru&family=studio&density=compact&theme=dark';
+  const path='/access?lang=ru&density=compact&theme=dark';
   const page=await fetch(portal.url+path+'&comment=private');
   assert.match(page.headers.get('content-security-policy'),/default-src 'none'/);
   const html=await page.text();
@@ -155,7 +155,7 @@ test('Project access carries only display choices through sign-in without script
   assert.equal(result.headers.get('location'),path);
   const Cookie=result.headers.get('set-cookie').split(';')[0];
   const projects=await fetch(portal.url+path,{headers:{Cookie}});
-  assert.match(await projects.text(),/href="\/\?lang=ru&amp;family=studio&amp;density=compact&amp;theme=dark"/);
+  assert.match(await projects.text(),/href="\/\?lang=ru&amp;density=compact&amp;theme=dark"/);
   const fallback=await fetch(portal.url+'/access?theme=private&density=private&family=private');
   assert.doesNotMatch(await fallback.text(),/private/);
 });

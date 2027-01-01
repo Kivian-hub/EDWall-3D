@@ -252,7 +252,7 @@ test('3D tools, HUD and tag editing work without project management requests', {
   await page.locator('#catalog-pane-search [data-close-catalog]').click();
   await page.locator('#catalog-panel').waitFor({ state: 'hidden' });
   const rail = page.getByRole('navigation', { name: 'Панели EDWall-3D' });
-  await rail.getByRole('button', { name: 'Модель', exact: true }).click();
+  await rail.getByRole('button', { name: 'Дерево', exact: true }).click();
   await tree.waitFor();
 
   // Keyboard shortcuts modal via '?'

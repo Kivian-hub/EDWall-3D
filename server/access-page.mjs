@@ -12,7 +12,6 @@ export async function accessPage({request,response,searchParams,policyFile,sessi
   const settings=new URLSearchParams();
   const choices={
     lang:{en:'English',ru:'Русский'},
-    family:{studio:'Spatial Studio',atlas:'Atlas',eims:'EIMS'},
     density:{normal:t('Normal spacing','Обычная плотность'),compact:t('Compact spacing','Компактно')},
     theme:{auto:t('System theme','Как в системе'),light:t('Light theme','Светлая тема'),dark:t('Dark theme','Тёмная тема')}
   };
@@ -27,7 +26,7 @@ export async function accessPage({request,response,searchParams,policyFile,sessi
     next.set(key,value);
     return '<a href="/access?'+escape(next.toString())+'"'+(option(key)===value?' aria-current="true"':'')+'>'+label+'</a>';
   };
-  const options=['family','theme','density'].map(key=>'<div>'+
+  const options=['theme','density'].map(key=>'<div>'+
     Object.entries(choices[key]).map(([value,label])=>link(key,value,label)).join('')+'</div>').join('');
   const here=settings.size?'/access?'+settings:'/access';
   const cookie=cookieToken(request);
@@ -128,7 +127,7 @@ export async function accessPage({request,response,searchParams,policyFile,sessi
     'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin',
     'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; form-action 'self'"
   });
-  response.end('<!doctype html><html lang="'+t('en','ru')+'" data-family="'+option('family')+'" data-theme="'+option('theme')+'" data-density="'+option('density')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+  response.end('<!doctype html><html lang="'+t('en','ru')+'" data-family="studio" data-theme="'+option('theme')+'" data-density="'+option('density')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<title>'+heading+' · EDWall 3D</title><style>'+accessStyles+'</style>'+
     '<header><strong>EDWall 3D</strong>'+link('lang',t('ru','en'),t('Русский','English'))+'</header>'+
     '<details><summary>'+t('Appearance','Оформление')+'</summary>'+options+'</details><main><h1>'+heading+'</h1>'+
@@ -138,8 +137,6 @@ export async function accessPage({request,response,searchParams,policyFile,sessi
 const dark='color-scheme:dark;--paper:#0d0e12;--surface:#171920;--ink:#f3f4f6;--accent:#93bcff;--line:#737e93';
 const accessStyles=`
 :root{--paper:#f6f7f9;--surface:white;--ink:#09090b;--accent:#174fb7;--line:#818b99;--gap:1rem;--control:44px;--radius:8px}
-[data-family=atlas]{--accent:#006445;--radius:2px}
-[data-family=eims]{--accent:#185bb8;--radius:12px}
 [data-theme=dark]{${dark}}
 @media(prefers-color-scheme:dark){[data-theme=auto]{${dark}}}
 [data-density=compact]{--gap:.55rem;--control:34px}
