@@ -248,12 +248,20 @@ test('portable follows a verified NWD property and restores its filtered page an
   await page.locator('#excel-sheet-table tbody tr').first().waitFor();
   // The rows can already be visible before the resize event switches to the narrow layout.
   await page.waitForFunction(() => document.documentElement.classList.contains('compact-ui'));
-  const tableArea = await page.locator('#excel-table-viewport').evaluate(el => ({
-    height: el.clientHeight, header: el.querySelector('thead').offsetHeight
-  }));
-  assert.ok(tableArea.height >= page.viewportSize().height * .55,
-    'Строки должны занимать не менее 55% высоты окна. Высота таблицы ' + tableArea.height);
-  assert.ok((await page.locator('#excel-table-viewport').boundingBox()).width > 350);
+  const viewport = page.locator('#excel-table-viewport');
+  async function checkRoomForRows() {
+    const height = await viewport.evaluate(el => el.clientHeight);
+    assert.ok(height >= page.viewportSize().height * .55,
+      'Строки должны занимать не менее 55% высоты окна. Высота таблицы ' + height);
+    assert.ok((await viewport.boundingBox()).width > 350);
+  }
+  await checkRoomForRows();
+  // A wider fallback can wrap both the toolbar and the list of workflows.
+  const fallback = await page.addStyleTag({
+    content: 'html, body, button, .workflow-tab, input, select, summary { font-family: "DejaVu Sans", sans-serif !important }'
+  });
+  await checkRoomForRows();
+  await fallback.evaluate(style => style.remove());
   const filter = page.locator('#excel-table-filter');
   await filter.fill('Масса');
   await page.locator('#excel-table-range').getByText('1–75 из 80').waitFor();

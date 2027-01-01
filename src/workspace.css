@@ -687,6 +687,21 @@ html[data-interface=studio]:not(.compact-ui) .scene-tools-dock {
   .skip-link, .portal-header, .catalog-rail, .detail-rail, .workflow-nav, .mobile-bar, .scene-tools-dock, .view-cube-wrap, dialog.cmd-palette-dialog { display: none !important; }
 }
 
+/* Reserve space for rows in narrow Portable windows with wide system fonts. */
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  html[data-interface=studio] .portable-mode .workflow-tab {
+    padding-inline: 4px;
+  }
+  html[data-interface=studio] .portable-mode .workflow-nav {
+    column-gap: 2px;
+  }
+  html[data-interface=studio] .portable-mode .header-utilities > button {
+    padding-inline: 5px;
+  }
+  html[data-interface=studio] .portable-mode .excel-dock[data-layout=table] {
+    padding-block: 6px;
+  }
+}
 /* Separate model identity from the variable-width tool group. */
 /* Let the full Portable title reserve its own width when a fallback font widens the controls. */
 @media screen and (width > 1280px) {
