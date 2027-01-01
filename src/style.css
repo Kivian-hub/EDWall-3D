@@ -1189,7 +1189,7 @@ html.compact-ui .detail-action { width: 100%; min-height: 40px; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .portal-header, .catalog, .detail { background: var(--atlas-surface, var(--surface-strong)); backdrop-filter: none; }
+  .portal-header, .catalog, .detail { background: var(--workspace-surface, var(--surface-strong)); backdrop-filter: none; }
   .set-dialog::backdrop { backdrop-filter: none; }
 }
 
@@ -1536,25 +1536,7 @@ canvas.box-selection-mode { cursor: crosshair !important; }
 .document-tags li span { margin-inline-end: auto; color: var(--muted); white-space: nowrap; }
 
 /* Shared everyday workspace for the desktop browser and the standalone HTML. */
-/* Use the same section buttons for the wide rail and compact navigation. */
-.workspace.expanded-rail { --catalog-rail-w:80px; --catalog-w:304px; --detail-w:304px; }
-.expanded-rail #project-rail .catalog-rail-group { grid-template-columns:minmax(0, 1fr); gap:4px; }
-.expanded-rail #project-rail .catalog-rail-button {
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
-  min-height:58px; gap:6px; padding:5px 1px;
-  border-radius:8px; font-size:13px; font-weight:500; line-height:1.12; color:#e2eff5;
-}
-.expanded-rail #project-rail .catalog-rail-button::after {
-  content:attr(aria-label); font:inherit; text-align:center; text-wrap:balance;
-}
-.expanded-rail #project-rail .catalog-rail-button[aria-expanded="true"] { color:var(--on-graphite); font-weight:650; }
 .catalog-rail-button[aria-expanded="true"] svg { color:var(--mint); }
-.expanded-rail #expand-detail { min-height:38px; }
-.expanded-rail #expand-detail svg { width:22px; height:22px; }
-
-@media (max-height:680px) {
-  .expanded-rail #project-rail .catalog-rail-button { min-height:48px; gap:2px; padding-block:3px; }
-}
 html:not(.compact-ui) .portal-title { flex:1 1 380px; min-width:150px; }
 html:not(.compact-ui) .active-project { width:100%; max-width:22rem; }
 html:not(.compact-ui) .hdr-cmd-btn span { display:none; }
@@ -1599,7 +1581,7 @@ html:not(.compact-ui) .hdr-cmd-btn { padding:4px; }
 #first-file strong { font-size:22px; letter-spacing:-.015em; }
 @media (max-height: 540px) { #first-file .edwall-mark { display:none; } }
 #first-file > div { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
-#first-file button { font-weight:600; font-size:14px; padding:10px 16px; border:1px solid var(--rule, #647d72); border-radius:var(--r-sm, 8px); background:var(--atlas-surface, var(--surface-control)); color:var(--ink, #173b34); }
+#first-file button { font-weight:600; font-size:14px; padding:10px 16px; border:1px solid var(--rule, #647d72); border-radius:var(--r-sm, 8px); background:var(--workspace-surface, var(--surface-control)); color:var(--ink, #173b34); }
 #first-file #add-model { background:var(--accent, var(--tool-fill)); color:var(--on, #fff); border-color:var(--accent, var(--tool-fill)); }
 #first-file button:hover, #overview:hover { filter:brightness(0.96); }
 .model-status :is(#isolate, #hide-selected) { display:none; }
@@ -1614,11 +1596,6 @@ html:not(.compact-ui) button.nwd-geometry[aria-pressed="false"]:not(:hover):not(
 }
 html:not(.compact-ui) .nwd-geometry svg { width:18px; height:18px; }
 html:not(.compact-ui) .nwd-name { font-size:12px; }
-@media (min-width:1280px) {
-  .workspace.expanded-rail:has(.nwd-section) {
-    --catalog-w:332px;
-  }
-}
 #paint-sheet > div { min-width:200px; }
 #paint-sheet #excel-color-label { grid-row:1; display:grid; gap:4px; padding:4px; }
 #paint-sheet #excel-color-column { margin:0; max-width:190px; }

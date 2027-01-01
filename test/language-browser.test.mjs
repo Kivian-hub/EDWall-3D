@@ -29,6 +29,7 @@ for (const portable of [false, true]) {
     page.setDefaultTimeout(14000);
     await page.goto(url);
     assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    assert.equal(await page.locator('.skip-link[href="#viewer"]').textContent(), 'Skip to 3D model');
 
     const selector = portable ? 'dialog[open] .language-switch' : '#header-utilities .language-switch';
     if (portable) {
@@ -96,6 +97,7 @@ for (const portable of [false, true]) {
     assert.match(await page.locator('#settings-dialog').innerText(), /Interface language/);
     await page.locator('#settings-language').selectOption('ru');
     assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+    assert.equal(await page.locator('.skip-link[href="#viewer"]').textContent(), 'Перейти к 3D-модели');
     assert.match(await page.locator('#settings-dialog').innerText(), /Язык интерфейса/);
     await page.locator('#settings-dialog .settings-close').click();
     await page.reload();
@@ -134,7 +136,7 @@ for (const portable of [false, true]) {
       await page.locator('#search').fill('V3_NE_HI');
     }
 
-    for (const width of [1420, 390]) {
+    for (const width of [1420, 800]) {
       await page.setViewportSize({ width, height: 844 });
       await page.waitForTimeout(400);
       const toggle = page.locator('#header-utilities .language-switch');
@@ -149,7 +151,7 @@ for (const portable of [false, true]) {
         assert.doesNotMatch(statusText, /\bTags:/);
         assert.doesNotMatch(coverageText, /\b(Tags|Table rows|Other models)\b/);
       }
-      if (width === 390) {
+      if (width === 800) {
         const layout = await page.evaluate(() => {
           const overlaps = (a, b) => a && b && a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 &&
             a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
@@ -165,11 +167,11 @@ for (const portable of [false, true]) {
             overlapConnUtils: overlaps(conn, utils),
           };
         });
-        assert.equal(layout.hdrOverflow, false, 'header must not overflow horizontally at 390px');
-        assert.equal(layout.navOverflow, false, 'workflow nav must not clip horizontally at 390px');
-        assert.equal(layout.overlapMetaConn, false, 'title meta must not overlap connection status at 390px');
-        assert.equal(layout.overlapMetaUtils, false, 'title meta must not overlap header utilities at 390px');
-        assert.equal(layout.overlapConnUtils, false, 'connection status must not overlap header utilities at 390px');
+        assert.equal(layout.hdrOverflow, false, 'header must not overflow horizontally at 800px');
+        assert.equal(layout.navOverflow, false, 'workflow nav must not clip horizontally at 800px');
+        assert.equal(layout.overlapMetaConn, false, 'title meta must not overlap connection status at 800px');
+        assert.equal(layout.overlapMetaUtils, false, 'title meta must not overlap header utilities at 800px');
+        assert.equal(layout.overlapConnUtils, false, 'connection status must not overlap header utilities at 800px');
         if (portable) {
           assert.equal(await page.locator('#first-file strong').innerText(), 'Добавьте первый файл');
           assert.equal(await page.locator('#connection').innerText(), 'Нет модели');
@@ -215,7 +217,7 @@ test('Hub launch options are temporary in Portable and preserve saved preference
   t.after(() => browser.close());
   const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   const url = pathToFileURL(file).href;
-  const page = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ offline: true, viewport: { width: 800, height: 768 } });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
@@ -229,7 +231,7 @@ test('Hub launch options are temporary in Portable and preserve saved preference
   await go('?lang=ru&theme=dark');
   assert.deepEqual(await preferences(), ['ru', 'dark']);
   await go('');
-  assert.deepEqual(await preferences(), ['en', 'light']);
+  assert.deepEqual(await preferences(), ['en', 'auto']);
   await page.evaluate(() => {
     localStorage.setItem('tectum.language', 'ru');
     localStorage.setItem('edwall-3d-atlas-appearance', JSON.stringify({ version: 1, mode: 'dark', background: false }));

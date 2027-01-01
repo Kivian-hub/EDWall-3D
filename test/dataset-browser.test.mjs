@@ -311,7 +311,7 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   await page.waitForFunction(() => window.__TECTUM_ACTIVE_TAG__?.()?.code === 'PV-001', null, { timeout: 30000 });
 });
 
-test('a planner joins sheets, selects a chart bar and returns to its source on a phone', { timeout: 60000 }, async t => {
+test('a planner joins sheets, selects a chart bar and returns to its source on a narrow window', { timeout: 60000 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), 'portal-dataset-ui-'));
   const dbPath = join(dir, 'tags.sqlite');
   const catalog = openCatalog(dbPath);
@@ -368,10 +368,10 @@ test('a planner joins sheets, selects a chart bar and returns to its source on a
   await dialog.locator('#ds-chart button[aria-pressed=true]').waitFor();
   assert.match(await dialog.locator('tbody').innerText(),/V3_NE_HI/);
   assert.doesNotMatch(await dialog.locator('tbody').innerText(),/V3_NW_LO/);
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:800,height:768});
   await page.waitForFunction(()=>document.documentElement.classList.contains('compact-ui'));
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
-  if(process.env.DATASET_QA_DIR) await page.screenshot({path:join(process.env.DATASET_QA_DIR,'dataset-390.png')});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),800);
+  if(process.env.DATASET_QA_DIR) await page.screenshot({path:join(process.env.DATASET_QA_DIR,'dataset-800.png')});
   await dialog.getByRole('button',{name:'Показать на модели'}).click();
   await page.locator('#selection-status').getByText('Подсвечено 1 из 1').waitFor();
   await page.locator('#dataset-scene-legend').getByText('Север · 1',{exact:true}).waitFor();

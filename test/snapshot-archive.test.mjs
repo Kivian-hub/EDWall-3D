@@ -33,3 +33,14 @@ test('snapshot archive rejects tampered bytes, missing files and a manifest that
   await assert.rejects(readSnapshotArchive(await missingZip.generateAsync({ type:'uint8array' })), error => error.code === 'SNAPSHOT_ARCHIVE_MISSING');
   await assert.rejects(buildSnapshotArchive(manifest, [files[0]]), error => error.code === 'SNAPSHOT_ARCHIVE_MISSING');
 });
+
+test('snapshot reader enforces member size while reading a compressed project', async () => {
+  const {manifest, files} = fixture();
+  const zip = await JSZip.loadAsync(await buildSnapshotArchive(manifest, files));
+  const options = {type:'uint8array', compression:'DEFLATE'};
+  const read = await readSnapshotArchive(await zip.generateAsync(options));
+  assert.deepEqual(read.manifest, manifest);
+  zip.file(files[0].path, bytes('longer database'));
+  await assert.rejects(readSnapshotArchive(await zip.generateAsync(options)),
+    error => error.code === 'SNAPSHOT_ARCHIVE_CHECKSUM');
+});

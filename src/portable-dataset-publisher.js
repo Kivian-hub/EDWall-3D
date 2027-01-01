@@ -1,5 +1,5 @@
 import initSqlJs from 'sql.js/dist/sql-wasm-browser.js';
-import sqlWasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
+import { sqlWasmResource } from './sql-wasm-resource.js';
 import { createPortableDatasetPublisher as createPublisher } from '../core/dataset/portable-publisher.mjs';
 
 let defaultSqlPromise = null;
@@ -16,6 +16,7 @@ function decodeDataUrlBase64(dataUrl) {
 function defaultGetSqlJs() {
   if (!defaultSqlPromise) {
     defaultSqlPromise = (async () => {
+      const sqlWasmUrl = sqlWasmResource();
       if (typeof sqlWasmUrl === 'string' && sqlWasmUrl.startsWith('data:')) {
         return initSqlJs({ wasmBinary: decodeDataUrlBase64(sqlWasmUrl) });
       }

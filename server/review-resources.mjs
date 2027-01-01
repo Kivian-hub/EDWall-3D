@@ -1,3 +1,4 @@
+import { REVIEW_FILES } from './collaboration.mjs';
 import { readFile } from 'node:fs/promises';
 import { reviewPage, reviewStyles, reviewClient, reviewSupport } from './review-page.mjs';
 import { coordinationPage, coordinationSupport } from './coordination-page.mjs';
@@ -6,10 +7,9 @@ import { localDrawings } from './local-drawings.mjs';
 
 export async function reviewResources(request,response,pathname,apiError){
   if (pathname.startsWith('/review/')){
-    const asset=pathname.slice(8);
-    const folder=['three.module.js','three.core.js'].includes(asset)?'../node_modules/three/build/':
-      ['pdf.min.mjs','pdf.worker.min.mjs'].includes(asset)?'../node_modules/pdfjs-dist/build/':'../core/network/';
-    const content=await readFile(new URL(folder+asset,import.meta.url));
+    if(!Object.hasOwn(REVIEW_FILES,pathname)) return apiError(response,404,'File not found.');
+    if(!request.tectumRevalidateActor().allowed) return apiError(response,403,'Access denied.');
+    const content=await readFile(new URL(REVIEW_FILES[pathname],import.meta.url));
     if(!request.tectumRevalidateActor().allowed) return apiError(response,403,'Access denied.');
     response.writeHead(200,{'Cache-Control':'no-store','Content-Type':'text/javascript; charset=utf-8'});
     return response.end(content);

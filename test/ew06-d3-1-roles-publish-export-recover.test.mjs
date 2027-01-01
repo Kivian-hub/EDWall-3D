@@ -13,7 +13,7 @@ async function login(portal, actorId) {
   assert.equal(r.status, 200, 'login ' + actorId); const cookie = (r.headers.get('set-cookie') || '').split(';')[0]; assert.match(cookie, /^tectum_actor_session=/); return cookie;
 }
 async function call(portal, cookie, path, { method = 'GET', body } = {}) {
-  const r = await fetch(portal.url + path, { method, headers: { Cookie: cookie, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(portal.url + path, { method, headers: { Origin: portal.url, Cookie: cookie, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) });
   let json = null; let bytes = null; const type = r.headers.get('content-type') || ''; if (type.includes('json')) { try { json = await r.json(); } catch {} } else bytes = new Uint8Array(await r.arrayBuffer()); return { status: r.status, json, bytes, headers: r.headers };
 }
 

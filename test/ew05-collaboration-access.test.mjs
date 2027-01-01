@@ -59,11 +59,28 @@ test('EW-05 training roles: identity gate, live revoke, persisted proposals and 
   assert.equal(who.status, 200);
   assert.deepEqual(await body(who), { actor: { id: 'reader1', role: 'reader' } });
 
-  const editorProposalRes = await call(portal, 'ew05-editor-1', '/api/collab/proposals', { method: 'POST', body: { title: 'Editor change awaiting another approver', detail: 'training fixture' } });
+  const edit = (path, options) => call(portal, 'ew05-editor-1', path, options);
+  const prefs = '/api/settings';
+  const version = (await body(await edit(prefs))).version;
+  const write = {method:'PUT', body:{units:'metric'}};
+  assert.equal((await edit(prefs, write)).status, 428);
+  const headers = {'If-Match':version};
+  assert.equal((await edit(prefs, {...write, headers})).status, 200);
+  assert.equal((await edit(prefs, {...write, headers, body:{units:'changed'}})).status, 409);
+  assert.equal((await body(await edit(prefs))).settings.units, 'metric');
+  const proposals = '/api/collab/proposals';
+  const before = (await body(await edit(proposals))).version;
+  const submit = { method:'POST', headers:{'If-Match':before, 'Idempotency-Key':'editor-change'},
+    body:{title:'Editor change awaiting another approver', detail:'training fixture'} };
+  const editorProposalRes = await edit(proposals, submit);
   assert.equal(editorProposalRes.status, 201);
   const editorProposal = await body(editorProposalRes);
+  assert.deepEqual(await body(await edit(proposals, submit)), editorProposal);
   assert.equal(editorProposal.createdBy, 'editor1');
   assert.equal(editorProposal.status, 'pending');
+  assert.equal((await edit(proposals, {method:'POST', headers:{'If-Match':before}, body:{title:'Outdated'}})).status, 409);
+  assert.equal((await body(await edit(proposals))).proposals.length, 1);
+  assert.deepEqual((await body(await edit(prefs))).settings, {units:'metric'});
 
   const editorDecision = await call(portal, 'ew05-editor-1', '/api/collab/proposals/' + editorProposal.id + '/decision', { method: 'POST', body: { decision: 'approve' } });
   assert.equal(editorDecision.status, 403);

@@ -1,7 +1,7 @@
 import { textT as t } from './text-i18n.js';
 import {evaluate as evaluateSoma} from './soma-mask.js';
 import initSqlJs from 'sql.js/dist/sql-wasm-browser.js';
-import sqlWasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
+import { sqlWasmResource } from './sql-wasm-resource.js';
 import { openSqlJsDatabase } from '../core/db/sqljs-db.mjs';
 import { createCatalog } from '../core/catalog/catalog-core.mjs';
 import { schemaVersion } from '../core/catalog/schema-version.mjs';
@@ -29,9 +29,9 @@ let sqlPromise = null;
 // location, so the page passes an absolute URL (or the portable data: URL).
 function sqlWorkerWasmUrl() {
   if (typeof window !== 'undefined' && window.location) {
-    return new URL(sqlWasmUrl, window.location.href).href;
+    return new URL(sqlWasmResource(), window.location.href).href;
   }
-  return sqlWasmUrl;
+  return sqlWasmResource();
 }
 
 function decodeDataUrlBase64(dataUrl) {
@@ -46,6 +46,7 @@ function decodeDataUrlBase64(dataUrl) {
 async function getSqlJs() {
   if (!sqlPromise) {
     sqlPromise = (async () => {
+      const sqlWasmUrl = sqlWasmResource();
       if (typeof sqlWasmUrl === 'string' && sqlWasmUrl.startsWith('data:')) {
         return initSqlJs({ wasmBinary: decodeDataUrlBase64(sqlWasmUrl) });
       }

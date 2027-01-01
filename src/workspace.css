@@ -1,0 +1,927 @@
+:root[data-interface=studio] {
+  color-scheme: light;
+  --paper: #f8f7ef;
+  --workspace-surface: #fdfcf6;
+  --ink: #173b34;
+  --muted: #51685f;
+  --rule: #647d72;
+  --line: #c9d1c6;
+  --wash: #edf1e9;
+  --tint: #e3eee4;
+  --accent: #124f43;
+  --on: #fff;
+  --link: #095b4f;
+  --active: #a14021;
+  --focus: #126f9c;
+  --sheet: #f6f7ee;
+  --tone: #dce6da;
+  --bad: #a93633;
+  --badbg: #ffebe8;
+  --warn: #935607;
+  --warnbg: #fff0cf;
+  --good: #126953;
+  --goodbg: #dff5eb;
+  --bluebg: #e4f3fc;
+  --glass-base: var(--paper);
+  --glass-wallpaper: var(--paper);
+  --glass-surface: var(--workspace-surface);
+  --glass-sheen: var(--workspace-surface);
+  --glass-ink: var(--ink);
+  --glass-muted: var(--muted);
+  --glass-rim: var(--rule);
+  --glass-line: var(--line);
+  --glass-accent: var(--accent);
+  --glass-shadow: none;
+  --surface-strong: var(--workspace-surface);
+  --surface-soft: var(--wash);
+  --surface-input: var(--workspace-surface);
+  --surface-control: var(--workspace-surface);
+  --surface-hover: var(--tint);
+  --border-control: var(--rule);
+  --chosen-bg: var(--tint);
+  --chosen-ink: var(--ink);
+  --cta-bg: var(--accent);
+  --cta-hover: var(--link);
+  --cta-ink: var(--on);
+  --table-head-bg: var(--wash);
+  --table-stripe-bg: var(--workspace-surface);
+  --table-current-bg: var(--tint);
+  --menu-bg: var(--workspace-surface);
+  --menu-hover: var(--tint);
+  --kbd-bg: var(--wash);
+  --kbd-border: var(--line);
+  --danger-ink: var(--bad);
+  --warn-ink: var(--warn);
+  --bar: var(--wash);
+  --text: var(--ink);
+  --action: var(--accent);
+  --signal: var(--link);
+  --scene-center: var(--sheet);
+  --scene-edge: var(--tone);
+  --r-sm: 1px;
+  --r-md: 1px;
+  --r-lg: 1px;
+  accent-color: var(--accent);
+}
+
+:root[data-interface=studio][data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #101f20;
+  --workspace-surface: #162829;
+  --ink: #e1eee5;
+  --muted: #abc1b8;
+  --rule: #7a9a92;
+  --line: #394f4e;
+  --wash: #1a3131;
+  --tint: #22433f;
+  --accent: #a7ddc4;
+  --on: #102b25;
+  --link: #a6dfcb;
+  --active: #ffb685;
+  --focus: #86d1f7;
+  --sheet: #14292b;
+  --tone: #244443;
+  --bad: #ffb19b;
+  --badbg: #512f2a;
+  --warn: #ffcf87;
+  --warnbg: #49371e;
+  --good: #94dfbd;
+  --goodbg: #204139;
+  --bluebg: #183d53;
+}
+
+[data-interface=studio] :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+[data-interface=studio] :is(.portal-header, .catalog-rail, .mobile-bar) {
+  --graphite: var(--wash);
+  --rail-surface: var(--paper);
+  --rail-active: var(--tint);
+  --on-graphite: var(--ink);
+  --chrome-button: var(--workspace-surface);
+  --chrome-line: var(--line);
+  --chrome-hover: var(--tint);
+  --mint: var(--link);
+  color: var(--ink);
+}
+
+[data-interface=studio] .portal-header {
+  gap: 8px;
+  padding-inline: 8px;
+  background: var(--wash);
+  border: 0;
+  border-bottom: 2px solid var(--rule);
+}
+
+[data-interface=studio] .portal-title {
+  gap: 8px;
+}
+
+[data-interface=studio] :is(.portal-title #model-name, .portal-tools .connection, .portal-tools .portable-storage-status) {
+  color: var(--muted);
+}
+
+[data-interface=studio] :is(.portal-title .revision-badge, .portal-title .active-project) {
+  border-radius: 1px;
+  color: var(--ink);
+}
+
+[data-interface=studio] .portal-title .revision-badge {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 11.5px;
+  background: var(--tint);
+}
+
+[data-interface=studio] .portal-brand .edwall-logo {
+  background-image: url("./brand/edwall-light.svg?inline");
+}
+
+[data-interface=studio][data-theme="dark"] .portal-brand .edwall-logo {
+  background-image: url("./brand/edwall-dark.svg?inline");
+}
+
+[data-interface=studio] :is(.portal-header .hdr-icon-btn, .portal-header .hdr-cmd-btn, .catalog-rail .catalog-rail-button, .mobile-bar button, #mobile-more summary) {
+  color: var(--ink);
+}
+
+[data-interface=studio] .portal-header :is(.hdr-icon-btn, .hdr-cmd-btn) {
+  background: var(--workspace-surface);
+  border-color: var(--line);
+}
+
+[data-interface=studio] .portal-header :is(.hdr-icon-btn, .hdr-cmd-btn):hover {
+  background: var(--tint);
+  border-color: var(--rule);
+}
+
+[data-interface=studio] .portal-header .hdr-cmd-btn kbd {
+  background: var(--wash);
+  border-color: var(--rule);
+  color: var(--muted);
+}
+
+[data-interface=studio] :is(.catalog, .detail) {
+  border-color: var(--line);
+}
+
+[data-interface=studio] :is(.catalog-heading, .detail-heading) {
+  border-bottom: 2px solid var(--rule);
+}
+
+[data-interface=studio] :is(.catalog-heading h2, .detail-heading h2, .portable-dialog-body h2) {
+  font: 23px/1.2 Georgia, "Times New Roman", serif;
+}
+
+[data-interface=studio] .workflow-nav {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+[data-interface=studio] :is(.workflow-tab, .workflow-advanced-menu, .workflow-advanced-menu button) {
+  border-radius: 1px;
+}
+
+[data-interface=studio] .portable-dialog {
+  border-color: var(--rule);
+  background: var(--workspace-surface);
+}
+
+[data-interface=studio] .portable-brand {
+  border-bottom: 2px solid var(--rule);
+}
+
+[data-interface=studio] .portable-dialog-body .form-note {
+  color: var(--muted);
+}
+
+[data-interface=studio] .scene-tools-dock {
+  --graphite: var(--workspace-surface);
+  --on-graphite: var(--ink);
+  --chrome-button: var(--workspace-surface);
+  --chrome-line: var(--line);
+  --chrome-hover: var(--tint);
+  --mint: var(--focus);
+  --tool-fill: var(--accent);
+  --tool-hover: var(--link);
+}
+
+[data-interface=studio] .scene-tools-menu > summary {
+  color: var(--on);
+  font-weight: 650;
+}
+
+html[data-interface=studio]:not(.compact-ui) .scene-tools-dock {
+  margin-block-start: 16px;
+  margin-inline-start: 16px;
+}
+
+[data-interface=studio] .scene-tools-popover {
+  border: 1px solid var(--rule);
+  border-top-width: 2px;
+  box-shadow: 0 6px 20px rgb(16 31 32 / 22%);
+  scrollbar-color: var(--rule) transparent;
+}
+
+[data-interface=studio] .scene-tools-tabs {
+  border-radius: 1px;
+  background: var(--wash);
+}
+
+[data-interface=studio] .scene-tools-popover .scene-tools-tab,
+[data-interface=studio] :is(.scene-tools-heading, .scene-tools-hint, .scene-sliders label, .scene-context-slider label) {
+  color: var(--muted);
+}
+
+[data-interface=studio] :is(.scene-tools-heading, .scene-tools-footer) {
+  border-color: var(--line);
+}
+
+[data-interface=studio] .scene-tools-heading::after {
+  background: var(--line);
+}
+
+[data-interface=studio] .scene-tools-dock button:is([aria-selected="true"], [aria-pressed="true"]) {
+  color: var(--on);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+[data-interface=studio] .scene-tools-dock button:enabled[aria-pressed="true"]:hover {
+  color: var(--ink);
+  background: var(--tint);
+}
+
+[data-interface=studio] .scene-tools-dock button[aria-pressed="true"] svg {
+  color: currentColor;
+}
+
+[data-interface=studio] .scene-tools-dock :is(.tools-badge, #scene-quick-restore) {
+  color: var(--active);
+  border-color: var(--rule);
+  background: var(--wash);
+}
+
+[data-interface=studio] .scene-tools-dock #clear-scene:enabled {
+  color: var(--bad);
+}
+
+[data-interface=studio] .scene-tools-popover input[type="range"] {
+  accent-color: var(--accent);
+}
+
+[data-interface=studio] :is(.view-cube-mobile-btn, .viewer-context-menu, .viewer-tooltip, .model-status, .scene-progress-wrap, .portal-toast, .measure-banner, .view-cube-wrap) {
+  color: var(--ink);
+  background: var(--workspace-surface);
+  border-color: var(--line);
+  border-radius: 1px;
+}
+
+[data-interface=studio] .portal-toast .toast-undo-btn {
+  color: var(--link);
+  background: var(--wash);
+  border-color: var(--rule);
+}
+
+[data-interface=studio] .portal-toast .toast-undo-btn:hover {
+  color: var(--on);
+  background: var(--accent);
+}
+
+[data-interface=studio] .scene-progress-bar {
+  background: var(--wash);
+  border: 1px solid var(--line);
+}
+
+[data-interface=studio] .scene-progress-fill {
+  background: var(--accent);
+}
+
+[data-interface=studio] .vc-face {
+  background: var(--wash);
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+[data-interface=studio] .vc-face:hover {
+  background: var(--accent);
+  color: var(--on);
+}
+
+[data-interface=studio] .vc-top {
+  background: var(--tint);
+}
+
+[data-interface=studio] .vc-bottom {
+  background: var(--tone);
+}
+
+[data-interface=studio] .measure-pill {
+  background: var(--accent);
+  border-color: var(--rule);
+  color: var(--on);
+}
+
+[data-interface=studio] :is(.viewer-tooltip strong, .model-status span:first-child) {
+  color: var(--active);
+}
+
+[data-interface=studio] .viewer-tooltip em {
+  background: var(--tint);
+  color: var(--link);
+}
+
+[data-interface=studio] .viewer-tooltip span {
+  color: var(--muted);
+}
+
+[data-interface=studio] :is(.view-cube-mobile-btn:hover, .model-status #catalog-return-source, .model-status #excel-return-row) {
+  color: var(--ink);
+  background: var(--tint);
+}
+
+[data-interface=studio] .model-status {
+  --on-graphite: var(--ink);
+  --chrome-button: var(--workspace-surface);
+  --chrome-hover: var(--tint);
+  --chrome-line: var(--line);
+}
+
+[data-interface=studio] .pane-expand-btn {
+  color: var(--link);
+}
+
+[data-interface=studio] :is(.scene-tools-popover, #unload-tools, #unload-tools > summary) {
+  color: var(--ink);
+}
+
+[data-interface=studio] :is(.scene-tools-popover, .model-status) button:disabled {
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+[data-interface=studio] .status-legend {
+  background: var(--wash);
+  border-top-color: var(--line);
+}
+
+[data-interface=studio] .status-legend button {
+  color: var(--ink);
+  background: var(--workspace-surface);
+  border-color: var(--rule);
+}
+
+[data-interface=studio] .status-legend button:hover {
+  background: var(--tint);
+}
+
+[data-interface=studio] .status-legend button[aria-pressed="true"] {
+  border-color: var(--active);
+  background: var(--tint);
+  color: var(--ink);
+}
+
+[data-interface=studio] #catalog-pane-search #search {
+  border: 1px solid var(--rule);
+  border-radius: 1px;
+  background: var(--workspace-surface);
+  color: var(--ink);
+}
+
+[data-interface=studio] #catalog-pane-search #search:focus-visible {
+  outline-color: var(--focus);
+}
+
+[data-interface=studio] :is(.set-dialog, .quality-dialog, .link-wizard-dialog, .presentation-dialog) {
+  background: var(--workspace-surface);
+  color: var(--ink);
+  border-color: var(--rule);
+  border-radius: 1px;
+}
+
+[data-interface=studio] :is(.dataset-dialog, .soma-dialog, .excel-dialog, .quality-dialog, .audit-dialog, .presentation-dialog,
+  .rule-dialog, .tag-edit-dialog, .link-wizard-dialog, #view-dialog, #set-dialog) h2 {
+  font: 24px/1.2 Georgia, "Times New Roman", serif;
+}
+
+[data-interface=studio] :is(.dataset-dialog > .dataset-head, .soma-dialog .soma-actions:first-child, .excel-tables-head) {
+  border-bottom: 2px solid var(--rule);
+}
+
+[data-interface=studio] :is(.excel-dock, .dataset-dialog, .soma-dialog, .quality-body, .tag-history-list,
+  .document-preview-xlsx, .value-origin-field, .presentation-player) {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-interface=studio] :is(.excel-sheet-table, .dataset-dialog table, .soma-scroll table, .document-preview-xlsx table) thead th {
+  color: var(--ink);
+  background: var(--wash);
+  border-color: var(--line);
+}
+
+[data-interface=studio] .document-pdf-text {
+  margin: 0 0 8px;
+  border-top: 1px solid var(--line);
+}
+
+[data-interface=studio] .document-pdf-text summary {
+  color: var(--link);
+}
+
+[data-interface=studio] :is(.soma-warning, .soma-flag) {
+  color: var(--warn);
+  background: var(--warnbg);
+  border-radius: 1px;
+}
+
+[data-interface=studio] .quality-kpi {
+  border: 1px solid var(--line);
+  border-radius: 1px;
+}
+
+[data-interface=studio] .quality-kpi.ok {
+  background: var(--goodbg);
+}
+
+[data-interface=studio] .quality-kpi.warn {
+  background: var(--warnbg);
+}
+
+[data-interface=studio] .quality-kpi.ok strong {
+  color: var(--good);
+}
+
+[data-interface=studio] .quality-kpi.warn strong {
+  color: var(--warn);
+}
+
+[data-interface=studio] .quality-bar-fill {
+  background: var(--good);
+}
+
+[data-interface=studio] .soma-card {
+  border: 0;
+  border-top: 2px solid var(--rule);
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+[data-interface=studio] .origin-cell {
+  color: var(--link);
+}
+
+[data-interface=studio] .origin-conflict {
+  color: var(--bad);
+}
+
+[data-interface=studio] .presentation-player {
+  --graphite: var(--wash);
+  --on-graphite: var(--ink);
+  --chrome-line: var(--line);
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+[data-interface=studio] .presentation-player .presentation-title :is(p, h2) {
+  color: var(--ink);
+}
+
+[data-interface=studio] .presentation-player .presentation-title h2 {
+  font: 24px/1.2 Georgia, "Times New Roman", serif;
+}
+
+@media (max-width: 560px) {
+  html[data-interface=studio][data-theme] .portal-brand .edwall-logo {
+    width: 25px;
+    height: 25px;
+    background-image: var(--edwall-mark);
+  }
+
+  html[data-interface=studio].compact-ui #pin-detail {
+    display: none !important;
+  }
+
+  [data-interface=studio] .catalog-rail-button,
+  [data-interface=studio] #mobile-more summary {
+    overflow-wrap: anywhere;
+  }
+
+  html[data-interface=studio].compact-ui :is(.scene-tools-dock, .scene-tools-menu) {
+    --trigger-height: 44px;
+  }
+
+  html[data-interface=studio].compact-ui .scene-quick-bar button {
+    min-height: 40px;
+    white-space: normal;
+  }
+
+  [data-interface=studio] .scene-sliders input[type="range"] {
+    min-height: 28px;
+  }
+}
+
+:root[data-interface=studio]:is([data-theme="light"], [data-theme="dark"]) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:root[data-interface=studio] .report-page :is(header, footer, #workspace nav, #tools-panel, #sets-dialog) {
+  background: var(--wash);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+:root[data-interface=studio] .report-page #workspace {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:root[data-interface=studio] .report-page :is(button, select):not(#themes *) {
+  background: var(--workspace-surface);
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+:root[data-interface=studio] .report-page button[aria-pressed="true"]:not(#themes *) {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+
+:root[data-interface=studio][data-theme] .report-page :is(#status, #distance) {
+  color: var(--link);
+}
+
+:root[data-interface=studio] .report-page #tools-panel summary {
+  background: var(--accent);
+  color: var(--on);
+}
+
+.theme-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.portable-brand .theme-trigger {
+  margin-inline-start: auto;
+  color: var(--ink);
+  background: var(--surface-control);
+  border-color: var(--line);
+}
+
+.report-page .report-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:is(.portable-brand, .report-actions) .theme-trigger span {
+  display: none;
+}
+
+@media (max-width: 1140px) {
+  .theme-trigger span { display: none; }
+}
+
+#themes.workspace-appearance {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  height: fit-content;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 1px;
+  background: var(--workspace-surface);
+  color: var(--ink);
+  overflow: auto;
+  box-shadow: 0 6px 24px rgb(16 31 32 / 22%);
+  font: 14px/1.4 "Segoe UI", Arial, sans-serif;
+}
+
+#themes.workspace-appearance::backdrop {
+  background: rgb(16 31 32 / 30%);
+}
+
+[data-interface=studio] #themes.workspace-appearance h2 {
+  margin: 0 0 16px;
+  border-bottom: 2px solid var(--rule);
+  padding-bottom: 8px;
+  font: 24px/1.2 Georgia, serif;
+}
+
+[data-interface=studio] #themes.workspace-appearance button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 1px;
+  color: var(--ink);
+  background: var(--workspace-surface);
+}
+
+#themes.workspace-appearance .theme-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+[data-interface=studio] #themes.workspace-appearance [data-save] {
+  background: var(--accent);
+  color: var(--on);
+}
+
+.workspace-appearance label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.workspace-appearance select {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid var(--rule);
+  border-radius: 1px;
+  background: var(--workspace-surface);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .portal-header, .catalog, .detail, .viewer-tooltip, .view-cube-wrap, .measure-banner, .scene-progress-wrap, .scene-help, .drawer-backdrop {
+    backdrop-filter: none !important;
+  }
+  .cmd-palette-dialog::backdrop, .set-dialog::backdrop {
+    backdrop-filter: none !important;
+  }
+}
+
+@media print {
+  :root, :root[data-interface=studio], :root[data-interface=studio][data-theme="dark"] {
+    color-scheme: light;
+    --paper: #fff;
+    --workspace-surface: #fff;
+    --sheet: #fff;
+    --ink: #132c28;
+    --muted: #3e534b;
+    --rule: #476059;
+    --line: #aabeb4;
+    --wash: #edf1ec;
+    --accent: #124f43;
+    --active: #8a3118;
+  }
+  body { background: #fff; color: #132c28; }
+  .skip-link, .portal-header, .catalog-rail, .detail-rail, .workflow-nav, .mobile-bar, .scene-tools-dock, .view-cube-wrap, dialog.cmd-palette-dialog { display: none !important; }
+}
+
+/* Reserve space for rows in narrow Portable windows with wide system fonts. */
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  html[data-interface=studio] .portable-mode .workflow-tab {
+    padding-inline: 4px;
+  }
+  html[data-interface=studio] .portable-mode .workflow-nav {
+    column-gap: 2px;
+  }
+  html[data-interface=studio] .portable-mode .header-utilities > button {
+    padding-inline: 5px;
+  }
+  html[data-interface=studio] .portable-mode .excel-dock[data-layout=table] {
+    padding-block: 6px;
+  }
+}
+/* Separate model identity from the variable-width tool group. */
+/* Let the full Portable title reserve its own width when a fallback font widens the controls. */
+@media screen and (width > 1280px) {
+  html[data-interface=studio] .portable-mode .portal-header { flex-wrap: wrap; }
+  html[data-interface=studio] .portable-mode .portal-title { flex: 1 0 auto; max-width: 100%; }
+  html[data-interface=studio] .portable-mode .portal-tools { margin-inline-start: auto; }
+}
+@media screen and (min-width: 641px) and (max-width: 1280px) {
+  html[data-interface=studio] .portal-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+  html[data-interface=studio] .portal-tools { display: contents; }
+  html[data-interface=studio] .portal-header .connection { grid-area: 1 / 2; max-width: none; }
+  html[data-interface=studio] .header-utilities {
+    grid-area: 2 / 1 / 3 / 3;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  html[data-interface=studio][data-theme] .portal-brand .edwall-logo {
+    width: 28px;
+    background-image: var(--edwall-mark);
+  }
+  html[data-interface=studio] .portal-header .hdr-cmd-btn span { display: inline; }
+}
+@media screen and (max-width: 640px) {
+  /* Keep room for the rows when translated actions would push Close onto another line. */
+  html[data-interface=studio].compact-ui .portable-mode .excel-tables-header {
+    align-items: center;
+  }
+  html[data-interface=studio].compact-ui .portable-mode .excel-tables-header h2 {
+    flex: 0 0 min-content;
+    white-space: normal;
+    line-height: 1.05;
+  }
+  html[data-interface=studio].compact-ui .portable-mode .excel-dock-actions .action-menu > summary {
+    padding-inline: 6px;
+  }
+  html[data-interface=studio].compact-ui .portable-mode .excel-dock:not([hidden]) {
+    padding-block: 3px;
+    gap: 2px;
+  }
+  html[data-interface=studio].compact-ui .portable-mode .portal-title-meta {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  html[data-interface=studio].compact-ui #portable-save-status {
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+  }
+}
+.scene-print { display: none; }
+@media print {
+  html:has(body > .scene-print), body:has(> .scene-print) {
+    display: block; height: auto; min-height: 0; width: auto;
+    margin: 0; padding: 0; overflow: visible;
+  }
+  body:has(> .scene-print) > :not(.scene-print) { display: none !important; }
+  body > .scene-print {
+    display: block; background: white; color: #132c28; break-inside: avoid;
+    font: 11pt/1.4 'Segoe UI', sans-serif; overflow-wrap: anywhere;
+  }
+  .scene-print h1 { margin: 0 0 3mm; font: 18pt Georgia, serif; }
+  .scene-print p { margin: 0 0 4mm; }
+  .scene-print canvas { display: block; width: 100%; max-height: 72vh; object-fit: contain; }
+}
+
+/* Shared controls stay in the same DOM, including in a live model or report. */
+#themes.workspace-appearance .theme-actions { flex-wrap: wrap; }
+#themes.workspace-appearance > label { flex-wrap: wrap; min-height: 44px; margin-bottom: 6px; }
+#themes.workspace-appearance select { min-width: min(140px, 100%); }
+html[data-interface=studio] #themes.workspace-appearance :is(button, select),
+html[data-interface=studio] .portable-dialog-body :is(button, .hdr-icon-btn, .dialog-view, .component-licenses summary) {
+  min-height: 44px;
+  min-width: 44px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-interface=studio] .portable-dialog-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+[data-interface=studio] .portable-dialog-heading h2 { flex: 1 1 145px; margin: 0; overflow-wrap: anywhere; }
+[data-interface=studio] .portable-dialog-body .dialog-view {
+  align-items: center;
+  gap: 8px;
+}
+
+[data-interface=studio] .portable-dialog-body .component-licenses summary { padding-block: 12px; }
+[data-interface=studio] .portable-brand .edwall-logo { min-width: 0; flex-shrink: 1; }
+[data-interface=studio] .portable-brand button { flex-shrink: 0; }
+[data-interface=studio] .portable-dialog-body .form-note { font-size: .9375rem; line-height: 1.45; }
+
+@media (min-width: 370px) {
+  [data-interface=studio] .portable-brand .theme-trigger span { display: inline; }
+}
+
+@media (min-width: 540px) {
+  [data-interface=studio] .portable-brand .settings-label { display: inline; }
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  html[data-interface=studio].compact-ui :is(.portal-header button, .hdr-icon-btn, .scene-quick-bar button, .scene-tools-popover button),
+  [data-interface=studio] #unload-tools > summary,
+  [data-interface=studio] .report-page :is(button, summary, select) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  [data-interface=studio] #unload-tools > summary { padding-block: 13px; }
+  [data-interface=studio] .scene-sliders input[type="range"] { min-height: 44px; }
+}
+
+@media screen and (max-width: 1024px) and (max-height: 500px) {
+  html[data-interface=studio].compact-ui .scene-quick-bar button:disabled { display: none; }
+}
+
+@media screen and (max-width: 640px) {
+  html[data-interface=studio].compact-ui .network-mode-indicator {
+    width: auto;
+    max-width: 140px;
+    padding-inline: 5px;
+    font-size: 11px;
+    white-space: normal;
+  }
+  html[data-interface=studio].compact-ui .header-utilities { justify-content: space-between; }
+  html[data-interface=studio].compact-ui .header-utilities #portable-save-status {
+    flex: 1 1 64px;
+    min-width: 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+  html[data-interface=studio].compact-ui .workflow-tab { padding-inline: 3px; }
+}
+
+@media screen and (max-width: 379px) {
+  html[data-interface=studio].compact-ui .workflow-tab { font-size: 12px; }
+  html[data-interface=studio].compact-ui .header-utilities { justify-content: flex-start; }
+  html[data-interface=studio].compact-ui .header-utilities :is(.theme-trigger, .settings-trigger, .fullscreen-toggle) {
+    padding-inline: 5px;
+  }
+}
+
+html[data-interface=studio].compact-ui :is(.catalog-rail-button, #expand-detail, .scene-tools-menu > summary) {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@media screen and (min-width: 561px) {
+  html[data-interface=studio] .workspace { --catalog-rail-w: 68px; --detail-rail-w: 70px; }
+  html[data-interface=studio] .catalog-rail-group { grid-template-columns:minmax(0,1fr) }
+  html[data-interface=studio] #project-rail .catalog-rail-button { min-height:44px; padding-inline:2px }
+  html[data-interface=studio].compact-ui #expand-detail::after { content: "Сведения"; }
+  html[data-interface=studio].compact-ui:lang(en) #expand-detail::after { content: "Details"; }
+  html[data-interface=studio] .catalog-rail-button::after {
+    content: attr(data-caption);
+    font-size: 10px;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+
+#issue-dialog { width:min(94vw, 34rem); max-height:90dvh; overflow:auto; overflow-wrap:anywhere; }
+#issue-form, #issue-form label { display:grid; gap:.55rem; min-width:0; }
+#issue-form > * { min-width:0; max-width:100%; }
+#issue-form input, #issue-form textarea { width:100%; min-width:0; font:inherit; }
+#issue-form textarea { resize:vertical; padding:.5rem; background:inherit; color:inherit; }
+#issue-form .set-dialog-actions { flex-wrap:wrap; }
+#issue-form :is(p,ol):empty { display:none; }
+#issue-preview { max-width:100%; max-height:28dvh; justify-self:center; }
+#issue-thread { max-height:10rem; white-space:pre-wrap; overflow:auto; }
+
+.revision-preview { min-width:0; margin-block:1rem; }
+.revision-preview h3 { overflow-wrap:anywhere; }
+.revision-preview > div { width:100%; height:clamp(180px,35vh,340px); position:relative; overflow:hidden; }
+.revision-preview canvas { display:block; width:100%; height:100%; }
+#audit-rows button { margin-block:.4rem; }
+
+/* Spatial Studio · shared desktop palette */
+:root[data-interface=studio][data-interface=studio]{
+ --sans:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+ --serif:var(--sans);--paper:#f6f7f9;--workspace-surface:#ffffff;--sheet:#ffffff;--ink:#09090b;--muted:#4b5563;
+ --rule:#929cac;--line:#dce0e7;--accent:#111317;--on:#ffffff;--link:#174fb7;--focus:#2563eb;
+ --active:#2563eb;--wash:#f6f7f9;--tint:#eaf1ff;--tone:#dce7ff;--good:#15803d;--bad:#b91c1c;--warn:#974100;
+ --radius:8px;--control:32px;--row:30px;--gutter:clamp(12px,1.4vw,28px);--gap:14px;
+}
+:root[data-interface=studio][data-interface=studio][data-density=compact]{--row:24px;--control:26px;--gap:8px}
+@media screen {
+ :root[data-interface=studio][data-interface=studio][data-theme=dark]{
+  --paper:#0d0e12;--workspace-surface:#171920;--sheet:#171920;--ink:#f3f4f6;--muted:#b5bdca;--rule:#737e93;
+  --line:#343943;--accent:#f3f4f6;--on:#111317;--focus:#60a5fa;--link:#93bcff;--active:#60a5fa;
+  --wash:#0d0e12;--tint:#1e3251;--tone:#2b436a;--good:#4ade80;--bad:#fca5a5;--warn:#fbbf24;
+ }
+}
+
+@media screen {
+  html[data-interface=studio] { --r-sm:7px; --r-md:10px; --r-lg:12px }
+  html[data-interface=studio] :is(.catalog,.detail,.portal-header,.catalog-rail) { background:var(--workspace-surface); border-color:var(--line) }
+  html[data-interface=studio] :is(.catalog-heading,.detail-heading) { padding-block:7px; border-bottom:1px solid var(--line); background:var(--wash) }
+  html[data-interface=studio] :is(.catalog-heading,.detail-heading,.portable-dialog-body,#themes) h2 {font:650 16px/1.3 var(--sans)}
+  html[data-interface=studio] :is(.portal-header button,.workflow-tab,.catalog-rail-button,.scene-tools-tabs) {border-radius:999px}
+  html[data-interface=studio] #project-rail .catalog-rail-button[aria-expanded=true] {background:var(--tint);color:var(--link);box-shadow:inset 3px 0 var(--focus)}
+  html[data-interface=studio] :is(.scene-tools-popover,.portable-dialog,#themes,.cmd-palette-box,.workflow-advanced-menu) {
+    border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 34px #0f172a28
+  }
+  html[data-interface=studio] :is(table,.model-status,.revision-badge) {font-variant-numeric:tabular-nums}
+  html[data-interface=studio][data-density=compact] :is(.detail,.catalog) :is(th,td,.tag-row button) {min-height:24px;padding-block:2px;font-size:12px}
+}
+@media print {
+  @page {size:A4;margin:15mm}
+  html[data-interface=studio] {color-scheme:light;--ink:#111;--paper:white;--workspace-surface:white;--wash:white;--muted:#333;--accent:#111}
+  html[data-interface=studio] :is(.portal-header,.scene-tools-dock,.catalog-rail) {display:none!important}
+}

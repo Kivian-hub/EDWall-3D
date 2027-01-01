@@ -81,7 +81,9 @@ test('Server replays only the same authorized intent, including after restart', 
   assert.notEqual((await send(project,'new',name,201)).path,p.path);
   assert.notEqual((await send(proposal,'new-intent',title,201)).id,a.id);
   assert.notEqual((await send(project,null,name,201)).path,p.path);
-  await send(project,null,{path:p.path},200,0,'DELETE');
+  await send(project,null,{path:p.path},403,0,'DELETE');
+  actors[1].role='approver';policy();
+  await send(project,null,{path:p.path},200,1,'DELETE');
   await send(project,'first',name,409);
   await send(model+'/'+m.id,null,undefined,200,0,'DELETE');
   await send(model,'third',rvm,409);

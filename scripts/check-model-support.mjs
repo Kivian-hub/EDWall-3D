@@ -122,7 +122,7 @@ async function verify(layout,theme,width) {
   } finally { await ctx.close() }
 }
 try {
-  for(const layout of ['atlas','eims'])for(const theme of ['light','dark'])for(const width of [390,1024,1440,320]){
+  for(const layout of ['studio'])for(const theme of ['light','dark'])for(const width of [800,1024,1440,683]){
     await verify(layout,theme,width);
   }
   assert.deepEqual(issues,[]);

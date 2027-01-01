@@ -1,3 +1,5 @@
+import { reviewLabel } from './office-page.mjs';
+
 // Served only to named sessions, with the existing same-origin gateway.
 export function coordinationPage({el,t,ask,clear,active,failure,context}){
   const {document,window}=globalThis;
@@ -168,7 +170,7 @@ function panelPlots({el,t,node,number,heading,document}){
       collisions.filter(q=>q.count>0).map(q=>({label:q.zone,value:q.count})));
     const list=node(el('rows'),'details');
     node(list,'summary',t('Findings','Замечания')+' · '+rows.length);
-    for(const row of rows)node(list,'p',[row.id,row.status,row.author,row.guid||row.pair?.join(' / ')].filter(Boolean).join(' · '));
+    for(const row of rows)node(list,'p',[row.id,reviewLabel(t,row.status),row.author,row.guid||row.pair?.join(' / ')].filter(Boolean).join(' · '));
     el('status').textContent=data.savedAt?t('Saved at ','Сохранено ')+data.savedAt:t('Calculated from IFC','Расчёт по IFC');
   }
   return analysis;

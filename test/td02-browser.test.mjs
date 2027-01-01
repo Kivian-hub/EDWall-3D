@@ -366,7 +366,7 @@ test('D2: NWD tree shows independent Selected/Hidden/Not loaded states, real sce
   await page.close();
 });
 
-test('D3 & D4: Both Viewers (R1/R2, 20/40m, docs, errors), EN/RU at 1420/390, keyboard focus return, zero byte mutation', { timeout: 180000 }, async (t) => {
+test('D3 & D4: Both Viewers (R1/R2, 20/40m, docs, errors), EN/RU at 1420/800, keyboard focus return, zero byte mutation', { timeout: 180000 }, async (t) => {
   const pdfBytes = await makeTwoPagePdf('Snapshot cover page', 'Snapshot anchor for V3_NE_HI on page 2');
   const dir = await mkdtemp(join(tmpdir(), 'td02-d34-'));
   const portal = await startPortal({ port: 0, dbPath: join(dir, 'tags.sqlite') });
@@ -529,7 +529,7 @@ test('D3 & D4: Both Viewers (R1/R2, 20/40m, docs, errors), EN/RU at 1420/390, ke
   await mkdir(dirname(r99Dest), { recursive: true });
   await writeFile(r99Dest, await r1Zip.file(`r/${sid}/1/viewer.html`).async('nodebuffer'));
 
-  // Capture Portable EN/RU screenshots at 1420 & 390 + assert zero overflow, live pluralization & current-language ARIA
+  // Capture Portable EN/RU screenshots at 1420 & 800 + assert zero overflow, live pluralization & current-language ARIA
   for (const code of ['en', 'ru']) {
     if (code === 'ru') await authorPage.locator('#header-utilities .language-switch').click();
     assert.equal(await authorPage.locator('html').getAttribute('lang'), code);
@@ -542,7 +542,7 @@ test('D3 & D4: Both Viewers (R1/R2, 20/40m, docs, errors), EN/RU at 1420/390, ke
     }
     const expectedSwitchAria = code === 'en' ? 'Switch interface to Russian' : 'Переключить интерфейс на английский';
     assert.equal(await authorPage.locator('#header-utilities .language-switch').getAttribute('aria-label'), expectedSwitchAria);
-    for (const width of [1420, 390]) {
+    for (const width of [1420, 800]) {
       await authorPage.setViewportSize({ width, height: 844 });
       await authorPage.waitForTimeout(250);
       assert.equal(await authorPage.evaluate(() => document.documentElement.scrollWidth), width, `Portable overflow at ${code} ${width}px`);
@@ -586,11 +586,11 @@ test('D3 & D4: Both Viewers (R1/R2, 20/40m, docs, errors), EN/RU at 1420/390, ke
   // A directly opened revision has no originating report.
   assert.equal(await snapPage.locator('#snapshot-report-back').isVisible(), false);
 
-  // Snapshot Viewer EN/RU screenshots at 1420 & 390 + language persistence
+  // Snapshot Viewer EN/RU screenshots at 1420 & 800 + language persistence
   for (const code of ['en', 'ru']) {
     if (code === 'ru') await snapPage.locator('#snapshot-report-actions .language-switch').click();
     assert.equal(await snapPage.locator('html').getAttribute('lang'), code);
-    for (const width of [1420, 390]) {
+    for (const width of [1420, 800]) {
       await snapPage.setViewportSize({ width, height: 844 });
       await snapPage.waitForTimeout(200);
       assert.equal(await snapPage.evaluate(() => document.documentElement.scrollWidth), width, `Snapshot viewer overflow at ${code} ${width}px`);
@@ -664,7 +664,7 @@ test('D3 & D4: Both Viewers (R1/R2, 20/40m, docs, errors), EN/RU at 1420/390, ke
           'Dashboard Viewer empty hint must localize immediately on EN/RU toggle'
         );
       }
-      for (const width of [1420, 390]) {
+      for (const width of [1420, 800]) {
         await page.setViewportSize({ width, height: 844 });
         await page.waitForTimeout(250);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${edition} overflow at ${code} ${width}px`);

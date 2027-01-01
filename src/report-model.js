@@ -5,7 +5,7 @@ import { apiFetch } from './transport.js';
 import { setupNetworkModeSettings } from './network-settings.js';
 import { viewerRegistry, applyViewerSelect, parseViewerHash, serializeViewerHash } from '../core/snapshot/viewer-state.mjs';
 
-import './atlas.css';
+import './workspace.css';
 import edwallLightLogo from './brand/edwall-light.svg?inline';
 import edwallDarkLogo from './brand/edwall-dark.svg?inline';
 import { initTheme } from './themes.js';

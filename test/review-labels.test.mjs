@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { modelPoints, reviewLabel, issueChange } from '../server/office-page.mjs';
+import { coordinationSupport } from '../server/coordination-page.mjs';
+const ru=(_,value)=>value, en=value=>value;
+test('Model review labels are separate from field names, access codes and geometry',()=>{
+  assert.equal(reviewLabel(ru,'enable'),'Предоставить доступ');
+  assert.equal(reviewLabel(en,'approve_camera'),'Personal view approved');
+  assert.equal(reviewLabel(ru,'geometry'),'Геометрия');
+  assert.equal(reviewLabel(ru,'EDWall_Properties.Ширина · мм'),'Свойство · Ширина · мм');
+  assert.equal(reviewLabel(ru,'01-10-CW-P-101A'),'01-10-CW-P-101A');
+  assert.equal(reviewLabel(ru,'constructor'),'constructor');
+  const points=[[5.2,13,0.85],[4.92,12.9,0]];
+  assert.equal(modelPoints(ru,points),'X = 5.2, Y = 13, Z = 0.85 м / X = 4.92, Y = 12.9, Z = 0 м');
+  assert.equal(points[1][2],0);
+});
+
+test('Review history describes the recheck and distinguishes missing values from literal attributes',()=>{
+  assert.equal(reviewLabel(ru,'clear_on_recheck'),'Устранено при повторной проверке');
+  assert.equal(reviewLabel(en,'clear_on_recheck'),'Resolved on recheck');
+  assert.equal(issueChange(ru,{actual:null,expected:0}),'Не указано → 0');
+  assert.equal(issueChange(en,{actual:false,expected:'clear'}),'false → clear');
+  assert.equal(issueChange(en,{actual:'null',expected:null}),'null → Not specified');
+  assert.equal(issueChange(ru,{kind:'clash',actual:'intersection',expected:'clear'}),'Есть пересечение → Нет пересечения');
+});
+
+test('Audit reference shows the source and checksum without internal exchange codes',async()=>{
+  const {officeSupport}=await import('../server/office-page.mjs');
+  const source=officeSupport.map(String).join('\n');
+  assert.doesNotMatch(source,/\bE10\b/);
+  assert.match(source,/Выпуск Audit/);
+  assert.match(source,/Пакет модели/);
+  assert.match(source,/link.manifestSha256/);
+});
+
+test('Coordination findings display the translated status in the quality panel',()=>{
+  const plots=coordinationSupport.find(fn=>fn.name==='panelPlots');
+  const lines=[];
+  const display=plots({
+    el:()=>({}), t:ru, heading:()=>{}, number:String,
+    node:(_parent,tag,value)=>{
+      if(tag==='p')lines.push(value);
+      return {};
+    }
+  });
+  display({source:{},quality:[],overdue:[],collisions:[],trend:[],
+    rows:[{id:'17',status:'clear_on_recheck',author:'Андрей'}]});
+  assert.ok(lines.includes('17 · Устранено при повторной проверке · Андрей'));
+});

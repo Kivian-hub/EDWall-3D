@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import JSZip from 'jszip';
 import { chromium } from 'playwright-core';
 import { startPortal } from '../server/server.mjs';
 import { nwdWithProperties } from './nwd-properties-fixture.mjs';
 
-test('project selector sits next to the logo at desktop and phone widths', { timeout: 30000 }, async (t) => {
+test('project selector sits next to the logo at wide and narrow desktop widths', { timeout: 30000 }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'portal-project-header-'));
   const portal = await startPortal({ port: 0, dbPath: join(directory, 'tags.sqlite') });
   t.after(async () => {
@@ -28,9 +29,9 @@ test('project selector sits next to the logo at desktop and phone widths', { tim
   const brand = page.getByRole('link', { name: 'EDWall-3D', exact: true });
   await page.goto(portal.url + path);
   await selector.waitFor({ timeout: 5000 });
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 800]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.waitForFunction(compact => document.documentElement.classList.contains('compact-ui') === compact, width === 390);
+    await page.waitForFunction(compact => document.documentElement.classList.contains('compact-ui') === compact, width === 800);
     const logo = await brand.boundingBox();
     const select = await selector.boundingBox();
     assert.ok(select.x - logo.x - logo.width <= 20, 'Project selector follows the icon with a compact gap');
@@ -64,7 +65,7 @@ test('Data removes a file only after confirmation and updates the panel on a nar
   assert.equal(response.status, 201);
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
   t.after(() => browser.close());
-  const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 800, height: 768 } });
   await page.addInitScript(() => { try { localStorage.setItem('tectum.language', 'ru'); } catch {} });
   page.setDefaultTimeout(6000);
   await page.goto(portal.url);
@@ -94,10 +95,10 @@ test('Data removes a file only after confirmation and updates the panel on a nar
   await dialog.waitFor({ state: 'hidden' });
   assert.equal(await remove.evaluate(button => button === document.activeElement), true);
   await data.getByRole('button', { name: 'Монтаж', exact: true }).waitFor();
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-  if (process.env.TECTUM_UI_QA_DIR) await page.screenshot({ path: join(process.env.TECTUM_UI_QA_DIR, 'data-390.png') });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 800);
+  if (process.env.TECTUM_UI_QA_DIR) await page.screenshot({ path: join(process.env.TECTUM_UI_QA_DIR, 'data-800.png') });
   await remove.click();
-  if (process.env.TECTUM_UI_QA_DIR) await page.screenshot({ path: join(process.env.TECTUM_UI_QA_DIR, 'delete-390.png') });
+  if (process.env.TECTUM_UI_QA_DIR) await page.screenshot({ path: join(process.env.TECTUM_UI_QA_DIR, 'delete-800.png') });
   await dialog.getByRole('button', { name: 'Удалить', exact: true }).click();
   await data.getByText('Загруженных файлов нет.', { exact: true }).waitFor();
   assert.equal(await data.getByText(source, { exact: true }).count(), 0);
@@ -163,30 +164,23 @@ test('desktop rail opens tag and selection together and retains pinning', {timeo
   assert.ok(await cardTab.evaluate(el => document.activeElement === el));
 });
 
-test('phone keeps the pinned details available after switching layouts', {timeout:35000}, async t => {
+test('Narrow window keeps the pinned details available after switching layouts', {timeout:35000}, async t => {
   const {page, panel, cardTab} = await verifyPinnedDetails(t);
-  const atlas = await page.locator('html').getAttribute('data-atlas') !== null;
-  await page.setViewportSize({ width: 390, height: 844 });
-  if (atlas) {
-    await panel.waitFor({ state: 'hidden' });
-    await cardTab.click();
-    await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
-    await page.getByRole('button', { name: '3D-сцена', exact: true }).click();
-    await panel.waitFor({ state: 'hidden' });
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-    await page.setViewportSize({ width: 1360, height: 860 });
-    await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
-    assert.equal(await panel.locator('#pin-detail').getAttribute('aria-pressed'), 'true');
-    return;
-  }
+  await page.setViewportSize({ width: 800, height: 768 });
+  await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
+  assert.equal(await panel.locator('#pin-detail').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 800);
+  // 1024 × 768 desktop at 200% scale.
+  await page.setViewportSize({ width: 512, height: 384 });
+  await panel.waitFor({ state: 'hidden' });
+  await cardTab.click();
   await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
   await page.getByRole('button', { name: '3D-сцена', exact: true }).click();
-  assert.ok(await panel.isVisible());
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-  await panel.getByRole('button', { name: 'Открепить правую панель', exact: true }).click();
-  await panel.getByRole('button', { name: 'Закрыть правую панель', exact: true }).click();
   await panel.waitFor({ state: 'hidden' });
-  assert.equal(await cardTab.evaluate(el => el === document.activeElement), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 512);
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
+  assert.equal(await panel.locator('#pin-detail').getAttribute('aria-pressed'), 'true');
 });
 
 test('project search labels registry hits and bulk-selects the linked geometry', { timeout: 40000 }, async (t) => {
@@ -262,7 +256,7 @@ test('project search labels registry hits and bulk-selects the linked geometry',
   await page.locator('#selection-status').getByText('Подсвечено 1 из 1').waitFor();
 });
 
-test('search combines text, filters and any or all conditions, and restores saved searches at phone width', { timeout: 45000 }, async (t) => {
+test('search combines text, filters and any or all conditions, and restores saved searches in a narrow window', { timeout: 45000 }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'portal-advanced-search-'));
   const portal = await startPortal({ port: 0, dbPath: join(directory, 'tags.sqlite') });
   t.after(async () => {
@@ -312,7 +306,7 @@ test('search combines text, filters and any or all conditions, and restores save
   await save.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await pane.getByRole('button', { name: 'Узлы EQ4', exact: true }).waitFor();
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 768 });
   await page.reload();
   await page.getByText('Модель загружена', { exact: true }).waitFor();
   await openSearch();
@@ -371,15 +365,15 @@ test('NWD tree keeps a model root, deep indentation and every paged sibling', { 
   assert.equal(await children.getByRole('button', { name: 'Repeated name', exact: true }).count(), 2);
   assert.deepEqual(await children.locator(':scope > [data-nwd-id] > .nwd-row .nwd-name').allTextContents(),
     ['V-101', 'Repeated name', 'Repeated name', ...Array.from({ length: 203 }, (_, index) => 'Element ' + (index + 3))]);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 768 });
   await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Дерево', exact: true }).click();
   const nameWidth = await children.getByRole('button', { name: 'V-101', exact: true }).evaluate(button => button.clientWidth);
-  assert.ok(nameWidth >= 120, 'Deep names keep usable width on a phone');
+  assert.ok(nameWidth >= 120, 'Deep names keep usable width on a narrow window');
   const body = tree.locator('.nwd-section').filter({
     has: page.getByRole('button', { name: 'Hierarchy.nwd', exact: true })
   }).locator('.nwd-model-body');
   assert.ok(await body.evaluate(el => el.scrollWidth > el.clientWidth));
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 800);
 });
 
 async function openCatalogPage(t) {
@@ -404,10 +398,10 @@ async function openCatalogPage(t) {
 test('desktop rail opens every section directly and preserves search', { timeout: 30000 }, async (t) => {
   const page = await openCatalogPage(t);
   const rail = page.getByRole('navigation', { name: 'Панели EDWall-3D' });
-  const tree = rail.getByRole('button', { name: 'Модель', exact: true });
+  const tree = rail.getByRole('button', { name: 'Дерево', exact: true });
   const buttons = rail.locator('button:visible');
   assert.deepEqual(await buttons.evaluateAll(items => items.map(el => el.getAttribute('aria-label'))),
-    ['Модель', 'Таблица', 'Поиск', 'Связи', 'Наборы', 'Файлы моделей', 'Сеть и копии']);
+    ['Дерево', 'Данные', 'Поиск', 'Связи', 'Наборы', 'Инструменты модели', 'Сеть']);
   assert.equal(await rail.locator('button:visible svg').count(), 7);
   assert.equal(await page.locator('.workspace > .catalog-rail:visible').count(), 2);
   assert.equal(await page.locator('#detail-rail button:visible').count(), 1);
@@ -429,7 +423,7 @@ test('desktop rail opens every section directly and preserves search', { timeout
   await treeBody.getByRole('combobox', { name: 'Фильтр по атрибуту', exact: true }).waitFor();
   assert.equal(await treeBody.locator('.catalog-scroll > :not(#tag-tree,#tree-models,#model-tree-filter)').count(), 0);
   assert.equal(await search.isVisible(), false);
-  await rail.getByRole('button', { name: 'Таблица', exact: true }).press('ArrowDown');
+  await rail.getByRole('button', { name: 'Данные', exact: true }).press('ArrowDown');
   assert.equal(await searchSection.evaluate(el => el === document.activeElement), true);
   await page.keyboard.press('Enter');
   assert.equal(await searchSection.getAttribute('aria-expanded'), 'true');
@@ -455,9 +449,9 @@ test('desktop rail opens every section directly and preserves search', { timeout
   await rail.waitFor();
   await rail.getByRole('button', { name: 'Наборы', exact: true }).click();
   await page.getByRole('region', { name: 'Наборы' }).getByText('Сохранённые наборы').waitFor();
-  await rail.getByRole('button', { name: 'Таблица', exact: true }).click();
+  await rail.getByRole('button', { name: 'Данные', exact: true }).click();
   await page.getByRole('button', { name: 'Импорт Excel' }).waitFor();
-  await rail.getByRole('button', { name: 'Файлы моделей', exact: true }).click();
+  await rail.getByRole('button', { name: 'Инструменты модели', exact: true }).click();
   const modelPanel = page.getByRole('region', { name: 'Файлы моделей', exact: true });
   const upload = modelPanel.getByRole('button', { name: 'Загрузить IFC', exact:true });
   assert.equal(await modelPanel.locator('[data-model-upload]').count(),3);
@@ -484,8 +478,12 @@ test('desktop rail opens every section directly and preserves search', { timeout
   await opacity.press('Home');
   assert.equal(await opacity.inputValue(), '15');
   await modelPanel.getByText('15%', { exact: true }).waitFor();
-  await rail.getByRole('button', { name: 'Сеть и копии', exact: true }).click();
-  await page.getByRole('region', { name: 'Сеть' }).getByRole('link', { name: 'Скачать бэкап (.zip)' }).waitFor();
+  await rail.getByRole('button', { name: 'Сеть', exact: true }).click();
+  const backup = page.getByRole('region', { name: 'Сеть' })
+    .getByRole('link', { name: 'Скачать резервную копию (.zip)', exact: true });
+  const [download] = await Promise.all([page.waitForEvent('download'), backup.click()]);
+  const archive = await JSZip.loadAsync(await readFile(await download.path()), {checkCRC32:true});
+  assert.ok(JSON.parse(await archive.file('backup-info.json').async('text')).generation.id);
   assert.equal(await page.getByLabel('Стены и перекрытия').count(), 0);
 
   const cardTab = page.getByRole('button', { name: 'Карточка и выбор', exact: true });
@@ -499,13 +497,13 @@ test('desktop rail opens every section directly and preserves search', { timeout
   await page.locator('#detail-panel').waitFor({ state: 'hidden' });
 });
 
-test('phone drawer keeps search and the model accessible', { timeout: 30000 }, async t => {
+test('Panel in a zoomed desktop window keeps search and the model accessible', { timeout: 30000 }, async t => {
   const page = await openCatalogPage(t);
   const tree = page.locator('#catalog-toggle-tree');
   const treeBody = page.locator('#catalog-pane-tree');
   const searchSection = page.locator('#catalog-toggle-search');
   const search = page.locator('#search');
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 512, height: 384 });
   await searchSection.click();
   await search.waitFor();
   assert.ok((await page.locator('#catalog-panel').boundingBox()).width > 350);
@@ -517,7 +515,7 @@ test('phone drawer keeps search and the model accessible', { timeout: 30000 }, a
   await page.locator('#detail-panel').waitFor();
 });
 
-test('project switch keeps demo tags out of a new NWD project on desktop and phone', { timeout: 45000 }, async (t) => {
+test('project switch keeps demo tags out of a new NWD project in wide and narrow desktop windows', { timeout: 45000 }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'portal-project-ui-'));
   let portal;
   let browser;
@@ -549,7 +547,7 @@ test('project switch keeps demo tags out of a new NWD project on desktop and pho
   await page.reload();
   await tree.getByRole('button', { name: 'TestPlant', exact: true }).waitFor();
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 768 });
   await page.waitForFunction(() => document.documentElement.classList.contains('compact-ui'));
   assert.equal(await activeProject.isVisible(), true);
   assert.equal(await page.locator('.portal-header').evaluate((header) => header.scrollWidth <= header.clientWidth), true);
@@ -671,10 +669,6 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width: 1360, height: 860 } });
   await page.addInitScript(() => { try { localStorage.setItem('tectum.language', 'ru'); } catch {} });
   const openSection = async (name) => {
-    const desktop = await page.locator('.workspace.expanded-rail').isVisible();
-    if (desktop) {
-      name = ({ Данные: 'Таблица', Дерево: 'Модель', 'Инструменты модели': 'Файлы моделей' })[name] || name;
-    }
     const control = page.getByRole('button', { name, exact: true });
     if (await control.getAttribute('aria-expanded') === 'false') await control.click();
   };
@@ -702,15 +696,15 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   await openSection('Данные');
   assert.equal(await page.getByRole('button', { name: 'Импорт Excel', exact: true }).isVisible(), true);
   assert.equal(await page.getByRole('button', { name: 'Таблицы Excel', exact: true }).count(), 0);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 768 });
   await page.waitForFunction(() => document.documentElement.classList.contains('compact-ui'));
   assert.doesNotMatch(await header.textContent(), /Реестр IFC|Управление проектом|Проект EPC/);
   assert.equal(await page.locator('.portal-header').evaluate((header) => header.scrollWidth <= header.clientWidth), true);
-  const mobileViewer = await page.locator('#viewer canvas').boundingBox();
-  assert.ok(mobileViewer.y < 540 && mobileViewer.height > 230, 'The phone should show the model without scrolling past the controls.');
+  const narrowViewer = await page.locator('#viewer canvas').boundingBox();
+  assert.ok(narrowViewer.y < 540 && narrowViewer.height > 230, 'The window should show the model without scrolling past the controls.');
   assert.equal(await page.getByRole('button', { name: 'Режим показа', exact: true }).isVisible(), false);
   await page.setViewportSize({ width: 1360, height: 860 });
-  await page.locator('.workspace.expanded-rail').waitFor();
+  await page.locator('.workspace:not(.compact-ui)').waitFor();
   const selectValves = async () => {
     await openSection('Дерево');
     await page.locator('#model-filter-field').selectOption('category');
@@ -971,10 +965,11 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   assert.equal(await ready.getAttribute('aria-pressed'), 'true');
   await ready.click();
   await openSection('Данные');
+  // In the table-only layout the sheet can cover the entire WebGL canvas.
+  const before = await canvas.screenshot();
   await tableButton.click();
   const sheetTag = tableDialog.getByRole('checkbox', { name: 'Отметить тег V3_NE_HI для окраски', exact: true });
   await sheetTag.check();
-  const before = await canvas.screenshot();
   await tableDialog.getByText('Окраска', { exact: true }).click();
   await tableDialog.getByRole('button', { name: 'Окрасить отмеченные (1)', exact: true }).click();
   const paint = page.getByRole('dialog', { name: 'Окраска модели', exact: true });
@@ -983,6 +978,8 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   await paint.waitFor({ state: 'hidden' });
   const { colors } = await (await fetch(portal.url + '/api/model-colors')).json();
   assert.deepEqual(colors, [{ code: 'V3_NE_HI', color: '#a32fce' }]);
+  await tableDialog.getByRole("button", { name: "Закрыть таблицу", exact: true }).click();
+  await tableDialog.waitFor({ state: "hidden" });
   // The write response can arrive before the next WebGL frame.
   let after = await canvas.screenshot();
   for (let frame = 0; frame < 6 && before.equals(after); frame++) {
@@ -990,7 +987,6 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
     after = await canvas.screenshot();
   }
   assert.notDeepEqual(after, before, 'The manual color must change the rendered model.');
-  await tableDialog.getByRole('button', { name: 'Закрыть таблицу', exact: true }).click();
 
   const goSelection = page.locator('#expand-detail');
   if (await goSelection.getAttribute('aria-expanded') !== 'true') await goSelection.click();
@@ -1037,12 +1033,12 @@ test('browser connects 3D, Excel, rule sets and saved views', { timeout: 90000 }
   await valve.getByText('2Demo00000000000000002', { exact:true }).waitFor();
   await audit.getByRole('button', { name: 'Закрыть аудит', exact: true }).click();
 
-  await page.setViewportSize({ width: 390, height: 840 });
+  await page.setViewportSize({ width: 800, height: 768 });
   await page.getByRole('button', { name: 'Дерево', exact: true }).click();
   await openSection('Данные');
   await tableButton.click();
   await tableDialog.getByRole('columnheader', { name: 'Позиция', exact: true }).waitFor();
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 800);
   assert.deepEqual(pageErrors, []);
   assert.deepEqual(externalRequests, []);
 });

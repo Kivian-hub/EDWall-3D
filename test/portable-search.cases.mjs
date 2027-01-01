@@ -16,7 +16,7 @@ test('импорт подсказывает столбец с тегами и с
     await page.goto(pathToFileURL(portableHtml).href);
     await page.getByRole('button', { name: /Новый пустой проект/i }).click();
     await page.waitForFunction(() => !document.getElementById('excel-open').disabled);
-    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Данные', exact: true }).click();
     await page.click('#excel-open');
     const dialog = page.getByRole('dialog', { name: 'Импорт реестра из Excel' });
     await dialog.getByLabel('Файл Excel').setInputFiles({
@@ -61,7 +61,7 @@ test('Legacy XLS is stored in Data and resolves only identical NWD codes in a hi
       rawRows: true,
       rows: [['Тег', 'Статус'], ['V_101', 'Готов'], ['V-102', 'В работе'], ['ZONE', 'Участок']]
     }]));
-    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Таблица', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Данные', exact: true }).click();
     await page.click('#excel-open');
     const dialog = page.getByRole('dialog', { name: 'Импорт реестра из Excel' });
     await dialog.getByLabel('Файл Excel').setInputFiles({ name: 'legacy.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('legacy') });
@@ -144,7 +144,7 @@ test('точный поиск сохраняет родительскую вет
     await page.getByRole('button', { name: 'Изолировать найденные', exact: true }).click();
     await page.getByText('В кадре 1 объект', { exact: true }).waitFor();
     await search.fill('');
-    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Модель', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Панели EDWall-3D' }).getByRole('button', { name: 'Дерево', exact: true }).click();
     await group.waitFor();
     assert.equal(await result.isVisible(), false, 'Очистка поиска восстанавливает исходное состояние ветки.');
     await page.getByRole('button', { name: 'Поиск', exact: true }).click();
@@ -207,7 +207,7 @@ for (const lang of ['en', 'ru']) {
       args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1', '--host-resolver-rules=MAP * ~NOTFOUND']
     });
     t.after(() => browser.close());
-    const page = await browser.newPage({ offline: true, locale: lang, viewport: { width: lang === 'ru' ? 390 : 1360, height: 840 } });
+    const page = await browser.newPage({ offline: true, locale: lang, viewport: { width: lang === 'ru' ? 800 : 1360, height: 840 } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', req => { if (/^https?:/.test(req.url())) errors.push(req.url()); });

@@ -595,3 +595,32 @@ test('Record IDs survive round trips but cannot stand in for an element ID when 
   assert.equal(api({ ...links('record2'), preview: true }).status, 422);
   assert.equal(api(review(links('G-02'))).status, 201);
 });
+
+test('E17 inspects confirmed model deliveries without recording a receipt for the customer', () => {
+  const projectId = 'PS-01', revision = 'M1';
+  const options = { projectId, purpose:'E17', training:true };
+  const packet = (edit = () => {}) => {
+    const payload = buildE17ModelReleasePayload({modelRevision:revision, snapshotSha256:'c'.repeat(64),
+      bindings:[{objectId:'P-19', elementId:'guid1', actorId:'Engineer', status:'confirmed', reason:'Confirmed in the model'}]});
+    const manifest = {schemaVersion:'0.1.0', profileVersion:'0.1.0',payloadVersion:'0.1.0',
+      projectId,revision,kind:'model-release',producer:'edwall-3d',scope:'Equipment',purpose:'E17',
+      packageId:'model-01',createdAt:'2026-12-30T12:00:00Z',synthetic:true,completeness:'complete',
+      inputs:['standard','validated'].map(kind=>({projectId,revision,kind,packageId:kind,manifestSha256:'d'.repeat(64)})),
+      limitations:['Confirmed model selection only']};
+    edit(payload, manifest);
+    const body=Buffer.from(JSON.stringify(payload));
+    manifest.files=[{path:'data/payload.json',bytes:body.length,sha256:sha(body)}];
+    return [Buffer.from(JSON.stringify(manifest)),{'data/payload.json':body},options];
+  };
+  assert.equal(inspectWirePackage(...packet()).summary.elements,1);
+  for(const edit of [
+    (p,m)=>m.inputs.pop(), (p,m)=>{m.inputs[1].kind='standard';},
+    (p,m)=>{m.inputs[1].projectId='OTHER';}, p=>{p.snapshot.modelRevision='M2';},
+    p=>{p.snapshot.elementCount=2;},p=>{p.objects[0].status='pending';},
+    p=>{p.objects[0].file='local.pdf';},p=>{p.objects[0].reason=' ';},
+    p=>{p.objects.push({...p.objects[0]});p.snapshot.elementCount++;},p=>p.checks.push('unresolved')
+  ]) assert.throws(()=>inspectWirePackage(...packet(edit)), WireAcceptanceError);
+  const ledger=new WireReceiptLedger();
+  assert.throws(()=>ledger.accept(...packet()),e=>e.code==='ACCESS_DENIED');
+  assert.deepEqual(ledger.entries(),[]);
+});

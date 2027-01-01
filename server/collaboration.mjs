@@ -5,11 +5,23 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { validGrant } from './model-scope.mjs';
+import { checkEditPrecondition, editVersion, writeCurrent } from './edit-conflict.mjs';
+import { TagSetError } from '../core/catalog/tag-sets.mjs';
 import { executeIntent } from './request-intent.mjs';
 
 export const COLLAB_ROLE_POLICY_SCHEMA = 'ew05-3d-role-policy-1';
 export const COLLAB_ROLE_POLICY_SCHEMA_V2 = 'ew06-3d-role-policy-2';
 export const MODEL_ROLE_POLICY = 'edwall.3d.scope-1';
+export const REVIEW_FILES = Object.freeze({
+  '/review/three.module.js':'../node_modules/three/build/three.module.js',
+  '/review/three.core.js':'../node_modules/three/build/three.core.js',
+  '/review/pdf.min.mjs':'../node_modules/pdfjs-dist/build/pdf.min.mjs',
+  '/review/pdf.worker.min.mjs':'../node_modules/pdfjs-dist/build/pdf.worker.min.mjs',
+  '/review/net-fetch.mjs':'../core/network/net-fetch.mjs',
+  '/review/errors.mjs':'../core/network/errors.mjs',
+  '/review/policy.mjs':'../core/network/policy.mjs',
+  '/review/allowlist.mjs':'../core/network/allowlist.mjs'
+});
 export const COLLAB_SESSION_COOKIE = 'tectum_actor_session';
 export const COLLAB_PROPOSALS_KEY = 'ew05.collab.proposals.v1';
 export const COLLAB_ROLES = Object.freeze({ reader: 1, editor: 2, approver: 3 });
@@ -21,6 +33,19 @@ function validProjects(projects) {
 }
 
 /** Validate a parsed role policy (v1 legacy bearer or v2 project-scoped) for backup/restore. */
+// The offline directory generates random 192-bit credentials. Older files
+// remain readable, without ever treating the stored digest as a credential.
+function tokenDigest(token) {
+  return createHash('sha256').update(token).digest('hex');
+}
+function validCredential(actor,schema) {
+  if (Object.hasOwn(actor,'tokenSha256')) {
+    return schema===MODEL_ROLE_POLICY && !Object.hasOwn(actor,'token') &&
+      typeof actor.tokenSha256==='string' && /^[a-f0-9]{64}$/.test(actor.tokenSha256);
+  }
+  return typeof actor.token==='string' && actor.token.length>0;
+}
+
 export function collaborationRolePolicyIssue(policy) {
   if (!policy || typeof policy !== 'object' || Array.isArray(policy) ||
       (policy.schema !== COLLAB_ROLE_POLICY_SCHEMA && policy.schema !== COLLAB_ROLE_POLICY_SCHEMA_V2 && policy.schema !== MODEL_ROLE_POLICY)) return 'role-policy-schema';
@@ -28,7 +53,7 @@ export function collaborationRolePolicyIssue(policy) {
   const ids = new Set(), tokens = new Set();
   for (const actor of policy.actors) {
     if (!actor || typeof actor !== 'object' || Array.isArray(actor) || typeof actor.id !== 'string' || !actor.id ||
-        typeof actor.token !== 'string' || !actor.token || !Object.hasOwn(COLLAB_ROLES, actor.role) ||
+        !validCredential(actor,policy.schema) || !Object.hasOwn(COLLAB_ROLES, actor.role) ||
         (actor.active !== undefined && typeof actor.active !== 'boolean')) return 'role-policy-actor';
     if (policy.schema===MODEL_ROLE_POLICY) {
       if (!Array.isArray(actor.grants) || !Number.isSafeInteger(actor.epoch) || actor.epoch<1 ||
@@ -37,9 +62,10 @@ export function collaborationRolePolicyIssue(policy) {
     } else if (Object.hasOwn(actor,'grants')) return 'role-policy-scope';
     if (actor.projects !== undefined && !validProjects(actor.projects)) return 'role-policy-actor-projects';
     if (policy.schema === COLLAB_ROLE_POLICY_SCHEMA_V2 && !validProjects(actor.projects)) return 'role-policy-actor-projects';
-    if (ids.has(actor.id) || tokens.has(actor.token)) return 'role-policy-actor';
+    const digest=actor.tokenSha256 ?? tokenDigest(actor.token);
+    if (ids.has(actor.id) || tokens.has(digest)) return 'role-policy-actor';
     ids.add(actor.id);
-    tokens.add(actor.token);
+    tokens.add(digest);
   }
   return '';
 }
@@ -69,14 +95,28 @@ function publicActor(actor) {
   return view;
 }
 
-function loadPolicy(policyFile) {
+// Re-read the directory even after parsing the body. Reuse validation only
+// for identical bytes seen by this server, never for a timestamp match.
+const directories = new WeakMap();
+function loadPolicy(policyFile, sessions) {
   let raw;
   try { raw = readFileSync(policyFile, 'utf8'); }
   catch { return { error: fail(503, 'ROLE_POLICY_UNAVAILABLE', 'Role policy is unavailable.') }; }
+  const cached = directories.get(sessions);
+  if (cached?.raw === raw) return {policy: cached.policy};
   let policy;
   try { policy = JSON.parse(raw); }
   catch { return { error: fail(503, 'ROLE_POLICY_INVALID', 'Role policy is not valid JSON.') }; }
   if (collaborationRolePolicyIssue(policy)) return { error: fail(503, 'ROLE_POLICY_INVALID', 'Role policy has an unsupported schema.') };
+  if (sessions) {
+    const pending = [policy];
+    while (pending.length) {
+      const value = pending.pop();
+      Object.freeze(value);
+      for (const child of Object.values(value)) if (child && typeof child === 'object') pending.push(child);
+    }
+    directories.set(sessions, { raw, policy });
+  }
   return { policy };
 }
 
@@ -99,11 +139,12 @@ export function actorCanCreateProject(actor) {
 }
 
 const credentialVersion = actor => createHash('sha256').update(actor.grants ?
-  JSON.stringify([actor.token,actor.epoch,actor.grants,actor.projects,actor.role,actor.work]):actor.token).digest('hex');
+  JSON.stringify([actor.tokenSha256 ?? tokenDigest(actor.token),actor.epoch,actor.grants,actor.projects,actor.role,actor.work]):actor.token).digest('hex');
 
 /** Strip a project prefix so separate approver rules also apply inside /projects/<id>. */
 export function requiredCollaborationRole(method, pathname) {
   const local = pathname.replace(/^\/projects\/[a-z0-9-]{1,40}(?=\/|$)/, '') || '/';
+  if (method === 'DELETE' && local === '/api/projects') return 'approver';
   if (local === '/api/backup.zip') return 'approver';
   if (method === 'GET' || method === 'HEAD') return 'reader';
   if (local === '/api/auth/logout') return 'reader';
@@ -113,7 +154,8 @@ export function requiredCollaborationRole(method, pathname) {
 }
 
 /** Ephemeral named-login sessions. Cookies are HttpOnly; tokens are never put in URLs. */
-export function createCollaborationSessionStore({ ttlMs = 8 * 60 * 60 * 1000 } = {}) {
+export function createCollaborationSessionStore({ ttlMs = 8 * 60 * 60 * 1000, maxSessions = 1024 } = {}) {
+  if (!Number.isSafeInteger(maxSessions) || maxSessions < 1) throw new RangeError("Invalid session limit");
   const entries = new Map();
   const effectiveTtl = Number.isFinite(ttlMs) && ttlMs > 0 ? ttlMs : 8 * 60 * 60 * 1000;
   function cleanup() {
@@ -125,6 +167,7 @@ export function createCollaborationSessionStore({ ttlMs = 8 * 60 * 60 * 1000 } =
     ttlMs: effectiveTtl,
     issue(actor) {
       cleanup();
+      if (entries.size >= maxSessions) entries.delete(entries.keys().next().value);
       const token = randomBytes(32).toString('hex');
       const created = Date.now();
       const row = { sessionId: randomBytes(12).toString('hex'), actorId:actor.id, version:credentialVersion(actor),
@@ -176,21 +219,33 @@ export function createCollaborationSessionStore({ ttlMs = 8 * 60 * 60 * 1000 } =
   };
 }
 
-/** Login with named actor id and its existing training token; returns an opaque session token. */
+// Both the form and JSON endpoint use the same per-server failure window.
+const loginFailures = new WeakMap();
 export function loginCollaborationActor({ actorId, credential, policyFile, sessions }) {
-  const loaded = loadPolicy(policyFile);
-  if (loaded.error) return loaded.error;
-  const actor = loaded.policy.actors.find(row => row && typeof row.id === 'string' && row.id === actorId && tokenMatches(row.token, credential));
-  if (!actor) return fail(401, 'AUTH_INVALID', 'Actor id or token is invalid.');
-  if (actor.active === false) return fail(403, 'ACTOR_REVOKED', 'Actor access has been revoked.');
   if (!sessions) return fail(503, 'SESSIONS_UNAVAILABLE', 'Session store is unavailable.');
+  const now = performance.now();
+  const id = tokenDigest(typeof actorId === 'string' ? actorId.trim().toLowerCase() : '');
+  const recent = (loginFailures.get(sessions) ?? []).filter(entry => entry.until > now);
+  if (recent.length >= 64 || recent.filter(entry => entry.id === id).length >= 8) {
+    return fail(429, 'LOGIN_PAUSED', 'Too many attempts. Wait one minute before signing in again.');
+  }
+  const loaded = loadPolicy(policyFile, sessions);
+  if (loaded.error) return loaded.error;
+  const actor = loaded.policy.actors.find(row => row.id === actorId);
+  if (!actor || typeof credential !== 'string' ||
+      !tokenMatches(actor.tokenSha256 ?? tokenDigest(actor.token), tokenDigest(credential))) {
+    loginFailures.set(sessions, [...recent, {id, until: now + 60_000}]);
+    return fail(401, 'AUTH_INVALID', 'Check your account and access key.');
+  }
+  if (actor.active === false) return fail(403, 'ACTOR_REVOKED', 'Actor access has been revoked.');
+  loginFailures.set(sessions, recent.filter(entry => entry.id !== id));
   const session = sessions.issue(actor);
   return { allowed: true, actor: publicActor(actor), session };
 }
 
 /** Fresh policy on every request: sessions and bearer tokens both obey live revoke and project ACL. */
 export function authorizeCollaborationRequest({ request, method, pathname, policyFile, sessions }) {
-  const loaded = loadPolicy(policyFile);
+  const loaded = loadPolicy(policyFile, sessions);
   if (loaded.error) return loaded.error;
   const policy = loaded.policy;
   const bearer = /^Bearer\s+([^\s]+)$/i.exec(request.headers.authorization || '');
@@ -231,16 +286,14 @@ export function authorizeCollaborationRequest({ request, method, pathname, polic
   if (project && !actorCanAccessProject(actor, project)) return fail(403, 'PROJECT_FORBIDDEN', 'Actor has no access to project ' + project + '.');
   if (policy.schema===MODEL_ROLE_POLICY) {
     if (!sessionToken) return fail(401,'SESSION_REQUIRED','Use a named login.');
-    const read=method==='GET' && ['/','/review.css','/review.js','/api/auth/session',
-      '/review/three.module.js','/review/three.core.js',
-      '/review/pdf.min.mjs','/review/pdf.worker.min.mjs',
-      '/review/net-fetch.mjs','/review/errors.mjs','/review/policy.mjs','/review/allowlist.mjs'].includes(pathname);
+    const read=method==='GET' && (['/','/review.css','/review.js','/api/auth/session'].includes(pathname) ||
+      Object.hasOwn(REVIEW_FILES,pathname));
     const write=method==='POST' && ['/api/model-review','/api/auth/logout'].includes(pathname);
     if (!read && !write) return fail(403,'SCOPE_REQUIRED','Use the scoped model review.');
     return {allowed:true,actor:publicActor(actor),scoped:actor,auth:{mode,token:sessionToken}};
   }
   if (COLLAB_ROLES[actor.role] < COLLAB_ROLES[required]) {
-    const denied=fail(403, 'ROLE_FORBIDDEN', 'Role ' + actor.role + ' cannot perform ' + required + ' action.');
+    const denied=fail(403, 'ROLE_FORBIDDEN', 'Your account does not have permission to perform this action.');
     const action=pathname.endsWith('/api/models')?'model':pathname.endsWith('/api/backup.zip')?'backup':
       pathname.endsWith('/api/export/tags.xlsx')?'export':null;
     if (sessionToken && project && action) denied.reference=sessions.denied(sessionToken,project,action);
@@ -259,26 +312,40 @@ function writeCollaborationProposals(catalog, list) {
 }
 
 /** Handles the additive training-only /api/collab/* routes after authentication and body parsing. */
-export function handleCollaborationApi({ catalog, request, method, pathname, body, actor, jobs }) {
+export function handleCollaborationApi(input) {
+  const { catalog, request, method, pathname } = input;
+  if (method === 'POST' && /^\/api\/collab\/proposals(?:\/[1-9]\d*\/decision)?$/.test(pathname)) {
+    return writeCurrent(catalog.db, () => {
+      const proposals = readCollaborationProposals(catalog);
+      const conflict = checkEditPrecondition({ifMatch:request.headers['if-match'],version:editVersion(proposals)});
+      return collaborationAction(input, proposals, conflict);
+    });
+  }
+  return collaborationAction(input);
+}
+
+function collaborationAction({ catalog, request, method, pathname, body, actor, jobs }, list, conflict) {
   if (!pathname.startsWith('/api/collab/')) return null;
   if (pathname === '/api/collab/whoami' && method === 'GET') {
     return { status: 200, json: { actor } };
   }
   if (pathname === '/api/collab/proposals' && method === 'GET') {
-    return { status: 200, json: { proposals: readCollaborationProposals(catalog) } };
+    const proposals = readCollaborationProposals(catalog);
+    return { status: 200, json: { proposals, version: editVersion(proposals) } };
   }
   if (pathname === '/api/collab/proposals' && method === 'POST') {
     const title = typeof body?.title === 'string' ? body.title.trim() : '';
     const detail = typeof body?.detail === 'string' ? body.detail.trim().slice(0, 2000) : '';
     if (!title || title.length > 200) return { status: 400, json: { code: 'PROPOSAL_TITLE_REQUIRED', error: 'Proposal title must contain 1–200 characters.' } };
     if (!actor?.id) return { status: 401, json: { code: 'ACTOR_AUTH_REQUIRED', error: 'Actor is required.' } };
-    const list = readCollaborationProposals(catalog);
     const proposal = {
       id: (list.reduce((max, row) => Math.max(max, Number(row.id) || 0), 0) || 0) + 1,
       title, detail, createdBy: actor.id, createdAt: new Date().toISOString(),
       status: 'pending', decidedBy: null, decidedAt: null, decisionReason: ''
     };
     const result = executeIntent(catalog.db, request, [title,body.detail ?? ''], () => {
+      // A retry of a completed request must still return its original receipt.
+      if (conflict) throw new TagSetError(conflict.status, conflict.json.error, conflict.json.code);
       list.push(proposal);
       writeCollaborationProposals(catalog, list);
       return {reference:proposal.id, value:proposal};
@@ -287,7 +354,7 @@ export function handleCollaborationApi({ catalog, request, method, pathname, bod
   }
   const decision = /^\/api\/collab\/proposals\/([1-9]\d*)\/decision$/.exec(pathname);
   if (decision && method === 'POST') {
-    const list = readCollaborationProposals(catalog);
+    if (conflict) return conflict;
     const proposal = list.find(row => Number(row.id) === Number(decision[1]));
     if (!proposal) return { status: 404, json: { code: 'PROPOSAL_NOT_FOUND', error: 'Proposal not found.' } };
     if (proposal.status !== 'pending') return { status: 409, json: { code: 'PROPOSAL_ALREADY_DECIDED', error: 'Proposal has already been decided.' } };

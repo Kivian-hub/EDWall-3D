@@ -1,6 +1,4 @@
 export const appearanceKey = 'edwall-3d-atlas-appearance';
-export const interfaceKey = 'edwall.interface.v1';
-export const interfaces = ['atlas', 'eims'];
 const legacyThemeKey = '3d-portal-theme';
 const legacyOptionsKey = '3d-portal-appearance';
 const version = 1;
@@ -23,21 +21,6 @@ function read(storage, key, decode) {
   }
 }
 
-export function readInterface(storage, fallback = 'atlas') {
-  const value = read(storage, interfaceKey, text => text);
-  return interfaces.includes(value) ? value : fallback;
-}
-
-export function saveInterface(storage, value) {
-  if (!interfaces.includes(value)) return false;
-  try {
-    storage.setItem(interfaceKey, value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function loadAppearance(storage) {
   const saved = read(storage, appearanceKey, JSON.parse);
   if (saved?.version === version && modes.includes(saved.mode) && typeof saved.background === 'boolean') {
@@ -47,7 +30,7 @@ export function loadAppearance(storage) {
   const options = read(storage, legacyOptionsKey, JSON.parse);
   const tone = options?.tone;
   const specialTone = tone === 'light' || tone === 'dark' ? tone : special.get(legacy);
-  const mode = ordinary.get(legacy) ?? (special.has(legacy) ? specialTone : legacy === 'auto' ? 'auto' : 'light');
+  const mode = ordinary.get(legacy) ?? (special.has(legacy) ? specialTone : legacy === 'auto' || !legacy ? 'auto' : 'light');
   return { preference: { mode, background: options?.background !== false }, needsSave: true };
 }
 

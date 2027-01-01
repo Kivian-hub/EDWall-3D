@@ -18,6 +18,9 @@ function checkBytes(manifestFile, bytes) {
 
 export async function buildSnapshotArchive(manifest, files) {
   const normalized = validateSnapshotManifest(manifest);
+  checkSnapshotSize(normalized);
+  const metadata = new TextEncoder().encode(serializeSnapshotManifest(normalized));
+  if (metadata.length > MAX_MANIFEST_BYTES) fail('SNAPSHOT_ARCHIVE_INVALID', 'The snapshot manifest is too large.');
   if (!Array.isArray(files)) fail('SNAPSHOT_ARCHIVE_INVALID', 'Snapshot files must be an array.');
   const byPath = new Map();
   for (const file of files) {
@@ -33,9 +36,48 @@ export async function buildSnapshotArchive(manifest, files) {
   }
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
-  zip.file('snapshot.json', serializeSnapshotManifest(normalized));
+  zip.file('snapshot.json', metadata);
   for (const manifestFile of normalized.files) zip.file(manifestFile.path, byPath.get(manifestFile.path), { createFolders: false });
   return zip.generateAsync({ type: 'uint8array', compression: 'STORE' });
+}
+
+// Unlike a streamed model upload, an opened snapshot retains all its files in memory.
+const MAX_MANIFEST_BYTES = 4 * 1024 ** 2;
+const MAX_SNAPSHOT_BYTES = 2 * 1024 ** 3;
+
+function checkSnapshotSize(manifest) {
+  let remaining = MAX_SNAPSHOT_BYTES;
+  for (const file of manifest.files) {
+    if (file.bytes > remaining) fail('SNAPSHOT_ARCHIVE_INVALID', 'The snapshot is too large to open in memory.');
+    remaining -= file.bytes;
+  }
+}
+
+function boundedEntry(file, limit, code) {
+  return new Promise((resolve, reject) => {
+    const stream = file.internalStream('uint8array');
+    const parts = [];
+    let length = 0;
+    stream.on('data', chunk => {
+      if (chunk.length > limit - length) {
+        stream.pause();
+        reject(new SnapshotError(code, 'The unpacked file exceeds its permitted size.'));
+        return;
+      }
+      parts.push(chunk);
+      length += chunk.length;
+    });
+    stream.on('error', () => reject(new SnapshotError('SNAPSHOT_ARCHIVE_INVALID', 'Cannot read a snapshot file.')));
+    stream.on('end', () => {
+      try {
+        const bytes = new Uint8Array(length);
+        let offset = 0;
+        for (const part of parts) { bytes.set(part, offset); offset += part.length; }
+        resolve(bytes);
+      } catch (error) { reject(error); }
+    });
+    stream.resume();
+  });
 }
 
 export async function readSnapshotArchive(bytes) {
@@ -46,8 +88,12 @@ export async function readSnapshotArchive(bytes) {
   const manifestEntry = zip.file('snapshot.json');
   if (!manifestEntry) fail('SNAPSHOT_ARCHIVE_INVALID', 'Snapshot archive has no snapshot.json.');
   let manifest;
-  try { manifest = validateSnapshotManifest(JSON.parse(await manifestEntry.async('string'))); }
+  try {
+    const data = await boundedEntry(manifestEntry, MAX_MANIFEST_BYTES, 'SNAPSHOT_ARCHIVE_INVALID');
+    manifest = validateSnapshotManifest(JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(data)));
+  }
   catch (error) { if (error instanceof SnapshotError) throw error; fail('SNAPSHOT_ARCHIVE_INVALID', 'Snapshot manifest is not valid JSON.'); }
+  checkSnapshotSize(manifest);
   const expected = new Map(manifest.files.map(file => [file.path, file]));
   const entries = new Map();
   for (const [path, item] of Object.entries(zip.files)) {
@@ -55,7 +101,7 @@ export async function readSnapshotArchive(bytes) {
     if (path === 'snapshot.json') continue;
     if (!expected.has(path)) fail('SNAPSHOT_ARCHIVE_UNEXPECTED', 'Snapshot archive has a file not in its manifest: ' + path);
     if (item.unsafeOriginalName !== undefined && item.unsafeOriginalName !== path) fail('SNAPSHOT_ARCHIVE_INVALID', 'Snapshot archive path is unsafe: ' + path);
-    const data = await item.async('uint8array');
+    const data = await boundedEntry(item, expected.get(path).bytes, 'SNAPSHOT_ARCHIVE_CHECKSUM');
     checkBytes(expected.get(path), data);
     entries.set(path, data);
   }

@@ -89,7 +89,7 @@ async function open(ctx,lang='en') {
     }
   });
   const ru=lang==='ru';
-  await page.goto(url+'?lang='+lang+'&ui='+(ru?'eims':'atlas')+'&theme='+(ru?'dark':'light'));
+  await page.goto(url+'?lang='+lang+'&theme='+(ru?'dark':'light'));
   await page.getByRole('button',{name:ru?/Новый пустой проект/:/New empty project/}).click();
   await page.waitForFunction(()=>!document.querySelector('#ifc-upload-btn').disabled);
   return page;
@@ -187,7 +187,7 @@ async function verifyProfile(type,count) {
   } finally {await ctx.close();}
 }
 async function cancelLayer(lang) {
-  const ctx=await browser.newContext({offline:true,viewport:{width:lang==='en'?1440:390,height:900}});
+  const ctx=await browser.newContext({offline:true,viewport:{width:lang==='en'?1440:800,height:900}});
   const page=await open(ctx,lang);
   try {
     const name='cancel-'+lang;

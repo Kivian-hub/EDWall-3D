@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { chromium } from 'playwright-core';
 import { startPortal } from '../server/server.mjs';
 
-test('3D tools stay accessible above the model on desktop and phone', { timeout: 35000 }, async t => {
+test('3D tools stay accessible above the model in wide and narrow desktop windows', { timeout: 35000 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), 'portal-scene-tools-'));
   const portal = await startPortal({ port: 0, dbPath: join(dir, 'tags.sqlite') });
   t.after(async () => { await portal.close(); await rm(dir, { recursive: true, force: true }); });
@@ -37,7 +37,7 @@ test('3D tools stay accessible above the model on desktop and phone', { timeout:
   await menu.getByRole('button', { name: 'Общий вид', exact: true }).click();
   assert.equal(await actions.isVisible(), false);
   assert.equal(await panel.isVisible(), false);
-  for (const [width, height] of [[1440, 900], [390, 844], [740, 390]]) {
+  for (const [width, height] of [[1440, 900], [800, 768], [1024, 768]]) {
     await page.setViewportSize({ width, height });
     await page.waitForFunction(compact => document.documentElement.classList.contains('compact-ui') === compact, width < 1000);
     assert.equal((await trigger.innerText()).replace(/\s+/g,' '), 'Инструменты 3D');
@@ -252,7 +252,7 @@ test('3D tools, HUD and tag editing work without project management requests', {
   await page.locator('#catalog-pane-search [data-close-catalog]').click();
   await page.locator('#catalog-panel').waitFor({ state: 'hidden' });
   const rail = page.getByRole('navigation', { name: 'Панели EDWall-3D' });
-  await rail.getByRole('button', { name: 'Модель', exact: true }).click();
+  await rail.getByRole('button', { name: 'Дерево', exact: true }).click();
   await tree.waitFor();
 
   // Keyboard shortcuts modal via '?'
@@ -263,11 +263,11 @@ test('3D tools, HUD and tag editing work without project management requests', {
   await shortcuts.getByRole('button', { name: 'Понятно', exact: true }).click();
 
   // Mobile check on /
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 768 });
   await page.goto(portal.url);
   await page.getByText('Модель загружена').waitFor({ timeout: 20000 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-  if (qaDir) await page.screenshot({ path: join(qaDir, 'registry-mobile.png') });
+  if (qaDir) await page.screenshot({ path: join(qaDir, 'registry-window.png') });
 
   assert.deepEqual(epcRequests, []);
   assert.deepEqual(errors, []);

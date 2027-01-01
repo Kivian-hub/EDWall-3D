@@ -84,7 +84,7 @@ test('a worksheet tag loads the geometry of its confirmed NWD object on demand',
   assert.equal(await check.isChecked(),false);
 });
 
-for (const width of [1366, 390]) test('engineer previews two NWD candidates, records a reason and reviews a revision at ' + width, { timeout: 30_000 }, async t => {
+for (const width of [1366, 800]) test('engineer previews two NWD candidates, records a reason and reviews a revision at ' + width, { timeout: 30_000 }, async t => {
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'ru-RU',  viewport: { width, height: 844 } });

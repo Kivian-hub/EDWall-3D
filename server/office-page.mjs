@@ -1,3 +1,54 @@
+// Display labels only. Use original values for authorizations, receipts and exports.
+export function reviewLabel(t,code) {
+  const terms={
+    enable:['Grant access','Предоставить доступ'],disable:['Withdraw access','Отозвать доступ'],
+    '*':['All assigned staff','Все назначенные сотрудники'],
+    approve_camera:['Personal view approved','Личный вид согласован'],
+    apply_camera:['Personal view enabled','Личный вид доступен'],
+    revoke_camera:['Personal view withdrawn','Доступ к личному виду отозван'],
+    clear_on_recheck:['Resolved on recheck','Устранено при повторной проверке'],
+    assigned:['Assigned','Назначено'],received:['Received','Получено'],answered:['Answered','Дан ответ'],
+    verified:['Verified','Проверено'],reopened:['Reopened','Возвращено в работу'],
+    provisional:['Provisional decision','Предварительное решение'],commented:['Comment added','Добавлен комментарий'],
+    approved:['Approved','Согласовано'],submitted:['Submitted','Передано'],reviewed:['Reviewed','Рассмотрено'],
+    issued:['Issued','Выдано'],revoked:['Withdrawn','Отозвано'],rejected:['Rejected','Отклонено'],
+    pending:['Pending','Ожидает проверки'],confirmed:['Confirmed','Подтверждено'],missing:['Missing','Отсутствует'],
+    intersection:['Clash detected','Есть пересечение'],clear:['No clash','Нет пересечения'],
+    geometry:['Geometry','Геометрия'],selected:['Selected properties','Выбранные свойства'],
+    applicable:['Applicable properties','Применимые свойства'],profile:['Profile properties','Свойства по профилю'],
+    Tag:['Tag','Тег'],Module:['Module','Модуль'],Discipline:['Discipline','Дисциплина'],
+    RecordId:['Record ID','Номер записи'],Equipment:['Equipment','Изделие'],Area:['Area','Участок'],
+    Unit:['Unit','Установка'],ClassId:['Class ID','Код класса'],Code:['Code','Код'],System:['System','Система'],
+    EquipmentClassId:['Equipment class ID','Код класса изделия'],EquipmentCode:['Equipment code','Код изделия'],
+    R01:["Designer","Проектировщик"],
+    R04:["3D specialist","Эксперт по 3D"],
+    R05:["Information manager","Менеджер по управлению данными"],
+    R06:["Lead engineer","Ведущий инженер"],
+    R08:["Project manager","Руководитель проекта"],
+    R11:["Design contractor","Проектный подрядчик"],
+    R12:["Construction specialist","Специалист строительства"],
+    R17:["System administrator","Системный администратор"]
+  };
+  if (Object.hasOwn(terms,code))return t(...terms[code]);
+  if (typeof code!=='string')return code;
+  if (/^project-V\d+$/.test(code))return t('Project','Проект')+' · '+code.slice(8);
+  return code.replace(/^EDWall_(Properties|Equipment)\./,(_,type)=>
+    (type==='Equipment'?t('Equipment','Изделие'):t('Property','Свойство'))+' · ');
+}
+
+export function issueChange(t,issue){
+  function value(v){
+    if(v==null)return t('Not specified','Не указано');
+    return issue.kind==='clash'?reviewLabel(t,v):v;
+  }
+  return value(issue.actual)+' → '+value(issue.expected);
+}
+
+export function modelPoints(t,points){
+  return points.map(point=>point.map((value,i)=>'XYZ'[i]+' = '+value).join(', ')+' '+t('m','м')).join(' / ');
+}
+
+
 // Delivered only to the local, named model-review client.
 export function officePage({ask,el,context,active,clear,t,drawings}){
   const {document,window}=globalThis;
@@ -119,7 +170,7 @@ function assignmentControls({info,scope,active,current,ask,add,group,t,btn,show,
   if(info.roster){
     const rows=add(body,'details');
     add(rows,'summary',t('Assigned staff','Состав группы')+' · '+info.roster.length);
-    for(const r of info.roster)add(rows,'p',r.role+' · '+r.id+' · '+(r.active?t('Active','Активен'):t('Disabled','Отключён'))+
+    for(const r of info.roster)add(rows,'p',reviewLabel(t,r.role)+' · '+r.id+' · '+(r.active?t('Active','Активен'):t('Disabled','Отключён'))+
       ' '+r.zones.map(z=>z.module+'/'+z.discipline).join(' '));
     const fine=group(body);
     const access=async change=>{
@@ -134,10 +185,10 @@ function assignmentControls({info,scope,active,current,ask,add,group,t,btn,show,
       }
     }
     if(info.pending){
-      add(fine,'p',info.pending.actor+' · '+info.pending.target+' · '+info.pending.mode);
+      add(fine,'p',info.pending.actor+' · '+reviewLabel(t,info.pending.target)+' · '+reviewLabel(t,info.pending.mode));
       if(role==='R17')btn(fine,t('Apply decision','Применить решение'),'applyDesk',()=>access({action:'office_apply'}));
     }
-    for(const e of info.log)add(body,'p',[e.version,e.at,e.actor,e.mode||e.ref?.revision,e.target||e.ref?.sha256,e.objects].filter(Boolean).join(' · '));
+    for(const e of info.log)add(body,'p',[e.version,e.at,e.actor,reviewLabel(t,e.mode)||e.ref?.revision,reviewLabel(t,e.target)||e.ref?.sha256,e.objects].filter(Boolean).join(' · '));
     btn(body,t('Download history','Выгрузить журнал'),'accessLog',async()=>{
       const latest=await ask({action:'office_status'});if(current===active())download(latest,project+'-access.json');
     });
@@ -151,7 +202,7 @@ function assignmentControls({info,scope,active,current,ask,add,group,t,btn,show,
           const {account,key,stamp,version,last}=request;
           const line=group(permissions);line.dataset.person=account;
           add(line,'strong',account+' · '+version);
-          for(const e of request.events)add(line,'p',[e.at,e.actor,e.action].join(' · '));
+          for(const e of request.events)add(line,'p',[e.at,e.actor,reviewLabel(t,e.action)].join(' · '));
           const op=role==='R17'?(last==='approve_camera'?'apply_camera':null):
             (!last||last==='revoke_camera'?'approve_camera':'revoke_camera');
           if(op){
@@ -185,7 +236,7 @@ function sharedCaptures({info,scope,active,current,ask,add,group,t,btn,show,role
       const {events}=await history();if(current!==active())return;
       area.replaceChildren();
       const last=events.at(-1),version=events.length;
-      for(const event of events)add(area,'p',[event.version,event.at,event.actor,event.status].join(' · '));
+      for(const event of events)add(area,'p',[event.version,event.at,event.actor,reviewLabel(t,event.status)].join(' · '));
       const actions=group(area);
       if(role==='R04'&&!version)btn(actions,t('Submit','Передать'),'submit-'+id,async()=>{
         await send('submit_snapshot',0);await refresh();
@@ -350,12 +401,12 @@ function reviewIssues({info,el,add,group,t,btn,role,actor,project,models,input,d
           if(op==='assign_issues'){
             v.responsible=owner?.value.trim()||route(i);
             v.due=info.deadlines?.[i.id]||due?.value;
-            v.reason=[v.reason,i.record,i.guid||i.pair.join(' / '),i.field,String(i.actual)+' → '+String(i.expected),annotations.get(i.id)].filter(Boolean).join(' · ');
+            v.reason=[v.reason,i.record,i.guid||i.pair.join(' / '),reviewLabel(t,i.field),issueChange(t,i),annotations.get(i.id)].filter(Boolean).join(' · ');
           }
           if(op==='reply_issues' && replies.size)v.reason=replies.get(i.id);
           if(op==='comment_issues' && entry.statement){
             const r=entry.statement;
-            v.reason=[r.submitted,r.status,r.comment,v.reason].join(' · ');
+            v.reason=[r.submitted,reviewLabel(t,r.status),r.comment,v.reason].join(' · ');
           }
           return v;
         });
@@ -370,14 +421,14 @@ function reviewIssues({info,el,add,group,t,btn,role,actor,project,models,input,d
     for(const entry of entries){
       const {issue:i,events}=entry,last=events.at(-1);
       const line=add(result,'article');line.dataset.issue=i.id;
-      const initial=[i.id,i.module,i.discipline,last?.status||t('New','Новое')].join(' · ');
+      const initial=[i.id,i.module,i.discipline,reviewLabel(t,last?.status)||t('New','Новое')].join(' · ');
       const box=input(line,initial,undefined,'','checkbox');
       box.setAttribute('aria-label',i.id);
-      const text=add(line,'details');add(text,'summary',[i.record,i.field,i.actual??'—','→',i.expected??'—'].join(' '));
+      const text=add(line,'details');add(text,'summary',[i.record,reviewLabel(t,i.field),issueChange(t,i)].join(' '));
       add(text,'p',[i.guid||i.pair.join(' / '),route(i),info.deadlines?.[i.id]].filter(Boolean).join(' · '));
-      if(i.points)add(text,'p',JSON.stringify(i.points)+' m');
-      if(entry.statement)add(text,'p',[entry.statement.submitted,entry.statement.status,entry.statement.comment].join(' · '));
-      for(const e of events)add(text,'p',[e.at,e.actor,e.status,e.reason,e.responsible,e.due,e.target?.revision,e.result?.status].filter(Boolean).join(' · '));
+      if(i.points)add(text,'p',modelPoints(t,i.points));
+      if(entry.statement)add(text,'p',[entry.statement.submitted,reviewLabel(t,entry.statement.status),entry.statement.comment].join(' · '));
+      for(const e of events)add(text,'p',[e.at,e.actor,reviewLabel(t,e.status),e.reason,e.responsible,e.due,e.target?.revision,reviewLabel(t,e.result?.status)].filter(Boolean).join(' · '));
       const link=add(line,'output');selection.push({box,entry,link});
     }
   }
@@ -403,7 +454,7 @@ function inspectModel({info,el,ask,add,group,t,btn,role,actor,project,models,bod
       add(result,'h3',ref.revision+' · '+data.totals.objects+' · '+data.issues.length,'scanCount');
       for(const c of data.checks){
         const pair=group(result);
-        add(pair,'p',[c.id,c.status,...c.ids,JSON.stringify(c.points)].join(' · '));
+        add(pair,'p',[c.id,reviewLabel(t,c.status),...c.ids,modelPoints(t,c.points)].join(' · '));
         btn(pair,t('Inspect pair','Осмотреть пару'),'inspect-'+c.id,()=>{
           el('zone').value=c.module;el('sceneIds').value=c.ids.join(', ');
           el('coordination').open=true;el('showScene').focus();
@@ -414,7 +465,7 @@ function inspectModel({info,el,ask,add,group,t,btn,role,actor,project,models,bod
       });
     });
     for(const item of info.audit.filter(a=>a.revision===ref.revision)){
-      const entry=group(body);add(entry,'p',item.id+' · '+item.guid+' · '+item.fields.join(' · '));
+      const entry=group(body);add(entry,'p',reviewLabel(t,item.id)+' · '+item.guid+' · '+item.fields.map(f=>reviewLabel(t,f)).join(' · '));
       const supplement=input(entry,t('Additional model property','Дополнительное свойство модели'),'additional-'+item.id);
       const links=group(body);
       btn(entry,t('Export to Audit','Выгрузить в Audit'),'audit-'+item.id,async()=>{
@@ -424,7 +475,7 @@ function inspectModel({info,el,ask,add,group,t,btn,role,actor,project,models,bod
         const pack=await run('export_audit',{id:item.id,guid:item.guid,fields,lang:document.documentElement.lang});
         if(!valid())return;
         const prefix=project+'-'+ref.revision+'-'+item.id;
-        download(pack.packet,prefix+'-E10.json');
+        download(pack.packet,prefix+'-Audit.json');
         add(links,'p',pack.receipt.packageId+' · '+pack.receipt.manifest);
         const check=async()=>{
           const session=await ask({action:'office_status'});
@@ -485,7 +536,8 @@ function exchangeTools({info,models,ref,body,add,t,input,group,btn,run,valid,dow
         const item=add(output,'details');
         add(item,'summary',[link.document,link.documentRevision,t('Page','Лист')+' '+link.page].join(' · '));
         add(item,'p',t('Document','Документ')+' · SHA-256 · '+link.documentSha256);
-        add(item,'p','Audit · '+link.release+' · E10 · '+link.manifestSha256);
+        add(item,'p',t('Audit release','Выпуск Audit')+' · '+link.release);
+        add(item,'p',t('Model package','Пакет модели')+' · SHA-256 · '+link.manifestSha256);
       }
       btn(output,t('Download references','Скачать связи'),'downloadLinks-'+entry.id,async()=>{
         const fresh=await query();
@@ -495,4 +547,4 @@ function exchangeTools({info,models,ref,body,add,t,input,group,btn,run,valid,dow
   }
 }
 
-export const officeSupport=[assignmentControls,sharedCaptures,registerFiles,reviewIssues,inspectModel,exchangeTools];
+export const officeSupport=[reviewLabel,issueChange,modelPoints,assignmentControls,sharedCaptures,registerFiles,reviewIssues,inspectModel,exchangeTools];

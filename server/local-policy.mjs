@@ -104,7 +104,14 @@ export function localFilePath(path) {
   return path;
 }
 
-export function portalCsp({ portable = false, embedded = false, pdfPreview = false } = {}) {
+export function portalCsp({ portable = false, embedded = false, pdfPreview = false, networkPolicy } = {}) {
+  const destinations = new Set();
+  for (const entry of networkPolicy?.allowlist ?? []) {
+    if (networkPolicy.mode !== 'internet' && !(networkPolicy.mode === 'lan' && entry.scope === 'lan')) continue;
+    // Use only normalized, literal server origins, never raw configuration text.
+    if (/^https?:\/\/[a-z0-9.-]+(?::[0-9]+)?$/i.test(entry.origin)) destinations.add(entry.origin);
+  }
+  const connections = portable ? ' https: http:' : [...destinations].map(origin => ' ' + origin).join('');
   const server = portable ? '' : " 'self'";
   return [
     "default-src 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'",
@@ -113,7 +120,7 @@ export function portalCsp({ portable = false, embedded = false, pdfPreview = fal
     // D13 variant B: CSP is fixed in the single Portable file and therefore
     // cannot express the JS policy. The JS gateway is the boundary; image,
     // script, style and worker destinations remain restricted here.
-    "connect-src" + server + " https: http: blob: data:", "img-src" + server + " blob: data:",
+    "connect-src" + server + connections + " blob: data:", "img-src" + server + " blob: data:",
     "font-src" + server + " data:", "media-src" + server + " blob: data:",
     ...(portable ? [] : ["manifest-src 'self'"]),
     ...(pdfPreview ? ["frame-src" + server + " blob:"] : portable ? [] : ["frame-src 'self'"])

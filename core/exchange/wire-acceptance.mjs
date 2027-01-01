@@ -12,6 +12,7 @@ export const WIRE_PURPOSES = Object.freeze({
   E12: Object.freeze({ kind: 'validated', producer: 'edwall-audit' }),
   E13: Object.freeze({ kind: 'quality', producer: 'edwall-audit' }),
   E14: Object.freeze({ kind: 'links', producer: 'edwall-3d' }),
+  E17: Object.freeze({ kind: 'model-release', producer: 'edwall-3d', recipient: 'Handover' }),
   E15: Object.freeze({ kind: 'finding', producer: 'edwall-3d' }),
 });
 
@@ -30,6 +31,7 @@ const PAYLOAD_FIELDS = Object.freeze({
   validated: ['values', 'links'],
   quality: ['ruleRevision', 'coverage', 'findings'],
   links: ['snapshot', 'links'],
+  'model-release': ['snapshot', 'modelRevision', 'objects', 'checks'],
   finding: ['subjectId', 'actorId', 'reason', 'status'],
 });
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -192,10 +194,45 @@ export function summarizeWirePayload(purpose, payload) {
     return { links: payload.links.length, statuses, modelRevision: payload.snapshot.modelRevision,
       snapshotSha256: payload.snapshot.snapshotSha256 };
   }
+  if (purpose === 'E17') {
+    return {modelRevision: payload.modelRevision, elements: payload.objects.length,
+      snapshotSha256: payload.snapshot.snapshotSha256};
+  }
   if (purpose === 'E15') {
     return { subjectId: payload.subjectId, actorId: payload.actorId, status: payload.status };
   }
   return null;
+}
+
+// Validate the outgoing selection produced by prepareModelRelease. The recipient
+// separately verifies the model evidence, permissions and actual parent bytes.
+function checkModelRelease(manifest, payload) {
+  const parents = new Set(manifest.inputs.map(input => input.kind));
+  assert(manifest.inputs.length === 2 && parents.has('standard') && parents.has('validated'),
+    'manifest.inputs', 'one standard and one approved Audit revision');
+  assert(manifest.files.length === 1, 'manifest.files', 'only model release data');
+  const {snapshot, modelRevision, objects, checks} = payload;
+  exactObject(snapshot, ['modelRevision', 'snapshotSha256', 'elementCount'], 'payload.snapshot');
+  assert(modelRevision === manifest.revision && snapshot.modelRevision === modelRevision,
+    'payload.modelRevision', 'manifest and snapshot revision');
+  assert(typeof snapshot.snapshotSha256 === 'string' && SHA.test(snapshot.snapshotSha256),
+    'payload.snapshot.snapshotSha256', 'snapshot checksum');
+  assert(Array.isArray(objects) && objects.length > 0 && objects.length === snapshot.elementCount,
+    'payload.objects', 'complete confirmed selection');
+  assert(Array.isArray(checks) && checks.length === 0, 'payload.checks', 'no outstanding discrepancies');
+  const pairs = new Set();
+  for (const [i, row] of objects.entries()) {
+    const at = 'payload.objects[' + i + ']';
+    exactObject(row, ['objectId', 'elementId', 'actorId', 'reason', 'status'], at);
+    assert(text(row.objectId) && ID.test(row.objectId) && text(row.actorId) && ID.test(row.actorId),
+      at, 'record and reviewer identifiers');
+    assert(text(row.elementId) && (ID.test(row.elementId) || /^[0-3][0-9A-Za-z_$]{21}$/.test(row.elementId)),
+      at, 'model element identifier');
+    assert(row.status === 'confirmed' && text(row.reason), at, 'confirmed with a reason');
+    const pair = row.objectId + '/' + row.elementId;
+    assert(!pairs.has(pair), at, 'unique binding');
+    pairs.add(pair);
+  }
 }
 
 export function inspectWirePackage(manifestBytes, providedFiles, options) {
@@ -205,7 +242,7 @@ export function inspectWirePackage(manifestBytes, providedFiles, options) {
 function readWirePackage(manifestBytes, providedFiles, { projectId, purpose, training = false } = {}) {
   assert(manifestBytes instanceof Uint8Array, 'manifest', 'raw bytes');
   const profile = WIRE_PURPOSES[purpose];
-  assert(profile !== undefined, 'manifest.purpose', 'registered 3D purpose (E10-E15)', 'UNSUPPORTED_SCHEMA');
+  assert(Object.hasOwn(WIRE_PURPOSES, purpose), 'manifest.purpose', 'registered 3D purpose', 'UNSUPPORTED_SCHEMA');
   let manifest;
   try { manifest = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(manifestBytes)); }
   catch { assert(false, 'manifest', 'UTF-8 JSON'); }
@@ -273,6 +310,8 @@ function readWirePackage(manifestBytes, providedFiles, { projectId, purpose, tra
     checkModelFacts(payload);
   } else if (profile.kind === 'links') {
     checkLinksPayload(payload);
+  } else if (profile.kind === 'model-release') {
+    checkModelRelease(manifest, payload);
   } else if (profile.kind === 'finding') {
     checkFindingPayload(payload);
   }
@@ -353,6 +392,8 @@ export class WireReceiptLedger {
   }
   #record(manifestBytes, files, { purpose, projectId, training = false, now = new Date().toISOString(),
     resolvedReferences = [], reason = 'producer reissue' } = {}, replace) {
+    // An outgoing inspection must never create a receipt on behalf of Handover.
+    assert(!WIRE_PURPOSES[purpose]?.recipient, 'manifest.purpose', 'incoming package', 'ACCESS_DENIED');
     const { checked, payload } = readWirePackage(manifestBytes, files, { projectId, purpose, training });
     const key = receiptIdentity(checked);
     const known = this.state.receipts[key];

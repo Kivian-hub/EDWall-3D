@@ -4,10 +4,14 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { saveServerNetworkPolicy } from '../server/network-policy-file.mjs';
 import { startPortal } from '../server/server.mjs';
 
 test('network mode settings warn, persist in the browser profile, approve origins, and show the egress log', { timeout: 60000 }, async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'network-ui-'));
+  await saveServerNetworkPolicy(join(dir,'network-policy.json'),{mode:'internet',allowlist:[
+    {scope:'internet',origin:'https://api.example.test',consumer:'metabase'}
+  ]});
   const portal = await startPortal({ port: 0, dbPath: join(dir, 'tags.sqlite') });
   t.after(async () => { await portal.close(); await rm(dir, { recursive: true, force: true }); });
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });

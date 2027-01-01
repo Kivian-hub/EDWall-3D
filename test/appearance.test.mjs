@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { appearanceKey, interfaceKey, loadAppearance, readInterface, saveAppearance, saveInterface } from '../src/atlas-appearance.js';
+import { appearanceKey, loadAppearance, saveAppearance } from '../src/appearance.js';
 
 const themeKey = '3d-portal-theme';
 const optionsKey = '3d-portal-appearance';
@@ -13,19 +13,11 @@ function memory(entries = []) {
   };
 }
 
-test('Workspace family is independent of tone and rejects invalid or unavailable storage', () => {
-  const storage = memory([[interfaceKey, 'invalid']]);
-  assert.equal(readInterface(storage), 'atlas');
-  assert.equal(saveInterface(storage, 'eims'), true);
-  assert.equal(saveAppearance(storage, { mode: 'auto', background: true }), true);
-  assert.equal(readInterface(storage), 'eims');
-  assert.equal(saveInterface(storage, 'other'), false);
-  assert.equal(readInterface(storage), 'eims');
-  assert.equal(saveInterface(undefined, 'eims'), false);
-  assert.equal(readInterface(undefined), 'atlas');
+test('Default appearance follows the system', () => {
+  assert.equal(loadAppearance(memory()).preference.mode, 'auto');
 });
 
-test('Atlas migrates all legacy IDs, including the two stored tones for special palettes', () => {
+test('Appearance migrates all legacy IDs, including the two stored tones for special palettes', () => {
   const cases = [
     { ids: ['light', 'sky', 'sand', 'mint'], fallback: 'light', special: false },
     { ids: ['dark', 'ocean', 'ember', 'forest'], fallback: 'dark', special: false },
@@ -48,7 +40,7 @@ test('Atlas migrates all legacy IDs, including the two stored tones for special 
   }
 });
 
-test('Atlas uses a valid versioned preference before legacy storage', () => {
+test('Appearance uses a valid versioned preference before legacy storage', () => {
   const storage = memory([[themeKey, 'dark']]);
   assert.equal(saveAppearance(storage, { mode: 'auto', background: false }), true);
   storage.setItem(themeKey, 'light');
@@ -57,8 +49,8 @@ test('Atlas uses a valid versioned preference before legacy storage', () => {
   assert.deepEqual(loadAppearance(storage), { preference: { mode: 'light', background: true }, needsSave: true });
 });
 
-test('Atlas preserves readable settings and supports blocked storage', () => {
-  for (const [id, expected] of [[null, 'light'], ['unknown', 'light'], ['auto', 'auto']]) {
+test('Appearance preserves readable settings and supports blocked storage', () => {
+  for (const [id, expected] of [[null, 'auto'], ['unknown', 'light'], ['auto', 'auto']]) {
     const storage = memory([[themeKey, id], [optionsKey, '{"background":false,"tone":"dark"}']]);
     assert.deepEqual(loadAppearance(storage), { preference: { mode: expected, background: false }, needsSave: true });
   }
@@ -69,7 +61,7 @@ test('Atlas preserves readable settings and supports blocked storage', () => {
     setItem() { throw new Error('Denied'); }
   };
   for (const storage of [blocked, undefined]) {
-    assert.deepEqual(loadAppearance(storage), { preference: { mode: 'light', background: true }, needsSave: true });
+    assert.deepEqual(loadAppearance(storage), { preference: { mode: 'auto', background: true }, needsSave: true });
     assert.equal(saveAppearance(storage, { mode: 'light', background: true }), false);
   }
 });

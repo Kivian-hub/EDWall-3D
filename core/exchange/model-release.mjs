@@ -1,13 +1,14 @@
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual as same} from 'node:util';
-import {buildE17ModelReleasePayload} from './wire-acceptance.mjs';
+import {buildE17ModelReleasePayload,inspectWirePackage} from './wire-acceptance.mjs';
+import {checkStandardProfile} from './project-profile.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const bytes=x=>Buffer.from(JSON.stringify(x));
 function requireMatch(ok){if(!ok)throw Error('MODEL_RELEASE_REFUSED');}
 function read(packet,purpose,producer,kind) {
   const m=JSON.parse(packet.manifest);
   requireMatch(m.purpose===purpose && m.producer===producer && m.kind===kind && m.completeness==='complete' &&
-    m.synthetic===true && m.schemaVersion==='0.1.0' && m.profileVersion===(purpose==='E04'?'0.2.0':'0.1.0') &&
+    m.synthetic===true && m.schemaVersion==='0.1.0' && (purpose==='E04' || m.profileVersion==='0.1.0') &&
     m.payloadVersion===m.profileVersion && m.files.length===Object.keys(packet.files).length &&
     new Set(m.files.map(file=>file.path)).size===m.files.length && m.files.every(file=>Object.hasOwn(packet.files,file.path)));
   for(const f of m.files) {
@@ -18,10 +19,16 @@ function read(packet,purpose,producer,kind) {
   return {manifest:m,ref:{projectId,packageId,revision,kind,manifestSha256:hash(packet.manifest)}};
 }
 
+export function readModelStandard(packet) {
+  const result=read(packet,'E04','edwall-standard','standard');
+  checkStandardProfile(result.manifest,packet.files);
+  return result;
+}
+
 // Host-side training release. The caller obtains the active binding, pins,
 // decisions and model index from its own store, never from a browser.
 export function prepareModelRelease({binding,standard,agreed,evidence,projection,e10,model,source,confirmation,installation,grant,feedback}) {
-  const s=read(standard,'E04','edwall-standard','standard');
+  const s=readModelStandard(standard);
   const v=read(agreed,'E16','edwall-audit','validated');
   const f=read(e10,'E10','edwall-3d','model-facts');
   const a=JSON.parse(evidence),p=JSON.parse(projection),project=binding.projectCode;
@@ -94,5 +101,8 @@ export function prepareModelRelease({binding,standard,agreed,evidence,projection
     code:row.code,GlobalId:row.guid,modelRevision:revision,snapshotSha256:hash(snapshot),ifcSha256:model.source,
     confirmation:{actor:confirmation.actor,status:'confirmed',at:confirmation.at,reason:confirmation.reason},
     installationStatus:installation.status});
+  const inspected=inspectWirePackage(manifest,{'data/payload.json':payload},
+    {projectId:s.ref.projectId,purpose:'E17',training:true});
+  requireMatch(inspected.summary.snapshotSha256===hash(snapshot) && inspected.manifestSha256===reference.manifestSha256);
   return {manifest,payload,snapshot,appendix};
 }

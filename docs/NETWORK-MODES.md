@@ -32,7 +32,9 @@ An allowlist entry is stored and displayed as: `origin` (scheme, host, port), `s
 
 Browser `netFetch` forces `redirect: 'error'`, `credentials: 'omit'` and `referrerPolicy: 'no-referrer'` for approved external requests. It never sends ambient cross-origin cookies; a connector must pass an explicit token in a request header. Tokens live only in session memory (`setSessionSecret` in the runtime); they are not put in URLs, the egress log, the project, an export or a snapshot. The **Forget session tokens** button clears them. The browser still applies CORS and Private Network Access restrictions; they are not bypassed.
 
-The service worker does not intercept cross-origin requests. It has no policy role and cannot replace an approved response with a synthetic error. Static CSP still restricts scripts, styles, images, workers and frames, while `connect-src` allows `https:` and `http:` so the JavaScript gateway, not the fixed single-file CSP, is the egress boundary.
+The service worker does not intercept cross-origin requests. It has no policy role and cannot replace an approved response with a synthetic error. In Portable, static CSP still restricts scripts, styles, images, workers and frames, while `connect-src` allows `https:` and `http:` so the JavaScript gateway, not the fixed single-file CSP, is the egress boundary.
+
+The server also limits connections to approved addresses for its network mode. In local mode only the application and local data are allowed. After changing the server configuration, restart the server and reopen the page.
 
 ## Single gateway and static enforcement
 

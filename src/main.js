@@ -28,7 +28,7 @@ import { createCatalogNavigation } from './catalog-navigation.js';
 import { setupServerProjects } from './desktop-projects.js';
 
 import './style.css';
-import './atlas.css';
+import './workspace.css';
 import { createViewer } from './viewer.js';
 import { createViewerHud } from './viewer-hud.js';
 import { setupExcelImport } from './excel-dialog.js';

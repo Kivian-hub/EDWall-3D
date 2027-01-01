@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { startPortal } from '../server/server.mjs';
 import { createPostgresSources } from '../server/postgres-source.mjs';
 import { loadNetworkConfig } from '../server/network-config.mjs';
-import { localOrigin, isLocalIPv4, isPortalPath, localFilePath, parseAllowedLanHosts, normalizeIpAddress, isLocalSocketAddress, parseLocalListenHost } from '../server/local-policy.mjs';
+import { portalCsp, localOrigin, isLocalIPv4, isPortalPath, localFilePath, parseAllowedLanHosts, normalizeIpAddress, isLocalSocketAddress, parseLocalListenHost } from '../server/local-policy.mjs';
 import { installLocalSockets, lookupPrivateHost, selectLocalAddress, parseTrustedProxyCidrs, isTrustedProxyAddress, resolveRequestClient } from '../server/local-sockets.mjs';
 import { createLocalFetch } from '../server/local-fetch.mjs';
 
@@ -62,7 +62,7 @@ test('legacy config cannot restore remote access, local listener rejects forward
   for (const path of ['/', '/sw.js', '/api/health']) {
     const response = await fetch(portal.url + path);
     assert.equal(response.status,200);
-    assert.match(response.headers.get('content-security-policy'), /connect-src 'self' https: http: blob: data:;/);
+    assert.match(response.headers.get('content-security-policy'), /connect-src 'self' blob: data:;/);
     assert.equal(response.headers.get('x-dns-prefetch-control'),'off');
     await response.arrayBuffer();
   }
@@ -87,7 +87,7 @@ test('TCP guard refuses non-local targets before delegating to the OS', () => {
   } finally { Socket.prototype.connect = saved; }
 });
 
-test('LAN is opt-in by default, personal phone uses session token, and publication URL never grants access', async t => {
+test('LAN is opt-in by default, a network client uses session token, and publication URL never grants access', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'local-lan-auth-'));
   let personal;
   let biPortal;
@@ -104,7 +104,7 @@ test('LAN is opt-in by default, personal phone uses session token, and publicati
   await writeFile(staleCfg, JSON.stringify({ lanHost: '192.168.0.50', autoDetectLan: false }));
   assert.deepEqual(await loadNetworkConfig(staleCfg), { lanHost: undefined, autoDetectLan: false });
 
-  // 1. Personal phone mode (no publicUrl): LAN requires session token; loopback can toggle LAN live
+  // 1. Local network mode (no publicUrl): LAN requires session token; loopback can toggle LAN live
   const cfgPath = join(dir, 'home-network.json');
   personal = await startPortal({ port: 0, dbPath: join(dir, 'personal.sqlite'), lanHost: '127.0.0.2', lanConfigPath: cfgPath });
 
@@ -132,7 +132,7 @@ test('LAN is opt-in by default, personal phone uses session token, and publicati
   const rotatedInfo = await (await fetch(personal.url + '/api/network-info')).json();
   assert.ok(rotatedInfo.lanToken && rotatedInfo.lanToken !== usedQrToken);
 
-  // Authenticated phone can read tags but cannot toggle server LAN config
+  // Authenticated client can read tags but cannot toggle server LAN config
   assert.equal((await fetch(personal.lanUrl + '/api/tags', { headers: { Cookie: cookie } })).status, 200);
   const sessionToken = cookie.slice(cookie.indexOf('=') + 1);
   // One-release compatibility: old cookie and token header values still authenticate.
@@ -660,4 +660,13 @@ test('Docker example pins loopback ports and trusts only the fixed proxy address
   assert.match(caddy, /request_header -Forwarded/);
   assert.match(caddy, /request_header -X-Forwarded-For/);
   assert.match(caddy, /reverse_proxy viewer:8776/);
+});
+test('Server restricts connections to approved origins in the current mode',()=>{
+  const allowlist = [{scope:'lan',origin:'http://192.168.2.1:8123'},
+    {scope:'internet',origin:'https://example.org'}, {scope:'lan',origin:'http://invalid;script-src *'}];
+  const policy = mode => portalCsp({networkPolicy:{mode,allowlist}}).split('; ').find(s=>s.startsWith('connect-src'));
+  assert.equal(policy('local'), "connect-src 'self' blob: data:");
+  assert.equal(policy('lan'), "connect-src 'self' http://192.168.2.1:8123 blob: data:");
+  assert.equal(policy('internet'), "connect-src 'self' http://192.168.2.1:8123 https://example.org blob: data:");
+  assert.match(portalCsp({portable:true}), /connect-src https: http: blob: data:/);
 });
