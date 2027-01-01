@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { checkAuditSize } from './audit-limit.mjs';
 import { nwdObjectHeaders, nwdObjectHeadersEn, nwdPropertyHeaders, nwdPropertyHeadersEn } from './excel-nwd-workbook.mjs';
 
@@ -111,6 +110,7 @@ export async function buildWorkbookBytes(sheets, { deterministic = false } = {})
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
 </Types>`;
 
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const fileOpts = deterministic ? { date: DETERMINISTIC_DATE, createFolders: false } : undefined;
   zip.file('[Content_Types].xml', contentTypes, fileOpts);

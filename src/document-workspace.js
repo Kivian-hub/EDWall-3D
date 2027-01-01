@@ -1,5 +1,4 @@
 import { ocrIndex } from '../core/documents/ocr-language.mjs';
-import JSZip from 'jszip';
 import { setupDocumentRegister } from './document-register-ui.js';
 import readExcelFile from 'read-excel-file/web-worker';
 import { onLanguageChange, t } from './i18n.js';
@@ -23,6 +22,7 @@ function isEncryptedOffice(bytes) {
 async function extractXlsx(bytes, { signal } = {}) {
   checkAbort(signal);
   if (isEncryptedOffice(bytes)) throw new Error(t('documents.officeEncrypted'));
+  const { default: JSZip } = await import('jszip');
   assertZipBudget(await JSZip.loadAsync(bytes));
   checkAbort(signal);
   const sheets = await readExcelFile(new File([bytes], 'document.xlsx'), { trim: false });
@@ -46,6 +46,7 @@ async function extractXlsx(bytes, { signal } = {}) {
 async function extractDocx(bytes, { signal } = {}) {
   checkAbort(signal);
   if (isEncryptedOffice(bytes)) throw new Error(t('documents.officeEncrypted'));
+  const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(bytes);
   checkAbort(signal);
   assertZipBudget(zip);

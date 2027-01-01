@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { sha256Hex } from '../sha256.mjs';
 import { SnapshotError, serializeSnapshotManifest, validateSnapshotManifest } from './manifest.mjs';
 
@@ -32,6 +31,7 @@ export async function buildSnapshotArchive(manifest, files) {
   for (const manifestFile of normalized.files) {
     checkBytes(manifestFile, byPath.get(manifestFile.path));
   }
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   zip.file('snapshot.json', serializeSnapshotManifest(normalized));
   for (const manifestFile of normalized.files) zip.file(manifestFile.path, byPath.get(manifestFile.path), { createFolders: false });
@@ -40,6 +40,7 @@ export async function buildSnapshotArchive(manifest, files) {
 
 export async function readSnapshotArchive(bytes) {
   let zip;
+  const { default: JSZip } = await import('jszip');
   try { zip = await JSZip.loadAsync(bytes); }
   catch (error) { fail('SNAPSHOT_ARCHIVE_INVALID', 'Snapshot archive is not a readable zip: ' + error.message); }
   const manifestEntry = zip.file('snapshot.json');
