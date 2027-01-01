@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { buildSnapshotManifest, serializeSnapshotManifest, SnapshotError, validateSnapshotManifest } from './manifest.mjs';
 import { isReportModelPath } from './report-policy.mjs';
 
@@ -74,6 +73,7 @@ export async function buildSnapshotReportBundle(input, viewerHtml) {
     }
   }
   const prefix = 'r/' + manifest.snapshotId + '/' + manifest.revision + '/';
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   for (const file of files) zip.file(prefix + file.path, file.bytes, { createFolders: false });
   zip.file(prefix + 'snapshot.json', serializeSnapshotManifest(manifest), { createFolders: false });

@@ -1,10 +1,35 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runtimeDependency } from '../scripts/windows-dependencies.mjs';
+import { desktop, dependencies, pdfAssets } from '../scripts/notices.mjs';
+import { readFileSync } from 'node:fs';
+
+test('Windows office uses the server XLSX reader and the local PDF worker', () => {
+  const paths = dependencies(desktop);
+  for (const name of ['read-excel-file','saxen','unzipper-esm','worker-f']) {
+    assert.ok(paths.includes('node_modules/'+name), name);
+  }
+  assert.ok(!paths.includes('node_modules/pdfjs-dist'));
+  assert.deepEqual(pdfAssets, ['LICENSE','build/pdf.min.mjs','build/pdf.worker.min.mjs']);
+  for (const file of pdfAssets) {
+    const name = 'node_modules/pdfjs-dist/'+file;
+    const bytes = readFileSync(new URL('../'+name,import.meta.url));
+    assert.equal(runtimeDependency(name,bytes),bytes);
+  }
+  for (const name of ['saxen/dist/index.cjs','unzipper-esm/dist/BufferStream.js','read-excel-file/modules/index.js','worker-f/commonjs/index.js']) {
+    const file = 'node_modules/'+name;
+    const data = Buffer.from('x\n//# sourceMappingURL='+name.split('/').pop()+'.map\n');
+    assert.equal(runtimeDependency(file,data).toString(),'x\n');
+    assert.throws(()=>runtimeDependency(file,Buffer.concat([data,Buffer.from('x')])));
+    assert.throws(()=>runtimeDependency(file,Buffer.from('x\n//# sourceMappingURL=else.js.map')));
+    assert.throws(()=>runtimeDependency('node_modules/unrelated/dist/index.js',data));
+  }
+});
 
 test('Windows delivery omits developer files and preserves exact notices and binary input', () => {
   const bytes = Buffer.from('sourceMappingURL=test.js.map');
   for (const name of ['jszip/.jekyll-metadata','sql.js/.devcontainer/Dockerfile','pg-protocol/dist/b.js',
+    'pg-protocol/dist/inbound-parser.test.js','pg-protocol/dist/outbound-serializer.test.js',
     'split2/bench.js','pg-types/Makefile','jszip/deps.js','x/dist/main.js.map','a/tests/index.js']) {
     assert.equal(runtimeDependency('node_modules/'+name, bytes),null);
   }

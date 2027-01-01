@@ -149,7 +149,8 @@ function checkLinksPayload(data) {
     const at = 'payload.links[' + index + ']';
     assert(isObject(row), at, 'object');
     assert(typeof row.objectId === 'string' && ID.test(row.objectId), at + '.objectId', 'identifier');
-    assert(typeof row.elementId === 'string' && ID.test(row.elementId), at + '.elementId', 'identifier');
+    assert(typeof row.elementId === 'string' && (ID.test(row.elementId) ||
+      /^[0-3][0-9A-Za-z_$]{21}$/.test(row.elementId)), at + '.elementId', 'identifier');
     assert(LINK_STATUSES.has(row.status), at + '.status', 'candidate, confirmed, or rejected');
     assert(typeof row.actorId === 'string' && ID.test(row.actorId), at + '.actorId', 'identifier');
     assert(text(row.reason), at + '.reason', 'non-empty text');
@@ -446,7 +447,8 @@ export function buildE17ModelReleasePayload({
     if (!isObject(row) || row.status !== 'confirmed') continue;
     const at = 'modelRelease.bindings[' + index + ']';
     assert(typeof row.objectId === 'string' && ID.test(row.objectId), at + '.objectId', 'identifier');
-    assert(typeof row.elementId === 'string' && ID.test(row.elementId), at + '.elementId', 'identifier');
+    assert(typeof row.elementId === 'string' && (ID.test(row.elementId) ||
+      /^[0-3][0-9A-Za-z_$]{21}$/.test(row.elementId)), at + '.elementId', 'identifier');
     const entry = { objectId: row.objectId, elementId: row.elementId, status: 'confirmed' };
     if (row.actorId != null) {
       assert(typeof row.actorId === 'string' && ID.test(row.actorId), at + '.actorId', 'identifier');

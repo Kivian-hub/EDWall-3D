@@ -215,8 +215,10 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
     const reverse = db.prepare('SELECT tag_code AS code FROM tag_geometry WHERE global_id = ?');
     const importIfcTag = db.prepare(`
       INSERT INTO tags (code, display_name, ifc_name, ifc_class, category, storey, module, pbs, discipline, attributes_json)
-      VALUES (?, ?, ?, ?, ?, ?, '', '', '', ?)
-      ON CONFLICT(code) DO UPDATE SET attributes_json = json_patch(excluded.attributes_json, tags.attributes_json)
+      VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?)
+      ON CONFLICT(code) DO UPDATE SET attributes_json = json_patch(excluded.attributes_json, tags.attributes_json),
+        module = CASE WHEN tags.module = '' AND coalesce(tags.excel_source,'') = '' THEN excluded.module ELSE tags.module END,
+        discipline = CASE WHEN tags.discipline = '' AND coalesce(tags.excel_source,'') = '' THEN excluded.discipline ELSE tags.discipline END
     `);
     const importIfcGeometry = db.prepare('INSERT OR IGNORE INTO tag_geometry (global_id, tag_code) VALUES (?, ?)');
     const updateTagStmt = db.prepare(`
@@ -657,12 +659,16 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
         let with3d = 0;
         let missingCategory = 0;
         let missingModule = 0;
+        const groups=new Map(), distinctGeometry=new Set();
+        let multipleObjects=0;
         let missingStatus = 0;
         const byStatus = {};
         const byCategory = {};
         const without3d = [];
         const unverifiedTags = [];
         for (const t of all) {
+          for(const guid of t.geometryIds)distinctGeometry.add(guid);
+          if(t.geometryIds.length>1)multipleObjects++;
           if (t.geometryIds.length || linked.has(t.code)) with3d++;
           else {
             const group = unverified.has(t.code) ? unverifiedTags : without3d;
@@ -670,6 +676,10 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
           }
           if (!t.category) missingCategory++;
           if (!t.module) missingModule++;
+          const key=JSON.stringify([t.module||'',t.discipline||'']);
+          if (!groups.has(key)) groups.set(key,{module:t.module,discipline:t.discipline,count:0,objects:0});
+          groups.get(key).count++;
+          groups.get(key).objects+=t.geometryIds.length;
           if (!t.status) missingStatus++;
           const st = t.status || 'Без статуса';
           byStatus[st] = (byStatus[st] || 0) + 1;
@@ -685,6 +695,8 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
           coveragePct: total ? Math.round((with3d / total) * 100) : 0,
           missingCategory,
           missingModule,
+          geometryCount:distinctGeometry.size,multipleObjects,
+          byModuleDiscipline:[...groups.values()],
           missingStatus,
           byStatus,
           byCategory,
@@ -756,7 +768,8 @@ export function createCatalog(db, { seedData = null, documentBlobStore = null } 
             if (!available.length) continue;
             const attrs = Object.fromEntries(Object.entries(row.attributes || {}).filter(([, value]) => typeof value === 'string'));
             const ifcClass = String(row.ifcClass || '');
-            importIfcTag.run(code, code, String(row.ifcName || code), ifcClass, ifcClass, String(row.storey || ''), JSON.stringify({ IFC: attrs }));
+            importIfcTag.run(code, code, String(row.ifcName || code), ifcClass, ifcClass, String(row.storey || ''),
+              String(row.module || ''), String(row.discipline || ''), JSON.stringify({ IFC: attrs }));
             if (!existing) added++;
             for (const id of available) linked += importIfcGeometry.run(id, existing?.code || code).changes;
           }

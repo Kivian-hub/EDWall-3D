@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { contentSha256 } from '../src/nwd-content-hash.js';
 
 export const archiveLimit = 1024 * 1024 * 1024;
@@ -54,6 +53,7 @@ export async function archiveGeneration(files) {
 }
 
 export async function buildArchive(entries, info) {
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip(), files = [], names = new Set();
   let total = 0;
   for (const { path, read, original } of entries) {
@@ -70,6 +70,7 @@ export async function buildArchive(entries, info) {
 }
 
 export async function readArchive(bytes, portable) {
+  const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(bytes);
   const manifestEntry = zip.file('backup-info.json');
   const manifestText = manifestEntry

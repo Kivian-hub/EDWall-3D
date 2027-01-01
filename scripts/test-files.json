@@ -86,5 +86,13 @@
   "test/ew06-d3-1-sessions-acl.test.mjs",
   "test/ew06-d3-1-roles-publish-export-recover.test.mjs",
   "test/ew08-security-web.test.mjs",
-  "test/ew08-a11y-focus.test.mjs"
+  "test/ew08-a11y-focus.test.mjs",
+  "test/model-review.test.mjs",
+  "test/office.test.mjs",
+  "test/office-exchange.test.mjs",
+  "test/office-books.test.mjs",
+  "test/office-recheck.test.mjs",
+  "test/office-views.test.mjs",
+  "test/change-notice.test.mjs",
+  "test/snapshot-office.test.mjs"
 ]

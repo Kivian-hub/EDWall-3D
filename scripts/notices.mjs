@@ -5,7 +5,8 @@ import { DISPLAY_NAME, SEMVER } from './release-identity.mjs';
 export const root = resolve(import.meta.dirname,'..');
 const read = path => readFileSync(join(root,path),'utf8').replaceAll('\r\n','\n').trim();
 const lock = JSON.parse(read('package-lock.json')).packages;
-export const desktop = ['csv-parse','fflate','jszip','pg','sql.js','three','web-ifc'];
+export const desktop = ['csv-parse','fflate','jszip','pg','read-excel-file','sql.js','three','web-ifc'];
+export const pdfAssets = ['LICENSE','build/pdf.min.mjs','build/pdf.worker.min.mjs'];
 export function dependencies(names) {
   const result = new Set();
   function visit(name, parent='', optional=false) {
@@ -38,7 +39,7 @@ export function notices(){
     'NwcIO · parser reference and test vectors · https://github.com/IOExtend/NwcIO',read('licenses/NwcIO.txt'),
     'meshoptimizer · bundled with Three.js',read('licenses/meshoptimizer.txt'),
     'Earcut · bundled with Three.js',read('licenses/earcut.txt')];
-  for(const folder of dependencies([...desktop,'pdfjs-dist','read-excel-file'])){
+  for(const folder of dependencies([...desktop,'pdfjs-dist'])){
     const entry=lock[folder], name=folder.split('node_modules/').at(-1);
     const files=readdirSync(join(root,folder)).filter(f=>/^(licen[cs]e|notice|copying)(\..+)?$/i.test(f));
     const docs=files.map(f=>read(folder+'/'+f));

@@ -1,3 +1,4 @@
+import { modelIdentity, physicalFacts } from '../core/exchange/model-facts.mjs';
 // Local folder policy for this outbound route only. Never normalize identifiers.
 const filename = 'audit-access.json';
 const limit = 8 * 1024 * 1024;
@@ -48,7 +49,17 @@ export async function modelRows(tags, layers, locations, readNodes) {
           && !Object.values(el.psets || {}).some(matches)) continue;
       if (!objects.has(code)) objects.set(code,{code,ifcName:el.name,ifcClass:el.ifcClass,
         category:el.ifcClass,storey:el.storey,geometryIds:[]});
-      objects.get(code).geometryIds.push(id);
+      const row=objects.get(code);
+      const project=modelIdentity(el);
+      if (project) {
+        if (el.tag!==code || (row.geometryIds.length && row.modelProject!==project)) throw Error('PROJECT_MISMATCH');
+        row.modelProject=project;
+        row.modelFacts??=[];
+        row.modelFacts.push(...physicalFacts([el],project));
+        row.module=el.psets['EDWall.Module'];
+        row.discipline=el.psets['EDWall.Discipline'];
+      } else if (row.modelProject) throw Error('PROJECT_MISMATCH');
+      row.geometryIds.push(id);
     }
     const loc = locations.get(code);
     if (objects.has(code) || !loc) continue;

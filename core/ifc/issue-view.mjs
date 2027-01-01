@@ -1,6 +1,5 @@
 // Offline BCF-XML 2.1. A single topic and viewpoint on one pinned IFC revision.
 import { zipSync, unzipSync, strToU8 } from 'fflate';
-import JSZip from 'jszip';
 
 const guid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const component = /^[0-3][\w$]{21}$/;
@@ -197,6 +196,7 @@ export async function readTopic(raw, revision) {
     return false;
   }});
   requireValue(names.size===4 && names.has('bcf.version'),'fields');
+  const { default: JSZip } = await import('jszip');
   const archive=await JSZip.loadAsync(raw,{checkCRC32:true});
   const files=Object.create(null);
   for(const name of names) {

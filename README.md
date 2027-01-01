@@ -51,6 +51,7 @@ The **Source code** archives on the [release page](https://github.com/Kivian-hub
 - **Open a model.** Use IFC2x3 or IFC4, Navisworks NWD/NWC with embedded geometry (DbCache), or AVEVA RVM with optional ATT. Export a self-contained model first if you have an NWF. [Try your own files](docs/QUICKSTART.md#try-your-own-files) · [Examples and format limits](examples/README.md)
 - **Match a register.** Import Excel or CSV. Check case, spaces and leading zeros before accepting a match. Keep unmatched rows for review. [Review ambiguous links](docs/images/linking-review-en.png) · [Import an EDWall-Standard package](docs/SOMA.md)
 - **Inspect equipment.** Hide nearby objects, [cut a section](docs/images/section-en.png) or save a view. The screenshots use [Atlas with the light theme](docs/QUICKSTART.md#choose-a-layout).
+- **Review model revisions.** Follow the [model review guide](docs/MODEL-REVIEW.md) to assign issues, check replies and review the next revision.
 - **Share a view.** A [read-only report](docs/VIEWER-QUICKSTART.md#english) focused on one valve can contain the entire model. Check the [report contents](docs/SNAPSHOT-REPORT.md) before sharing. [Dashboard integrations](docs/INTEGRATIONS.md)
 
 ## Help and development

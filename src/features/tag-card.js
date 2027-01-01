@@ -14,6 +14,74 @@ export function createTagCardController(ctx) {
     const hasSelection = Boolean(ctx.activeNwd || ctx.activeTag || ctx.activeGroup || ctx.checkedSelection?.size || ctx.checkedNwd.size);
     if (ctx.selectionStatus) ctx.selectionStatus.classList.toggle('is-clickable', ctx.compactMode && hasSelection);
     if (!ctx.activeTag) {
+      const pair=ctx.bulkSearchGeometry;
+      if(pair?.revision===ctx.selectionRevision && pair.source==='pair'){
+        const panel=element('div','','pair-inspection');
+        const actions=[];
+        const names=pair.ids.map(id=>ctx.viewer.getElementMeta(id)?.tag || id);
+        panel.append(element('h3',t('exchange.pairLegend',{first:names[0],second:names[1]})));
+        for(const [i,id] of [...pair.ids,null].entries()){
+          const action=button(id?names[i]:t('exchange.bothSides'),'secondary-action',()=>{
+            if(ctx.bulkSearchGeometry!==pair || pair.revision!==ctx.selectionRevision)return;
+            pair.side=id;
+            ctx.isolated=true;
+            ctx.showModel({focus:true});
+            for(const btn of actions)btn.setAttribute('aria-pressed',String(btn===action));
+          });
+          action.dataset.side=String(i);
+          action.setAttribute('aria-pressed',String((pair.side??null)===id));
+          actions.push(action);
+          panel.append(action);
+          if(id)panel.append(element('code',id));
+        }
+        const status=element('div','','pair-status');
+        status.setAttribute('role','status');
+        const compare=button(t('exchange.splitPair'),'secondary-action',()=>{
+          if(ctx.bulkSearchGeometry!==pair || pair.revision!==ctx.selectionRevision)return;
+          const previous=pair.side, isolated=ctx.isolated;
+          const dialog=element('dialog','','pair-frames');
+          const title=t('exchange.splitPair');
+          dialog.setAttribute('aria-label',title);
+          const head=element('header');
+          head.append(element('h3',title),button(t('common.close'),'secondary-action',()=>dialog.close()));
+          const grid=element('div','','pair-grid');
+          dialog.append(head,element('p',t('exchange.fixedView')),grid);
+          status.textContent='';
+          // Use the current camera for both frames. Never reveal a hidden layer,
+          // change the user's clipping planes or capture unrelated objects.
+          try{
+            for(const [i,id] of pair.ids.entries()){
+              pair.side=id;
+              ctx.isolated=true;
+              ctx.showModel();
+              if(!ctx.viewer.isGeometryVisible(id) ||
+                ctx.viewer.getLoadedGuids().some(k=>k!==id && ctx.viewer.isGeometryVisible(k))){
+                status.textContent=t('exchange.pairUnavailable');
+                return;
+              }
+              const frame=ctx.viewer.printFrame();
+              if(!frame){status.textContent=t('exchange.pairUnavailable');return}
+              const fig=element('figure'),label=element('figcaption',names[i]);
+              label.append(element('code',id));
+              frame.setAttribute('role','img');
+              frame.setAttribute('aria-label',names[i]+' '+id);
+              fig.append(label,frame);
+              grid.append(fig);
+            }
+          }finally{
+            pair.side=previous;
+            ctx.isolated=isolated;
+            ctx.showModel();
+          }
+          document.body.append(dialog);
+          dialog.addEventListener('close',()=>{dialog.remove();compare.focus()},{once:true});
+          dialog.showModal();
+        });
+        compare.dataset.compareFrames='true';
+        panel.append(compare,status);
+        ctx.card.append(panel);
+        return;
+      }
       if(ctx.soma.active && ctx.bulkSearchGeometry?.revision===ctx.selectionRevision && ctx.bulkSearchGeometry.source==='frame' &&
          ctx.bulkSearchGeometry.ids.length===1 && !ctx.activeNwd && !ctx.checkedSelection?.size){
         const guid=ctx.bulkSearchGeometry.ids[0];
@@ -31,7 +99,10 @@ export function createTagCardController(ctx) {
     }
     const tag = ctx.activeTag;
     const registryGeometry = ctx.registryNwdGuids(tag.code);
-    const geometry = ctx.activeNwd?.guids ?? [...tag.geometryIds, ...registryGeometry];
+    const picked=ctx.bulkSearchGeometry;
+    const physical=picked?.revision===ctx.selectionRevision && picked.source==='pick' && picked.ids.length===1 &&
+      tag.geometryIds.includes(picked.ids[0]) ? picked.ids[0] : null;
+    const geometry = ctx.activeNwd?.guids ?? (physical?[physical]:[...tag.geometryIds, ...registryGeometry]);
     const firstMeta = geometry[0] ? ctx.viewer?.getElementMeta?.(geometry[0]) : null;
     const modelFormat = ctx.activeNwd || firstMeta?.nwdOccurrence != null ? 'NWD' : 'IFC';
     const crumbs = ctx.activeNwd?.path.map(({ name }) => name) ?? [
@@ -64,6 +135,50 @@ export function createTagCardController(ctx) {
     show.disabled = !ctx.modelReady || !geometry.length;
     ctx.card.append(element('h3', tag.code));
     ctx.soma.mark(ctx.card.lastElementChild,tag.code);
+    if (firstMeta?.psets?.['EDWall.Project']) {
+      const p=firstMeta.psets;
+      if(tag.geometryIds.length>1 && !ctx.activeNwd){
+        const label=element('label',t('quality.group',{tags:1,objects:tag.geometryIds.length}));
+        const picker=element('select');
+        picker.id='physical-object';
+        picker.style.maxWidth='100%';
+        picker.add(new Option(t('exchange.allSelected'),''));
+        for(const guid of tag.geometryIds){
+          const id=ctx.viewer.getElementMeta(guid)?.psets?.['EDWall.RecordId'];
+          picker.add(new Option((id?id+' · ':'')+guid,guid));
+        }
+        picker.value=physical||'';
+        picker.onchange=async()=>{
+          const guid=picker.value;
+          await ctx.chooseTag(tag.code,true,true,undefined,undefined,guid);
+          ctx.card.querySelector('#physical-object')?.focus();
+        };
+        label.append(picker);
+        ctx.card.append(label);
+      }
+      const facts=[[t('exchange.destination'),p['EDWall.Project']],[t('main.moduleLabel'),p['EDWall.Module']],
+        [t('somaCard.discipline'),p['EDWall.Discipline']],['GlobalId',geometry[0]],['RecordId',p['EDWall.RecordId']],
+        [t('exchange.equipment'),p['EDWall.Equipment']]];
+      if(firstMeta.placement?.length===3) facts.push([t('exchange.origin'),firstMeta.placement.map((n,i)=>'XYZ'[i]+' '+Number(n.toFixed(6))).join(' · ')]);
+      if(geometry.length===1)ctx.card.append(rows(facts));
+      if(!ctx.report && geometry.length===1){
+        const second=element('input');
+        second.id='compare-guid';
+        second.placeholder=t('exchange.second');
+        second.setAttribute('aria-label',second.placeholder);
+        second.addEventListener('input',()=>second.setCustomValidity(''));
+        const pair=button(t('exchange.pair'),'secondary-action',()=>{
+          if(!ctx.inspectPair(geometry[0],second.value)){
+            second.setCustomValidity(t('exchange.unknown'));
+            second.reportValidity();
+          }
+        });
+        second.addEventListener('keydown',event=>{
+          if(event.key==='Enter'){event.preventDefault();pair.click();}
+        });
+        ctx.card.append(second,pair);
+      }
+    }
     if (label && label !== sourceName?.[1]) ctx.card.append(element('p', label, 'ifc-name'));
     const relation = ctx.searchGeometryKind(tag);
     if (!geometry.length && !ctx.activeNwd && !ctx.report) {
@@ -186,7 +301,7 @@ export function createTagCardController(ctx) {
     if (tag.geometryIds.length) {
       const tech = element('details', undefined, 'tech-meta');
       tech.append(element('summary', t('main.technicalData', { format: modelFormat })), rows([
-        ['GlobalId', tag.geometryIds.join(', ')]
+        ['GlobalId', physical||tag.geometryIds.join(', ')]
       ]));
       properties.append(tech);
     }

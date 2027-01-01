@@ -1,3 +1,4 @@
+import { placementReader } from './placement-reader.mjs';
 import { adaptIfcPlacements } from './ifc-placements.mjs';
 import { syntheticIfcGuid } from '@edwall-3d/nwd-parser';
 import {
@@ -310,6 +311,7 @@ export function readIfcModel(api, modelId, {
   const { storeyByExpress, systemByExpress, psetsByExpress, parentByExpress, containerByExpress } = extractRelations(api, modelId);
   const hierarchyPath = ifcHierarchy(api, modelId, parentByExpress, containerByExpress);
   const duplicateKeys = duplicateIfcKeys(api, modelId);
+  const placement = placementReader(api,modelId);
   const repairs = prepareIfcGeometry(api, modelId);
   const aliases = adaptIfcPlacements(api,modelId,repairs);
   const geomIndexById = new Map();
@@ -437,6 +439,7 @@ export function readIfcModel(api, modelId, {
         }
       }
       extraMeta[guid] = {
+        ...(psets['EDWall.Project'] ? {placement:placement(line.ObjectPlacement)} : {}),
         ifcClass,
         name: propValue(line.Name),
         hierarchy: hierarchyPath(sourceId, propValue(line.Name) || propValue(line.Tag) || ifcClass || '#' + sourceId, ifcClass),

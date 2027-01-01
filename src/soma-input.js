@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { check,exchangeTables,unsupportedExport } from '../core/soma/soma-contract.mjs';
 import { textT as t } from './text-i18n.js';
 
@@ -88,6 +87,7 @@ async function readTables(entries,load,filename){
 }
 async function workbook(bytes,filename){
   let zip;
+  const { default: JSZip } = await import('jszip');
   try { zip=await JSZip.loadAsync(bytes); }
   catch { check(false,t('somaInput.readFailed',{file:filename})); }
   let total=0;

@@ -50,6 +50,8 @@ export function setupQualityDialog({ request, onSelectTag, onOpenLinkWizard, get
       kpis.append(card);
     };
     addKpi('quality.kpi.total', report.total);
+    if(Number.isInteger(report.geometryCount))addKpi('quality.kpi.objects',report.geometryCount);
+    if(report.multipleObjects)addKpi('quality.kpi.multiple',report.multipleObjects,'warn');
     addKpi('quality.kpi.coverage', `${report.coveragePct}% (${report.with3d})`, report.coveragePct >= 80 ? 'ok' : 'warn');
     addKpi('quality.kpi.without3d', report.without3dCount, report.without3dCount ? 'warn' : 'ok');
     if (report.unverifiedCount) addKpi('quality.kpi.unverified', report.unverifiedCount, 'warn');
@@ -177,7 +179,16 @@ export function setupQualityDialog({ request, onSelectTag, onOpenLinkWizard, get
     closeBtn.addEventListener('click', () => dlg.close());
     actions.append(closeBtn);
 
-    wrap.append(h2, kpis, barWrap, statusBox, missBox, actions);
+    const breakdown=document.createElement('details');
+    const heading=document.createElement('summary');
+    heading.textContent=t('main.moduleLabel')+' · '+t('somaCard.discipline');
+    breakdown.append(heading);
+    for(const item of report.byModuleDiscipline||[]){
+      const line=document.createElement('div');
+      line.textContent=[item.module||'—',item.discipline||'—',t('quality.group',{tags:item.count,objects:item.objects})].join(' · ');
+      breakdown.append(line);
+    }
+    wrap.append(h2, kpis, barWrap, breakdown, statusBox, missBox, actions);
     dlg.append(wrap);
     closeBtn.focus();
   }

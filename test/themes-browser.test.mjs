@@ -305,13 +305,23 @@ test('Portable IFC scene uses real ray picks, pixels, scope and reversible secti
     }, { png: png.toString('base64'), points });
   };
   const changed = (a, b) => a.filter((n, i) => Math.abs(n - b[i]) > 12).length;
-  const cancelPreview = async expectedVisible => {
+  const cancelPreview = async (expectedVisible, expectedSelected) => {
     const before = await state();
     await page.locator('#audit-send').click();
     const note = await page.locator('#confirm-note').innerText();
     assert.match(note, /Tags in register · 2/);
     assert.ok(note.includes('With visible geometry · ' + expectedVisible), note);
-    assert.match(note, /Tags to send · 2/);
+    const scope = page.locator('#audit-selection');
+    assert.ok(note.includes('Selected · ' + expectedSelected), note);
+    assert.equal(await scope.inputValue(), expectedSelected ? 'selected' : 'all');
+    if (expectedSelected) {
+      assert.match(note, /Tags to send · 1/);
+      await scope.press('End');
+    }
+    // The full permitted set includes hidden geometry but never widens the access policy.
+    assert.equal(await scope.inputValue(), 'all');
+    assert.match(await page.locator('#confirm-note').innerText(),
+      /Excluded by access rules · 0\s+Tags to send · 2/);
     assert.equal(browser.contexts()[0].pages().length, 1);
     await shot('preview-' + expectedVisible);
     await page.keyboard.press('Escape');
@@ -328,7 +338,7 @@ test('Portable IFC scene uses real ray picks, pixels, scope and reversible secti
   const notification = await page.locator('#portal-toast').boundingBox();
   const camera = await orientation.boundingBox();
   assert.ok(notification && notification.y + notification.height < camera.y);
-  await cancelPreview(1);
+  await cancelPreview(1, 1);
   await pick(1, 'P-002');
   await pick(0, '');
   await page.locator('#scene-quick-restore').click();
@@ -352,7 +362,7 @@ test('Portable IFC scene uses real ray picks, pixels, scope and reversible secti
   await page.locator('#sec-x').fill('50');
   await page.locator('#scene-tools-menu > summary').click();
   assert.equal((await state()).section.x, 50);
-  await cancelPreview(2);
+  await cancelPreview(2, 0);
   const clipped = await sample('scene-section');
   await page.locator('#scene-tools-menu > summary').click();
   await page.locator('#sec-reset').click();
