@@ -1,7 +1,7 @@
 import '../server/env-compat.mjs';
 import { runtimeManifest } from './runtime-manifest.mjs';
 import { runtimeDependency } from './windows-dependencies.mjs';
-import {root,notices,desktop,dependencies} from './notices.mjs';
+import {root,notices,desktop,dependencies,pdfAssets} from './notices.mjs';
 import {readFileSync,readdirSync,writeFileSync,mkdirSync,lstatSync,mkdtempSync,existsSync,rmSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -118,8 +118,9 @@ const kit={[DESKTOP_EXE]:read(exePath),'runtime/node.exe':readFileSync(process.e
   'Demo-Project/registry/site-update.csv':read('examples/site-update.csv')};
 const tracked=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0');
 for(const f of tracked.filter(f=>/^(?:server|core)\/.*\.(?:mjs|sql|json)$/.test(f))
- .concat(['package.json','src/navisworks-conversion-hint.js','src/text-i18n.js','src/locale-core.js','src/locales/packed.js',
+ .concat(['package.json','src/audit-scope.js','src/navisworks-conversion-hint.js','src/text-i18n.js','src/locale-core.js','src/locales/packed.js',
           'src/nwd-content-hash.js','src/nwd-checked-ranges.js','scripts/copy-project.mjs','scripts/restore-project.mjs','scripts/migrate-data-dir.mjs','docs/UPGRADING.md','scripts/release-identity.mjs',
+          'docs/MODEL-REVIEW.md','scripts/accept-model-return.mjs','scripts/export-model-facts.mjs','scripts/inspect-model-revisions.mjs',
           'launcher/portal.ico','public/manifest.webmanifest','public/sw.js','public/icon-192.png','public/icon-512.png',
           'data/tags.csv','data/scan-properties.json','data/plant-room.ifc'])){
   if(!lstatSync(join(root,f)).isFile())throw Error(f);
@@ -128,6 +129,13 @@ for(const f of tracked.filter(f=>/^(?:server|core)\/.*\.(?:mjs|sql|json)$/.test(
 if(!kit['EDWall-3D/server/server.mjs'])throw Error('Package from a clean Git checkout');
 tree(kit,join(root,'dist'),'EDWall-3D/dist');
 for(const path of dependencies(desktop))tree(kit,join(root,path),'EDWall-3D/'+path,true);
+for(const asset of pdfAssets){
+  const f='node_modules/pdfjs-dist/'+asset;
+  if(!lstatSync(join(root,f)).isFile())throw Error(f);
+  const payload=runtimeDependency(f,read(f));
+  if(!payload)throw Error(f);
+  kit['EDWall-3D/'+f]=payload;
+}
 for(const pkgName of ['nwd-parser','rvm-parser']){
   tree(kit,join(root,'packages',pkgName),'EDWall-3D/node_modules/@edwall-3d/'+pkgName,true,true);
 }

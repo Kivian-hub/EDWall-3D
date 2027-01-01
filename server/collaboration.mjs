@@ -4,10 +4,12 @@
 // This is a training slice, not a production identity provider.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { validGrant } from './model-scope.mjs';
 import { executeIntent } from './request-intent.mjs';
 
 export const COLLAB_ROLE_POLICY_SCHEMA = 'ew05-3d-role-policy-1';
 export const COLLAB_ROLE_POLICY_SCHEMA_V2 = 'ew06-3d-role-policy-2';
+export const MODEL_ROLE_POLICY = 'edwall.3d.scope-1';
 export const COLLAB_SESSION_COOKIE = 'tectum_actor_session';
 export const COLLAB_PROPOSALS_KEY = 'ew05.collab.proposals.v1';
 export const COLLAB_ROLES = Object.freeze({ reader: 1, editor: 2, approver: 3 });
@@ -21,13 +23,18 @@ function validProjects(projects) {
 /** Validate a parsed role policy (v1 legacy bearer or v2 project-scoped) for backup/restore. */
 export function collaborationRolePolicyIssue(policy) {
   if (!policy || typeof policy !== 'object' || Array.isArray(policy) ||
-      (policy.schema !== COLLAB_ROLE_POLICY_SCHEMA && policy.schema !== COLLAB_ROLE_POLICY_SCHEMA_V2)) return 'role-policy-schema';
+      (policy.schema !== COLLAB_ROLE_POLICY_SCHEMA && policy.schema !== COLLAB_ROLE_POLICY_SCHEMA_V2 && policy.schema !== MODEL_ROLE_POLICY)) return 'role-policy-schema';
   if (!Array.isArray(policy.actors)) return 'role-policy-actors';
   const ids = new Set(), tokens = new Set();
   for (const actor of policy.actors) {
     if (!actor || typeof actor !== 'object' || Array.isArray(actor) || typeof actor.id !== 'string' || !actor.id ||
         typeof actor.token !== 'string' || !actor.token || !Object.hasOwn(COLLAB_ROLES, actor.role) ||
         (actor.active !== undefined && typeof actor.active !== 'boolean')) return 'role-policy-actor';
+    if (policy.schema===MODEL_ROLE_POLICY) {
+      if (!Array.isArray(actor.grants) || !Number.isSafeInteger(actor.epoch) || actor.epoch<1 ||
+          !actor.grants.every(g=>validGrant(g,actor)) || !validProjects(actor.projects) ||
+          actor.projects.some(p=>p!=='primary')) return 'role-policy-scope';
+    } else if (Object.hasOwn(actor,'grants')) return 'role-policy-scope';
     if (actor.projects !== undefined && !validProjects(actor.projects)) return 'role-policy-actor-projects';
     if (policy.schema === COLLAB_ROLE_POLICY_SCHEMA_V2 && !validProjects(actor.projects)) return 'role-policy-actor-projects';
     if (ids.has(actor.id) || tokens.has(actor.token)) return 'role-policy-actor';
@@ -91,7 +98,8 @@ export function actorCanCreateProject(actor) {
   return !Array.isArray(actor?.projects) || actor.projects.includes('*');
 }
 
-const credentialVersion = actor => createHash('sha256').update(actor.token).digest('hex');
+const credentialVersion = actor => createHash('sha256').update(actor.grants ?
+  JSON.stringify([actor.token,actor.epoch,actor.grants,actor.projects,actor.role,actor.work]):actor.token).digest('hex');
 
 /** Strip a project prefix so separate approver rules also apply inside /projects/<id>. */
 export function requiredCollaborationRole(method, pathname) {
@@ -134,6 +142,15 @@ export function createCollaborationSessionStore({ ttlMs = 8 * 60 * 60 * 1000 } =
     },
     matches(token, actor) {
       return !!actor && actor.active!==false && entries.get(token)?.version===credentialVersion(actor);
+    },
+    extendModelSession(token,before,after) {
+      const row=entries.get(token);
+      if(!row || row.expiresAtMs<=Date.now() || !this.matches(token,before) || row.actorId!==before.id ||
+        !before.work || !after.active || !Array.isArray(after.grants) || after.grants.length<=before.grants.length ||
+        !after.grants.every(g=>validGrant(g,after) && g.role===after.work?.role) ||
+        JSON.stringify({...after,grants:after.grants.slice(0,before.grants.length)})!==JSON.stringify(before))return false;
+      row.version=credentialVersion(after);
+      return true;
     },
     denied(token, project, action) {
       const row=entries.get(token);
@@ -212,6 +229,16 @@ export function authorizeCollaborationRequest({ request, method, pathname, polic
   const required = requiredCollaborationRole(method, pathname);
   const project = collaborationProjectForPathname(pathname);
   if (project && !actorCanAccessProject(actor, project)) return fail(403, 'PROJECT_FORBIDDEN', 'Actor has no access to project ' + project + '.');
+  if (policy.schema===MODEL_ROLE_POLICY) {
+    if (!sessionToken) return fail(401,'SESSION_REQUIRED','Use a named login.');
+    const read=method==='GET' && ['/','/review.css','/review.js','/api/auth/session',
+      '/review/three.module.js','/review/three.core.js',
+      '/review/pdf.min.mjs','/review/pdf.worker.min.mjs',
+      '/review/net-fetch.mjs','/review/errors.mjs','/review/policy.mjs','/review/allowlist.mjs'].includes(pathname);
+    const write=method==='POST' && ['/api/model-review','/api/auth/logout'].includes(pathname);
+    if (!read && !write) return fail(403,'SCOPE_REQUIRED','Use the scoped model review.');
+    return {allowed:true,actor:publicActor(actor),scoped:actor,auth:{mode,token:sessionToken}};
+  }
   if (COLLAB_ROLES[actor.role] < COLLAB_ROLES[required]) {
     const denied=fail(403, 'ROLE_FORBIDDEN', 'Role ' + actor.role + ' cannot perform ' + required + ' action.');
     const action=pathname.endsWith('/api/models')?'model':pathname.endsWith('/api/backup.zip')?'backup':

@@ -2,7 +2,7 @@ import { element } from '../features/dom-helpers.js';
 import { t } from '../i18n.js';
 
 export function createSceneSelection(ctx) {
-  async function chooseTag(code, focus, reveal = false, nwdSelection, current = () => true) {
+  async function chooseTag(code, focus, reveal = false, nwdSelection, current = () => true, physicalId) {
     const location = ctx.nwdTagLocations.get(code);
     if (!nwdSelection && location && ctx.isCurrentNwdView(location.view)) {
       if (focus && !ctx.report) {
@@ -40,6 +40,9 @@ export function createSceneSelection(ctx) {
       if (!current() || revision !== ctx.selectionRevision || (nwdSelection && !ctx.isCurrentNwdView(nwdSelection.view))) return;
       ctx.activeNwd = nwdSelection;
       ctx.activeTag = result;
+      if(physicalId && !nwdSelection && result.geometryIds.includes(physicalId) && !ctx.checkedSelection?.size && !ctx.checkedNwd.size){
+        ctx.bulkSearchGeometry={revision,ids:[physicalId],source:'pick'};
+      }
       ctx.activeGroup = undefined;
       if (!ctx.checkedSelection?.size && ctx.activeSetId === undefined) ctx.checkedSelection = undefined;
       if (!ctx.checkedSelection && !ctx.checkedNwd.size) ctx.isolated = false;
@@ -131,11 +134,7 @@ export function createSceneSelection(ctx) {
         ctx.toaster.show(next ? t('main.addedToSelection', { code, count: ctx.checkedSelection.size }) : t('main.removedFromSelection', { code }));
         return;
       }
-      await chooseTag(code, false, true);
-      if (ctx.activeTag?.code === code && !ctx.checkedSelection && !ctx.checkedNwd.size && ctx.activeTag.geometryIds.length > 1) {
-        ctx.bulkSearchGeometry = { revision:ctx.selectionRevision, ids:[guid], source:'pick' };
-        ctx.showModel();
-      }
+      await chooseTag(code,false,true,undefined,undefined,guid);
     } catch (error) {
       if (revision === ctx.selectionRevision) ctx.selectionStatus.textContent = error.message;
     }

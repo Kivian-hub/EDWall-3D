@@ -166,6 +166,10 @@ export function setupIfcImport({ write, onImported, toaster }) {
           });
         }
         const row = grouped.get(code);
+        for (const [key,field] of [['module','EDWall.Module'],['discipline','EDWall.Discipline']]) {
+          const value=el.psets?.[field] || '';
+          row[key]=row.globalIds.length && row[key]!==value ? '' : value;
+        }
         row.globalIds.push(el.guid);
         for (const attr of checked) {
           const value = extractIfcFieldValue(el, attr);

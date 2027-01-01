@@ -560,3 +560,38 @@
 @media (max-width: 760px) {
   .hdr-cmd-btn span { display: none; }
 }
+/* Desktop zoom: keep the offline indicator inside the header. */
+@media screen and (min-width:1281px) {
+  html:not(.compact-ui) .portable-mode .portal-header { flex-wrap:wrap; }
+  html:not(.compact-ui) .portable-mode .portal-tools,
+  html:not(.compact-ui) .portable-mode .header-utilities { max-width:100%; flex-wrap:wrap; }
+}
+.pair-inspection {display:grid; gap:6px; margin-block:10px; overflow-wrap:anywhere}
+.pair-inspection button {white-space:normal; text-align:start}
+.pair-status:empty {display:none}
+dialog.pair-frames {
+  width:min(92vw, 1440px); max-height:90vh; overflow:auto; padding:18px;
+  box-sizing:border-box; color:var(--glass-ink); background:var(--glass-surface);
+  border:1px solid var(--glass-rim); border-radius:var(--r-lg);
+}
+.pair-frames::backdrop {background:rgb(10 23 42 / 60%)}
+.pair-frames header {display:flex; align-items:center; justify-content:space-between; gap:16px}
+.pair-frames h3, .pair-frames figure {margin:0}
+.pair-frames p {margin:8px 0 16px; color:var(--glass-muted)}
+.pair-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+.pair-frames figcaption {border-inline-start:5px solid #008eb3; padding-inline:10px; overflow-wrap:anywhere; font-weight:600}
+.pair-frames figure+figure figcaption {border-color:#f28c28}
+.pair-frames code {display:block; margin-block:4px 10px; font-weight:400}
+.pair-frames canvas {width:100%; height:auto; display:block; border-radius:var(--r-md)}
+.pair-inspection button[data-side="0"] {border-inline-start:6px solid #008eb3}
+.pair-inspection button[data-side="1"] {border-inline-start:6px solid #f28c28}
+.pair-inspection button[aria-pressed=true] {outline:2px solid currentColor;outline-offset:1px}
+.audit-options { display:grid; gap:.6rem; margin-block:.75rem; min-width:0; }
+.audit-options label:not([hidden]) { display:flex; align-items:center; gap:.5rem; overflow-wrap:anywhere; }
+.audit-options select { flex:1; min-width:0; max-width:100%; }
+.audit-options details { max-height:26vh; overflow:auto; }
+.audit-options summary { cursor:pointer; }
+.audit-options details label { padding:.25rem; }
+.audit-options input { flex:none; width:1rem; height:1rem; }
+#confirm-dialog:has(.audit-options) { width:min(36rem,94vw); max-height:92vh; overflow:auto; }
+#compare-guid { width:100%; min-width:0; box-sizing:border-box; margin-block:.5rem; }

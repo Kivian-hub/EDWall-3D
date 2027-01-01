@@ -1,5 +1,6 @@
 import { exportTagsWorkbookBytes } from '../core/excel/excel-export.mjs';
 import { currentLanguage, setI18nText, t } from './i18n.js';
+import { chooseProjection } from './audit-selection.js';
 import { auditScope } from './audit-scope.js';
 
 const limit = 32 * 1024 * 1024;
@@ -89,7 +90,7 @@ async function deliver(port, nonce, tags, standard, project, recheck) {
   return sha256;
 }
 
-export function startExchange({ runtime, soma, modelTags, getTags, store, sceneCounts, confirmDialog, open, initialize, notify }) {
+export function startExchange({ runtime, soma, modelTags, getTags, selectedTags, store, sceneCounts, confirmDialog, open, initialize, notify }) {
   if (location.protocol !== 'file:' || window.top !== window) return initialize();
   const button = document.createElement('button');
   button.type = 'button';
@@ -131,36 +132,53 @@ export function startExchange({ runtime, soma, modelTags, getTags, store, sceneC
       };
       unchanged();
       if (!rows.length) return show('error', t('exchange.noAccess', { total: tags.length }));
-      const message = [
-        t('exchange.project', { project: key }),
+      const selected=selectedTags();
+      const picked=JSON.stringify(selected.map(r=>[r.code,r.geometryIds]));
+      const options=chooseProjection(rows,selected,key);
+      const message = projected => [
+        t('exchange.project', { project: options.project.value }),
         standard ? t('exchange.standard', standard) : t('exchange.noStandard'),
         '',
         t('exchange.scope', { total: tags.length, ...sceneCounts() }),
-        t('exchange.allowed', { excluded: tags.length - rows.length, count: rows.length }),
+        t('exchange.allowed', { excluded: tags.length - rows.length, count:new Set(projected.map(row=>row.code)).size }),
+        ...(projected.some(row=>row.modelFields)?[t('exchange.objectCount',{count:projected.length})]:[]),
         t(policy ? 'exchange.policy' : 'exchange.local'),
         '',
         t('exchange.excluded', { count:catalog.length - tags.length }),
-        t('exchange.contents')
+        t('exchange.contents'), t('exchange.portable')
       ].join('\n');
-      if (!await confirmDialog({
-        title: t('exchange.preview'), message, confirmLabel: t('exchange.send'), danger: false
-      })) return;
+      const note=document.getElementById('confirm-note');
+      const submit=document.getElementById('confirm-submit');
+      function update(){
+        let projected=[];
+        try { projected=options.projection(); } catch { /* empty or ambiguous selection */ }
+        submit.disabled=!projected.length;
+        note.textContent=message(projected);
+      }
+      options.container.addEventListener('change',update);
+      try {
+        note.after(options.container);
+        const confirmed=confirmDialog({title:t('exchange.preview'),message:message([]),confirmLabel:t('exchange.send'),danger:false});
+        update();
+        if(!await confirmed)return;
+      } finally { options.container.remove();submit.disabled=false; }
       unchanged();
+      const outgoing=options.projection();
       const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
-      show('sending', t('exchange.sending', { count: rows.length }));
+      show('sending', t('exchange.sending', { count: outgoing.length }));
       port = await connectAudit(nonce);
       unchanged();
-      const sha256 = await deliver(port, nonce, rows, standard, key, async () => {
+      const sha256 = await deliver(port, nonce, outgoing, standard, options.project.value, async () => {
         const latest = await modelTags();
         const next = await scope(latest);
         unchanged();
-        if (policy !== next.policy || JSON.stringify(latest) !== JSON.stringify(tags) ||
+        if (JSON.stringify(selectedTags().map(r=>[r.code,r.geometryIds]))!==picked || policy !== next.policy || JSON.stringify(latest) !== JSON.stringify(tags) ||
             JSON.stringify(next.rows) !== JSON.stringify(rows)) {
           throw new Error(t('exchange.changed'));
         }
       });
-      const saved = await log(project, { direction: 'outbound', sha256, count: rows.length, standard });
-      show('received', t('exchange.received', { count: rows.length }) + saved);
+      const saved = await log(project, { direction: 'outbound', sha256, count: outgoing.length, standard });
+      show('received', t('exchange.received', { count: outgoing.length }) + saved);
     } catch (error) { show('error', error.message); }
     finally { port?.close(); button.disabled = false; }
   };

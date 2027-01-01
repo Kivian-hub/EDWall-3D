@@ -127,6 +127,15 @@ export function buildXlsxBytes(sheet) {
 }
 
 function tagsSheet(tags, lang = 'ru', project) {
+  if (tags.some(row => row.modelFields)) {
+    const fields = Object.keys(tags[0].modelFields);
+    if (!fields.length || !project || tags.some(row => !row.modelFields || row.geometryIds.length !== 1 ||
+        JSON.stringify(Object.keys(row.modelFields)) !== JSON.stringify(fields))) throw Error('Invalid projection');
+    const en = lang === 'en';
+    const headers = [en?'Tag':'Тег','GlobalId',...fields,en?'Model project':'Проект модели'];
+    const rows = tags.map(row => [row.code,row.geometryIds[0],...fields.map(f=>row.modelFields[f]),project]);
+    return {sheetName:en?'Tag Register':'Реестр тегов', headers, rows, widths:headers.map(h=>Math.max(20,Math.min(54,h.length+4)))};
+  }
   const en = lang === 'en';
   const headers = en
     ? ['Tag', 'Name', 'Category', 'IFC Class', 'Discipline', 'Module', 'PBS', 'Storey', 'Status', 'GlobalId', '3D']

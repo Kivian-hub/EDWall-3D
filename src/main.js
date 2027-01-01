@@ -241,7 +241,7 @@ const app = {
   get viewer() { return viewer; }, set viewer(value) { viewer = value; },
   get write() { return write; },
 };
-Object.assign(app, { get });
+Object.assign(app, { get, inspectPair });
 const { renderCard } = createTagCardController(app);
 const { renderTree } = createCatalogTreeController(app);
 const { renderSelection } = createSelectionPanelController(app);
@@ -786,6 +786,9 @@ function showModel({ focus = false, overview = false, fullExtent = false } = {})
   const scope = selectionActive ? linked : geometryFor(tags).linked;
   const ids = selectedGeometryIds(chosen);
   const hiddenIds = collectHidden({ hiddenCodes, hiddenGeometry, tagsByCode, registryNwdGuids, nwdTreeViews });
+  if (bulkSearchGeometry?.revision===selectionRevision && bulkSearchGeometry.source==='pair' && bulkSearchGeometry.side) {
+    for(const id of bulkSearchGeometry.ids) if(id!==bulkSearchGeometry.side) hiddenIds.add(id);
+  }
   const cube = reportCubeSide && ids.length ? viewer.selectionCube(ids, reportCubeSide) : null;
   const localCube = !report && neighborhood?.revision === selectionRevision ? neighborhood.box : null;
   const region = isolated ? null : (cube || localCube);
@@ -984,6 +987,37 @@ tree?.addEventListener('keydown', (event) => {
   else if (event.key === 'Home') nextIdx = 0;
   else if (event.key === 'End') nextIdx = items.length - 1;
   items[nextIdx]?.focus();
+});
+
+function inspectPair(first,second) {
+  const ids=[first,second], rows=ids.map(id=>tagByGuid.get(id));
+  const projects=ids.map(id=>viewer?.getElementMeta(id)?.psets?.['EDWall.Project']);
+  if (!first || first===second || !projects[0] || projects[0]!==projects[1] || rows.some(r=>!r) ||
+      ids.some(id=>viewer.getLoadedModels().filter(layer=>viewer.getAllElementsMeta(layer.key).some(row=>row.guid===id)).length!==1)) return false;
+  datasetPaint={revision:selectionRevision+1,colors:new Map([[first,'#008eb3'],[second,'#f28c28']])};
+  commitProjectSelection(rows.map(row=>row.code),ids,true,{source:'pair'});
+  const label=get('scene-selected-object');
+  label.textContent=t('exchange.pairLegend',{first:rows[0].code,second:rows[1].code});
+  label.hidden=false;
+  return true;
+}
+
+search.addEventListener('keydown',event=>{
+  if (event.key!=='Enter' || event.isComposing || !search.value || !modelReady) return;
+  const key=search.value;
+  const matches=new Set();
+  if(tagsByCode.has(key))matches.add(key);
+  const ids=new Set();
+  if(tagByGuid.has(key)){matches.add(tagByGuid.get(key).code);ids.add(key);}
+  for(const item of viewer.getAllElementsMeta()){
+    if([item.psets?.['EDWall.RecordId'],item.psets?.['EDWall.Equipment']].includes(key) && tagByGuid.has(item.guid))
+      {matches.add(tagByGuid.get(item.guid).code);ids.add(item.guid);}
+  }
+  if(matches.size!==1)return;
+  event.preventDefault();
+  checkedSelection=undefined;
+  setCheckedNwd();
+  void chooseTag([...matches][0],true,true,undefined,undefined,ids.size===1?[...ids][0]:undefined);
 });
 
 search.addEventListener('input', () => {
@@ -2221,6 +2255,11 @@ if (window.__TECTUM_SNAPSHOT_REPORT__ || window.__TECTUM_SNAPSHOT_REPORT_URL__) 
     if (!isPortableMode()) void setupServerProjects({get, write, toaster, confirmDialog, clearSessionContext}).catch((error) => toaster.show(error.message));
     if (isPortableMode()) void startExchange({
       soma, getTags: () => tags,
+      selectedTags: () => {
+        const selected=selectedTags();
+        if(bulkSearchGeometry?.revision!==selectionRevision || !bulkSearchGeometry.ids?.length)return selected;
+        return bulkSearchGeometry.ids.map(id=>({code:tagByGuid.get(id)?.code,geometryIds:[id]}));
+      },
       modelTags: () => modelRows(tags,getLoadedLayerMetas(),nwdTagLocations,
         (view,ids) => isCurrentNwdView(view) ? viewer.nwdStates(view.session,ids) : []),
       initialize, notify: text => toaster.show(text),

@@ -39,6 +39,10 @@ import { isReportModelPath } from '../core/snapshot/report-policy.mjs';
 import { createSnapshotAccessGuard } from './snapshot-access.mjs';
 import { authorizeCollaborationRequest, collaborationRolePolicyIssue, handleCollaborationApi, createCollaborationSessionStore, loginCollaborationActor, COLLAB_SESSION_COOKIE, actorCanAccessProject, actorCanCreateProject } from './collaboration.mjs';
 import { createDurableJobRuntime } from './collaboration-jobs.mjs';
+import { reviewResources } from './review-resources.mjs';
+import { modelOffice } from './model-office.mjs';
+import { reviewRequest } from './model-review.mjs';
+import { coordinate, coordinationActions } from './coordination.mjs';
 import { accessPage } from './access-page.mjs';
 import { isAttBytes, isRvmBytes } from '@edwall-3d/rvm-parser';
 import { isNavisworksBytes, navisworksFormatFromName, NAVISWORKS_EXT_RE, NAVISWORKS_MESH_CACHE_VERSION } from '@edwall-3d/nwd-parser';
@@ -1463,6 +1467,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
         }
         if (!gate.allowed && gate.reference) return json(response,{code:gate.code,error:'Permission denied.',reference:gate.reference},gate.status,request);
         if (!gate.allowed) return apiError(response, gate.status, gate.error, gate.code, request);
+        request.tectumScoped = gate.scoped;
         request.tectumActor = gate.actor;
         request.tectumAuthSession = gate.auth?.token || '';
         request.tectumRevalidateActor = () => {
@@ -1485,6 +1490,25 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
         collaborationSessions.revoke(request.tectumAuthSession);
         response.setHeader('Set-Cookie', COLLAB_SESSION_COOKIE + '=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict');
         return json(response, { loggedOut: true }, 200, request);
+      }
+      if(request.tectumScoped) {
+        if (!isLoopback) return apiError(response,403,'Local session required.');
+        if(pathname==='/api/model-review'){
+          requireLocalOrigin(request);
+          const kind=request.headers['x-edwall-file'],workRole=request.tectumScoped.work?.role;
+          const upload=kind==='ifc' && (workRole==='R04'||workRole==='R01'&&request.tectumScoped.work.coordinator);
+          const pixels=kind==='capture' && workRole==='R04';
+          const input=await readJson(request,upload?49*1024*1024:pixels?5*1024*1024:256*1024);
+          if(upload && input?.action!=='office_upload'||pixels && input?.action!=='office_capture')
+            return apiError(response,400,'Unexpected file type.');
+          const execute=typeof input?.action==='string' && input.action.startsWith('office_')?modelOffice:
+            coordinationActions.has(input?.action)?coordinate:reviewRequest;
+          const {status,result}=await execute({policyFile:effectiveRolePolicyFile,dbPath,actor:request.tectumScoped,
+            input,revalidate:request.tectumRevalidateActor,
+            onRegistered:updated=>collaborationSessions.extendModelSession(request.tectumAuthSession,request.tectumScoped,updated)});
+          return json(response,result,status,request);
+        }
+        return await reviewResources(request,response,pathname,apiError);
       }
       const isHealth = pathname === '/api/health' && request.method === 'GET';
       if (!isLoopback && !isHealth) {

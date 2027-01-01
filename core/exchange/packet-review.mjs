@@ -141,7 +141,9 @@ function validateRows(kind,p){
     for(const row of p.objects){
       check(object(row) && (!Object.hasOwn(row,'id') || id(row.id)));
       const key=Object.hasOwn(row,'elementId')?row.elementId:row.id;
-      check(id(key) && !keys.has(key));
+      // IFC compressed GlobalId includes '$' and '_' at any non-leading position.
+      const ifc = Object.hasOwn(row,'elementId') && typeof key==='string' && /^[0-3][0-9A-Za-z_$]{21}$/.test(key);
+      check((id(key) || ifc) && !keys.has(key));
       keys.add(key);
       if(['tag','property','value'].some(name=>Object.hasOwn(row,name))){
         check(text(row.tag)&&text(row.property)&&typeof row.value==='string');
