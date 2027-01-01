@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { modelPoints, reviewLabel, issueChange } from '../server/office-page.mjs';
+import { coordinationSupport } from '../server/coordination-page.mjs';
 const ru=(_,value)=>value, en=value=>value;
 test('Model review labels are separate from field names, access codes and geometry',()=>{
   assert.equal(reviewLabel(ru,'enable'),'Предоставить доступ');
@@ -30,4 +31,19 @@ test('Audit reference shows the source and checksum without internal exchange co
   assert.match(source,/Выпуск Audit/);
   assert.match(source,/Пакет модели/);
   assert.match(source,/link.manifestSha256/);
+});
+
+test('Coordination findings display the translated status in the quality panel',()=>{
+  const plots=coordinationSupport.find(fn=>fn.name==='panelPlots');
+  const lines=[];
+  const display=plots({
+    el:()=>({}), t:ru, heading:()=>{}, number:String,
+    node:(_parent,tag,value)=>{
+      if(tag==='p')lines.push(value);
+      return {};
+    }
+  });
+  display({source:{},quality:[],overdue:[],collisions:[],trend:[],
+    rows:[{id:'17',status:'clear_on_recheck',author:'Андрей'}]});
+  assert.ok(lines.includes('17 · Устранено при повторной проверке · Андрей'));
 });

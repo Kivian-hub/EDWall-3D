@@ -1,3 +1,5 @@
+import { reviewLabel } from './office-page.mjs';
+
 // Served only to named sessions, with the existing same-origin gateway.
 export function coordinationPage({el,t,ask,clear,active,failure,context}){
   const {document,window}=globalThis;
