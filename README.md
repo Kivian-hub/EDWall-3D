@@ -2,6 +2,8 @@
 
 # EDWall-3D
 
+[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.01.2](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.01.2)
+
 EDWall-3D connects the equipment you see in a 3D model to the engineering records that describe it. Engineers and model coordinators can check which physical object a register entry refers to, trace a value back to its source and review what changed when a new model arrived.
 
 **[Download Portable for Edge or Chrome](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip)** · [Other downloads](#downloads) · [User guide](docs/README.md)

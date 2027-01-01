@@ -2,6 +2,8 @@
 
 # EDWall-3D
 
+[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.01.2](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.01.2)
+
 EDWall-3D связывает объекты трёхмерной модели с реестрами оборудования и технической документацией. Инженер может найти на модели оборудование из ведомости, проверить, к нему ли относятся характеристики и документы, и увидеть, какие привязки требуют пересмотра после обновления модели.
 
 **[Скачать Portable для Edge или Chrome](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip)** · [Другие варианты](#что-скачать) · [Руководство](docs/README.ru.md)
