@@ -2,7 +2,7 @@
 export const reviewPage = `<!doctype html><html lang="en"><meta charset="utf-8">
 <title>EDWall 3D · Model review</title>
 <link rel="stylesheet" href="/review.css">
-<main><header><strong>EDWall · 3D</strong><button id="theme">◐</button><button id="family">EIMS</button><button id="lang">RU</button><a href="/access" id="account">Account</a></header>
+<main><a class="skip" href="#project"></a><header><strong>EDWall · 3D</strong><button id="theme">◐</button><button id="auto"></button><button id="density"></button><button id="family"></button><button id="lang">RU</button><a href="/access" id="account">Account</a></header>
 <h1 id="title"></h1>
 <form><label><span id="projectLabel"></span><input id="project" required></label><label><span id="revisionLabel"></span><input id="revision" required></label>
 <label><span id="queryLabel"></span><input type="search" id="query"></label><button id="submit"></button></form>
@@ -23,13 +23,19 @@ export const reviewStyles = `
 :root[data-dark=yes]{color-scheme:dark;--text:#ebf5f1;--paper:#182122;--line:#506765;--accent:#80e2be}
 :root[data-family=eims][data-dark=yes]{--paper:#20242d;--accent:#93c3ff}
 @media screen{
-:root[data-family=studio]{--paper:#f6f7f9;--text:#09090b;--accent:#1354bb;--line:#c8ced8;--radius:12px}
-:root[data-family=studio][data-dark=yes]{--paper:#13151b;--text:#f3f4f6;--accent:#93bcff;--line:#414757}
+:root[data-family=studio]{--paper:#f6f7f9;--text:#09090b;--accent:#174fb7;--line:#818b99;--radius:8px}
+:root[data-family=studio][data-dark=yes]{--paper:#0d0e12;--text:#f3f4f6;--accent:#93bcff;--line:#737e93}
 [data-family=studio] main{max-width:none;padding:1rem;font-size:14px}
 [data-family=studio] :is(button,input[type=search]){border-radius:999px}
-[data-family=studio] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-family] :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[data-density=compact] :is(header,form,article,.actions,#workbench .actions){gap:.55rem;padding:.6rem 0}
+[data-density=compact] :is(button,select,input:not([type=checkbox])){padding:.25rem .65rem}
+[data-family] header{align-items:center}
+#auto[aria-pressed=true]{background:var(--accent);color:var(--paper)}
+.skip:not(:focus){position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.skip:focus{display:inline-block}
 }
-@media print{@page{size:A4;margin:15mm} :root[data-family]{--paper:white;--text:black;--accent:black;color-scheme:light} header,button{display:none!important}}
+@media print{@page{size:A4;margin:15mm} :root[data-family][data-dark]{--paper:white;--text:black;--accent:black;color-scheme:light} .skip,header,button{display:none!important} .matrix{overflow:visible} .matrix table{font-size:9pt} .matrix :is(td,th){white-space:normal;overflow-wrap:anywhere}}
 body{margin:0;background:var(--paper);color:var(--text);font:16px/1.5 system-ui}
 main{max-width:72rem;margin:auto;padding:2rem}header,form,article,.actions{display:flex;gap:1rem;flex-wrap:wrap;align-items:end;border-bottom:1px solid var(--line);padding:1rem 0}
 strong{margin-right:auto;font-size:1.35rem}h1,button,a{color:var(--accent)}input,button,select{font:inherit;padding:.5rem .85rem;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);display:block;max-width:100%}button{cursor:pointer;font-weight:600}button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}article{overflow-wrap:anywhere}details{margin-top:1rem}summary{cursor:pointer;font-weight:600}
@@ -56,11 +62,35 @@ figure{margin:2rem 0;max-width:100%}.barplot{--labels:min(12rem,36%);font-varian
 .barrow output{text-align:right}
 @media(max-width:55rem){main{padding:1rem}.matrix td{font-size:.9rem}header{gap:.6rem}}`;
 export function reviewClient(netFetch,initCoordination,initOffice,drawings) {
-  const {document,window,localStorage}=globalThis;
+  const {document,window}=globalThis;
   const el=id=>document.getElementById(id);
   const html=document.documentElement;
-  const pref=key=>localStorage.getItem('edwall.review.'+key);
-  const set=(key,v)=>localStorage.setItem('edwall.review.'+key,v);
+  const preferences=new Map();
+  function pref(key){
+    if(preferences.has(key))return preferences.get(key);
+    try{return window.localStorage.getItem('edwall.review.'+key);}catch{return null;}
+  }
+  function set(key,value){
+    preferences.set(key,value);
+    try{
+      const name='edwall.review.'+key;
+      if(value===null)window.localStorage.removeItem(name);
+      else window.localStorage.setItem(name,value);
+    }catch{/* The selection still applies to this window. */}
+  }
+  const url=new URL(window.location.href);
+  const requested=url.searchParams;
+  const choices={family:['atlas','eims','studio'],density:['normal','compact'],theme:['auto','light','dark'],lang:['ru','en']};
+  let changed=false;
+  for(const [key,values] of Object.entries(choices)){
+    const value=requested.get(key);
+    if(!values.includes(value))continue;
+    if(key==='theme')set('dark',({auto:null,dark:'yes',light:'no'})[value]);
+    else set(key,value);
+    requested.delete(key);
+    changed=true;
+  }
+  if(changed)window.history.replaceState(window.history.state,'',url);
   const t=(en,ru)=>pref('lang')==='ru'?ru:en;
   let generation=0,selected=[],account='',panel,office;
   const media=window.matchMedia('(prefers-color-scheme: dark)');
@@ -70,10 +100,19 @@ export function reviewClient(netFetch,initCoordination,initOffice,drawings) {
     office?.render();
     html.lang=t('en','ru');
     html.dataset.family=['atlas','eims','studio'].includes(pref('family'))?pref('family'):'atlas';
-    html.dataset.dark=pref('dark')||(media.matches?'yes':'no');
-    el('family').textContent={atlas:'Atlas',eims:'EIMS',studio:'Spatial Studio'}[nextFamily()];
+    const automatic=!['yes','no'].includes(pref('dark'));
+    html.dataset.dark=automatic?(media.matches?'yes':'no'):pref('dark');
+    html.dataset.density=pref('density')==='compact'?'compact':'normal';
+    const theme=automatic?'auto':html.dataset.dark==='yes'?'dark':'light';
+    el('account').href='/access?'+new URLSearchParams({lang:html.lang,family:html.dataset.family,density:html.dataset.density,theme});
+    document.querySelector('.skip').textContent=t('Go to project','Перейти к проекту');
+    el('auto').textContent=t('System theme','Как в системе');
+    el('auto').setAttribute('aria-pressed',String(automatic));
+    el('density').textContent=html.dataset.density==='compact'?t('Normal spacing','Обычная плотность'):t('Compact spacing','Компактно');
+    el('family').textContent={atlas:'Atlas',eims:'EIMS',studio:'Spatial Studio'}[html.dataset.family];
+    el('family').title=t('Switch interface','Сменить интерфейс');
     el('lang').textContent=t('RU','EN');
-    el('theme').textContent=html.dataset.dark==='yes'?t('Light','Светлая'):t('Dark','Тёмная');
+    el('theme').textContent=html.dataset.dark==='yes'?t('Light theme','Светлая тема'):t('Dark theme','Тёмная тема');
     el('account').textContent=t('Account','Учётная запись');
     el('projectLabel').textContent=t('Project','Проект');
     el('revisionLabel').textContent=t('Revision','Редакция');
@@ -86,14 +125,17 @@ export function reviewClient(netFetch,initCoordination,initOffice,drawings) {
       report:['Report','Отчёт'],chart:['Chart','Диаграмма'],dashboard:['Dashboard','Сводка']};
     for(const [id,values] of Object.entries(labels))el(id).textContent=t(...values);
     el('title').textContent=t('Model review','Проверка модели');
+    document.title='EDWall 3D · '+el('title').textContent;
   }
   render();
-  media.addEventListener('change',()=>{if(!pref('dark'))render();});
+  media.addEventListener('change',()=>{if(el('auto').getAttribute('aria-pressed')==='true')render();});
   document.addEventListener('keydown',e=>{
     if(!e.isComposing&&!e.altKey&&!e.shiftKey&&(e.ctrlKey||e.metaKey)&&e.code==='KeyK'&&!document.querySelector('dialog[open]')){
       e.preventDefault();el('query').focus();el('query').select();
     }
   });
+  el('auto').onclick=()=>{set('dark',null);render();};
+  el('density').onclick=()=>{set('density',html.dataset.density==='compact'?'normal':'compact');render();};
   el('family').onclick=()=>{set('family',nextFamily());render();};
   el('theme').onclick=()=>{set('dark',html.dataset.dark==='yes'?'no':'yes');render();};
   el('lang').onclick=()=>{set('lang',t('ru','en'));render();};
@@ -103,7 +145,9 @@ export function reviewClient(netFetch,initCoordination,initOffice,drawings) {
     selected=[];el('save').disabled=true;
     generation++;el('rows').replaceChildren();el('status').textContent='';
   }
-  const filters=reviewFilters({el,storage:window.sessionStorage});
+  let storage;
+  try{storage=window.sessionStorage;}catch{/* No persistence in this profile. */}
+  const filters=reviewFilters({el,storage});
   function revoke(){
     filters.reset();
     clear();account='';

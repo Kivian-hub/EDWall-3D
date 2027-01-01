@@ -134,3 +134,28 @@ test('EW-06 D3-1 named sessions expire and logout is cookie-only', async (t) => 
   await new Promise(r => setTimeout(r, 80)); const expired = await cookieGet(portal, session.cookie, '/api/tags'); assert.equal(expired.status, 401); assert.equal(expired.json.code, 'SESSION_INVALID');
   const staticLogout = await fetch(portal.url + '/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKENS.reader1 } }); assert.equal(staticLogout.status, 400); assert.equal((await staticLogout.json()).code, 'SESSION_REQUIRED');
 });
+
+test('Project access carries only display choices through sign-in without scripts', async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'access-display-'));
+  const rolePolicyFile=join(dir,'policy.json'),dbPath=join(dir,'tags.sqlite');
+  const reader={id:'reader1',role:'reader',token:TOKENS.reader1,projects:['primary']};
+  await writeFile(rolePolicyFile,JSON.stringify({schema:V2,trainingOnly:true,actors:[reader]}));
+  const portal=await startPortal({port:0,dbPath,rolePolicyFile});
+  t.after(async()=>{await portal.close();await rm(dir,{recursive:true,force:true});});
+  const path='/access?lang=ru&family=studio&density=compact&theme=dark';
+  const page=await fetch(portal.url+path+'&comment=private');
+  assert.match(page.headers.get('content-security-policy'),/default-src 'none'/);
+  const html=await page.text();
+  assert.doesNotMatch(html,/<script|private/);
+  assert.match(html,/lang="ru" data-family="studio" data-theme="dark" data-density="compact"/);
+  assert.match(html,/Оформление/);
+  const result=await fetch(portal.url+path+'&comment=private',{method:'POST',redirect:'manual',
+    headers:{Origin:portal.url},body:new URLSearchParams({account:reader.id,credential:reader.token})});
+  assert.equal(result.status,303);
+  assert.equal(result.headers.get('location'),path);
+  const Cookie=result.headers.get('set-cookie').split(';')[0];
+  const projects=await fetch(portal.url+path,{headers:{Cookie}});
+  assert.match(await projects.text(),/href="\/\?lang=ru&amp;family=studio&amp;density=compact&amp;theme=dark"/);
+  const fallback=await fetch(portal.url+'/access?theme=private&density=private&family=private');
+  assert.doesNotMatch(await fallback.text(),/private/);
+});
