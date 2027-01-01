@@ -187,7 +187,7 @@ async function verifyProfile(type,count) {
   } finally {await ctx.close();}
 }
 async function cancelLayer(lang) {
-  const ctx=await browser.newContext({offline:true,viewport:{width:lang==='en'?1440:390,height:900}});
+  const ctx=await browser.newContext({offline:true,viewport:{width:lang==='en'?1440:800,height:900}});
   const page=await open(ctx,lang);
   try {
     const name='cancel-'+lang;

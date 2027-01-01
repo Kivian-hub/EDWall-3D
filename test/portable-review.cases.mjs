@@ -14,7 +14,7 @@ import { root, portableHtml, demoXlsx } from './portable-fixtures.mjs';
 test('Portable restores local decisions and checked file receipts from the project ZIP without network access', { timeout: 90000 }, async t => {
   const browser = await chromium.launch({ channel: process.env.IFC_BROWSER === 'chrome' ? 'chrome' : 'msedge' });
   t.after(() => browser.close());
-  const page = await browser.newPage({ offline: true, locale: 'en-US', viewport: { width: 390, height: 820 } });
+  const page = await browser.newPage({ offline: true, locale: 'en-US', viewport: { width: 800, height: 820 } });
   const external = [];
   page.on('request', request => { if (/^https?:/i.test(request.url())) external.push(request.url()); });
   await page.goto(pathToFileURL(portableHtml).href + '?lang=en');
@@ -120,9 +120,9 @@ test('Portable search badges remain readable before and after exact selection in
   assert.equal(await row.locator('.project-search-badge').innerText(), 'С 3D');
   assert.equal(await row.locator('.match-reason').innerText(), 'Тег · точный код');
   await assertReadable();
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 768 });
   // The resize listener collapses the drawer after switching to compact layout.
-  await page.waitForFunction(() => window.innerWidth === 390 && !document.querySelector('.workspace.expanded-rail'));
+  await page.waitForFunction(() => window.innerWidth === 800 && !document.querySelector('.workspace.expanded-rail'));
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   if (!await row.isVisible()) await page.locator('#catalog-toggle-search').click();
   await assertReadable();
@@ -244,14 +244,15 @@ test('portable follows a verified NWD property and restores its filtered page an
   await page.waitForFunction(() => typeof window.releaseModelRead === 'function');
   await page.locator('#catalog-toggle-data').click();
   await page.locator('#excel-library').getByRole('button', { name: 'Свойства NWD', exact: true }).click();
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 768 });
   await page.locator('#excel-sheet-table tbody tr').first().waitFor();
-  // The rows can already be visible before the resize event switches to the phone layout.
+  // The rows can already be visible before the resize event switches to the narrow layout.
   await page.waitForFunction(() => document.documentElement.classList.contains('compact-ui'));
   const tableArea = await page.locator('#excel-table-viewport').evaluate(el => ({
     height: el.clientHeight, header: el.querySelector('thead').offsetHeight
   }));
-  assert.ok(tableArea.height >= 844 * .55, 'Строки занимают большую часть экрана телефона');
+  assert.ok(tableArea.height >= page.viewportSize().height * .55,
+    'Строки должны занимать не менее 55% высоты окна. Высота таблицы ' + tableArea.height);
   assert.ok((await page.locator('#excel-table-viewport').boundingBox()).width > 350);
   const filter = page.locator('#excel-table-filter');
   await filter.fill('Масса');

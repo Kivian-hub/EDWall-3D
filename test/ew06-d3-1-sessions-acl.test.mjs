@@ -34,7 +34,7 @@ test('A user can keep one refusal for lookup by an authorised project approver a
   t.after(async()=>{await portal.close(); await rm(dir,{recursive:true,force:true});});
   const session=(await login(portal,reader.id)).cookie;
   const deny=async()=>{
-    const r=await fetch(portal.url+'/api/export/tags.xlsx',{method:'POST',headers:{Cookie:session},
+    const r=await fetch(portal.url+'/api/export/tags.xlsx',{method:'POST',headers:{Origin: portal.url, Cookie:session},
       body:JSON.stringify({codes:['PRIVATE-700']})});
     assert.equal(r.status,403);return (await r.json()).reference.id;
   };
@@ -103,19 +103,21 @@ test('EW-06 D3-1 named login sessions and per-project ACL', async (t) => {
   const el = await login(portal, 'editor1'); assert.equal(el.status, 200); assert.deepEqual(el.json.actor.projects.sort(), ['primary', idB].sort());
   const editorList = await cookieGet(portal, el.cookie, '/api/projects'); assert.deepEqual(editorList.json.projects.map(p => p.path).sort(), ['/', pathB].sort());
   const deniedCreate = await postJson(portal.url + '/api/projects', null, { name: 'must be denied' }, 'POST');
-  const createWithCookie = await fetch(portal.url + '/api/projects', { method: 'POST', headers: { Cookie: el.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'must be denied' }) }); assert.equal(createWithCookie.status, 403); assert.equal((await createWithCookie.json()).code, 'PROJECT_FORBIDDEN');
-  const imported = await fetch(portal.url + pathB + '/api/excel-import', { method: 'POST', headers: { Cookie: el.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'EW06 B only source', source: 'ew06-b.xlsx', sheet: 'Tags', tagColumn: 0, headerRow: 1, headers: ['Tag', 'Zone'], rows: [['EW06-B01', 'North']] }) }); assert.equal(imported.status, 201);
+  const createWithCookie = await fetch(portal.url + '/api/projects', { method: 'POST', headers: { Origin: portal.url, Cookie: el.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'must be denied' }) }); assert.equal(createWithCookie.status, 403); assert.equal((await createWithCookie.json()).code, 'PROJECT_FORBIDDEN');
+  const imported = await fetch(portal.url + pathB + '/api/excel-import', { method: 'POST', headers: { Origin: portal.url, Cookie: el.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'EW06 B only source', source: 'ew06-b.xlsx', sheet: 'Tags', tagColumn: 0, headerRow: 1, headers: ['Tag', 'Zone'], rows: [['EW06-B01', 'North']] }) }); assert.equal(imported.status, 201);
   assert.equal((await cookieGet(portal, el.cookie, pathB + '/api/tags')).json.tags[0].code, 'EW06-B01'); assert.equal((await cookieGet(portal, el.cookie, '/api/tags/EW06-B01')).status, 404);
   const prop = await postJson(portal.url + pathB + '/api/collab/proposals', null, { title: 'EW06 project B approval' });
-  const propCookie = await fetch(portal.url + pathB + '/api/collab/proposals', { method: 'POST', headers: { Cookie: el.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'EW06 project B approval' }) }); assert.equal(propCookie.status, 201); const proposal = await propCookie.json();
-  const ownDecision = await fetch(portal.url + pathB + '/api/collab/proposals/' + proposal.id + '/decision', { method: 'POST', headers: { Cookie: el.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'approve' }) }); assert.equal(ownDecision.status, 403); assert.equal((await ownDecision.json()).code, 'ROLE_FORBIDDEN');
+  const propCookie = await fetch(portal.url + pathB + '/api/collab/proposals', { method: 'POST', headers: { Origin: portal.url, Cookie: el.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'EW06 project B approval' }) }); assert.equal(propCookie.status, 201); const proposal = await propCookie.json();
+  const ownDecision = await fetch(portal.url + pathB + '/api/collab/proposals/' + proposal.id + '/decision', { method: 'POST', headers: { Origin: portal.url, Cookie: el.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'approve' }) }); assert.equal(ownDecision.status, 403); assert.equal((await ownDecision.json()).code, 'ROLE_FORBIDDEN');
   const al = await login(portal, 'approver1'); assert.equal(al.status, 200);
-  const approved = await fetch(portal.url + pathB + '/api/collab/proposals/' + proposal.id + '/decision', { method: 'POST', headers: { Cookie: al.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'approve', reason: 'project ACL + prefix-aware approver' }) }); assert.equal(approved.status, 200); assert.equal((await approved.json()).decidedBy, 'approver1');
-  const admin = await login(portal, 'admin1'); assert.equal(admin.status, 200); const wildcardCreate = await fetch(portal.url + '/api/projects', { method: 'POST', headers: { Cookie: admin.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'EW06 wildcard-created project' }) }); assert.equal(wildcardCreate.status, 201);
+  const approved = await fetch(portal.url + pathB + '/api/collab/proposals/' + proposal.id + '/decision', { method: 'POST', headers: { Origin: portal.url, Cookie: al.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'approve', reason: 'project ACL + prefix-aware approver' }) }); assert.equal(approved.status, 200); assert.equal((await approved.json()).decidedBy, 'approver1');
+  const admin = await login(portal, 'admin1'); assert.equal(admin.status, 200); const wildcardCreate = await fetch(portal.url + '/api/projects', { method: 'POST', headers: { Origin: portal.url, Cookie: admin.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'EW06 wildcard-created project' }) }); assert.equal(wildcardCreate.status, 201);
   const next = actors.map(a => a.id === 'reader1' ? { ...a, active: false } : a); await writePolicy(next);
   const revoked = await cookieGet(portal, rl.cookie, '/api/tags'); assert.equal(revoked.status, 403); assert.equal(revoked.json.code, 'ACTOR_REVOKED');
   await writePolicy(actors);
-  const logout = await fetch(portal.url + '/api/auth/logout', { method: 'POST', headers: { Cookie: el.cookie } }); assert.equal(logout.status, 200); assert.match(logout.headers.get('set-cookie') || '', /Max-Age=0/);
+  const withoutOrigin = await fetch(portal.url + '/api/auth/logout', { method: 'POST', headers: { Cookie: el.cookie } });
+  assert.equal(withoutOrigin.status, 403);
+  const logout = await fetch(portal.url + '/api/auth/logout', { method: 'POST', headers: { Origin: portal.url, Cookie: el.cookie } }); assert.equal(logout.status, 200); assert.match(logout.headers.get('set-cookie') || '', /Max-Age=0/);
   const afterLogout = await cookieGet(portal, el.cookie, '/api/tags'); assert.equal(afterLogout.status, 401); assert.equal(afterLogout.json.code, 'SESSION_INVALID');
   assert.equal((await fetch(portal.url + '/api/tags', { headers: { Authorization: 'Bearer ' + TOKENS.editor1 } })).status, 200, 'logout only revokes the named session, not the static bearer');
   assert.equal((await cookieGet(portal, al.cookie, '/api/tags')).status, 200, 'another named session is unaffected');

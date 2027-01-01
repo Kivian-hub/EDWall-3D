@@ -188,7 +188,8 @@ export function setupCommandPalette({ getItems, mountEl }) {
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    if (!e.defaultPrevented && !e.isComposing && !e.altKey && !e.shiftKey &&
+        (e.ctrlKey || e.metaKey) && e.code === 'KeyK' && !document.querySelector('dialog[open]:not(.cmd-palette-dialog)')) {
       e.preventDefault();
       if (dlg.open) dlg.close();
       else open();

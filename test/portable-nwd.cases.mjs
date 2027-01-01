@@ -173,7 +173,7 @@ test('portable выбирает NWD-объекты в основном дере�
     await page.locator('#viewer canvas').click();
     await leaf.waitFor();
     assert.equal(await leaf.getAttribute('aria-current'), 'true');
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 512, height: 384 });
     await page.locator('#mobile-bar button[data-sheet="catalog"]').click();
     await page.getByRole('button', { name: 'Выключить ветку TestPlant' }).click();
     await page.getByRole('button', { name: 'Включить элемент V-101' }).waitFor();

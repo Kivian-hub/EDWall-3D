@@ -19,6 +19,12 @@ Keep original files and work in a new folder. Before installing, compare each do
 
 Сохраните оригиналы, работайте в новой папке. Если сервер уже развёрнут, откройте адрес от администратора и используйте свою учётную запись. Проверки обмена встроены. При самостоятельной установке скачайте файлы одного выпуска и проверьте их командой `sha256sum -c SHA256SUMS.txt`. Для полной проверки в каталоге должны быть все файлы из описи.
 
+## Spatial Studio
+
+Choose **Spatial Studio** and press **Ctrl+K** to search. Select an element to examine its properties. Keep drawings and tables you add to 3D in this project. Send only authorised model attributes to Audit. Check the project and exact tag before opening a document link from Audit.
+
+Выберите **Spatial Studio** и нажмите **Ctrl+K** для поиска. Выберите элемент для просмотра свойств. Добавленные в 3D чертежи и таблицы остаются в этом проекте. Передавайте в Audit только разрешённые сведения из самой модели. Перед открытием связи с документом из Audit проверьте проект и точное обозначение.
+
 ## Releases · Выпуски
 
 [Standard](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v2027.01.01.2) · [Audit](https://github.com/Kivian-hub/EDWall-Audit/releases/tag/v2027.01.01.2) · [3D](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.01.2) · [Handover](https://github.com/Kivian-hub/EDWall-Handover/releases/tag/v2027.01.01.2) · [Hub](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v2027.01.01.2)

@@ -22,6 +22,14 @@ export const reviewStyles = `
 :root[data-family=eims]{--accent:#185bb8;--radius:9px}
 :root[data-dark=yes]{color-scheme:dark;--text:#ebf5f1;--paper:#182122;--line:#506765;--accent:#80e2be}
 :root[data-family=eims][data-dark=yes]{--paper:#20242d;--accent:#93c3ff}
+@media screen{
+:root[data-family=studio]{--paper:#f6f7f9;--text:#09090b;--accent:#1354bb;--line:#c8ced8;--radius:12px}
+:root[data-family=studio][data-dark=yes]{--paper:#13151b;--text:#f3f4f6;--accent:#93bcff;--line:#414757}
+[data-family=studio] main{max-width:none;padding:1rem;font-size:14px}
+[data-family=studio] :is(button,input[type=search]){border-radius:999px}
+[data-family=studio] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+}
+@media print{@page{size:A4;margin:15mm} :root[data-family]{--paper:white;--text:black;--accent:black;color-scheme:light} header,button{display:none!important}}
 body{margin:0;background:var(--paper);color:var(--text);font:16px/1.5 system-ui}
 main{max-width:72rem;margin:auto;padding:2rem}header,form,article,.actions{display:flex;gap:1rem;flex-wrap:wrap;align-items:end;border-bottom:1px solid var(--line);padding:1rem 0}
 strong{margin-right:auto;font-size:1.35rem}h1,button,a{color:var(--accent)}input,button,select{font:inherit;padding:.5rem .85rem;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);display:block;max-width:100%}button{cursor:pointer;font-weight:600}button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}article{overflow-wrap:anywhere}details{margin-top:1rem}summary{cursor:pointer;font-weight:600}
@@ -55,13 +63,15 @@ export function reviewClient(netFetch,initCoordination,initOffice,drawings) {
   const set=(key,v)=>localStorage.setItem('edwall.review.'+key,v);
   const t=(en,ru)=>pref('lang')==='ru'?ru:en;
   let generation=0,selected=[],account='',panel,office;
+  const media=window.matchMedia('(prefers-color-scheme: dark)');
+  const nextFamily=()=>({atlas:'eims',eims:'studio',studio:'atlas'})[html.dataset.family];
   function render(){
     panel?.render();
     office?.render();
     html.lang=t('en','ru');
-    html.dataset.family=pref('family')||'atlas';
-    html.dataset.dark=pref('dark')||'no';
-    el('family').textContent=html.dataset.family==='atlas'?'EIMS':'Atlas';
+    html.dataset.family=['atlas','eims','studio'].includes(pref('family'))?pref('family'):'atlas';
+    html.dataset.dark=pref('dark')||(media.matches?'yes':'no');
+    el('family').textContent={atlas:'Atlas',eims:'EIMS',studio:'Spatial Studio'}[nextFamily()];
     el('lang').textContent=t('RU','EN');
     el('theme').textContent=html.dataset.dark==='yes'?t('Light','Светлая'):t('Dark','Тёмная');
     el('account').textContent=t('Account','Учётная запись');
@@ -78,7 +88,13 @@ export function reviewClient(netFetch,initCoordination,initOffice,drawings) {
     el('title').textContent=t('Model review','Проверка модели');
   }
   render();
-  el('family').onclick=()=>{set('family',html.dataset.family==='atlas'?'eims':'atlas');render();};
+  media.addEventListener('change',()=>{if(!pref('dark'))render();});
+  document.addEventListener('keydown',e=>{
+    if(!e.isComposing&&!e.altKey&&!e.shiftKey&&(e.ctrlKey||e.metaKey)&&e.code==='KeyK'&&!document.querySelector('dialog[open]')){
+      e.preventDefault();el('query').focus();el('query').select();
+    }
+  });
+  el('family').onclick=()=>{set('family',nextFamily());render();};
   el('theme').onclick=()=>{set('dark',html.dataset.dark==='yes'?'no':'yes');render();};
   el('lang').onclick=()=>{set('lang',t('ru','en'));render();};
   function clear(){

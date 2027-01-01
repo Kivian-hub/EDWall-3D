@@ -13,7 +13,7 @@ export async function accessPage({request,response,searchParams,policyFile,sessi
   const cookie=cookieToken(request);
   const redirect=token=>{
     response.writeHead(303,{'Cache-Control':'no-store',Location:here,
-      'Set-Cookie':COLLAB_SESSION_COOKIE+'='+token+'; Path=/; HttpOnly; SameSite=Strict'+(token?'':'; Max-Age=0')});
+      'Set-Cookie':COLLAB_SESSION_COOKIE+'='+token+'; Path=/; HttpOnly; SameSite=Strict'+(request.socket.encrypted?'; Secure':'')+(token?'':'; Max-Age=0')});
     response.end();
   };
   let body,status=200;
@@ -96,7 +96,9 @@ export async function accessPage({request,response,searchParams,policyFile,sessi
         '<p>'+t('No recorded refusals.','Отказов не зарегистрировано.')+'</p>')+
       form+'<button name="action" value="logout">'+t('Sign out','Выйти')+'</button></form>';
   } else {
-    if(status!==200 || cookie) content+='<p role="alert">'+t('Access was not confirmed. Check your details and permission, then sign in again.',
+    if(status===429) content+='<p role="alert">'+t('Too many attempts. Try again in one minute.',
+      'Слишком много попыток входа. Повторите через минуту.')+'</p>';
+    else if(status!==200 || cookie) content+='<p role="alert">'+t('Access was not confirmed. Check your details and permission, then sign in again.',
       'Доступ не подтверждён. Проверьте данные и права, затем войдите снова.')+'</p>';
     content+=form+'<label>'+t('Account','Учётная запись')+'<input name="account" required maxlength="256" autocomplete="off"></label>'+
       '<label>'+t('Access key','Ключ доступа')+'<input type="password" name="credential" required maxlength="512" autocomplete="off"></label>'+

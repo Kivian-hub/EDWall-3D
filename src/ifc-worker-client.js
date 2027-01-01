@@ -1,6 +1,8 @@
 import { t } from './i18n.js';
-import ifcWasmUrl from 'web-ifc/web-ifc.wasm?url';
+import { wasmResource } from './wasm-resource.js';
+import ifcSource from 'web-ifc/web-ifc.wasm?url';
 
+const ifcWasmResource = wasmResource(ifcSource);
 let ifcChannel = null;
 let ifcWorkerPromise = null;
 
@@ -17,6 +19,7 @@ function createWorkerChannel(onClose) {
   let workerReady = null;
   // Blob workers cannot resolve a Vite asset URL against their own location.
   // The page passes the absolute URL so the shared wasm file is fetched and cached.
+  const ifcWasmUrl = ifcWasmResource();
   const wasmUrl = typeof window !== 'undefined' && window.location
     ? new URL(ifcWasmUrl, window.location.href).href
     : ifcWasmUrl;

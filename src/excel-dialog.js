@@ -2,7 +2,7 @@ import { exactTagKey } from '../core/catalog/tag-identity.mjs';
 import { columnLetter, excelFields, excelLimits, prepareRegistry, suggestHeaderRow, suggestTagColumn, tagKey } from '../core/excel/excel-registry.mjs';
 import { setI18nText, t } from './i18n.js';
 import { nwdSheetKind, nwdWorkbookSheets } from '../core/excel/excel-nwd-workbook.mjs';
-import sqlWasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
+import { sqlWasmResource } from './sql-wasm-resource.js';
 
 export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, currentTags, onImported, previewTagLinks }) {
   const get = (id) => document.getElementById(id);
@@ -458,7 +458,7 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
     };
     next.onmessage = ({ data }) => finished(data);
     next.onerror = () => finished({ error: t('excelDialog.fileReadFailed') });
-    next.postMessage({ file, original: preserveText?.() ? file : null, sqlWasmUrl: new URL(sqlWasmUrl, document.baseURI).href });
+    next.postMessage({ file, original: preserveText?.() ? file : null, sqlWasmUrl: new URL(sqlWasmResource(), document.baseURI).href });
   }
 
   const databaseNote = document.createElement('p');

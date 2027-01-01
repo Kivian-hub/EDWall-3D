@@ -1,6 +1,6 @@
 export const appearanceKey = 'edwall-3d-atlas-appearance';
 export const interfaceKey = 'edwall.interface.v1';
-export const interfaces = ['atlas', 'eims'];
+export const interfaces = ['atlas', 'eims', 'studio'];
 const legacyThemeKey = '3d-portal-theme';
 const legacyOptionsKey = '3d-portal-appearance';
 const version = 1;
@@ -47,7 +47,7 @@ export function loadAppearance(storage) {
   const options = read(storage, legacyOptionsKey, JSON.parse);
   const tone = options?.tone;
   const specialTone = tone === 'light' || tone === 'dark' ? tone : special.get(legacy);
-  const mode = ordinary.get(legacy) ?? (special.has(legacy) ? specialTone : legacy === 'auto' ? 'auto' : 'light');
+  const mode = ordinary.get(legacy) ?? (special.has(legacy) ? specialTone : legacy === 'auto' || !legacy ? 'auto' : 'light');
   return { preference: { mode, background: options?.background !== false }, needsSave: true };
 }
 

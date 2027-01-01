@@ -3,7 +3,7 @@ import { PUBLIC_VERSION } from '../scripts/release-identity.mjs';
 import { fuzzySearchTags } from '../core/dataset/query-rules.mjs';
 import { createDatasetApi } from '../core/dataset/dataset-api.mjs';
 import { createEw03SceneApi } from './ew03-scene-api.mjs';
-import { checkEditPrecondition, editVersion } from './edit-conflict.mjs';
+import { checkEditPrecondition, editVersion, writeCurrent } from './edit-conflict.mjs';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -332,11 +332,24 @@ export function createApiRouter({
 
     // Project settings
     if (pathname === '/api/settings') {
-      if (method === 'GET') return ok({ settings: catalog.settings.getAll() });
+      // Workflow state has dedicated, role-checked commands.
+      const reserved = key => /^ew[0-9]+\./i.test(key) || key === '__proto__';
+      const view = () => {
+        const settings = Object.fromEntries(Object.entries(catalog.settings.getAll()).filter(([key]) => !reserved(key)));
+        return { settings, version: editVersion(settings) };
+      };
+      if (method === 'GET') return ok(view());
       if (method === 'PUT') {
-        if (!body || typeof body !== 'object') throw new TagSetError(400, 'Invalid settings payload.');
-        for (const [k, v] of Object.entries(body)) catalog.settings.set(k, v);
-        return ok({ settings: catalog.settings.getAll() });
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(k => !k || k !== k.trim() || k.length > 80 || reserved(k))) {
+          throw new TagSetError(400, 'Choose a valid preference.');
+        }
+        return writeCurrent(catalog.db, () => {
+          const conflict = checkEditPrecondition({ ifMatch, version: view().version, required: strictEditPreconditions });
+          if (conflict) return conflict;
+          for (const [key, value] of Object.entries(body)) catalog.settings.set(key, value);
+          return ok(view());
+        });
       }
     }
 

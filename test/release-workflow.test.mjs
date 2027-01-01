@@ -51,7 +51,7 @@ test('check.yml covers identity, audit, Node 24 parser packages and declarations
     'node scripts/test-packages-isolated.mjs', 'npm run typecheck:packages', 'npm run build:demo', 'npm run test:browser']) {
     assert.ok(text.includes(token), 'check.yml is missing ' + token);
   }
-  assert.match(text, /on: \[push, pull_request, workflow_dispatch\]/);
+  assert.match(text, /on:\n  push:\n    branches: \[main\]\n  pull_request:\n  workflow_dispatch:\n/);
   assert.doesNotMatch(text, /node-version:\s*20\b/);
   const packages = jobBlock(text, 'packages');
   assert.match(packages, /node: \[24\]/);

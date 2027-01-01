@@ -37,7 +37,7 @@ import { createServerNwdSearch } from '../core/nwd/nwd-search-server.mjs';
 import { createServerRevisionService } from '../core/nwd/nwd-revision-server.mjs';
 import { isReportModelPath } from '../core/snapshot/report-policy.mjs';
 import { createSnapshotAccessGuard } from './snapshot-access.mjs';
-import { authorizeCollaborationRequest, collaborationRolePolicyIssue, handleCollaborationApi, createCollaborationSessionStore, loginCollaborationActor, COLLAB_SESSION_COOKIE, actorCanAccessProject, actorCanCreateProject } from './collaboration.mjs';
+import { cookieToken, authorizeCollaborationRequest, collaborationRolePolicyIssue, handleCollaborationApi, createCollaborationSessionStore, loginCollaborationActor, COLLAB_SESSION_COOKIE, actorCanAccessProject, actorCanCreateProject } from './collaboration.mjs';
 import { createDurableJobRuntime } from './collaboration-jobs.mjs';
 import { reviewResources } from './review-resources.mjs';
 import { modelOffice } from './model-office.mjs';
@@ -206,8 +206,9 @@ function requireLocalOrigin(request) {
   }
   const host = request.headers.host || '';
   const origin = request.headers.origin;
-  if (!origin) return;
-  if (origin === 'http://' + host || origin === 'https://' + host) return;
+  const cookieWrite = !['GET','HEAD'].includes(request.method) && !!cookieToken(request);
+  if (!origin && (!cookieWrite || fetchSite === 'same-origin')) return;
+  if (host && origin === (request.socket.encrypted ? 'https://' : 'http://') + host) return;
   throw new TagSetError(403, 'Write access is restricted to local EDWall-3D.');
 }
 
@@ -454,7 +455,7 @@ function normalizeSnapshotParentOrigins(value) {
 }
 
 async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, configureLan, assetRoot = assets, publicOrigin, biDirectory,
-  postgresByProject, snapshotParentOrigins = [], snapshotAccess, rolePolicyFile = '', jobRuntimeOptions = {} }) {
+  postgresByProject, serverNetworkPolicy, snapshotParentOrigins = [], snapshotAccess, rolePolicyFile = '', jobRuntimeOptions = {} }) {
   const hasDemo = !prefix;
   const baseDataDir = dirname(resolve(dbPath));
   const documentBlobStore = createNodeDocumentBlobStore(join(baseDataDir, 'document-blobs'));
@@ -1118,7 +1119,7 @@ async function openWorkspace({ dbPath, project, prefix = '', connectionInfo, con
       }
       if (hasDemo && pathname === '/model.ifc') return await sendFile(request, response, model, headOnly, 'no-cache');
       if (pathname === '/') {
-        response.setHeader('Content-Security-Policy', portalCsp({ pdfPreview: true }) + "; frame-ancestors 'self'");
+        response.setHeader('Content-Security-Policy', portalCsp({ pdfPreview: true, networkPolicy: serverNetworkPolicy }) + "; frame-ancestors 'self'");
         return await sendFile(request, response, new URL('index.html', assetRoot), headOnly, 'no-cache');
       }
       if (/^\/assets\/[A-Za-z0-9_.-]+$/.test(pathname)) {
@@ -1249,7 +1250,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
         lanServer = undefined;
         await closeServer(closing, { force: true });
       }
-      const bound = await bindExtraHost(candidate, 'Local network (personal phone)');
+      const bound = await bindExtraHost(candidate, 'Local network');
       if (!bound) {
         throw new TagSetError(409, `Failed to open ${candidate}:${boundPort}. Check your network connection.`);
       }
@@ -1314,7 +1315,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       if (!workspaces.has(id)) {
         const opened = openWorkspace({
           dbPath: join(projectsDir, id, 'tags.sqlite'), project, prefix: project.path, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
-          postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions
+          postgresByProject, serverNetworkPolicy, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions
         }).catch((error) => {
           workspaces.delete(id);
           throw error;
@@ -1384,7 +1385,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       }
     }
     primary = await openWorkspace({ dbPath, project: defaultProject, connectionInfo, configureLan, assetRoot, publicOrigin, biDirectory,
-      postgresByProject, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions });
+      postgresByProject, serverNetworkPolicy, snapshotParentOrigins: allowedSnapshotParentOrigins, snapshotAccess, rolePolicyFile: effectiveRolePolicyFile, jobRuntimeOptions });
   } catch (error) {
     await closeServer(server,{force:true});
     for (const opened of await Promise.allSettled(workspaces.values())) {
@@ -1423,7 +1424,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
     }
   }
 
-  const policy = portalCsp() + "; frame-ancestors 'self'";
+  const policy = portalCsp({networkPolicy:serverNetworkPolicy}) + "; frame-ancestors 'self'";
   async function handleRequest(request, response) {
     response.setHeader('Content-Security-Policy', policy);
     response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -1442,6 +1443,9 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       const isLoopback = isLoopbackRequest(request);
       let localOwnerEligible = isLoopback;
       const { pathname, searchParams } = new URL(request.url, 'http://127.0.0.1');
+      if (effectiveRolePolicyFile && !['GET','HEAD'].includes(request.method) && cookieToken(request)) {
+        requireLocalOrigin(request);
+      }
       if (effectiveRolePolicyFile && isLoopback && pathname==='/access' && ['GET','POST'].includes(request.method)) {
         return await accessPage({request,response,searchParams,policyFile:effectiveRolePolicyFile,sessions:collaborationSessions,journal:dbPath+'.refusals.sqlite',
           projects:[{name:defaultProject.name,path:'/'},...projects.values()],readBody:readBoundedBody,requireOrigin:requireLocalOrigin});
@@ -1453,7 +1457,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
         const body = await readJson(request, 4096);
         const login = loginCollaborationActor({ actorId: body?.actorId, credential: body?.token, policyFile: effectiveRolePolicyFile, sessions: collaborationSessions });
         if (!login.allowed) return apiError(response, login.status, login.error, login.code, request);
-        response.setHeader('Set-Cookie', COLLAB_SESSION_COOKIE + '=' + login.session.token + '; Path=/; HttpOnly; SameSite=Strict');
+        response.setHeader('Set-Cookie', COLLAB_SESSION_COOKIE + '=' + login.session.token + '; Path=/; HttpOnly; SameSite=Strict' + (request.socket.encrypted ? '; Secure' : ''));
         return json(response, { authenticated: true, actor: login.actor, expiresAt: login.session.expiresAt }, 200, request);
       }
       // Docker HEALTHCHECK uses /api/health without credentials; it exposes only app/version/time.
@@ -1535,7 +1539,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
           if (pathname.startsWith('/api/')) {
             return apiError(response, 401, 'Session key required. Scan the QR code under Network & backups on the owner PC.');
           }
-          const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EDWall-3D — Access Restricted / Доступ ограничен</title></head><body style="font-family:Segoe UI,system-ui,sans-serif;max-width:540px;margin:48px auto;padding:0 20px;line-height:1.55"><h1>Owner-only access</h1><p>This EDWall-3D Desktop server is for single-user local work. To open the project on your personal phone, scan the session QR code under <strong>Network &amp; backups</strong> on the host PC.</p><hr style="border:0;border-top:1px solid #d0dde3;margin:24px 0"><h2>Доступ только для владельца</h2><p>Этот сервер EDWall-3D работает для локальной работы одного человека. Чтобы открыть проект на личном телефоне, отсканируйте QR-код с ключом сессии в разделе <strong>«Сеть и копии»</strong> на ПК владельца.</p></body></html>';
+          const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EDWall-3D — Access Restricted / Доступ ограничен</title></head><body style="font-family:Segoe UI,system-ui,sans-serif;max-width:540px;margin:48px auto;padding:0 20px;line-height:1.55"><h1>Owner-only access</h1><p>This EDWall-3D Desktop server is for single-user local work. To open the project on another computer, copy the session link from <strong>Network &amp; backups</strong> on the host PC.</p><hr style="border:0;border-top:1px solid #d0dde3;margin:24px 0"><h2>Доступ только для владельца</h2><p>Этот сервер EDWall-3D работает для локальной работы одного человека. Чтобы открыть проект на другом компьютере, скопируйте ссылку с ключом сессии в разделе <strong>«Сеть и копии»</strong> на ПК владельца.</p></body></html>';
           response.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
           return response.end(html);
         }
@@ -1696,6 +1700,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     }
     const modeKey = 'networkMode.mode.' + portal.networkPolicy.mode;
     console.log('Outbound connections · ' + formatTranslation(modeKey, 'en') + ' / Исходящие подключения · ' + formatTranslation(modeKey, 'ru'));
-    if (portal.lanUrl) console.log('LAN (personal phone):', portal.lanUrl + '/');
+    if (portal.lanUrl) console.log('Local network:', portal.lanUrl + '/');
   }
 }

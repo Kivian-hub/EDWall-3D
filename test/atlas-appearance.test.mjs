@@ -23,6 +23,9 @@ test('Workspace family is independent of tone and rejects invalid or unavailable
   assert.equal(readInterface(storage), 'eims');
   assert.equal(saveInterface(undefined, 'eims'), false);
   assert.equal(readInterface(undefined), 'atlas');
+  assert.equal(saveInterface(storage, 'studio'), true);
+  assert.equal(readInterface(storage), 'studio');
+  assert.equal(loadAppearance(memory()).preference.mode, 'auto');
 });
 
 test('Atlas migrates all legacy IDs, including the two stored tones for special palettes', () => {
@@ -58,7 +61,7 @@ test('Atlas uses a valid versioned preference before legacy storage', () => {
 });
 
 test('Atlas preserves readable settings and supports blocked storage', () => {
-  for (const [id, expected] of [[null, 'light'], ['unknown', 'light'], ['auto', 'auto']]) {
+  for (const [id, expected] of [[null, 'auto'], ['unknown', 'light'], ['auto', 'auto']]) {
     const storage = memory([[themeKey, id], [optionsKey, '{"background":false,"tone":"dark"}']]);
     assert.deepEqual(loadAppearance(storage), { preference: { mode: expected, background: false }, needsSave: true });
   }
@@ -69,7 +72,7 @@ test('Atlas preserves readable settings and supports blocked storage', () => {
     setItem() { throw new Error('Denied'); }
   };
   for (const storage of [blocked, undefined]) {
-    assert.deepEqual(loadAppearance(storage), { preference: { mode: 'light', background: true }, needsSave: true });
+    assert.deepEqual(loadAppearance(storage), { preference: { mode: 'auto', background: true }, needsSave: true });
     assert.equal(saveAppearance(storage, { mode: 'light', background: true }), false);
   }
 });

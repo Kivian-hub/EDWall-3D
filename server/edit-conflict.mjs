@@ -18,3 +18,18 @@ export function checkEditPrecondition({ ifMatch, version, required = false }) {
   if (tokens.includes('*') || tokens.includes(version)) return null;
   return { status: 409, json: { code: 'EDIT_CONFLICT', error: 'The resource changed since it was read. Reload and retry with the current version.', version } };
 }
+
+// Take the SQLite writer lock before reading a version or allocating a number.
+// The callback is synchronous. A nested request receipt uses its own savepoint.
+export function writeCurrent(db, change) {
+  if (db.isTransaction) return change();
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = change();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}

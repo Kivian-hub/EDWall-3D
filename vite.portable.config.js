@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+import { gzipSync } from 'node:zlib';
 import { notices } from './scripts/notices.mjs';
 import { readFileSync } from 'node:fs';
 import { portalCsp } from './server/local-policy.mjs';
@@ -6,6 +8,26 @@ import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 const icon = readFileSync(new URL('./public/icon-192.png', import.meta.url)).toString('base64');
+
+function compressedWasmPlugin() {
+  const require = createRequire(import.meta.url);
+  const modules = new Set(['web-ifc/web-ifc.wasm?url', 'sql.js/dist/sql-wasm-browser.wasm?url']);
+  const prefix = '\0compressed-wasm:';
+  return {
+    name: 'compressed-portable-wasm',
+    enforce: 'pre',
+    resolveId(id) {
+      if (modules.has(id)) return prefix + id.slice(0,-4);
+    },
+    load(id) {
+      if (!id.startsWith(prefix)) return;
+      const file = require.resolve(id.slice(prefix.length));
+      this.addWatchFile(file);
+      const data = gzipSync(readFileSync(file), {level:9}).toString('base64');
+      return "export default 'data:application/gzip;base64," + data + "';";
+    }
+  };
+}
 
 function portableHtmlPlugin(report) {
   return {
@@ -30,7 +52,7 @@ export default defineConfig(({ mode }) => ({
   publicDir: mode === 'report' ? false : 'public',
   base: './',
   worker: { format: 'iife' },
-  plugins: [runtimeManifestPlugin(), portableHtmlPlugin(mode === 'report'), viteSingleFile({ removeViteModuleLoader: true })],
+  plugins: [compressedWasmPlugin(), runtimeManifestPlugin(), portableHtmlPlugin(mode === 'report'), viteSingleFile({ removeViteModuleLoader: true })],
   build: {
     outDir: 'dist-portable',
     emptyOutDir: true,

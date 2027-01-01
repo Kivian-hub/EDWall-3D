@@ -357,7 +357,7 @@ export function createLayoutController(ctx) {
   function syncCompactMode() {
     if (!workspaceEl?.isConnected) return;
     const nextCompact = isCompactViewport();
-    const expandedRail = !nextCompact && !ctx.report;
+    const expandedRail = !nextCompact && !ctx.report && document.documentElement.dataset.interface !== 'studio';
     arrangeMobileNavigation(window.innerWidth <= 560);
     workspaceEl.classList.toggle('expanded-rail', expandedRail);
     for (const control of catalogSections) {
@@ -616,6 +616,7 @@ export function createLayoutController(ctx) {
   loadCompactLayout();
   syncCompactMode();
   window.addEventListener('resize', syncCompactMode);
+  window.addEventListener('tectum:theme', syncCompactMode);
 
   return {
     themeCtrl,

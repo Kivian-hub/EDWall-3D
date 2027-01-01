@@ -119,7 +119,7 @@ test('Desktop migrates appearance and keeps the scene state when switching from 
 test('Portable can switch Atlas to EIMS offline on the start screen when storage is denied', { timeout: 35000 }, async t => {
   const browser = await launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ locale: 'en-US', colorScheme: 'light', offline: true, viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ locale: 'en-US', colorScheme: 'light', offline: true, viewport: { width: 800, height: 768 } });
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Denied', 'SecurityError'); } });
   });
@@ -370,7 +370,7 @@ test('Portable IFC scene uses real ray picks, pixels, scope and reversible secti
   const whole = await sample('scene-whole');
   assert.ok(changed(clipped[1], whole[1]) > 35);
   assert.ok(changed(clipped[0], whole[0]) < 10);
-  for (const [width, height] of [[390, 844], [844, 390], [390, 844], [1440, 900]]) {
+  for (const [width, height] of [[800, 768], [1024, 768], [800, 768], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await orientation.selectOption('front');
     const points = await positions();
@@ -587,7 +587,7 @@ test('IFC issue exchange reopens a pinned view, discussion and visibility in a n
       assert.equal(await second.file(shape).async('string'),view);
       assert.deepEqual(await second.file(png).async('nodebuffer'),await first.file(png).async('nodebuffer'));
       assert.match(await second.file(key).async('string'),/Проверено на модели/);
-      await peer.setViewportSize({width:390,height:844});
+      await peer.setViewportSize({width:800,height:768});
       await capture(peer,'review-ru');
       await peer.setViewportSize({width:1440,height:900});
       await peer.click('#issue-apply');
@@ -728,4 +728,31 @@ test('IFC issue exchange reopens a pinned view, discussion and visibility in a n
     console.error(errors,await page.innerText('#issue-notice'));
     throw error;
   }
+});
+
+test('Spatial Studio follows the system and keeps the model available across density changes', {timeout:45000}, async t => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline:true, colorScheme:'dark', viewport:{ width:1366, height:768 } });
+  const url = process.env.IFC_PORTABLE_HTML ? pathToFileURL(process.env.IFC_PORTABLE_HTML)
+    : new URL('../release/EDWall-3D-Portable/EDWall-3D.html', import.meta.url);
+  await page.goto(url.href + '?lang=en');
+  await page.locator('.portable-brand .theme-trigger').click();
+  assert.deepEqual(await appearance(page), ['auto','dark','theme']);
+  await page.locator('#themes input[value=studio]').click();
+  await page.locator('#themes input[name=compact]').click();
+  await apply(page);
+  await page.locator('#portable-start-primary').getByRole('button',{name:'Demo',exact:true}).click();
+  await page.getByText('Model loaded',{exact:true}).waitFor();
+  assert.equal(await family(page),'studio');
+  assert.equal(await page.locator('html').getAttribute('data-density'),'compact');
+  await page.emulateMedia({colorScheme:'light'});
+  await page.locator('html[data-theme=light]').waitFor();
+  await page.keyboard.press('Control+k');
+  await page.locator('#cmd-palette-input').waitFor();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:1024,height:768});
+  await page.locator('#catalog-toggle-search').click();
+  await page.locator('#search').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),1024);
 });

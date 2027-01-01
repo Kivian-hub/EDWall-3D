@@ -12,13 +12,17 @@ export function initAtlasTheme(trigger, system) {
   let storage;
   try { storage = window.localStorage; } catch { /* Session-only preferences. */ }
   const initial = loadAppearance(storage);
+  const densityKey = 'edwall.studio.density.v1';
+  function compactRows() {
+    try { return storage.getItem(densityKey) === 'compact'; } catch { return false; }
+  }
   const launchMode = launchOption('theme', modes);
   const family = launchOption('ui', interfaces) ?? readInterface(storage, null);
   root.toggleAttribute('data-interface-chosen', Boolean(family));
   let committed = {
     ...initial.preference,
     mode: launchMode ?? initial.preference.mode,
-    family: family ?? 'atlas'
+    compact: compactRows(), family: family ?? 'atlas'
   };
   let current = committed;
   let sessionOnly = false;
@@ -33,6 +37,8 @@ export function initAtlasTheme(trigger, system) {
     current = preference;
     root.dataset.atlas = '';
     root.dataset.interface = preference.family;
+    if (preference.family === 'studio') root.dataset.density = preference.compact ? 'compact' : 'regular';
+    else delete root.dataset.density;
     root.dataset.themeMode = preference.mode;
     root.dataset.theme = preference.mode === 'auto' ? (system.matches ? 'dark' : 'light') : preference.mode;
     root.dataset.sceneBackground = preference.background ? 'theme' : 'plain';
@@ -101,7 +107,15 @@ export function initAtlasTheme(trigger, system) {
     save.dataset.save = '';
     setI18nText(save, 'common.apply');
     actions.append(cancel, save);
-    modal.append(title, familyGroup, themeLabel, backgroundLabel, actions);
+    const density = document.createElement('label');
+    const compact = document.createElement('input');
+    compact.type = 'checkbox';
+    compact.name = 'compact';
+    const caption = document.createElement('span');
+    setI18nText(caption, 'themes.compact');
+    density.append(compact, caption);
+    density.className = 'studio-density';
+    modal.append(title, familyGroup, themeLabel, density, backgroundLabel, actions);
     bindDialogFocusReturn(modal);
     document.body.append(modal);
 
@@ -111,7 +125,7 @@ export function initAtlasTheme(trigger, system) {
     }
     modal.addEventListener('change', () => apply({
       family: radios.find(input => input.checked).value,
-      mode: choice.value, background: background.checked
+      mode: choice.value, compact: compact.checked, background: background.checked
     }));
     modal.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
     modal.addEventListener('keydown', event => event.stopPropagation());
@@ -119,19 +133,24 @@ export function initAtlasTheme(trigger, system) {
     save.addEventListener('click', () => {
       committed = current;
       root.toggleAttribute('data-interface-chosen', true);
-      const { family, ...appearance } = committed;
+      const { family, compact: dense, ...appearance } = committed;
+      let savedDensity = true;
+      if (family === 'studio') {
+        try { storage.setItem(densityKey, dense ? 'compact' : 'regular'); } catch { savedDensity = false; }
+      }
       const savedFamily = saveInterface(storage, family);
-      sessionOnly = !saveAppearance(storage, appearance) || !savedFamily;
+      sessionOnly = !saveAppearance(storage, appearance) || !savedFamily || !savedDensity;
       updateTitle();
       modal.close();
     });
-    return { modal, radios, choice, background };
+    return { modal, radios, choice, background, compact };
   }
 
   function open() {
     dialog ??= buildDialog();
     if (dialog.modal.open) return;
     for (const radio of dialog.radios) radio.checked = radio.value === committed.family;
+    dialog.compact.checked = committed.compact;
     dialog.choice.value = committed.mode;
     dialog.background.checked = committed.background;
     dialog.modal.showModal();
@@ -144,9 +163,10 @@ export function initAtlasTheme(trigger, system) {
     if (current.mode === 'auto') apply(current);
   });
   window.addEventListener('storage', event => {
-    if (event.storageArea !== storage || ![interfaceKey, appearanceKey, null].includes(event.key)) return;
-    if (event.key !== interfaceKey) committed = { ...committed, ...loadAppearance(storage).preference };
-    if (event.key !== appearanceKey) {
+    if (event.storageArea !== storage || ![interfaceKey, appearanceKey, densityKey, null].includes(event.key)) return;
+    if (event.key === densityKey || event.key === null) committed = { ...committed, compact: compactRows() };
+    if (event.key === appearanceKey || event.key === null) committed = { ...committed, ...loadAppearance(storage).preference };
+    if (event.key === interfaceKey || event.key === null) {
       const saved = readInterface(storage, null);
       root.toggleAttribute('data-interface-chosen', Boolean(saved));
       committed = { ...committed, family: saved ?? 'atlas' };

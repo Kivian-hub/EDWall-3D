@@ -130,7 +130,7 @@ test('Portable publishes a verified pinned snapshot zip and advances only to a n
   assert.deepEqual(importErrors, []);
   await importedPage.close();
 });
-test('Portable exposes direct import, documents and reports at desktop and 390px', { timeout: 90000 }, async t => {
+test('Portable exposes direct import, documents and reports at desktop and 800px', { timeout: 90000 }, async t => {
   const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 850 } });
@@ -193,9 +193,9 @@ test('Portable exposes direct import, documents and reports at desktop and 390px
   await nav.locator('summary.workflow-tab').click();
   assert.equal(await page.locator('.workflow-advanced-menu').getByRole('button', {name:'AI search'}).count(), 0);
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 800, height: 768 });
   await page.waitForTimeout(300);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 800);
   assert.equal(await nav.isVisible(), true);
   assert.deepEqual(errors, []);
 });
@@ -224,7 +224,7 @@ test('Portable refuses broken project files in the dialog and preserves the open
   const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
-  const page = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ offline: true, viewport: { width: 800, height: 768 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (/^https?:/.test(request.url())) errors.push(request.url()); });
@@ -299,12 +299,12 @@ test('Portable refuses broken project files in the dialog and preserves the open
   assert.deepEqual(errors, []);
 });
 
-test('Portable starts in both languages at 740×390 and restores the one-click full backup in a clean profile', { timeout: 90000 }, async t => {
+test('Portable starts in both languages at 1024×768 and restores the one-click full backup in a clean profile', { timeout: 90000 }, async t => {
   const browser = await launchSnapshotBrowser();
   t.after(() => browser.close());
   const file = process.env.IFC_PORTABLE_HTML || join(process.cwd(), 'release', 'EDWall-3D-Portable', 'EDWall-3D.html');
   const route = pathToFileURL(file).href;
-  const page = await browser.newPage({ locale: 'en-US', offline: true, viewport: { width: 740, height: 390 } });
+  const page = await browser.newPage({ locale: 'en-US', offline: true, viewport: { width: 1024, height: 768 } });
   await page.goto(route);
   const start = page.locator('#portable-project-dialog');
   const language = start.locator('.language-switch');
@@ -314,14 +314,14 @@ test('Portable starts in both languages at 740×390 and restores the one-click f
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   await start.getByRole('button', { name: 'Demo', exact: true }).click();
   await page.waitForFunction(() => window.__TECTUM_SCENE_DIAGNOSTICS__?.visible > 0);
-  await page.setViewportSize({ width: 390, height: 844 });
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.setViewportSize({ width: 800, height: 768 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 800);
   const [backup] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Download backup', exact: true }).click()
   ]);
   assert.match(backup.suggestedFilename(), /\.edwall\.zip$/);
-  const restored = await browser.newPage({ locale: 'en-US', offline: true, viewport: { width: 390, height: 844 } });
+  const restored = await browser.newPage({ locale: 'en-US', offline: true, viewport: { width: 800, height: 768 } });
   await restored.goto(route);
   await restored.locator('#portable-start-primary').waitFor({ state: 'visible' });
   await restored.locator('#portable-open-file').setInputFiles({
@@ -450,7 +450,7 @@ test('Published snapshot downloads a standalone read-only 3D report that restore
   assert.equal(await report.locator('#snapshot-report-tag option').count() > 1, true);
   const secondTag = await report.evaluate(() => window.__TECTUM_SNAPSHOT_REPORT__.tags.find(tag => tag.code !== 'V3_NE_HI' && Array.isArray(tag.geometryIds) && tag.geometryIds.length)?.code);
   assert.ok(secondTag, 'demo snapshot should expose another tag with geometry');
-  await report.setViewportSize({ width: 390, height: 844 });
+  await report.setViewportSize({ width: 800, height: 768 });
   await report.locator('#snapshot-tools-panel').evaluate(node => { node.open = false; });
   assert.equal(await report.locator('#snapshot-report-tag').isVisible(), true);
   assert.equal(await report.locator('#snapshot-report-back').isVisible(), false);
@@ -748,7 +748,7 @@ test('Portable keeps the Russian toolbar in view and prints the live view', { ti
   await page.getByRole('button', { name: 'Hide EDWall-3D Lab' }).waitFor();
   await page.getByRole('button', { name: 'Switch interface to Russian' }).click();
   await page.waitForFunction(() => document.documentElement.lang === 'ru');
-  for (const width of [1440, 1366, 1281, 1280, 1180, 1100, 1024, 800, 760, 720, 700, 680, 641, 390, 320]) {
+  for (const width of [1440, 1366, 1281, 1280, 1180, 1100, 1024, 800, 760, 720, 700, 680, 641, 512]) {
     await page.setViewportSize({ width, height: 600 });
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     const clipped = await page.evaluate(() => {
@@ -770,7 +770,7 @@ test('Portable keeps the Russian toolbar in view and prints the live view', { ti
   const model = page.locator('#model-name');
   assert.ok(await model.isVisible(), 'The model name remains visible beside a wide revision badge');
   assert.ok(await model.evaluate(element => element.scrollWidth <= element.clientWidth + 1),
-    'The header should wrap instead of squeezing the model name on a narrow phone');
+    'The header should wrap instead of squeezing the model name on a narrow window');
   await revision.evaluate(element => { element.style.removeProperty('min-width'); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));

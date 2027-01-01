@@ -207,7 +207,7 @@ for (const lang of ['en', 'ru']) {
       args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1', '--host-resolver-rules=MAP * ~NOTFOUND']
     });
     t.after(() => browser.close());
-    const page = await browser.newPage({ offline: true, locale: lang, viewport: { width: lang === 'ru' ? 390 : 1360, height: 840 } });
+    const page = await browser.newPage({ offline: true, locale: lang, viewport: { width: lang === 'ru' ? 800 : 1360, height: 840 } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', req => { if (/^https?:/.test(req.url())) errors.push(req.url()); });

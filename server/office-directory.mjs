@@ -10,10 +10,13 @@ export function provisionDirectory(file,options){
   check([project,organization,contract].every(safe) && Array.isArray(staff) && staff.length);
   check(originals?.length && originals.every(r=>safe(r.revision)&&safe(r.phase)&&hash(r.sha256)) &&
     [books?.first,books?.recheck,books?.replies].every(hash));
+  const credentials=[];
   const actors=staff.map(({id,role,zones=[],coordinator=false,view})=>{
     check(safe(id) && /^R(0[1-9]|1[0-7])$/.test(role) && zones.every(z=>safe(z.module)&&safe(z.discipline)));
+    const token=randomBytes(24).toString('base64url');
+    credentials.push({id,token});
     return {id,role:'reader',work:{role,zones,coordinator,view},epoch:1,projects:['primary'],active:true,
-      token:randomBytes(24).toString('base64url'),grants:[]};
+      tokenSha256:sha(token),grants:[]};
   });
   for(const key of ['R05','R17'])check(actors.filter(a=>a.work.role===key).length===1);
   const policy={schema:MODEL_ROLE_POLICY,actors,desk:{project,originals,books,version:0,log:[]}};
@@ -36,5 +39,5 @@ export function provisionDirectory(file,options){
   const write=(name,data)=>writeFileSync(name,JSON.stringify(data),{mode:0o600,flag:'wx'});
   write(file+'.models.json',{schema:'edwall.3d.review/1',records:[],coordination});
   write(file,policy);
-  return actors.map(({id,token})=>({id,token}));
+  return credentials;
 }
