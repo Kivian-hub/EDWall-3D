@@ -1,6 +1,6 @@
 import { createMeasurements } from './scene-measurements.js';
 import { createMaterialCache } from './scene-materials.js';
-import { createScenePicker } from './scene-picking.js';
+import { createScenePicker, outsideSection } from './scene-picking.js';
 import { createSceneLayers } from './scene-layers.js';
 import { createNwdBranchLoader } from './nwd-branch-loader.js';
 import { createSceneLoader } from './scene-loader.js';
@@ -1251,6 +1251,7 @@ export function createViewer(container, onPick, {
     clear: clearModel, present, fit, setViewPreset, setProjection,
     getProjection: () => projection,
     hasGeometry: (id) => elements.has(id),
+    isOutsideSection: id => outsideSection(elements.get(id), renderer.clippingPlanes),
     isGeometryVisible: id => elements.get(id)?.some(entry => entry.visible) ?? false,
     getElementCenter(guid, topBias = 0) {
       const list = elements.get(guid);

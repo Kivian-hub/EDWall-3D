@@ -115,6 +115,7 @@ export function createSceneToolsController(ctx) {
   }
 
   function updateSceneToolsBadge() {
+    ctx.syncSectionSummary();
     if (!sceneToolsBadge) return;
     let count = 0;
     if (ctx.viewer) {

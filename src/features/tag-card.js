@@ -7,7 +7,9 @@ import { apiFetch, isPortableMode } from '../transport.js';
 import { formatBytes, openTagQrDialog } from '../portal-ui.js';
 
 export function createTagCardController(ctx) {
+  let updatePairSection;
   function renderCard({ activate = false } = {}) {
+    updatePairSection = null;
     ctx.card.replaceChildren();
     if (activate) ctx.get('detail-content').scrollTop = 0;
     ctx.syncDetailVisibility();
@@ -36,8 +38,20 @@ export function createTagCardController(ctx) {
         }
         const status=element('div','','pair-status');
         status.setAttribute('role','status');
+        const warning = element('div', '', 'pair-section-warning');
+        const reason = element('p');
+        reason.setAttribute('role', 'status');
+        const reset = button(t('main.resetSections'), 'secondary-action', () => {
+          if (ctx.bulkSearchGeometry !== pair || pair.revision !== ctx.selectionRevision) return;
+          ctx.resetSections();
+          ctx.showModel({ focus: true });
+          compare.focus();
+        });
+        warning.append(reason, reset);
+        panel.prepend(warning);
         const compare=button(t('exchange.splitPair'),'secondary-action',()=>{
           if(ctx.bulkSearchGeometry!==pair || pair.revision!==ctx.selectionRevision)return;
+          if (updatePairSection()) return;
           const previous=pair.side, isolated=ctx.isolated;
           const dialog=element('dialog','','pair-frames');
           const title=t('exchange.splitPair');
@@ -78,6 +92,17 @@ export function createTagCardController(ctx) {
           dialog.showModal();
         });
         compare.dataset.compareFrames='true';
+        updatePairSection = () => {
+          if (ctx.bulkSearchGeometry !== pair || pair.revision !== ctx.selectionRevision) return false;
+          const outside = names.filter((_, i) => ctx.viewer.isOutsideSection(pair.ids[i]));
+          const blocked = outside.length > 0;
+          warning.hidden = !blocked;
+          compare.disabled = blocked;
+          const message = blocked ? t('exchange.outsideSection', { names: outside.join(', ') }) : '';
+          if (reason.textContent !== message) reason.textContent = message;
+          return blocked;
+        };
+        updatePairSection();
         panel.append(compare,status);
         ctx.card.append(panel);
         return;
@@ -513,5 +538,5 @@ export function createTagCardController(ctx) {
     }
   }
 
-  return { renderCard };
+  return { renderCard, syncPairSection: () => updatePairSection?.() };
 }

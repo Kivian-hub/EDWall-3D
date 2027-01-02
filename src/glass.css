@@ -569,6 +569,8 @@
 .pair-inspection {display:grid; gap:6px; margin-block:10px; overflow-wrap:anywhere}
 .pair-inspection button {white-space:normal; text-align:start}
 .pair-status:empty {display:none}
+.pair-section-warning:not([hidden]) {border-inline-start: 3px solid currentColor; padding-inline-start: .6rem}
+.pair-section-warning p {margin-block: 0 .5rem}
 dialog.pair-frames {
   width:min(92vw, 1440px); max-height:90vh; overflow:auto; padding:18px;
   box-sizing:border-box; color:var(--glass-ink); background:var(--glass-surface);

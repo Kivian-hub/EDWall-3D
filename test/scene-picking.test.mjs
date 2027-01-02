@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, BoxGeometry, Mesh, PerspectiveCamera, Plane, Vector3 } from 'three';
-import { createScenePicker } from '../src/scene-picking.js';
+import { createScenePicker, outsideSection } from '../src/scene-picking.js';
 import { createMaterialCache } from '../src/scene-materials.js';
 
 test('each viewer releases its own cached materials exactly once', () => {
@@ -50,4 +50,19 @@ test('box and pointer selection respect visibility, clipping and disposal', asyn
   assert.equal(await hit(), undefined);
   part.geometry.dispose();
   part.material.dispose();
+});
+
+test('a retained section excludes a new pair without treating partial cuts as hidden', () => {
+  const entry = (min, max) => ({ bounds: new Box3(new Vector3(...min), new Vector3(...max)) });
+  const planes = [new Plane(new Vector3(1, 0, 0), -4), new Plane(new Vector3(-1, 0, 0), 5),
+    new Plane(new Vector3(0, -1, 0), 14), new Plane(new Vector3(0, 0, 1), -1)];
+  const inBox = entry([4.6, 12, .5], [5.2, 13, 1.2]);
+  const hidden = entry([10, 17, .2], [12, 20, 3]);
+  assert.equal(outsideSection([inBox], planes), false);
+  assert.equal(outsideSection([hidden], planes), true);
+  assert.equal(outsideSection([hidden, inBox], planes), false);
+  assert.equal(outsideSection([hidden], []), false);
+  assert.equal(outsideSection([], planes), false);
+  assert.equal(outsideSection([entry([4, 12, 0], [5, 13, 1])], planes), false);
+  assert.equal(outsideSection([entry([4, 12, 0], [5, 13, .9])], planes), true);
 });

@@ -241,8 +241,8 @@ const app = {
   get viewer() { return viewer; }, set viewer(value) { viewer = value; },
   get write() { return write; },
 };
-Object.assign(app, { get, inspectPair });
-const { renderCard } = createTagCardController(app);
+Object.assign(app, { get, inspectPair, syncSectionSummary });
+const { renderCard, syncPairSection } = createTagCardController(app);
 const { renderTree } = createCatalogTreeController(app);
 const { renderSelection } = createSelectionPanelController(app);
 const { saveSessionContext, clearSessionContext, restoreSessionContext } = createSessionController(app);
@@ -778,6 +778,16 @@ function geometryFor(records) {
   return { linked, missing };
 }
 
+let countBeforeSections = 0;
+function syncSectionSummary() {
+  if (!viewer || !modelReady) return;
+  const sec = viewer.getSections();
+  const cut = sec.x < 100 || sec.y < 100 || sec.z < 100 || sec.minX > 0 || sec.minY > 0 || sec.minZ > 0;
+  const count = countBeforeSections;
+  get('shown-count').textContent = t(cut ? 'main.beforeSection' : 'main.inFrame', { count, objects: objectCountLabel(count) });
+  syncPairSection();
+}
+
 function showModel({ focus = false, overview = false, fullExtent = false } = {}) {
   if (!modelReady) return;
   const chosen = selectedTags();
@@ -882,7 +892,8 @@ function showModel({ focus = false, overview = false, fullExtent = false } = {})
     activeNwdId: activeNwd?.node?.id ?? null,
     clearedLayers: clearedLayers.size
   };
-  get('shown-count').textContent = t('main.inFrame', { count: display.visible, objects: objectCountLabel(display.visible) });
+  countBeforeSections = display.visible;
+  syncSectionSummary();
   selectionStatus.textContent = !activeNwd && queryResult && !queryResult.codes.size
     ? t('main.noConditionResults')
     : ids.length
