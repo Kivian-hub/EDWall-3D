@@ -31,7 +31,7 @@ function makeTwoPagePdf(page1Text, page2Text) {
     doc.on('error', reject);
     doc.fontSize(12).text(page1Text);
     doc.addPage().fontSize(12).text(page2Text);
-    // An unmistakable page-two marker verifies pixels, including in the native PDF plugin.
+    // An unmistakable page-two marker verifies the rendered page, independently of the URL.
     doc.rect(85, 110, 220, 72).fill('#ed127c');
     doc.end();
   });
@@ -136,13 +136,9 @@ test('D1: Portable and Desktop preserve Registry -> Object -> Document (p. 2) ->
     // Open linked PDF at page 2 and verify exact anchor + Back to registry row
     await anchorBtn.click();
     await page.locator('#documents-dialog[open]').waitFor();
-    await page.locator('#documents-pdf-preview').waitFor({ state: 'visible' });
-    const frameSrc = await page.locator('#documents-pdf-preview').getAttribute('src');
-    assert.match(frameSrc || '', /#page=2\b/);
-
-    const pdf = page.locator('#documents-pdf-preview');
-    // The native PDF viewer can paint after the frame becomes visible.
-    // Wait for the page-specific pixels, even on a busy headless browser.
+    const pdf = page.locator('#documents-pdf-page');
+    await pdf.waitFor({ state: 'visible' });
+    assert.match(await pdf.getAttribute('aria-label'), /2$/);
     await page.bringToFront();
     await pdf.scrollIntoViewIfNeeded();
     let painted = false;
@@ -169,6 +165,15 @@ test('D1: Portable and Desktop preserve Registry -> Object -> Document (p. 2) ->
     await maybeShot(page, mode + '-pdf.png');
     assert.ok(painted, mode + ' PDF page 2 was not painted');
 
+    const toggle = page.locator('#documents-pdf-full');
+    await toggle.click();
+    const full = page.locator('#documents-pdf-preview');
+    await full.waitFor({ state: 'visible' });
+    assert.match(await full.getAttribute('src'), /#page=2\b/);
+    assert.equal(await pdf.isVisible(), false);
+    await toggle.click();
+    await pdf.waitFor({ state: 'visible' });
+    assert.equal(await full.isVisible(), false);
     const docBackRow = page.locator('#documents-return-row');
     await docBackRow.waitFor({ state: 'visible' });
     assert.match(await docBackRow.innerText(), /Back to registry row 2/);

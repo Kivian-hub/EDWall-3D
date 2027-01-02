@@ -189,6 +189,8 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   await page.locator('#documents-preview-back').click();
   await page.locator('#documents-list').waitFor({ state: 'visible' });
   await page.locator('#documents-list button').filter({ hasText: 'test.pdf' }).first().click();
+  await page.locator('#documents-pdf-page').waitFor();
+  await page.locator('#documents-pdf-full').click();
   await page.locator('#documents-pdf-preview').waitFor();
   assert.match(await page.locator('#documents-pdf-preview').getAttribute('src'), /#page=2&search=PV-001$/);
   assert.equal(await page.locator('#documents-preview-mention-position').innerText(), 'Страница PDF 2');
@@ -294,6 +296,8 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   await page.waitForFunction(() => window.__TECTUM_ACTIVE_TAG__?.()?.code === 'V3_NE_HI', null, { timeout: 30000 });
   await page.evaluate(() => window.__TECTUM_DOCUMENT_WORKSPACE__.show('PV-001'));
   await page.locator('#documents-list button').filter({ hasText: 'test.pdf' }).first().click();
+  await page.locator('#documents-pdf-page').waitFor();
+  await page.locator('#documents-pdf-full').click();
   await page.locator('#documents-pdf-preview').waitFor();
   // The native viewer may take focus or scroll its parent as it loads.
   // Open the text layer only once this PDF frame has navigated.
@@ -521,6 +525,8 @@ test('PDF mentions link to a local page without a review or an exchange action',
   const saved = await (await page.request.get(endpoint)).json();
   assert.deepEqual(saved.registry.events.map(r => [r.module,r.action,r.tag,r.page]),[['3D','found','1140-UP-001',1]]);
   await register.getByRole('button',{name:'Open source'}).first().click();
+  await page.locator('#documents-pdf-page').waitFor();
+  await page.locator('#documents-pdf-full').click();
   await page.locator('#documents-pdf-preview').waitFor();
   const related = page.locator('#documents-audit');
   await related.click();

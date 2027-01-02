@@ -96,6 +96,8 @@ test('static Live Demo shows the conflict, matching passport page and review cas
 
   const passport = page.locator('#tag-card .card-document-anchor-btn').filter({ hasText: 'pump-station-valve-passport.pdf' });
   await passport.click();
+  await page.locator('#documents-pdf-page').waitFor();
+  await page.locator('#documents-pdf-full').click();
   const pdf = page.locator('#documents-pdf-preview');
   await pdf.waitFor({ state: 'visible' });
   assert.match(await pdf.getAttribute('src'), /#page=2\b/);

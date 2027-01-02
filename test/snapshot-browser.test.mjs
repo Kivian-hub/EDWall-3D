@@ -335,6 +335,8 @@ test('Portable starts in both languages at 1024×768 and restores the one-click 
   const passport = restored.getByRole('button', { name: /open .*passport\.pdf, page 2/i });
   if (!await passport.isVisible()) await restored.locator('#expand-detail').click();
   await passport.click();
+  await restored.locator('#documents-pdf-page').waitFor();
+  await restored.locator('#documents-pdf-full').click();
   const pdf = restored.locator('#documents-pdf-preview');
   await pdf.waitFor();
   assert.match(await pdf.getAttribute('src'), /#page=2\b/);
