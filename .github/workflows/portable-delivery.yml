@@ -6,7 +6,31 @@ on:
 permissions:
   contents: read
 jobs:
+  draft:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # GitHub requires repository write access to read unpublished release assets
+    steps:
+      - name: Fetch signed-in staging bytes and check digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api '/repos/Kivian-hub/EDWall-3D/releases/assets/988162984' -H 'Accept: application/octet-stream' > candidate.zip
+          if ($LASTEXITCODE) {exit 1}
+          if ((Get-FileHash candidate.zip).Hash -ne '6f55108c19986bb607c1e865c6cd27ccbe8e8d22631bdfec8f900535fbce53a0') { throw 'Unexpected archive' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Staged-Portable
+          path: candidate.zip
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
   portable:
+    needs: draft
+    permissions:
+      actions: read
+      contents: read
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -22,18 +46,18 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
-      - name: Fetch signed-in staging bytes and check digest
+      - name: Extract pinned candidate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api '/repos/Kivian-hub/EDWall-3D/releases/assets/988162984' -H 'Accept: application/octet-stream' > candidate.zip
+          gh run download "${{ github.run_id }}" -n Staged-Portable
           if ($LASTEXITCODE) {exit 1}
           if ((Get-FileHash candidate.zip).Hash -ne '6f55108c19986bb607c1e865c6cd27ccbe8e8d22631bdfec8f900535fbce53a0') { throw 'Unexpected archive' }
           Expand-Archive candidate.zip -DestinationPath standalone
           foreach($file in Get-ChildItem standalone -Filter '*.zip') {
             Expand-Archive -LiteralPath $file.FullName -DestinationPath ("C:/EDWall Тест/"+$file.BaseName)
           }
-      - name: Test five Portable apps and the full offline workflow
+      - name: Test all five Portable apps and the full offline workflow
         run: |
           npm install --ignore-scripts --prefix "$env:RUNNER_TEMP/edge" --no-package-lock --no-audit --no-fund playwright-core@1.65.2
           if ($LASTEXITCODE) {exit 1}
