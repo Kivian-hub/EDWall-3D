@@ -6,6 +6,14 @@ import { valueOriginsPanel } from '../value-origins.js';
 import { apiFetch, isPortableMode } from '../transport.js';
 import { formatBytes, openTagQrDialog } from '../portal-ui.js';
 
+// The card is rebuilt on language changes. Labels from the model or
+// workbook can contain words that also occur in the interface dictionary.
+function sourceRows(values) {
+  const list = rows(values);
+  list.translate = false;
+  return list;
+}
+
 export function createTagCardController(ctx) {
   let updatePairSection;
   function renderCard({ activate = false } = {}) {
@@ -222,8 +230,12 @@ export function createTagCardController(ctx) {
       const context = sourceRow;
       const box = element('section', undefined, 'tag-links-box');
       box.append(element('h4', t('main.sheetRowTitle', { sheet: context.sheet, row: context.row })));
-      if (sourceName) box.append(element('strong', sourceName[1], 'source-name'));
-      if(!ctx.soma.active)box.append(rows(context.fields.filter(entry => entry !== sourceName)));
+      if (sourceName) {
+        const title = element('strong', sourceName[1], 'source-name');
+        title.translate = false;
+        box.append(title);
+      }
+      if(!ctx.soma.active)box.append(sourceRows(context.fields.filter(entry => entry !== sourceName)));
       box.title = context.source || context.sheet;
       const steps = element('div', undefined, 'card-tool-row');
       if (context.previous) steps.append(button(t('main.previousRow'), 'secondary-action', context.previous));
@@ -470,7 +482,7 @@ export function createTagCardController(ctx) {
         det.className = 'card-extra-details';
         const sum = document.createElement('summary');
         sum.textContent = t('main.modelPropertiesCount', { format: modelFormat, count: psetRows.length });
-        det.append(sum, rows(psetRows));
+        det.append(sum, sourceRows(psetRows));
         ctx.card.append(det);
       }
     }
@@ -497,7 +509,7 @@ export function createTagCardController(ctx) {
       const section = element('section', undefined, 'excel-card');
       section.append(element('h4', t('main.excelAttributes')), element('p', t('main.lastImport', { source: tag.excelSource }), 'excel-source'));
       if (tag.excelAttributes?.length) {
-        section.append(rows(tag.excelAttributes.map(({ label, value }) => [label, value])));
+        section.append(sourceRows(tag.excelAttributes.map(({ label, value }) => [label, value])));
       }
       if (sourceRow) {
         const lastImport = element('details', undefined, 'card-options');
@@ -524,7 +536,7 @@ export function createTagCardController(ctx) {
     const { IFC: importedIfc, ...scanAttributes } = scan || {};
     if (importedIfc && Object.keys(importedIfc).length) {
       const section = element('details', undefined, 'card-extra-details');
-      section.append(element('summary', t('main.attributesImportedIfc')), rows(Object.entries(importedIfc)));
+      section.append(element('summary', t('main.attributesImportedIfc')), sourceRows(Object.entries(importedIfc)));
       ctx.card.append(section);
     }
     if (Object.keys(scanAttributes).length) {
