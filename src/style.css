@@ -1229,9 +1229,18 @@ html.compact-ui .detail-action { width: 100%; min-height: 40px; }
 /* Link wizard dialog */
 .link-wizard-dialog { max-width: 760px; width: min(760px, 95vw); }
 .link-wizard-body { display: flex; flex-direction: column; gap: 10px; }
-.ifc-import-fields { display: grid; gap: 6px; max-height: 28vh; overflow: auto; margin-top: 8px; }
-.ifc-import-fields label { display: flex; align-items: start; gap: 7px; overflow-wrap: anywhere; }
-.ifc-import-fields input { flex: none; }
+#ifc-import-dialog fieldset { min-inline-size: 0; }
+.ifc-import-fields {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+  max-height: 28vh; overflow: auto; margin-top: 8px;
+}
+.ifc-import-fields label {
+  display: flex; align-items: start; gap: 7px; margin-top: 0;
+  padding: .25rem; overflow-wrap: anywhere; cursor: pointer;
+}
+.ifc-import-fields input[type="checkbox"] {
+  flex: none; width: 1.1rem; height: 1.1rem; margin: .08rem 0 0; padding: 0;
+}
 .lw-row { display: flex; gap: 8px; align-items: center; }
 .lw-row select { flex: 1; }
 .lw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
