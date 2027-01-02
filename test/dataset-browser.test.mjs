@@ -71,6 +71,8 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
     pdf.on('data', part => parts.push(part));
     pdf.on('end', () => resolve(Buffer.concat(parts)));
   });
+  pdf.text('Equipment register cover');
+  pdf.addPage();
   pdf.text('Replace PV-001 with PV-002.');
   pdf.end();
   const lockedPdf = new PDFDocument({ userPassword: 'secret', ownerPassword: 'owner' }), lockedParts = [];
@@ -94,7 +96,7 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   const { mentions, documentCount } = await response.json();
   assert.equal(mentions.length, 2);
   assert.equal(documentCount, 2);
-  assert.equal(mentions.find(item => item.name === 'test.pdf').page, 1);
+  assert.equal(mentions.find(item => item.name === 'test.pdf').page, 2);
   assert.equal(mentions.find(item => item.name === 'test.docx').location, 'Абзац 1');
   const docxDocument = mentions.find(item => item.name === 'test.docx');
   const pdfDocument = mentions.find(item => item.name === 'test.pdf');
@@ -106,7 +108,7 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   assert.match(locations[0].text, /Replace PV-001 with PV-002\./);
   const pdfLocationsResponse = await page.request.get(portal.url + '/api/documents/' + pdfDocument.id + '/locations');
   assert.equal(pdfLocationsResponse.status(), 200);
-  assert.equal((await pdfLocationsResponse.json()).locations[0].page, 1);
+  assert.ok((await pdfLocationsResponse.json()).locations.some(p => p.page === 2 && p.text.includes('PV-001')));
   assert.equal((await page.request.get(portal.url + '/api/documents/999999/locations')).status(), 404);
   await page.locator('#documents-list button').filter({ hasText: 'test.docx' }).click();
   await page.locator('#documents-preview').waitFor({ state: 'visible' });
@@ -188,8 +190,8 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   await page.locator('#documents-list').waitFor({ state: 'visible' });
   await page.locator('#documents-list button').filter({ hasText: 'test.pdf' }).first().click();
   await page.locator('#documents-pdf-preview').waitFor();
-  assert.match(await page.locator('#documents-pdf-preview').getAttribute('src'), /#page=1&search=PV-001$/);
-  assert.equal(await page.locator('#documents-preview-mention-position').innerText(), 'страница 1 из 1');
+  assert.match(await page.locator('#documents-pdf-preview').getAttribute('src'), /#page=2&search=PV-001$/);
+  assert.equal(await page.locator('#documents-preview-mention-position').innerText(), 'Страница PDF 2');
   assert.equal(await page.locator('#documents-prev-mention').isEnabled(), true);
   await page.locator('#documents-preview-back').click();
   await page.locator('#documents-list').waitFor({ state: 'visible' });

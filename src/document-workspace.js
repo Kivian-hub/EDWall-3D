@@ -298,6 +298,14 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
       }
     }
   }
+  function showPdfPosition() {
+    const page = previewPdfPages[previewPdfIndex];
+    previewMentionPosition.textContent = t('documents.pagePosition', { page }) +
+      (previewPdfPages.length > 1
+        ? ' · ' + t('documents.linkedPagePosition', { index: previewPdfIndex + 1, total: previewPdfPages.length })
+        : '');
+    previewTitle.textContent = previewItem.name + ' · ' + t('documents.version', { revision: previewItem.revision });
+  }
   async function openFile(item) {
     previewItem = item; previewMarks = []; previewMentionIndex = 0; previewPdfPages = []; previewPdfIndex = 0; previewMentionPosition.textContent = '';
     previewPrev.disabled = previewNext.disabled = true;
@@ -333,7 +341,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
         if (initialPage != null) {
           previewPdfIndex = pages.indexOf(initialPage);
           frame.src = previewUrl + '#page=' + initialPage + (currentCode ? '&search=' + encodeURIComponent(currentCode) : '');
-          previewMentionPosition.textContent = t('documents.pagePosition', { index: previewPdfIndex + 1, total: pages.length });
+          showPdfPosition();
           previewPrev.disabled = previewNext.disabled = false;
         }
         const textLayer = document.createElement('details');
@@ -386,7 +394,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
     previewPdfIndex = (index + previewPdfPages.length) % previewPdfPages.length;
     const frame = document.getElementById('documents-pdf-preview');
     if (frame) frame.src = previewUrl + '#page=' + previewPdfPages[previewPdfIndex] + (currentCode ? '&search=' + encodeURIComponent(currentCode) : '');
-    previewMentionPosition.textContent = t('documents.pagePosition', { index: previewPdfIndex + 1, total: previewPdfPages.length });
+    showPdfPosition();
     previewPrev.disabled = previewNext.disabled = false;
   }
   previewPrev.onclick = () => { if (previewMarks.length) setMention(previewMentionIndex - 1); else setPdfPage(previewPdfIndex - 1); };
