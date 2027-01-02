@@ -112,7 +112,7 @@ export function checkDownloads(name, text) {
 }
 
 function checkScreenshots(files) {
-  const screenshots = ['overview', 'valve', 'conflict-origins', 'passport-pdf', 'section', 'linking-review', 'dashboard-viewer'];
+  const screenshots = ['overview', 'valve', 'conflict-origins', 'passport-pdf', 'section', 'linking-review', 'dashboard-viewer', 'windows-search'];
   const names = ['social-preview.png', 'demo-walkthrough.gif', 'demo-walkthrough-ru.gif'];
   for (const language of ['en', 'ru']) {
     for (const shot of screenshots) names.push(shot + '-' + language + '.png');
@@ -126,7 +126,8 @@ function checkScreenshots(files) {
       assert.deepEqual([bytes.readUInt16LE(6), bytes.readUInt16LE(8)], [1120, 700], name);
     } else {
       assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', name);
-      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1440, 900], name);
+      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)],
+        name.startsWith('docs/images/windows-search-') ? [1280, 800] : [1440, 900], name);
     }
   }
 }

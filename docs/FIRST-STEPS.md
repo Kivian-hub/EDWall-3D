@@ -26,7 +26,33 @@
 
 ### [Windows x64](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-1.3.0-rc.14-Setup.exe)
 
-Откройте EDWall-3D-1.3.0-rc.14-Setup.exe. Установите для текущего пользователя. Откройте EDWall-3D из меню «Пуск». Закройте через значок в области уведомлений. Данные находятся в %LOCALAPPDATA%\Tectum3D\data. У версии из ZIP откройте EDWall-3D.exe и сохраняйте папку data рядом с программой. При удалении не подтверждайте очистку проектов.
+1. Откройте `EDWall-3D-1.3.0-rc.14-Setup.exe`.
+2. Выберите **Install for me only** для установки в свой профиль.
+3. Прочитайте условия лицензии.
+4. Если вы согласны, выберите **I accept the agreement**.
+5. Нажимайте **Next**, чтобы оставить предложенную папку и ярлыки.
+6. Нажмите **Install**.
+7. Оставьте флажок **Launch EDWall-3D**.
+8. Нажмите **Finish**. Дождитесь открытия учебной насосной станции.
+9. Нажмите **RU**.
+10. Откройте **Поиск**.
+11. Введите `V3_NE_HI`.
+12. Выберите найденный клапан. Сверьте код справа.
+
+![Демо насосной станции в Spatial Studio для Windows. Поиск V3_NE_HI нашёл один клапан из 130 тегов.](images/windows-search-ru.png)
+
+13. Нажмите **Сохранить в набор**.
+14. Проверьте название в окне сохранения.
+15. Нажмите **Сохранить**.
+16. Откройте **Наборы**. Убедитесь, что в наборе один тег.
+17. В области уведомлений щёлкните значок EDWall-3D правой кнопкой.
+18. Выберите выход с остановкой сервера.
+19. Откройте EDWall-3D из меню «Пуск».
+20. В **Наборах** выберите сохранённое имя. Должен подсветиться тот же клапан.
+
+Перед обновлением остановите сервер. Скопируйте целиком `%LOCALAPPDATA%\Tectum3D\data` в новую папку. Запустите установщик в том же профиле. Снова откройте набор. При удалении откажитесь от очистки данных. В версии из ZIP откройте `EDWall-3D.exe` и сохраняйте папку `data` рядом с ним.
+
+У установщика этого выпуска нет цифровой подписи. Если Edge предупреждает о неизвестном издателе, проверьте источник и SHA-256 файла с администратором. Не отключайте защиту Windows.
 
 ### [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip)
 
@@ -73,7 +99,32 @@ Choose **Download backup**. Save the .edwall.zip file. Open the backup and find 
 
 ### [Windows x64](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-1.3.0-rc.14-Setup.exe)
 
-Open EDWall-3D-1.3.0-rc.14-Setup.exe. Install for the current user. Open EDWall-3D from Start. Exit from the notification area. Back up %LOCALAPPDATA%\Tectum3D\data. For the ZIP edition, open EDWall-3D.exe and keep the adjacent data folder. Decline project deletion during uninstall.
+1. Open `EDWall-3D-1.3.0-rc.14-Setup.exe`.
+2. Choose **Install for me only**.
+3. Read the licence.
+4. If you agree, select **I accept the agreement**.
+5. Choose **Next** on each page to keep the suggested folder and shortcuts.
+6. Choose **Install**.
+7. Leave **Launch EDWall-3D** checked.
+8. Choose **Finish**. Wait for the pump station demo to open.
+9. Select **Search**.
+10. Type `V3_NE_HI`.
+11. Choose the matching valve. Check the code on its card.
+
+![Pump station demo in Spatial Studio for Windows. Searching for V3_NE_HI finds one valve among 130 tags.](images/windows-search-en.png)
+
+12. Choose **Save to set**.
+13. Check the set name in the dialog.
+14. Choose **Save**.
+15. Open **Sets**. Check that the new set has one tag.
+16. Right-click EDWall-3D in the notification area.
+17. Choose **Exit and stop server**.
+18. Open EDWall-3D from Start.
+19. In **Sets** select the saved name. The same valve should light up.
+
+Before updating, stop the server. Copy the entire `%LOCALAPPDATA%\Tectum3D\data` folder to a new location. Run Setup under the same user profile. Reopen the set. Decline project deletion during uninstall. For the ZIP edition open `EDWall-3D.exe` and preserve the adjacent `data` folder.
+
+This release has an unsigned installer. If Edge warns about an unknown publisher, ask your administrator to verify the source and SHA-256 of the file. Keep Windows protection enabled.
 
 ### [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip)
 

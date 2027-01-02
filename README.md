@@ -8,6 +8,8 @@ Use a model and equipment register to locate valve V3_NE_HI. Compare the status 
 
 **[Download for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-1.3.0-rc.14-Setup.exe) · [Run without installing](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) · [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) · [Other versions](docs/DOWNLOADS.md) · [First steps](docs/FIRST-STEPS.md#en)**
 
+![Pump station demo in Spatial Studio for Windows. Searching for V3_NE_HI finds one valve among 130 tags.](docs/images/windows-search-en.png)
+
 Choose Portable for practice. Ask the administrator for the server address and individual permissions for team work. Keep practice data separate.
 
 **Engineers** can use the [worked example](docs/FIRST-STEPS.md#en). **Administrators** manage [server access](docs/SERVER.md). **Developers** use [build and test instructions](CONTRIBUTING.md). Source files, tests and automation are optional for engineers.
@@ -33,10 +35,6 @@ You can work directly with your own model, register and documents. In an EDWall 
 ## Open a project
 
 Extract the whole ZIP to a writable folder and open `EDWall-3D.html` in Edge or Chrome. Portable works offline without installation or administrator rights. Choose a project folder to keep your work, or select **Demo** under **Built-in examples** to explore the interface.
-
-![In Portable, find V3_NE_HI, compare its status in Excel and CSV, then open the original Excel row](docs/images/demo-walkthrough.gif)
-
-[Model overview](docs/images/overview-en.png) · [Valve card](docs/images/valve-en.png) · [Status sources](docs/images/conflict-origins-en.png) · [Passport, page 2](docs/images/passport-pdf-en.png)
 
 If you chose an in-memory project, use **Download backup** before closing the tab. Keep the archive with the models and attachments. [Restore a project](docs/PORTABLE-PROJECT-ARCHIVE.md)
 
