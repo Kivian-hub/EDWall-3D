@@ -1,4 +1,105 @@
-# EDWall 3D · First steps
+# EDWall 3D · Первый запуск / First steps
+
+[Русский](#ru) · [English](#en) · [Все версии / All downloads](DOWNLOADS.md) · [Windows & Portable v2027.01.02.2](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.2)
+
+<a id="ru"></a>
+
+## Сверьте объект модели с ведомостью
+
+Понадобятся модель и ведомость оборудования. Найдите клапан V3_NE_HI, сравните два статуса и определите, какие ячейки нужно перепроверить.
+
+### Первая задача в Portable
+
+1. Скачайте [архив Portable](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-Portable.zip).
+2. В Проводнике нажмите **Извлечь все**.
+3. Выберите новую папку с правом записи.
+4. Откройте `EDWall-3D.html` в Microsoft Edge.
+5. Выберите русский язык.
+6. Нажмите **Демо** в разделе **Встроенные примеры**.
+7. Если появится запрос, выберите папку Demo-Project из отдельного архива 3D.
+8. Откройте **Поиск**.
+9. Введите V3_NE_HI.
+10. Выберите клапан. На модели подсветится один объект.
+11. Откройте источники значений. Сравните A3 в register-en.xlsx с B2 и B3 в site-update.csv.
+
+Нажмите **Скачать копию**. Сохраните файл .edwall.zip. Откройте копию и повторите поиск клапана. Для чтения сводки откройте Demo.html из Dashboard Viewer. Не рассылайте полную резервную копию. Локальные документы и связи остаются в 3D. В Audit можно передать только разрешённые теги и атрибуты модели.
+
+### [Windows x64](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-1.3.0-rc.14-Setup.exe)
+
+Откройте EDWall-3D-1.3.0-rc.14-Setup.exe. Установите для текущего пользователя. Откройте EDWall-3D из меню «Пуск». Закройте через значок в области уведомлений. Данные находятся в %LOCALAPPDATA%\Tectum3D\data. У версии из ZIP откройте EDWall-3D.exe и сохраняйте папку data рядом с программой. При удалении не подтверждайте очистку проектов.
+
+### [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip)
+
+1. Распакуйте EDWall-Portable.zip в отдельную папку.
+2. Откройте EDWall.html рядом с папкой Apps.
+3. Нажмите **Подключить папку Apps**.
+4. В окне выбора укажите соседнюю папку Apps. Проверьте, что найдены четыре приложения.
+5. Откройте нужное приложение из Hub. Если доступна только **Проверить копию папки**, повторите проверку после каждого изменения.
+
+Audit.html и Standard.html в корне открывают примеры. Не переименовывайте папки в Apps. У Audit имя папки rc8 сохранено для переходов из 3D. Само приложение в этом комплекте имеет версию rc10.
+
+### Если что-то пошло не так
+
+Если виден текст страницы, выберите **Открыть с помощью → Microsoft Edge**. Если файл не найден, распакуйте весь архив заново. Проверьте **Загрузки** через **Ctrl+J**. При отказе в доступе сообщите администратору проект и редакцию. Пароль или ключ не пересылайте.
+
+### Совместная проверка и обновление
+
+Portable работает без сети после скачивания. Для именного решения нужен доступ к серверу организации. Передайте разрешённый файл через согласованный канал. Получатель входит под своим именем, сверяет проект и редакцию, возвращает квитанцию и отдельное решение. Сохраните их вместе с исходной редакцией. Отзыв серверных прав не удаляет скачанные копии.
+
+Перед обновлением закройте приложение. Скопируйте рабочие данные отдельно. Распакуйте новую версию в другую папку. Откройте копию и сверьте знакомый тег, редакцию и вложение. Сохраните прежнюю версию для возврата. Чтобы удалить Portable, удалите только папку программы после проверки копии.
+
+[Администратору](SERVER.md) · [Разработчику](../CONTRIBUTING.md)
+
+<a id="en"></a>
+
+## Check model objects against records
+
+Use a model and equipment register to locate valve V3_NE_HI. Compare the status in two sources and identify the cells that need review.
+
+### First task in Portable
+
+1. Download the [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-Portable.zip).
+2. In File Explorer, choose **Extract All**.
+3. Choose a new writable folder.
+4. Open `EDWall-3D.html` in Microsoft Edge.
+5. Choose **Demo** under **Built-in examples**.
+6. If prompted, select Demo-Project from the standalone 3D archive.
+7. Open **Search**.
+8. Enter V3_NE_HI.
+9. Select the valve. One object should light up.
+10. Expand **Value sources**. Compare register-en.xlsx A3 with site-update.csv B2 and B3.
+
+Choose **Download backup**. Save the .edwall.zip file. Open the backup and find the valve again. For a read-only example, open Demo.html in Dashboard Viewer. Keep full backups private. Local files and links stay in 3D. Send only permitted model tags and attributes to Audit.
+
+### [Windows x64](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-1.3.0-rc.14-Setup.exe)
+
+Open EDWall-3D-1.3.0-rc.14-Setup.exe. Install for the current user. Open EDWall-3D from Start. Exit from the notification area. Back up %LOCALAPPDATA%\Tectum3D\data. For the ZIP edition, open EDWall-3D.exe and keep the adjacent data folder. Decline project deletion during uninstall.
+
+### [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip)
+
+1. Extract EDWall-Portable.zip to a separate folder.
+2. Open EDWall.html beside Apps.
+3. Select **Connect Apps folder**.
+4. Choose the adjacent Apps folder. Check that all four applications appear.
+5. Open an application from Hub. If only **Check a folder copy** is available, repeat the check after any changes.
+
+Audit.html and Standard.html at the top level are examples. Keep the Apps folder names intact. The rc8 folder name preserves the link from 3D. The bundled Audit application is rc10.
+
+### Troubleshooting
+
+If the file opens as text, choose **Open with → Microsoft Edge**. For missing files extract the full ZIP again. Check **Downloads** with **Ctrl+J**. If access is denied, tell your administrator the project and revision. Keep passwords and keys private.
+
+### Review and updates
+
+Portable works offline after download. Named decisions require access to your organization’s server. Use the approved channel to send the permitted file. The recipient signs in, checks the project and revision, and returns a receipt and a separate decision. Keep both with the source revision. Revoking server access cannot recall downloaded copies.
+
+Close the app before updating. Back up working data separately. Extract the new version to a different folder. Open a copy and check a known tag, revision and attachment. Keep the original version for recovery. To uninstall Portable, remove only the program folder after checking the backup.
+
+[Administration](SERVER.md) · [Development](../CONTRIBUTING.md)
+
+---
+
+## Linux · v2027.01.02.1
 
 **v2027.01.02.1 · Linux PC · Edge or Chrome · Training data only**
 

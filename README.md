@@ -2,7 +2,17 @@
 
 # EDWall-3D
 
-[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.1)
+### Check model objects against records
+
+Use a model and equipment register to locate valve V3_NE_HI. Compare the status in two sources and identify the cells that need review.
+
+**[Download for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-1.3.0-rc.14-Setup.exe) · [Run without installing](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-Portable.zip) · [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Other versions](docs/DOWNLOADS.md) · [First steps](docs/FIRST-STEPS.md#en)**
+
+Choose Portable for practice. Ask the administrator for the server address and individual permissions for team work. Keep practice data separate.
+
+**Engineers** can use the [worked example](docs/FIRST-STEPS.md#en). **Administrators** manage [server access](docs/SERVER.md). **Developers** use [build and test instructions](CONTRIBUTING.md). Source files, tests and automation are optional for engineers.
+
+[Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.1)
 
 EDWall-3D connects the equipment you see in a 3D model to the engineering records that describe it. Engineers and model coordinators can check which physical object a register entry refers to, trace a value back to its source and review what changed when a new model arrived.
 

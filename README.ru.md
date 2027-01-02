@@ -2,7 +2,17 @@
 
 # EDWall-3D
 
-[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.1)
+### Сверьте объект модели с ведомостью
+
+Понадобятся модель и ведомость оборудования. Найдите клапан V3_NE_HI, сравните два статуса и определите, какие ячейки нужно перепроверить.
+
+**[Скачать для Windows](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-1.3.0-rc.14-Setup.exe) · [Запустить без установки](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-Portable.zip) · [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Другие версии](docs/DOWNLOADS.md) · [Первый запуск](docs/FIRST-STEPS.md#ru)**
+
+Для знакомства выберите отдельный Portable. Для работы с коллегами получите адрес сервера и личные права. Учебные данные храните отдельно.
+
+**Инженеру** — [пример](docs/FIRST-STEPS.md#ru) и [файлы всех версий](docs/DOWNLOADS.md). **Администратору** — [настройка доступа](docs/SERVER.md). **Разработчику** — [сборка и проверки](CONTRIBUTING.md). Для запуска не нужны исходники, тесты или файлы автоматизации.
+
+[Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.1)
 
 EDWall-3D связывает объекты трёхмерной модели с реестрами оборудования и технической документацией. Инженер может найти на модели оборудование из ведомости, проверить, к нему ли относятся характеристики и документы, и увидеть, какие привязки требуют пересмотра после обновления модели.
 
