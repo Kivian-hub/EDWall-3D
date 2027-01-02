@@ -39,3 +39,11 @@ test('workbook selection keeps the leading reference sheet ahead of a journal or
   assert.equal(suggestWorksheet([log, {data:[['Tag', 'Class'], ['P-80', 'Pump']]}], codes), 1);
   assert.equal(suggestWorksheet([{data:[['Notes']]}, linked], codes), 1);
 });
+test('cross-reference rows cannot turn a Record ID into a new tag suggestion', () => {
+  const rows = [['R-11', 'M03', 'P-80', '3abc', 'sheet.pdf']];
+  const headers = ['RecordId', 'Module', 'Label V1', 'GlobalId', 'Document'];
+  assert.deepEqual(suggestTagColumn(headers, rows, new Set()), {index: -1, score: 0});
+  assert.equal(suggestTagColumn(headers, rows, codes).index, -1);
+  assert.equal(suggestTagColumn(['RecordId', 'Модуль', 'Изделие', 'GlobalId для поиска'], rows, codes).index, -1);
+  assert.equal(suggestTagColumn(['RecordId', 'Module', 'Tag', 'GlobalId', 'Document'], rows, codes).index, 2);
+});

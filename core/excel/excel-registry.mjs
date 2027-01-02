@@ -37,7 +37,9 @@ export function isReferenceSheet(headers) {
   if (keys.some(key => tagHeading.test(key))) return false;
   const journal = keys.some(key => /^(?:событие|event)$/.test(key)) &&
     keys.some(key => /^(?:дата|date|timestamp)$/.test(key));
-  return journal || (keys.some(key => /^(?:idкласса|классid|classid|idclass)$/.test(key)) &&
+  const modelReferences = keys.some(key => /^(?:recordid|idзаписи|идентификаторзаписи)$/.test(key)) &&
+    keys.some(key => /^(?:ifc)?globalid/.test(key));
+  return journal || modelReferences || (keys.some(key => /^(?:idкласса|классid|classid|idclass)$/.test(key)) &&
     keys.some(key => /^(?:класс|class|идполя|idполя|fieldid)$/.test(key))) ||
     (keys.length > 1 && keys.some(key => /^(?:коллизия|(?:код|номер|id)коллизии|clash(?:id|code|number|no)?)$/.test(key)));
 }
