@@ -71,6 +71,9 @@ test('IFC import checkboxes leave space for long attribute names in a constraine
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
   const list = css.match(/\.ifc-import-fields\s*\{([^}]*)\}/)?.[1];
   const box = css.match(/\.ifc-import-fields input\[type="checkbox"\]\s*\{([^}]*)\}/)?.[1];
+  const source = css.match(/#ifc-import-dialog \.lw-field :is\(select, input\)\s*\{([^}]*)\}/)?.[1];
+  assert.match(source, /min-width:\s*0;/);
+  assert.match(source, /max-width:\s*100%/);
   assert.match(list, /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   assert.match(box, /\bwidth:\s*[\d.]+rem/);
   assert.match(css, /\.ifc-import-fields label\s*\{[^}]*overflow-wrap:\s*anywhere/);

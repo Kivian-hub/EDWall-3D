@@ -1229,7 +1229,11 @@ html.compact-ui .detail-action { width: 100%; min-height: 40px; }
 /* Link wizard dialog */
 .link-wizard-dialog { max-width: 760px; width: min(760px, 95vw); }
 .link-wizard-body { display: flex; flex-direction: column; gap: 10px; }
-#ifc-import-dialog fieldset { min-inline-size: 0; }
+#ifc-import-dialog :is(fieldset, .lw-field) { min-inline-size: 0; }
+#ifc-import-dialog .lw-field { grid-template-columns: minmax(0, 1fr); }
+#ifc-import-dialog .lw-field :is(select, input) {
+  box-sizing: border-box; min-width: 0; width: 100%; max-width: 100%;
+}
 .ifc-import-fields {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
   max-height: 28vh; overflow: auto; margin-top: 8px;
