@@ -113,6 +113,9 @@ export function createSceneToolsController(ctx) {
   for (const btn of [ctx.resetButton, get('save-view-open')]) {
     btn.addEventListener('click', closeSceneTools);
   }
+  get('scene-quick-bar').addEventListener('click', event => {
+    if (event.target.closest('button') && sceneToolsMenu.contains(event.target)) closeSceneTools();
+  });
 
   function updateSceneToolsBadge() {
     ctx.syncSectionSummary();

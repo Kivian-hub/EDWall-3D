@@ -429,6 +429,7 @@
   "snapshot.publish": "Опубликовать снимок",
   "snapshot.notReady": "Сначала откройте проект.",
   "workflow.label": "Основной сценарий",
+  "workflow.commands": "Команды",
   "workflow.model": "Модель",
   "workflow.table": "Таблица",
   "workflow.links": "Связи",

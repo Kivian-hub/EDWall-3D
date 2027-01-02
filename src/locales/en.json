@@ -429,6 +429,7 @@
   "snapshot.publish": "Publish snapshot",
   "snapshot.notReady": "Open a project first.",
   "workflow.label": "Main workflow",
+  "workflow.commands": "Commands",
   "workflow.model": "Model",
   "workflow.table": "Table",
   "workflow.links": "Links",
