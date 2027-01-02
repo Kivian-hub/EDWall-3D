@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { appearanceKey, loadAppearance, saveAppearance } from '../src/appearance.js';
 
 const themeKey = '3d-portal-theme';
@@ -64,4 +65,31 @@ test('Appearance preserves readable settings and supports blocked storage', () =
     assert.deepEqual(loadAppearance(storage), { preference: { mode: 'auto', background: true }, needsSave: true });
     assert.equal(saveAppearance(storage, { mode: 'light', background: true }), false);
   }
+});
+
+test('IFC import checkboxes leave space for long attribute names in a constrained dialog', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const list = css.match(/\.ifc-import-fields\s*\{([^}]*)\}/)?.[1];
+  const box = css.match(/\.ifc-import-fields input\[type="checkbox"\]\s*\{([^}]*)\}/)?.[1];
+  const source = css.match(/#ifc-import-dialog \.lw-field :is\(select, input\)\s*\{([^}]*)\}/)?.[1];
+  assert.match(source, /min-width:\s*0;/);
+  assert.match(source, /max-width:\s*100%/);
+  assert.match(list, /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(box, /\bwidth:\s*[\d.]+rem/);
+  assert.match(css, /\.ifc-import-fields label\s*\{[^}]*overflow-wrap:\s*anywhere/);
+});
+
+test('model field choices retain room for the label inside the shared confirmation dialog', () => {
+  const css = readFileSync(new URL('../src/glass.css', import.meta.url), 'utf8');
+  const box = css.match(/\.audit-options input\[type="checkbox"\]\s*\{([^}]*)\}/)?.[1];
+  assert.match(box, /flex:\s*none/);
+  assert.match(box, /width:\s*[\d.]+rem/);
+  assert.match(box, /padding:\s*0/);
+  assert.match(css, /\.audit-options\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+});
+
+test('the snapshot receipt can wrap an unbroken manifest digest', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.snapshot-facts dd\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  assert.match(css, /\.snapshot-dialog \.set-dialog-actions\s*\{[^}]*flex-wrap:\s*wrap/);
 });

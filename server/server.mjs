@@ -37,7 +37,7 @@ import { createServerNwdSearch } from '../core/nwd/nwd-search-server.mjs';
 import { createServerRevisionService } from '../core/nwd/nwd-revision-server.mjs';
 import { isReportModelPath } from '../core/snapshot/report-policy.mjs';
 import { createSnapshotAccessGuard } from './snapshot-access.mjs';
-import { cookieToken, authorizeCollaborationRequest, collaborationRolePolicyIssue, handleCollaborationApi, createCollaborationSessionStore, loginCollaborationActor, COLLAB_SESSION_COOKIE, actorCanAccessProject, actorCanCreateProject } from './collaboration.mjs';
+import { cookieToken, authorizeCollaborationRequest, collaborationRolePolicyIssue, handleCollaborationApi, createCollaborationSessionStore, loginCollaborationActor, sessionCookieName, actorCanAccessProject, actorCanCreateProject } from './collaboration.mjs';
 import { createDurableJobRuntime } from './collaboration-jobs.mjs';
 import { reviewResources } from './review-resources.mjs';
 import { modelOffice } from './model-office.mjs';
@@ -1162,6 +1162,15 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
   snapshotAccessFile, snapshotMetabaseUrl, snapshotAuthCacheSec: snapshotAuthCacheOption, rolePolicyFile, jobRuntimeOptions = {},
   collaborationSessionTtlMs = 8 * 60 * 60 * 1000 } = {}) {
   const effectiveRolePolicyFile = rolePolicyFile || process.env.TECTUM_ROLE_POLICY_FILE || '';
+  // Session stores are process-local. Keep simultaneous directory projects
+  // independent without changing the legacy single-project cookie contract.
+  let directoryLogin = false;
+  if (effectiveRolePolicyFile) {
+    try {
+      const settings = JSON.parse(await readFile(effectiveRolePolicyFile,'utf8'));
+      directoryLogin = !!settings?.desk?.applied?.directory && !collaborationRolePolicyIssue(settings);
+    } catch { /* Invalid settings are rejected by the existing authorization checks. */ }
+  }
   const collaborationSessions = effectiveRolePolicyFile ? createCollaborationSessionStore({ ttlMs: collaborationSessionTtlMs }) : null;
   const publicOrigin = publicUrl == null ? undefined : localOrigin(publicUrl);
   const allowedSnapshotParentOrigins = normalizeSnapshotParentOrigins(snapshotParentOrigins);
@@ -1439,6 +1448,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
       return apiError(response, 403, 'Only direct local connections are allowed.');
     }
     try {
+      request.directoryLogin = directoryLogin;
       response.setHeader('X-EDWall-Request-Keys', '1');
       const isLoopback = isLoopbackRequest(request);
       let localOwnerEligible = isLoopback;
@@ -1457,7 +1467,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
         const body = await readJson(request, 4096);
         const login = loginCollaborationActor({ actorId: body?.actorId, credential: body?.token, policyFile: effectiveRolePolicyFile, sessions: collaborationSessions });
         if (!login.allowed) return apiError(response, login.status, login.error, login.code, request);
-        response.setHeader('Set-Cookie', COLLAB_SESSION_COOKIE + '=' + login.session.token + '; Path=/; HttpOnly; SameSite=Strict' + (request.socket.encrypted ? '; Secure' : ''));
+        response.setHeader('Set-Cookie', sessionCookieName(request) + '=' + login.session.token + '; Path=/; HttpOnly; SameSite=Strict' + (request.socket.encrypted ? '; Secure' : ''));
         return json(response, { authenticated: true, actor: login.actor, expiresAt: login.session.expiresAt }, 200, request);
       }
       // Docker HEALTHCHECK uses /api/health without credentials; it exposes only app/version/time.
@@ -1492,7 +1502,7 @@ export async function startPortal({ port = 8775, dbPath = defaultDb, lanHost, la
         requireLocalOrigin(request);
         if (!request.tectumAuthSession) return apiError(response, 400, 'Named session cookie is required.', 'SESSION_REQUIRED', request);
         collaborationSessions.revoke(request.tectumAuthSession);
-        response.setHeader('Set-Cookie', COLLAB_SESSION_COOKIE + '=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict');
+        response.setHeader('Set-Cookie', sessionCookieName(request) + '=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict');
         return json(response, { loggedOut: true }, 200, request);
       }
       if(request.tectumScoped) {

@@ -6,7 +6,7 @@ const endpoint = '/api/documents/register';
 
 // One set of presenters per open project. A stale dialog or worker completion
 // must never save to a project selected after the operation started.
-export function setupDocumentRegister({ read, write, modelExport, openAnchor, show, onDocumentsChanged, onSelectTag }) {
+export function setupDocumentRegister({ read, write, modelExport, openAnchor, show, onDocumentsChanged, onSelectTag, onVisibilityChange }) {
   const get = id => document.getElementById(id);
   const status = get('documents-status');
   const launcher = get('documents-register');
@@ -69,7 +69,7 @@ export function setupDocumentRegister({ read, write, modelExport, openAnchor, sh
         const blob=new Blob([bytes],{type:format==='csv'?'text/csv;charset=utf-8':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
         downloadBlob(blob,(lang==='ru'?'Теги модели':'Model tags')+'.'+format);
       }),
-      module:'3D',language:currentLanguage,get:() => view?.registry,readOnly:() => !!view?.readOnly,
+      module:'3D',onVisibilityChange,language:currentLanguage,get:() => view?.registry,readOnly:() => !!view?.readOnly,
       hasSource:row => !!sourceFor(view,row),
       set:snapshot => saveLinks(snapshot,token), open:row => openSource(row,token)
     });

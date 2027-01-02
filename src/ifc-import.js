@@ -16,6 +16,7 @@ export function setupIfcImport({ write, onImported, toaster }) {
   setI18nText(title, 'ifcImport.title');
   const layerNote = document.createElement('p');
   layerNote.className = 'form-note';
+  layerNote.translate = false;
   layerNote.setAttribute('data-layer', '');
 
   const layerWrap = document.createElement('label');
@@ -27,6 +28,7 @@ export function setupIfcImport({ write, onImported, toaster }) {
   setI18nText(layerLabelSpan, 'ifcImport.layer');
   const layerSelect = document.createElement('select');
   layerSelect.setAttribute('data-layer-select', '');
+  layerSelect.translate = false;
   layerWrap.append(layerLabelSpan, ' ', layerSelect);
 
   const sourceLabel = document.createElement('label');
@@ -35,10 +37,12 @@ export function setupIfcImport({ write, onImported, toaster }) {
   setI18nText(sourceLabelSpan, 'ifcImport.nameSource');
   const source = document.createElement('select');
   source.setAttribute('data-source', '');
+  source.translate = false;
   sourceLabel.append(sourceLabelSpan, ' ', source);
 
   const preview = document.createElement('p');
   preview.className = 'form-note';
+  preview.translate = false;
   preview.setAttribute('aria-live', 'polite');
   preview.setAttribute('data-preview', '');
 
@@ -54,6 +58,7 @@ export function setupIfcImport({ write, onImported, toaster }) {
   filterLabel.append(filterLabelSpan, ' ', filter);
   const fields = document.createElement('div');
   fields.className = 'ifc-import-fields';
+  fields.translate = false;
   fieldset.append(legend, filterLabel, fields);
 
   const dupNote = document.createElement('p');

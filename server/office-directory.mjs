@@ -1,10 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { check, safe, sha, hash } from './coordination-ifc.mjs';
+import { check, safe, sha, hash, digest } from './coordination-ifc.mjs';
 import { collaborationRolePolicyIssue, MODEL_ROLE_POLICY } from './collaboration.mjs';
 
 // Provision one empty, offline review project from a trusted local staff directory.
-// This creates identities only. Assignment and project content require named sessions.
+// Optional fixed assignments come from installation. Project content requires named sessions.
 export function provisionDirectory(file,options){
   const {project,organization,contract,staff,originals,books,audit=[],references=[]}=options;
   check([project,organization,contract].every(safe) && Array.isArray(staff) && staff.length);
@@ -18,8 +18,19 @@ export function provisionDirectory(file,options){
     return {id,role:'reader',work:{role,zones,coordinator,view},epoch:1,projects:['primary'],active:true,
       tokenSha256:sha(token),grants:[]};
   });
-  for(const key of ['R05','R17'])check(actors.filter(a=>a.work.role===key).length===1);
+  const fixed=options.assignments==='directory';
+  check(fixed || options.assignments===undefined);
+  for(const key of fixed?['R05']:['R05','R17'])check(actors.filter(a=>a.work.role===key).length===1);
   const policy={schema:MODEL_ROLE_POLICY,actors,desk:{project,originals,books,version:0,log:[]}};
+  // Only a trusted initial deployment can select fixed directory assignments.
+  // There is no request endpoint for this mode and no synthetic approval event.
+  if(fixed){
+    check(actors.every(a=>['R01','R04','R05','R06','R08','R11'].includes(a.work.role)));
+    const reviewer=actors.find(a=>a.work.role==='R05').id;
+    const directory=digest([project,organization,contract,staff,originals,books,audit,references]);
+    for(const actor of actors)actor.work.assignment={directory,project,organization,contract};
+    policy.desk.applied={directory,reviewer};
+  }
   check(!collaborationRolePolicyIssue(policy));
   const input=file+'.inputs';
   mkdirSync(input,{mode:0o700});

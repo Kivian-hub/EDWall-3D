@@ -21,6 +21,14 @@ export function fillReviewCells(xml,columns,values){
 export function collisionStatus(first,now,reported){
   return now?(first?'repeated':'new'):first?'resolved':reported?'false-positive':'clear';
 }
+// Both review paths recalculate the pinned geometry on the server. Delivery,
+// an author's answer or a review of another revision cannot unlock the book.
+export function hasPairReview(history,observation,second){
+  return history.some(event=>['review_progress','verify_issues'].includes(event.action) &&
+    event.observation===observation && event.target?.sha256===second.sha256 &&
+    event.target.revision===second.revision && typeof event.result?.pass==='boolean');
+}
+
 export async function comparison(ctx){
   const {actor,input,plan,dir,ref,strict}=ctx;
   strict(input,['project','revision','sourceSha256','action','lang']);
@@ -84,8 +92,7 @@ export async function comparison(ctx){
   return ({log,append})=>{
     for(const issue of scans[0].issues.filter(i=>i.pair)){
       const history=log(['issue',plan.project,first.revision,first.sha256,ctx.basis,issue.id]);
-      const event=history.find(e=>e.action==='review_progress' && e.target.sha256===second.sha256);
-      check(event && event.observation===digest(issue),409);
+      check(hasPairReview(history,digest(issue),second),409);
     }
     const key=['model-check',plan.project,first.sha256,second.sha256,plan.localReports.template];
     const receipt={actor:actor.id,at:new Date().toISOString(),action:input.action,inputs:[first,second],

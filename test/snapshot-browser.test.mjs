@@ -67,6 +67,14 @@ test('Portable publishes a verified pinned snapshot zip and advances only to a n
   const [download] = await Promise.all([
     page.waitForEvent('download'), page.locator('#snapshot-publish-confirm').click()
   ]);
+  const receipt = page.locator('#snapshot-dialog');
+  const digest = receipt.locator('.snapshot-facts dd').last();
+  await digest.waitFor({ state: 'visible' });
+  assert.match(await digest.innerText(), /^[0-9a-f]{64}$/i);
+  const dialogBox = await receipt.boundingBox();
+  const digestBox = await digest.boundingBox();
+  assert.ok(digestBox.x + digestBox.width <= dialogBox.x + dialogBox.width);
+  assert.equal(await receipt.evaluate(node => node.scrollWidth > node.clientWidth), false);
   assert.equal(download.suggestedFilename().endsWith('.zip'), true);
   const downloadPath = await download.path();
   assert.ok(downloadPath);
@@ -335,6 +343,8 @@ test('Portable starts in both languages at 1024×768 and restores the one-click 
   const passport = restored.getByRole('button', { name: /open .*passport\.pdf, page 2/i });
   if (!await passport.isVisible()) await restored.locator('#expand-detail').click();
   await passport.click();
+  await restored.locator('#documents-pdf-page').waitFor();
+  await restored.locator('#documents-pdf-full').click();
   const pdf = restored.locator('#documents-pdf-preview');
   await pdf.waitFor();
   assert.match(await pdf.getAttribute('src'), /#page=2\b/);

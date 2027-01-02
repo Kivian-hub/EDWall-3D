@@ -87,6 +87,13 @@ export function setupExcelTables({
     return node;
   };
 
+  // Workbook names belong to the source, including names that are also UI labels.
+  function originalLabel(type, value) {
+    const node = element(type, value);
+    node.translate = false;
+    return node;
+  }
+
   function report(value = '') {
     message.hidden = !value;
     message.textContent = value;
@@ -176,7 +183,7 @@ export function setupExcelTables({
     if (exportBtn) exportBtn.hidden = !hasTags;
 
     const heading = element('tr');
-    const rowNumber = element('th', t('excelTables.row'));
+    const rowNumber = setI18nText(element('th'), 'excelTables.row');
     rowNumber.scope = 'col';
     rowNumber.className = 'sheet-row-number';
     heading.append(rowNumber);
@@ -498,9 +505,9 @@ export function setupExcelTables({
         const item = element('details');
         item.className = 'excel-library-book';
         item.open = !items.childElementCount || book.tables.some(({ id }) => id === tableId);
-        item.append(element('summary', book.name));
+        item.append(originalLabel('summary', book.name));
         for (const sheet of book.tables) {
-          const link = element('button', sheet.sheet);
+          const link = originalLabel('button', sheet.sheet);
           link.className = 'secondary-action';
           link.type = 'button';
           link.addEventListener('click', () => {

@@ -28,11 +28,13 @@ export function cameraPose(pose){
 function resolve(ctx,request){
   const {actors,ref,plan,records,scoped}=ctx;
   const {key,account,approver,operator,role,id}=request;
-  check([key,account,approver,operator,id].every(safe) && new Set([account,approver,operator]).size===3 &&
+  const fixed=!!ctx.desk?.applied?.directory;
+  check([key,account,approver,id].every(safe) && account!==approver &&
+    (fixed ? !operator && role==='R11' : safe(operator) && new Set([account,approver,operator]).size===3) &&
     ['R11','R12'].includes(role));
   const find=name=>actors.find(a=>a.id===name);
   const author=find(account),manager=find(approver),admin=find(operator);
-  check(active(author) && active(manager) && active(admin));
+  check(active(author) && active(manager) && (fixed || active(admin)));
   const matches=records.filter(r=>r.scope.project===plan.project && r.scope.revision===ref.revision && r.scope.object_id===id);
   check(matches.length===1);
   const row=matches[0],{scope,data}=row,ev=data.evidence;
@@ -40,14 +42,15 @@ function resolve(ctx,request){
     scope.contract===plan.contract && scope.organization===plan.organization && scope.package===ref.sha256 &&
     data.id===id && data.source===ref.sha256 && data.tag && guid(ev?.guid) && safe(ev.record) &&
     (role==='R11'?ev.contractor==='A' && safe(ev.package):ev.module===scope.module && ev.tag===data.tag));
-  const office=manages(ctx.desk,plan,manager,'R05',request) && manages(ctx.desk,plan,admin,'R17',request);
+  const office=manages(ctx.desk,plan,manager,'R05',request) && (fixed || manages(ctx.desk,plan,admin,'R17',request));
+  if(fixed)check(office && author.work?.assignment?.directory===request.directory);
   const grant=author.grants.find(g=>g.role===role && (office?
     permits({...author,grants:[g]},scope,'use_camera',columns):g.actions.includes('card') &&
     permits({...author,grants:[g]},scope,'inspect',columns)));
   check(grant);
   const a=cameraControlScope(plan,ref,request,row),b=cameraControlScope(plan,ref,request,row,true);
   check(office || (scoped(manager,'R05','approve',a,['id']) && scoped(admin,'R17','maintain',b,['event'])));
-  const stamp=digest([a.package,author.epoch,grant,manager.epoch,admin.epoch]);
+  const stamp=digest([a.package,author.epoch,grant,manager.epoch,fixed?request.directory:admin.epoch]);
   return {...request,scope,stamp,guid:ev.guid,record:ev.record,tag:data.tag};
 }
 
@@ -105,7 +108,9 @@ export async function personalCamera(ctx){
     const choices=[];
     for(const x of candidates){
       const permit=log(keyOf(x)).at(-1);
-      if(permit?.action!=='apply_camera' || permit.actor!==x.operator)continue;
+      if(ctx.desk?.applied?.directory){
+        if(permit?.action!=='approve_camera' || permit.actor!==x.approver)continue;
+      }else if(permit?.action!=='apply_camera' || permit.actor!==x.operator)continue;
       const id=digest([x.stamp,permit.version,x.guid]);
       choices.push({id,tag:x.tag,guid:x.guid,record:x.record,discipline:x.scope.discipline});
     }

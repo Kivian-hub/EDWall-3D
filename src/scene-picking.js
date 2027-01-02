@@ -1,6 +1,34 @@
 import { Box3, Frustum, Matrix4, Raycaster, Sphere, Vector2, Vector3 } from 'three';
 import { withOriginals } from './geometry-stream.js';
 
+const reachesPlane = (plane, box, farthest) => {
+  const n = plane.normal;
+  const {min,max} = box;
+  return plane.constant + n.x*((n.x >= 0) === farthest ? max.x : min.x) +
+    n.y*((n.y >= 0) === farthest ? max.y : min.y) + n.z*((n.z >= 0) === farthest ? max.z : min.z) >= 0;
+};
+
+// The section sliders use whole percentages of the complete model extent.
+// Round outwards so even a small selection fits between two distinct planes.
+export function enclosingSection(selection, model) {
+  const result = {};
+  for (const axis of ['x', 'y', 'z']) {
+    const min = model.min[axis], span = model.max[axis] - min;
+    const percent = value => Math.max(0, Math.min(100, 100 * (value - min) / span));
+    const key = 'min' + axis.toUpperCase();
+    result[key] = span > 0 ? Math.min(99, Math.floor(percent(selection.min[axis]))) : 0;
+    result[axis] = span > 0 ? Math.max(result[key] + 1, Math.ceil(percent(selection.max[axis]))) : 100;
+  }
+  return result;
+}
+
+// Section planes are axis aligned. Only reject a whole instance when the
+// complete bounds are outside. A cut through a part can still be inspected.
+export function outsideSection(entries, planes) {
+  return Boolean(planes.length && entries?.length &&
+    entries.every(entry => planes.some(plane => !reachesPlane(plane, entry.bounds, true))));
+}
+
 // A page fetch may outlive a scene. Read the revision again after resolving geometry.
 export function createScenePicker({ renderer, controls, loadedModels, dimmedMaterial, getRevision, isDisposed, getRegion }) {
   const mouse = new Vector2();
@@ -73,12 +101,6 @@ export function createScenePicker({ renderer, controls, loadedModels, dimmedMate
     camera.updateMatrixWorld();
     screen.multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
     const frustum = new Frustum().setFromProjectionMatrix(screen);
-    const reachesPlane = (plane, box, farthest) => {
-      const n = plane.normal;
-      const {min,max} = box;
-      return plane.constant + n.x*((n.x >= 0) === farthest ? max.x : min.x) +
-        n.y*((n.y >= 0) === farthest ? max.y : min.y) + n.z*((n.z >= 0) === farthest ? max.z : min.z) >= 0;
-    };
     const ids = new Set();
     for (const layer of loadedModels.values()) {
       if (!layer.visible || !frustum.intersectsBox(layer.bounds)) continue;

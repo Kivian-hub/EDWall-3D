@@ -71,6 +71,8 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
     pdf.on('data', part => parts.push(part));
     pdf.on('end', () => resolve(Buffer.concat(parts)));
   });
+  pdf.text('Equipment register cover');
+  pdf.addPage();
   pdf.text('Replace PV-001 with PV-002.');
   pdf.end();
   const lockedPdf = new PDFDocument({ userPassword: 'secret', ownerPassword: 'owner' }), lockedParts = [];
@@ -94,7 +96,7 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   const { mentions, documentCount } = await response.json();
   assert.equal(mentions.length, 2);
   assert.equal(documentCount, 2);
-  assert.equal(mentions.find(item => item.name === 'test.pdf').page, 1);
+  assert.equal(mentions.find(item => item.name === 'test.pdf').page, 2);
   assert.equal(mentions.find(item => item.name === 'test.docx').location, 'Абзац 1');
   const docxDocument = mentions.find(item => item.name === 'test.docx');
   const pdfDocument = mentions.find(item => item.name === 'test.pdf');
@@ -106,7 +108,7 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   assert.match(locations[0].text, /Replace PV-001 with PV-002\./);
   const pdfLocationsResponse = await page.request.get(portal.url + '/api/documents/' + pdfDocument.id + '/locations');
   assert.equal(pdfLocationsResponse.status(), 200);
-  assert.equal((await pdfLocationsResponse.json()).locations[0].page, 1);
+  assert.ok((await pdfLocationsResponse.json()).locations.some(p => p.page === 2 && p.text.includes('PV-001')));
   assert.equal((await page.request.get(portal.url + '/api/documents/999999/locations')).status(), 404);
   await page.locator('#documents-list button').filter({ hasText: 'test.docx' }).click();
   await page.locator('#documents-preview').waitFor({ state: 'visible' });
@@ -187,9 +189,11 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   await page.locator('#documents-preview-back').click();
   await page.locator('#documents-list').waitFor({ state: 'visible' });
   await page.locator('#documents-list button').filter({ hasText: 'test.pdf' }).first().click();
+  await page.locator('#documents-pdf-page').waitFor();
+  await page.locator('#documents-pdf-full').click();
   await page.locator('#documents-pdf-preview').waitFor();
-  assert.match(await page.locator('#documents-pdf-preview').getAttribute('src'), /#page=1&search=PV-001$/);
-  assert.equal(await page.locator('#documents-preview-mention-position').innerText(), 'страница 1 из 1');
+  assert.match(await page.locator('#documents-pdf-preview').getAttribute('src'), /#page=2&search=PV-001$/);
+  assert.equal(await page.locator('#documents-preview-mention-position').innerText(), 'Страница PDF 2');
   assert.equal(await page.locator('#documents-prev-mention').isEnabled(), true);
   await page.locator('#documents-preview-back').click();
   await page.locator('#documents-list').waitFor({ state: 'visible' });
@@ -292,6 +296,8 @@ test('Web imports a SQLite preview and indexes exact PDF, DOCX and XLSX mentions
   await page.waitForFunction(() => window.__TECTUM_ACTIVE_TAG__?.()?.code === 'V3_NE_HI', null, { timeout: 30000 });
   await page.evaluate(() => window.__TECTUM_DOCUMENT_WORKSPACE__.show('PV-001'));
   await page.locator('#documents-list button').filter({ hasText: 'test.pdf' }).first().click();
+  await page.locator('#documents-pdf-page').waitFor();
+  await page.locator('#documents-pdf-full').click();
   await page.locator('#documents-pdf-preview').waitFor();
   // The native viewer may take focus or scroll its parent as it loads.
   // Open the text layer only once this PDF frame has navigated.
@@ -519,10 +525,18 @@ test('PDF mentions link to a local page without a review or an exchange action',
   const saved = await (await page.request.get(endpoint)).json();
   assert.deepEqual(saved.registry.events.map(r => [r.module,r.action,r.tag,r.page]),[['3D','found','1140-UP-001',1]]);
   await register.getByRole('button',{name:'Open source'}).first().click();
+  await page.locator('#documents-pdf-page').waitFor();
+  await page.locator('#documents-pdf-full').click();
   await page.locator('#documents-pdf-preview').waitFor();
+  const viewer = page.locator('#documents-pdf-preview');
+  const pdfLocation = await viewer.getAttribute('src');
+  assert.match(pdfLocation, /#page=1/);
   const related = page.locator('#documents-audit');
   await related.click();
   await register.getByText(/No other documents/).waitFor();
+  // The browser's embedded viewer must not take input intended for the
+  // confirmation dialog, even when the PDF is still loading.
+  assert.equal(await viewer.getAttribute('src'), null);
   const packet = await page.evaluate(async project => {
     const L = globalThis.EDWallLinks;
     const link = {module:'Audit',origin:'mention',revision:'C',page:7,document:'Schedule.pdf',tag:'1140-UP-001'};
@@ -531,7 +545,11 @@ test('PDF mentions link to a local page without a review or an exchange action',
     return L.seal(L.add(accepted,{...link,tag:'1140-UP-0010',document:'Different.pdf'}));
   },saved.registry.project);
   await register.locator('input[type=file]').setInputFiles({name:'Audit.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
-  await register.getByRole('button',{name:'Import register'}).click();
+  // The file picker and the preview both say "Import register". Wait for
+  // the reviewed project and record counts before confirming the import.
+  await register.getByRole('heading',{name:'Import links and history',exact:true}).waitFor();
+  await register.getByText(/New records .*New revisions .*Conflicts/).waitFor();
+  await register.getByRole('button',{name:'Import register',exact:true}).click();
   const entry = register.locator('article');
   await entry.getByText('Confirmed',{exact:true}).waitFor();
   assert.equal(await entry.count(),1);
@@ -539,7 +557,8 @@ test('PDF mentions link to a local page without a review or an exchange action',
   assert.match(await entry.innerText(),/Page 7/);
   assert.equal(await entry.getByRole('button',{name:'Open source'}).count(),0);
   await register.getByRole('button',{name:'Close',exact:true}).click();
-  await page.locator('#documents-pdf-preview').waitFor();
+  await page.locator('#documents-pdf-preview[src]').waitFor();
+  assert.equal(await viewer.getAttribute('src'), pdfLocation);
   await page.locator('#documents-preview-back').click();
   await page.locator('#documents-close').click();
   await page.locator('#documents-open').click();

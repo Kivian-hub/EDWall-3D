@@ -477,6 +477,11 @@ html.compact-ui body.presenting .workspace #detail-panel { display: none !import
   border: 1px solid var(--border-control); border-radius: var(--r-lg);
   background: var(--surface-strong); color: var(--ink); box-shadow: 0 20px 65px rgb(11 35 55 / 28%);
 }
+.snapshot-dialog { max-height:92dvh; overflow:auto; }
+.snapshot-facts dt { margin-top:.45rem; color:var(--muted); }
+.snapshot-facts dd { margin:0; overflow-wrap:anywhere; }
+.snapshot-dialog .set-dialog-actions { flex-wrap:wrap; }
+.snapshot-dialog button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .set-dialog::backdrop { background: rgb(16 41 53 / 48%); backdrop-filter: blur(5px); }
 .set-dialog h2 { font-size: 1.2rem; }
 .set-dialog p { font-size: .92rem; margin-top: .45rem; color: var(--muted); overflow-wrap: anywhere; }
@@ -626,6 +631,8 @@ html:not(.compact-ui) #scene-selected-object { flex: 1 1 150px; min-width: 0; ma
 #documents-list article { border-bottom: 1px solid var(--line); padding: .6rem 0; }
 .document-preview-head { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
 #documents-preview-title { font-size: 1rem; margin: .6rem 0; overflow-wrap: anywhere; }
+#documents-pdf-full { margin-block: .5rem; }
+#documents-pdf-page:not([hidden]) { display: block; max-width: 100%; max-height: min(65dvh, 760px); margin-inline: auto; }
 #documents-pdf-preview { width: 100%; height: min(65dvh, 760px); border: 1px solid var(--line); border-radius: var(--r-sm); }
 .document-pdf-text { margin-top: .65rem; }
 .document-pdf-text summary { cursor: pointer; font-size: .86rem; color: var(--muted); }
@@ -1229,9 +1236,22 @@ html.compact-ui .detail-action { width: 100%; min-height: 40px; }
 /* Link wizard dialog */
 .link-wizard-dialog { max-width: 760px; width: min(760px, 95vw); }
 .link-wizard-body { display: flex; flex-direction: column; gap: 10px; }
-.ifc-import-fields { display: grid; gap: 6px; max-height: 28vh; overflow: auto; margin-top: 8px; }
-.ifc-import-fields label { display: flex; align-items: start; gap: 7px; overflow-wrap: anywhere; }
-.ifc-import-fields input { flex: none; }
+#ifc-import-dialog :is(fieldset, .lw-field) { min-inline-size: 0; }
+#ifc-import-dialog .lw-field { grid-template-columns: minmax(0, 1fr); }
+#ifc-import-dialog .lw-field :is(select, input) {
+  box-sizing: border-box; min-width: 0; width: 100%; max-width: 100%;
+}
+.ifc-import-fields {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+  max-height: 28vh; overflow: auto; margin-top: 8px;
+}
+.ifc-import-fields label {
+  display: flex; align-items: start; gap: 7px; margin-top: 0;
+  padding: .25rem; overflow-wrap: anywhere; cursor: pointer;
+}
+.ifc-import-fields input[type="checkbox"] {
+  flex: none; width: 1.1rem; height: 1.1rem; margin: .08rem 0 0; padding: 0;
+}
 .lw-row { display: flex; gap: 8px; align-items: center; }
 .lw-row select { flex: 1; }
 .lw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }

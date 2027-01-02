@@ -1,6 +1,6 @@
 import { textT as t } from './text-i18n.js';
-import {getDocument, Util} from "pdfjs-dist/build/pdf.mjs";
-import * as engine from "pdfjs-dist/build/pdf.worker.mjs";
+import {getDocument, Util} from "pdfjs-dist/legacy/build/pdf.mjs";
+import * as engine from "pdfjs-dist/legacy/build/pdf.worker.mjs";
 globalThis.pdfjsWorker = engine;
 class CanvasFactory {
   getNoAlphaContext(canvas) { return canvas.getContext('2d'); }

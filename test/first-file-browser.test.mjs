@@ -63,3 +63,44 @@ for (const mode of ['Desktop', 'Portable']) {
     assert.equal(await page.inputValue('#excel-table-filter'), 'NEW-007');
   });
 }
+
+test('Portable at 200% desktop zoom keeps commands, the model and the search drawer usable', { timeout: 35000 }, async t => {
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ offline: true, viewport: { width: 1024, height: 648 } });
+  page.setDefaultTimeout(5000);
+  await page.goto(pathToFileURL(portable).href);
+  await page.getByRole('button', { name: /New empty project|Новый пустой проект/i }).click();
+  const importButton = page.locator('[data-workflow="import-model"]');
+  await importButton.waitFor();
+  for (const [width, height] of [[512, 324], [683, 324], [720, 390]]) {
+    await page.setViewportSize({width, height});
+    const viewer = page.locator('#viewer');
+    const size = await viewer.boundingBox();
+    assert.ok(size && size.height >= height * 0.5, JSON.stringify({ width, height, size }));
+    const commands = page.locator('#compact-commands > summary');
+    assert.equal(await page.locator('#scene-tools-menu .scene-quick-bar #scene-fit-selection').count(), 1);
+    await commands.press('Enter');
+    await importButton.waitFor();
+    await page.locator('#header-utilities button').first().waitFor();
+    const advanced = page.locator('.workflow-advanced > summary');
+    await advanced.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.locator('.workflow-advanced-menu button:focus').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.workflow-advanced > summary:focus').waitFor();
+    await page.keyboard.press('Escape');
+    await importButton.waitFor({ state: 'hidden' });
+    await page.locator('#compact-commands > summary:focus').waitFor();
+    await page.locator('#catalog-toggle-search').click();
+    const field = page.locator('#search');
+    await field.waitFor();
+    const input = await field.boundingBox();
+    assert.ok(input && input.y >= 0 && input.y + input.height <= height, JSON.stringify(input));
+    await page.locator('#catalog-toggle-search').click();
+  }
+  await page.setViewportSize({width: 1024, height: 648});
+  await importButton.waitFor();
+  assert.equal(await page.locator('#compact-commands').count(), 0);
+  assert.equal(await page.locator('#scene-tools-dock > .scene-quick-bar #scene-fit-selection').count(), 1);
+});

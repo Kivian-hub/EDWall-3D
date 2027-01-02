@@ -64,3 +64,55 @@ html .model-hierarchy-row .tag-check input { width:24px; height:24px; }
 @media (pointer:coarse) {
   html .nwd-row.model-hierarchy-row { grid-template-columns: 36px 36px minmax(0,1fr) auto; }
 }
+
+/* A single header row leaves space for a full-height card at 200% zoom. */
+@media screen and (max-width: 960px) and (max-height: 500px) {
+  html.compact-ui .portal-header:has(#compact-commands) {
+    display: flex;
+    flex-wrap: nowrap;
+    padding: 2px 6px;
+  }
+  html.compact-ui #compact-commands { flex: none; }
+  #compact-commands > summary {
+    cursor: pointer;
+    padding: 10px;
+    font-weight: 600;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-sm);
+  }
+  html.compact-ui .portal-header:has(#compact-commands[open]) { z-index: 950; }
+  #compact-commands > div {
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: calc(100dvh - 72px);
+    overflow: auto;
+    padding: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: var(--r-md);
+    box-shadow: var(--glass-shadow);
+  }
+  #compact-commands .header-utilities {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-bottom: 6px;
+  }
+  #compact-commands .workflow-advanced[open] { flex-basis: 100%; grid-column: 1 / -1; }
+  #compact-commands .workflow-advanced-menu { position: static; box-shadow: none; }
+  html.compact-ui .scene-tools-popover {
+    max-height: min(calc(100dvh - 180px), calc(100cqh + 14px));
+    gap: 6px;
+    padding: 4px;
+  }
+  html.compact-ui .scene-tools-popover .scene-quick-bar {
+    border: none;
+    padding: 0;
+  }
+  html.compact-ui .scene-tools-popover .scene-quick-bar button {
+    flex: 1 1 auto;
+    white-space: normal;
+  }
+  html.compact-ui .model-status { max-height: 24dvh; overflow: auto; }
+}

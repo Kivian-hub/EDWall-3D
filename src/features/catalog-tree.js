@@ -19,6 +19,15 @@ export function createCatalogTreeController(ctx) {
     const treeResult = ctx.catalogSection === 'search' && !query && !refined ? ctx.queryResult : undefined;
     ctx.get('catalog-search-results').hidden = !query && !treeResult && !refined;
     ctx.get('nwd-branch-actions').hidden = !query || !ctx.nwdTreeViews.size || refined;
+    // Do not keep a provisional row clickable while the final exact match
+    // is still being ranked. Scan model properties once, after the debounce.
+    if (projectSearch && ctx.exactPending) {
+      ctx.filteredTags = [];
+      ctx.rawModelMatches = [];
+      ctx.searchPanel.showResult({ searching: true, ranking: true });
+      ctx.renderProjectSearch(false, false, refined);
+      return;
+    }
     const modelMatches = findModelMatches(ctx.viewer, query);
     const modelTags = new Set([...modelMatches.keys()].map(guid => ctx.tagByGuid.get(guid)?.code).filter(Boolean));
     ctx.rawModelMatches = modelText ? [...modelMatches.values()].filter(({ guid }) => !ctx.tagByGuid.has(guid)) : [];

@@ -167,6 +167,8 @@ test('desktop rail opens tag and selection together and retains pinning', {timeo
 test('Narrow window keeps the pinned details available after switching layouts', {timeout:35000}, async t => {
   const {page, panel, cardTab} = await verifyPinnedDetails(t);
   await page.setViewportSize({ width: 800, height: 768 });
+  // The heading survives the resize. Wait for the layout controller, not the old heading.
+  await page.locator('html.compact-ui .workspace.compact-ui').waitFor();
   await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
   assert.equal(await panel.locator('#pin-detail').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 800);
@@ -181,6 +183,37 @@ test('Narrow window keeps the pinned details available after switching layouts',
   await page.setViewportSize({ width: 1360, height: 860 });
   await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
   assert.equal(await panel.locator('#pin-detail').getAttribute('aria-pressed'), 'true');
+});
+
+test('changing a project search never offers unranked registry rows', { timeout: 40000 }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'project-search-'));
+  const app = await startPortal({ port: 0, dbPath: join(directory, 'tags.sqlite') });
+  t.after(async () => {
+    await app.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const browser = await chromium.launch({ channel: process.env.IFC_BROWSER || 'msedge', args: ['--enable-unsafe-swiftshader'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1360, height: 860 } });
+  await page.goto(app.url);
+  await page.getByText(/^(Model loaded|Модель загружена)$/).waitFor();
+  await page.getByRole('button', { name: /^(Search|Поиск)$/ }).click();
+  const search = page.locator('#search');
+  await search.click();
+  for (const code of ['EQ4_RISER', 'V3_NE_HI', 'EQ4_RISER']) {
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type(code);
+    // A slow browser may already have finished. Only fully ranked rows
+    // for this query can be selectable, even during the debounce.
+    const rows = page.locator('#tag-tree .tag-row');
+    for (const text of await rows.allTextContents()) {
+      assert.ok(text.includes(code));
+      assert.match(text, /exact code|точный код/i);
+    }
+    const hit = rows.filter({ hasText: code });
+    await hit.getByText(/exact code|точный код/i).first().waitFor();
+    assert.equal(await hit.count(), 1);
+  }
 });
 
 test('project search labels registry hits and bulk-selects the linked geometry', { timeout: 40000 }, async (t) => {

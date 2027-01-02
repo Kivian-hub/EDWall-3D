@@ -9,6 +9,7 @@ export function chooseProjection(rows, selected, fallback) {
   const projects=[...new Set(rows.map(r=>r.modelProject || fallback))];
   const project=document.createElement('select');
   project.id='audit-project';
+  project.translate = false;
   for(const key of projects) project.add(new Option(key,key));
   const hasSelection=selected.length>0;
   const target=document.createElement('select');
@@ -40,6 +41,7 @@ export function chooseProjection(rows, selected, fallback) {
       const box=document.createElement('input');
       box.type='checkbox';box.value=field;box.checked=defaultFields.includes(field);
       const text=document.createElement('label');
+      text.translate = false;
       text.append(box,document.createTextNode(field));
       choices.append(text);
     }

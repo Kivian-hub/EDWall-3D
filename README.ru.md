@@ -2,7 +2,19 @@
 
 # EDWall-3D
 
-[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.1)
+### Сверьте объект модели с ведомостью
+
+Понадобятся модель и ведомость оборудования. Найдите клапан V3_NE_HI, сравните два статуса и определите, какие ячейки нужно перепроверить.
+
+**[Скачать для Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-1.3.0-rc.14-Setup.exe) · [Запустить без установки](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) · [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) · [Другие версии](docs/DOWNLOADS.md) · [Первый запуск](docs/FIRST-STEPS.md#ru)**
+
+![Демо насосной станции в Spatial Studio для Windows. Поиск V3_NE_HI нашёл один клапан из 130 тегов.](docs/images/windows-search-ru.png)
+
+Для знакомства выберите отдельный Portable. Для работы с коллегами получите адрес сервера и личные права. Учебные данные храните отдельно.
+
+**Инженеру** — [пример](docs/FIRST-STEPS.md#ru) и [файлы всех версий](docs/DOWNLOADS.md). **Администратору** — [настройка доступа](docs/SERVER.md). **Разработчику** — [сборка и проверки](CONTRIBUTING.md). Для запуска не нужны исходники, тесты или файлы автоматизации.
+
+[Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.1)
 
 EDWall-3D связывает объекты трёхмерной модели с реестрами оборудования и технической документацией. Инженер может найти на модели оборудование из ведомости, проверить, к нему ли относятся характеристики и документы, и увидеть, какие привязки требуют пересмотра после обновления модели.
 
@@ -24,10 +36,6 @@ EDWall-3D связывает объекты трёхмерной модели с
 
 Распакуйте весь архив в папку с правом записи, откройте `EDWall-3D.html` в Edge или Chrome и нажмите **RU**. Установка, права администратора и интернет не нужны. Для постоянной работы выберите папку проекта. Для знакомства с программой нажмите **Демо** в разделе **Встроенные примеры**.
 
-![В Portable находим клапан V3_NE_HI, сравниваем статус в Excel и CSV и открываем исходную строку Excel](docs/images/demo-walkthrough-ru.gif)
-
-[Общий вид модели](docs/images/overview-ru.png) · [Карточка клапана](docs/images/valve-ru.png) · [Источники статуса](docs/images/conflict-origins-ru.png) · [Паспорт, страница 2](docs/images/passport-pdf-ru.png)
-
 Если проект открыт в памяти браузера, перед закрытием вкладки нажмите **Скачать копию**. Сохраните архив целиком вместе с моделями и вложениями. [Как восстановить проект](docs/PORTABLE-PROJECT-ARCHIVE.md)
 
 ## Локальные документы и данные модели
@@ -41,7 +49,7 @@ EDWall-3D связывает объекты трёхмерной модели с
 | Файл | Когда пригодится |
 | --- | --- |
 | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) | Для первого знакомства и автономной работы. Распакуйте и откройте `EDWall-3D.html`. |
-| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | Для отдельного компьютера с Windows x64. Распакуйте в новую папку с правом записи и откройте инструкцию `START.html`. Сервер без цифровой подписи работает локально на `127.0.0.1`. |
+| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | Для отдельного компьютера с Windows x64. Распакуйте в новую папку с правом записи и откройте `EDWall-3D.exe`. Сервер без цифровой подписи работает локально на `127.0.0.1`. |
 | [Общий комплект EDWall Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) | Если кроме 3D вам нужны Hub, Standard, Audit и Handover. |
 
 Архивы **Source code** на [странице выпуска](https://github.com/Kivian-hub/EDWall-3D/releases/latest) нужны для сборки программы. Чтобы проверить отдельный архив 3D, сравните его SHA-256 со строкой для этого файла в [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/SHA256SUMS.txt) того же выпуска.

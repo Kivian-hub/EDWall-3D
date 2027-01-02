@@ -1,6 +1,6 @@
 import { createMeasurements } from './scene-measurements.js';
 import { createMaterialCache } from './scene-materials.js';
-import { createScenePicker } from './scene-picking.js';
+import { createScenePicker, enclosingSection, outsideSection } from './scene-picking.js';
 import { createSceneLayers } from './scene-layers.js';
 import { createNwdBranchLoader } from './nwd-branch-loader.js';
 import { createSceneLoader } from './scene-loader.js';
@@ -889,15 +889,7 @@ export function createViewer(container, onPick, {
     const size = bounds.getSize(new Vector3());
     const pad = Math.max(0.25, Math.max(size.x, size.y, size.z) * padRatio);
     bounds.expandByScalar(pad);
-    const pct = (val, min, max) => max <= min ? 0 : Math.max(0, Math.min(100, Math.round(((val - min) / (max - min)) * 100)));
-    sections = {
-      minX: pct(bounds.min.x, modelBounds.min.x, modelBounds.max.x),
-      x: pct(bounds.max.x, modelBounds.min.x, modelBounds.max.x),
-      minY: pct(bounds.min.y, modelBounds.min.y, modelBounds.max.y),
-      y: pct(bounds.max.y, modelBounds.min.y, modelBounds.max.y),
-      minZ: pct(bounds.min.z, modelBounds.min.z, modelBounds.max.z),
-      z: pct(bounds.max.z, modelBounds.min.z, modelBounds.max.z)
-    };
+    sections = enclosingSection(bounds, modelBounds);
     applySections();
     draw();
     return { ...sections };
@@ -1251,6 +1243,7 @@ export function createViewer(container, onPick, {
     clear: clearModel, present, fit, setViewPreset, setProjection,
     getProjection: () => projection,
     hasGeometry: (id) => elements.has(id),
+    isOutsideSection: id => outsideSection(elements.get(id), renderer.clippingPlanes),
     isGeometryVisible: id => elements.get(id)?.some(entry => entry.visible) ?? false,
     getElementCenter(guid, topBias = 0) {
       const list = elements.get(guid);

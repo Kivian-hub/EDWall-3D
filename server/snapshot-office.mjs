@@ -31,7 +31,7 @@ export function snapshotPng(pixels){
 }
 export function snapshotPermission(desk,snap,person,role,action){
   if(!desk?.applied || desk.project!==snap.project || !desk.captures?.includes(digest(snap)) ||
-    !person?.active || !person.projects.includes('primary') || person.work?.role!==role || snap.approver!==desk.applied.approved)return false;
+    !person?.active || !person.projects.includes('primary') || person.work?.role!==role || snap.approver!==(desk.applied.directory?desk.applied.reviewer:desk.applied.approved))return false;
   if(role==='R04')return snap.sender===person.id && ['submit_snapshot','snapshot_log','revoke_snapshot'].includes(action);
   if(role==='R05')return snap.approver===person.id && ['preview_snapshot','issue_snapshot','snapshot_log','revoke_snapshot'].includes(action);
   return role==='R08' && snap.recipient===person.id && action==='open_snapshot';
@@ -43,7 +43,7 @@ export async function stageCapture({policy,plan,dir,actor,input}){
   check(desk.applied && actor.work.role==='R04' && actor.active && safe(id) && safe(module) &&
     ref?.revision===revision && ref.sha256===input.sourceSha256 && plan.project===desk.project);
   check(!(plan.snapshots||[]).some(a=>a.id===id),409);
-  const approver=actors.find(p=>p.id===desk.applied.approved && p.active && p.work.role==='R05');
+  const approver=actors.find(p=>p.id===(desk.applied.directory?desk.applied.reviewer:desk.applied.approved) && p.active && p.work.role==='R05');
   const viewers=actors.filter(p=>p.active && p.work?.role==='R08');
   check(approver && viewers.length===1);
   const grants=actor.grants.filter(g=>g.role==='R04' && g.scope.module===module && g.scope.revision===ref.revision &&

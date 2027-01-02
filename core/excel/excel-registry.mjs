@@ -26,9 +26,26 @@ export function tagKey(code) {
 const tagHeading = /^(?:tags?|tag(?:name|no|number|id|code)|т[еэ]ги?|(?:имя|название|номер|код|идентификатор)т[еэ]га|позиция|поз|(?:номер|код)позиции|обозначение|позиционноеобозначение|equipment(?:no|number|tag)|т[еэ]г(?:прибора|оборудования|элемента))$/;
 const possibleHeading = /^(?:объект|имяобъекта|имя|name|код|code|id|номероборудования|кодоборудования|оборудование|идентификатор)$/;
 
+function headingKey(value) {
+  return typeof value === 'string' ? value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') : '';
+}
+
+// Class IDs and coordination references often look exactly like asset tags.
+// A genuine tag heading still takes precedence over the other columns.
+export function isReferenceSheet(headers) {
+  const keys = headers.map(headingKey);
+  if (keys.some(key => tagHeading.test(key))) return false;
+  const journal = keys.some(key => /^(?:событие|event)$/.test(key)) &&
+    keys.some(key => /^(?:дата|date|timestamp)$/.test(key));
+  const modelReferences = keys.some(key => /^(?:recordid|idзаписи|идентификаторзаписи)$/.test(key)) &&
+    keys.some(key => /^(?:ifc)?globalid/.test(key));
+  return journal || modelReferences || (keys.some(key => /^(?:idкласса|классid|classid|idclass)$/.test(key)) &&
+    keys.some(key => /^(?:класс|class|идполя|idполя|fieldid)$/.test(key))) ||
+    (keys.length > 1 && keys.some(key => /^(?:коллизия|(?:код|номер|id)коллизии|clash(?:id|code|number|no)?)$/.test(key)));
+}
+
 function headingScore(value) {
-  if (typeof value !== 'string') return 0;
-  const key = value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const key = headingKey(value);
   if (tagHeading.test(key)) return 40;
   if (possibleHeading.test(key)) return 6;
   return 0;
@@ -49,6 +66,7 @@ function resemblesTag(value) {
 }
 
 export function suggestTagColumn(headers, rows, knownCodes) {
+  if (isReferenceSheet(headers)) return { index: -1, score: 0 };
   const sample = rows.slice(0, 80);
   let best = { index: -1, score: 0 };
   for (const [index, heading] of headers.entries()) {
@@ -71,6 +89,7 @@ export function suggestHeaderRow(data, knownCodes) {
   const end = Math.min(data.length, first + 20);
   for (let at = first; at < end; at++) {
     const headings = data[at];
+    if (isReferenceSheet(headings) && !best.score) return at + 1;
     if (!headings.some((value) => headingScore(value))) continue;
     const { index, score } = suggestTagColumn(headings, data.slice(at + 1, at + 81), knownCodes);
     if (index >= 0 && headingScore(headings[index]) && score > best.score) best = { row: at + 1, score };
@@ -87,6 +106,22 @@ export function suggestHeaderRow(data, knownCodes) {
     }
   }
   return first + 1;
+}
+
+// Do not replace a leading reference table with a support sheet just because
+// its revision numbers or secondary object identifiers resemble tags.
+export function suggestWorksheet(sheets, knownCodes) {
+  let best = { index: 0, score: 0 };
+  let referenceFirst = false;
+  for (const [index, { data }] of sheets.entries()) {
+    const headerRow = suggestHeaderRow(data, knownCodes);
+    const headers = data[headerRow - 1] ?? data[0]?.map(() => '') ?? [];
+    if (index === 0) referenceFirst = isReferenceSheet(headers);
+    if (referenceFirst && !headers.some(header => tagHeading.test(headingKey(header)))) continue;
+    const { score } = suggestTagColumn(headers, data.slice(headerRow, headerRow + 80), knownCodes);
+    if (score > best.score) best = { index, score };
+  }
+  return best.index;
 }
 
 function cellValue(value, allowPartial, isTag) {

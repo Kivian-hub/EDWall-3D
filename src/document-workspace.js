@@ -67,6 +67,7 @@ async function extractDocx(bytes, { signal } = {}) {
 async function extractPdf(bytes, { signal, onProgress, page } = {}) {
   checkAbort(signal);
   const { default: PdfWorker } = await import('./document-pdf-worker.js?worker&inline');
+  checkAbort(signal);
   return new Promise((resolve, reject) => {
     const worker = new PdfWorker();
     const abort = () => finish(null, 'ABORT');
@@ -137,7 +138,20 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
   const previewPrev = get('documents-prev-mention'), previewNext = get('documents-next-mention');
   const previewMentionPosition = get('documents-preview-mention-position');
   let currentCode = '', previewUrl = '', previewItem = null, previewMarks = [], previewMentionIndex = 0, previewPdfPages = [], previewPdfIndex = 0, listRevision = 0;
-  const register = setupDocumentRegister({ read, write, modelExport, openAnchor, show, onDocumentsChanged, onSelectTag:code=>{dialog.close();onSelectTag?.(code);} });
+  // The native PDF viewer can claim pointer input as it starts, even under
+  // another modal. Keep it out of the way until the register closes.
+  const suspended = new WeakMap();
+  function coverPdf(covered) {
+    const frame = get('documents-pdf-preview');
+    if (covered && frame?.hasAttribute('src')) {
+      suspended.set(frame, frame.src);
+      frame.removeAttribute('src');
+    } else if (!covered && suspended.has(frame)) {
+      if (!frame.hasAttribute('src')) frame.src = suspended.get(frame);
+      suspended.delete(frame);
+    }
+  }
+  const register = setupDocumentRegister({ read, write, modelExport, openAnchor, show, onDocumentsChanged, onVisibilityChange:coverPdf, onSelectTag:code=>{dialog.close();onSelectTag?.(code);} });
   get('documents-register').onclick = () => void register.openRegister(currentCode);
   const audit = get('documents-audit');
   audit.onclick = () => void register.openRegister(currentCode,true);
@@ -177,7 +191,14 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
       get('documents-title').textContent = currentCode ? t('documents.mentionsTitle', { code: currentCode }) : t('documents.projectDocuments');
     }
   });
+  let pdfRender = null, previewPdf = null;
+  function resetPdf() {
+    pdfRender?.abort();
+    pdfRender = null;
+    previewPdf = null;
+  }
   function clearPreview() {
+    resetPdf();
     if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; }
     get('documents-preview-tags').replaceChildren();
     preview.hidden = true; previewBody.replaceChildren(); previewTitle.textContent = '';
@@ -298,7 +319,48 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
       }
     }
   }
+  function showPdfPosition() {
+    const page = previewPdfPages[previewPdfIndex];
+    previewMentionPosition.textContent = t('documents.pagePosition', { page }) +
+      (previewPdfPages.length > 1
+        ? ' · ' + t('documents.linkedPagePosition', { index: previewPdfIndex + 1, total: previewPdfPages.length })
+        : '');
+    previewTitle.textContent = previewItem.name + ' · ' + t('documents.version', { revision: previewItem.revision });
+  }
+  // A browser viewer can ignore #page when loading a local blob. Render the
+  // linked sheet ourselves, and keep the full viewer for search and zoom.
+  async function renderLinkedPage(frame, page) {
+    pdfRender?.abort();
+    const { signal } = pdfRender = new AbortController();
+    const toggle = get('documents-pdf-full'), canvas = get('documents-pdf-page');
+    frame.hidden = canvas.hidden = toggle.hidden = true;
+    status.textContent = t('documents.loadingPage', { page });
+    try {
+      const { image } = await extractPdf(await previewPdf.arrayBuffer(), { page, signal });
+      try {
+        checkAbort(signal);
+        canvas.width = image.width;
+        canvas.height = image.height;
+        canvas.getContext('2d').drawImage(image, 0, 0);
+      } finally { image.close(); }
+      canvas.setAttribute('aria-label', frame.title + ' · ' + t('documents.pagePosition', { page }));
+      status.textContent = '';
+      const showFull = full => {
+        canvas.hidden = full;
+        frame.hidden = !full;
+        toggle.textContent = full ? t('documents.linkedPage', { page }) : t('documents.fullPdf');
+      };
+      toggle.hidden = false;
+      toggle.onclick = () => showFull(frame.hidden);
+      showFull(false);
+    } catch {
+      if (signal.aborted) return;
+      status.textContent = t('documents.checkPage', { page });
+      frame.hidden = false;
+    }
+  }
   async function openFile(item) {
+    resetPdf();
     previewItem = item; previewMarks = []; previewMentionIndex = 0; previewPdfPages = []; previewPdfIndex = 0; previewMentionPosition.textContent = '';
     previewPrev.disabled = previewNext.disabled = true;
     list.hidden = true; upload.hidden = true; preview.hidden = false; previewBody.replaceChildren(); status.textContent = '';
@@ -316,7 +378,6 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
         // Never give an uploaded HTML or SVG document a same-origin frame.
         const pdf = await response.blob();
         if (await pdf.slice(0, 5).text() !== '%PDF-') throw new Error(t('documents.unavailable'));
-        previewUrl = URL.createObjectURL(pdf.slice(0, pdf.size, 'application/pdf'));
         let pages = [];
         if (currentCode) {
           const { mentions } = await read('/api/documents?tag=' + encodeURIComponent(currentCode));
@@ -326,16 +387,13 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
           pages.push(item.page);
           pages.sort((a,b) => a-b);
         }
+        if (previewItem !== item) return;
+        previewPdf = pdf.slice(0, pdf.size, 'application/pdf');
+        previewUrl = URL.createObjectURL(previewPdf);
         previewPdfPages = pages;
         const initialPage = item.page != null && pages.includes(item.page) ? item.page : pages[0];
         const frame = document.createElement('iframe');
-        frame.id = 'documents-pdf-preview'; frame.title = item.name; frame.src = previewUrl;
-        if (initialPage != null) {
-          previewPdfIndex = pages.indexOf(initialPage);
-          frame.src = previewUrl + '#page=' + initialPage + (currentCode ? '&search=' + encodeURIComponent(currentCode) : '');
-          previewMentionPosition.textContent = t('documents.pagePosition', { index: previewPdfIndex + 1, total: pages.length });
-          previewPrev.disabled = previewNext.disabled = false;
-        }
+        frame.id = 'documents-pdf-preview'; frame.title = item.name;
         const textLayer = document.createElement('details');
         textLayer.id = 'documents-pdf-text';
         textLayer.className = 'document-pdf-text';
@@ -350,9 +408,23 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
             void loadPdfTextLayer(item, textHolder, textSummary);
           }
         });
-        previewBody.append(textLayer, frame);
+        previewBody.append(textLayer);
+        if (initialPage != null) {
+          const toggle = document.createElement('button');
+          toggle.type = 'button';
+          toggle.id = 'documents-pdf-full';
+          const canvas = document.createElement('canvas');
+          canvas.id = 'documents-pdf-page';
+          canvas.setAttribute('role', 'img');
+          previewBody.append(toggle, canvas, frame);
+          setPdfPage(pages.indexOf(initialPage));
+        } else {
+          frame.src = previewUrl;
+          previewBody.append(frame);
+        }
       } else {
         const { locations } = await read('/api/documents/' + item.id + '/locations');
+        if (previewItem !== item) return;
         const xlsx = /\.xlsx$/i.test(item.name);
         const holder = document.createElement('div'); if (!xlsx) holder.className = 'document-preview-docx';
         if (xlsx) renderXlsxGrid(holder, locations || []);
@@ -377,7 +449,7 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
         if (previewMarks.length) setMention(initialMention);
         else target?.scrollIntoView({ block: 'center' });
       }
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) { if (previewItem === item) status.textContent = error.message; }
   }
   previewBack.onclick = () => { clearPreview(); void refresh(currentCode); };
   previewDownload.onclick = () => { if (previewItem) void downloadFile(previewItem).catch(error => { status.textContent = error.message; }); };
@@ -385,8 +457,10 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
     if (!previewPdfPages.length) return;
     previewPdfIndex = (index + previewPdfPages.length) % previewPdfPages.length;
     const frame = document.getElementById('documents-pdf-preview');
-    if (frame) frame.src = previewUrl + '#page=' + previewPdfPages[previewPdfIndex] + (currentCode ? '&search=' + encodeURIComponent(currentCode) : '');
-    previewMentionPosition.textContent = t('documents.pagePosition', { index: previewPdfIndex + 1, total: previewPdfPages.length });
+    const page = previewPdfPages[previewPdfIndex];
+    frame.src = previewUrl + '#page=' + page + (currentCode ? '&search=' + encodeURIComponent(currentCode) : '');
+    void renderLinkedPage(frame, page);
+    showPdfPosition();
     previewPrev.disabled = previewNext.disabled = false;
   }
   previewPrev.onclick = () => { if (previewMarks.length) setMention(previewMentionIndex - 1); else setPdfPage(previewPdfIndex - 1); };

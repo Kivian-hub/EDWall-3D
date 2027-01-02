@@ -39,6 +39,10 @@ export function setupSearchPanel({ read, write, refresh, openRules, confirmDelet
     feedback.hidden = !searching;
     save.hidden = !canSave || !searching;
     retry.hidden = !failure;
+    if (state.ranking) {
+      status.textContent = t('main.searchingProject');
+      return;
+    }
     const message = failure || (pending ? t('searchPanel.applying') : t('searchPanel.tagCount', { count, total }));
     const summary = !pending && !failure && active() && nwd ? message + t('searchPanel.registryFilters') : message;
     if (status.textContent !== summary) status.textContent = summary;

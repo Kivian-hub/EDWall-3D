@@ -6,8 +6,18 @@ import { valueOriginsPanel } from '../value-origins.js';
 import { apiFetch, isPortableMode } from '../transport.js';
 import { formatBytes, openTagQrDialog } from '../portal-ui.js';
 
+// The card is rebuilt on language changes. Labels from the model or
+// workbook can contain words that also occur in the interface dictionary.
+function sourceRows(values) {
+  const list = rows(values);
+  list.translate = false;
+  return list;
+}
+
 export function createTagCardController(ctx) {
+  let updatePairSection;
   function renderCard({ activate = false } = {}) {
+    updatePairSection = null;
     ctx.card.replaceChildren();
     if (activate) ctx.get('detail-content').scrollTop = 0;
     ctx.syncDetailVisibility();
@@ -36,8 +46,20 @@ export function createTagCardController(ctx) {
         }
         const status=element('div','','pair-status');
         status.setAttribute('role','status');
+        const warning = element('div', '', 'pair-section-warning');
+        const reason = element('p');
+        reason.setAttribute('role', 'status');
+        const reset = button(t('main.resetSections'), 'secondary-action', () => {
+          if (ctx.bulkSearchGeometry !== pair || pair.revision !== ctx.selectionRevision) return;
+          ctx.resetSections();
+          ctx.showModel({ focus: true });
+          compare.focus();
+        });
+        warning.append(reason, reset);
+        panel.prepend(warning);
         const compare=button(t('exchange.splitPair'),'secondary-action',()=>{
           if(ctx.bulkSearchGeometry!==pair || pair.revision!==ctx.selectionRevision)return;
+          if (updatePairSection()) return;
           const previous=pair.side, isolated=ctx.isolated;
           const dialog=element('dialog','','pair-frames');
           const title=t('exchange.splitPair');
@@ -78,6 +100,17 @@ export function createTagCardController(ctx) {
           dialog.showModal();
         });
         compare.dataset.compareFrames='true';
+        updatePairSection = () => {
+          if (ctx.bulkSearchGeometry !== pair || pair.revision !== ctx.selectionRevision) return false;
+          const outside = names.filter((_, i) => ctx.viewer.isOutsideSection(pair.ids[i]));
+          const blocked = outside.length > 0;
+          warning.hidden = !blocked;
+          compare.disabled = blocked;
+          const message = blocked ? t('exchange.outsideSection', { names: outside.join(', ') }) : '';
+          if (reason.textContent !== message) reason.textContent = message;
+          return blocked;
+        };
+        updatePairSection();
         panel.append(compare,status);
         ctx.card.append(panel);
         return;
@@ -197,8 +230,12 @@ export function createTagCardController(ctx) {
       const context = sourceRow;
       const box = element('section', undefined, 'tag-links-box');
       box.append(element('h4', t('main.sheetRowTitle', { sheet: context.sheet, row: context.row })));
-      if (sourceName) box.append(element('strong', sourceName[1], 'source-name'));
-      if(!ctx.soma.active)box.append(rows(context.fields.filter(entry => entry !== sourceName)));
+      if (sourceName) {
+        const title = element('strong', sourceName[1], 'source-name');
+        title.translate = false;
+        box.append(title);
+      }
+      if(!ctx.soma.active)box.append(sourceRows(context.fields.filter(entry => entry !== sourceName)));
       box.title = context.source || context.sheet;
       const steps = element('div', undefined, 'card-tool-row');
       if (context.previous) steps.append(button(t('main.previousRow'), 'secondary-action', context.previous));
@@ -445,7 +482,7 @@ export function createTagCardController(ctx) {
         det.className = 'card-extra-details';
         const sum = document.createElement('summary');
         sum.textContent = t('main.modelPropertiesCount', { format: modelFormat, count: psetRows.length });
-        det.append(sum, rows(psetRows));
+        det.append(sum, sourceRows(psetRows));
         ctx.card.append(det);
       }
     }
@@ -472,7 +509,7 @@ export function createTagCardController(ctx) {
       const section = element('section', undefined, 'excel-card');
       section.append(element('h4', t('main.excelAttributes')), element('p', t('main.lastImport', { source: tag.excelSource }), 'excel-source'));
       if (tag.excelAttributes?.length) {
-        section.append(rows(tag.excelAttributes.map(({ label, value }) => [label, value])));
+        section.append(sourceRows(tag.excelAttributes.map(({ label, value }) => [label, value])));
       }
       if (sourceRow) {
         const lastImport = element('details', undefined, 'card-options');
@@ -499,7 +536,7 @@ export function createTagCardController(ctx) {
     const { IFC: importedIfc, ...scanAttributes } = scan || {};
     if (importedIfc && Object.keys(importedIfc).length) {
       const section = element('details', undefined, 'card-extra-details');
-      section.append(element('summary', t('main.attributesImportedIfc')), rows(Object.entries(importedIfc)));
+      section.append(element('summary', t('main.attributesImportedIfc')), sourceRows(Object.entries(importedIfc)));
       ctx.card.append(section);
     }
     if (Object.keys(scanAttributes).length) {
@@ -513,5 +550,5 @@ export function createTagCardController(ctx) {
     }
   }
 
-  return { renderCard };
+  return { renderCard, syncPairSection: () => updatePairSection?.() };
 }

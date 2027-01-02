@@ -56,6 +56,14 @@ export function collaborationRolePolicyIssue(policy) {
         !validCredential(actor,policy.schema) || !Object.hasOwn(COLLAB_ROLES, actor.role) ||
         (actor.active !== undefined && typeof actor.active !== 'boolean')) return 'role-policy-actor';
     if (policy.schema===MODEL_ROLE_POLICY) {
+      const directory=policy.desk?.applied?.directory;
+      if (directory || actor.work?.assignment) {
+        const source=actor.work?.assignment;
+        if (!source || !/^[0-9a-f]{64}$/.test(directory) || directory!==source.directory ||
+            source.project!==policy.desk.project || actor.work.role==='R17' ||
+            !policy.actors.some(a=>a?.id===policy.desk.applied.reviewer && a.work?.role==='R05'))
+          return 'role-policy-scope';
+      }
       if (!Array.isArray(actor.grants) || !Number.isSafeInteger(actor.epoch) || actor.epoch<1 ||
           !actor.grants.every(g=>validGrant(g,actor)) || !validProjects(actor.projects) ||
           actor.projects.some(p=>p!=='primary')) return 'role-policy-scope';
@@ -80,11 +88,17 @@ function tokenMatches(left, right) {
   return a.length===b.length && timingSafeEqual(a,b);
 }
 
+// A browser shares cookies across ports. Select only this local installation's
+// session. The trusted server sets the flag, never a query or a client header.
+export function sessionCookieName(request) {
+  return request.directoryLogin ? COLLAB_SESSION_COOKIE+'_'+request.socket.localPort : COLLAB_SESSION_COOKIE;
+}
+
 export function cookieToken(request) {
   const raw = request.headers.cookie || '';
   for (const part of raw.split(';')) {
     const idx = part.indexOf('=');
-    if (idx >= 0 && part.slice(0, idx).trim() === COLLAB_SESSION_COOKIE) return part.slice(idx + 1).trim();
+    if (idx >= 0 && part.slice(0, idx).trim() === sessionCookieName(request)) return part.slice(idx + 1).trim();
   }
   return '';
 }
@@ -290,7 +304,8 @@ export function authorizeCollaborationRequest({ request, method, pathname, polic
       Object.hasOwn(REVIEW_FILES,pathname));
     const write=method==='POST' && ['/api/model-review','/api/auth/logout'].includes(pathname);
     if (!read && !write) return fail(403,'SCOPE_REQUIRED','Use the scoped model review.');
-    return {allowed:true,actor:publicActor(actor),scoped:actor,auth:{mode,token:sessionToken}};
+    return {allowed:true,actor:publicActor(actor),scoped:actor,auth:{mode,token:sessionToken},
+      reviewProject:policy.desk?.project};
   }
   if (COLLAB_ROLES[actor.role] < COLLAB_ROLES[required]) {
     const denied=fail(403, 'ROLE_FORBIDDEN', 'Your account does not have permission to perform this action.');

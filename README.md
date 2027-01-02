@@ -2,7 +2,19 @@
 
 # EDWall-3D
 
-[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.1)
+### Check model objects against records
+
+Use a model and equipment register to locate valve V3_NE_HI. Compare the status in two sources and identify the cells that need review.
+
+**[Download for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-1.3.0-rc.14-Setup.exe) · [Run without installing](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) · [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) · [Other versions](docs/DOWNLOADS.md) · [First steps](docs/FIRST-STEPS.md#en)**
+
+![Pump station demo in Spatial Studio for Windows. Searching for V3_NE_HI finds one valve among 130 tags.](docs/images/windows-search-en.png)
+
+Choose Portable for practice. Ask the administrator for the server address and individual permissions for team work. Keep practice data separate.
+
+**Engineers** can use the [worked example](docs/FIRST-STEPS.md#en). **Administrators** manage [server access](docs/SERVER.md). **Developers** use [build and test instructions](CONTRIBUTING.md). Source files, tests and automation are optional for engineers.
+
+[Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.1)
 
 EDWall-3D connects the equipment you see in a 3D model to the engineering records that describe it. Engineers and model coordinators can check which physical object a register entry refers to, trace a value back to its source and review what changed when a new model arrived.
 
@@ -24,10 +36,6 @@ You can work directly with your own model, register and documents. In an EDWall 
 
 Extract the whole ZIP to a writable folder and open `EDWall-3D.html` in Edge or Chrome. Portable works offline without installation or administrator rights. Choose a project folder to keep your work, or select **Demo** under **Built-in examples** to explore the interface.
 
-![In Portable, find V3_NE_HI, compare its status in Excel and CSV, then open the original Excel row](docs/images/demo-walkthrough.gif)
-
-[Model overview](docs/images/overview-en.png) · [Valve card](docs/images/valve-en.png) · [Status sources](docs/images/conflict-origins-en.png) · [Passport, page 2](docs/images/passport-pdf-en.png)
-
 If you chose an in-memory project, use **Download backup** before closing the tab. Keep the archive with the models and attachments. [Restore a project](docs/PORTABLE-PROJECT-ARCHIVE.md)
 
 ## Local documents and model data
@@ -41,7 +49,7 @@ Documents and their links stay in 3D. Open the original in Audit to create or re
 | File | When to use it |
 | --- | --- |
 | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) | Start here for offline work on one computer. Open `EDWall-3D.html` after extraction. |
-| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | For a dedicated Windows x64 workstation. Extract to a new writable folder and follow `START.html`. The unsigned server runs locally on `127.0.0.1`. |
+| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | For a dedicated Windows x64 workstation. Extract to a new writable folder and double-click `EDWall-3D.exe`. The unsigned server runs locally on `127.0.0.1`. |
 | [EDWall Portable Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) | Work with Hub, Standard, Audit and Handover alongside 3D. |
 
 The **Source code** archives on the [release page](https://github.com/Kivian-hub/EDWall-3D/releases/latest) are for developers. To verify either 3D ZIP, compare its SHA-256 with [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/SHA256SUMS.txt) from the same release.
