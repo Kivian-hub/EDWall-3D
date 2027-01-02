@@ -35,7 +35,9 @@ function headingKey(value) {
 export function isReferenceSheet(headers) {
   const keys = headers.map(headingKey);
   if (keys.some(key => tagHeading.test(key))) return false;
-  return (keys.some(key => /^(?:idкласса|классid|classid|idclass)$/.test(key)) &&
+  const journal = keys.some(key => /^(?:событие|event)$/.test(key)) &&
+    keys.some(key => /^(?:дата|date|timestamp)$/.test(key));
+  return journal || (keys.some(key => /^(?:idкласса|классid|classid|idclass)$/.test(key)) &&
     keys.some(key => /^(?:класс|class|идполя|idполя|fieldid)$/.test(key))) ||
     (keys.length > 1 && keys.some(key => /^(?:коллизия|(?:код|номер|id)коллизии|clash(?:id|code|number|no)?)$/.test(key)));
 }
@@ -102,6 +104,22 @@ export function suggestHeaderRow(data, knownCodes) {
     }
   }
   return first + 1;
+}
+
+// Do not replace a leading reference table with a support sheet just because
+// its revision numbers or secondary object identifiers resemble tags.
+export function suggestWorksheet(sheets, knownCodes) {
+  let best = { index: 0, score: 0 };
+  let referenceFirst = false;
+  for (const [index, { data }] of sheets.entries()) {
+    const headerRow = suggestHeaderRow(data, knownCodes);
+    const headers = data[headerRow - 1] ?? data[0]?.map(() => '') ?? [];
+    if (index === 0) referenceFirst = isReferenceSheet(headers);
+    if (referenceFirst && !headers.some(header => tagHeading.test(headingKey(header)))) continue;
+    const { score } = suggestTagColumn(headers, data.slice(headerRow, headerRow + 80), knownCodes);
+    if (score > best.score) best = { index, score };
+  }
+  return best.index;
 }
 
 function cellValue(value, allowPartial, isTag) {

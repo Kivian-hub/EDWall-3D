@@ -28,3 +28,14 @@ test('explicit tag columns, real position registers and headerless input still w
   assert.equal(suggestTagColumn(['Позиция', 'Класс', 'ID класса'], [['P-80', 'Клапан', 'CLASS-1']], codes).index, 0);
   assert.equal(suggestHeaderRow([['P-80'], ['P-81']], codes), 0);
 });
+test('workbook selection keeps the leading reference sheet ahead of a journal or related objects', async () => {
+  const {suggestWorksheet} = await import('../core/excel/excel-registry.mjs');
+  const replies = {data:[['Коллизия', 'Версия', 'Автор'], ['CL-13', 'V1', 'P-80']]};
+  const log = {data:[['Дата', 'Версия', 'Событие'], ['2026-12-08', 'V1', 'Отправлено']]};
+  const linked = {data:[['RecordId', 'Label'], ['M-101', 'P-80']]};
+  assert.equal(suggestTagColumn(log.data[0], log.data.slice(1), codes).index, -1);
+  assert.equal(suggestWorksheet([replies, log], codes), 0);
+  assert.equal(suggestWorksheet([replies, linked], codes), 0);
+  assert.equal(suggestWorksheet([log, {data:[['Tag', 'Class'], ['P-80', 'Pump']]}], codes), 1);
+  assert.equal(suggestWorksheet([{data:[['Notes']]}, linked], codes), 1);
+});
