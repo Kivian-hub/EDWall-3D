@@ -961,7 +961,7 @@ function refreshSearchTree() {
   searchScopeRevision++;
   searchBulkMessage = '';
   renderTree();
-  if (activeGroup) {
+  if (activeGroup && !exactPending) {
     renderSelection();
     renderCard();
     showModel({ focus: true });
