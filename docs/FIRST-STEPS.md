@@ -2,6 +2,8 @@
 
 [Русский](#ru) · [English](#en) · [Все версии / All downloads](DOWNLOADS.md) · [Windows & Portable v2027.01.02.2](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.2)
 
+[Пример для локального сервера Windows / Windows local server example](WINDOWS-START.md)
+
 ## RU
 
 ## Сверьте объект модели с ведомостью

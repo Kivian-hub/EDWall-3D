@@ -167,6 +167,8 @@ test('desktop rail opens tag and selection together and retains pinning', {timeo
 test('Narrow window keeps the pinned details available after switching layouts', {timeout:35000}, async t => {
   const {page, panel, cardTab} = await verifyPinnedDetails(t);
   await page.setViewportSize({ width: 800, height: 768 });
+  // The heading survives the resize. Wait for the layout controller, not the old heading.
+  await page.locator('html.compact-ui .workspace.compact-ui').waitFor();
   await panel.getByRole('heading', { name: 'Карточка и выбор', exact: true }).waitFor();
   assert.equal(await panel.locator('#pin-detail').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 800);

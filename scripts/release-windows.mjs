@@ -109,7 +109,9 @@ English
 const exePath=join('release',DESKTOP_EXE);
 const kit={[DESKTOP_EXE]:read(exePath),'runtime/node.exe':readFileSync(process.execPath),
   'runtime/LICENSE.txt':readFileSync(nodeLicense),'THIRD-PARTY-NOTICES.txt':notices(),
-  'LICENSE':read('LICENSE'),'START.md':read('docs/QUICKSTART.md'),'README.txt':Buffer.from(desktopReadme,'utf8'),
+  'LICENSE':read('LICENSE'),'START.md':read('docs/WINDOWS-START.md'),
+  'images/windows-search-en.png':read('docs/images/windows-search-en.png'),
+  'images/windows-search-ru.png':read('docs/images/windows-search-ru.png'),'README.txt':Buffer.from(desktopReadme,'utf8'),
   'Demo-Project/documents/pump-station-valve-passport.pdf':portable['Demo-Project/documents/pump-station-valve-passport.pdf'],
   'Demo-Project/project.sqlite':portable['Demo-Project/project.sqlite'],
   'Demo-Project/models/plant-room.ifc':portable['Demo-Project/models/plant-room.ifc'],

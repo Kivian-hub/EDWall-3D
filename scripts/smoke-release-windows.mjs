@@ -197,6 +197,12 @@ async function checkWindowsZip(artifacts) {
     assert.ok(files[name], 'Windows-x64 ZIP is missing ' + name);
   }
   assert.ok(!Object.keys(files).some((name) => /(^|\/)data\/(tags\.sqlite|home-network\.json|projects\/)/.test(name)), 'Windows-x64 ZIP contains user data');
+  const start = readFileSync(files['START.md'], 'utf8');
+  assert.ok(start.includes('EDWall-3D.exe') && !/START\.html|EDWall-3D\.html|server\.mjs/.test(start));
+  for (const lang of ['ru', 'en']) {
+    const name = 'images/windows-search-' + lang + '.png';
+    assert.ok(start.includes('](' + name + ')') && files[name], 'Missing Windows example ' + name);
+  }
   const nodeVersion = runProcess(files['runtime/node.exe'], ['--version'], { timeout: 30000 }).stdout.trim();
   assert.match(nodeVersion, /^v24\./, 'Bundled Node.js is not version 24');
   const zipExe = files['EDWall-3D.exe'];
