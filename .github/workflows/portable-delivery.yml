@@ -1,0 +1,46 @@
+name: Windows Portable verification
+on:
+  push:
+    branches: [spatial-windows-20270102]
+    paths: ['.github/workflows/portable-delivery.yml','checks/portable-edge.cjs']
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kivian-hub/EDWall-Hub
+          ref: 516de852602466d489b2eb4a95c3fe1379d5fd39
+          path: hub
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Fetch signed-in staging bytes and check digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api '/repos/Kivian-hub/EDWall-3D/releases/assets/988162984' -H 'Accept: application/octet-stream' > candidate.zip
+          if ($LASTEXITCODE) {exit 1}
+          if ((Get-FileHash candidate.zip).Hash -ne '6f55108c19986bb607c1e865c6cd27ccbe8e8d22631bdfec8f900535fbce53a0') { throw 'Unexpected archive' }
+          Expand-Archive candidate.zip -DestinationPath standalone
+          foreach($file in Get-ChildItem standalone -Filter '*.zip') {
+            Expand-Archive -LiteralPath $file.FullName -DestinationPath ("C:/EDWall Тест/"+$file.BaseName)
+          }
+      - name: Test five Portable apps and the full offline workflow
+        run: |
+          npm install --ignore-scripts --prefix "$env:RUNNER_TEMP/edge" --no-package-lock --no-audit --no-fund playwright-core@1.65.2
+          if ($LASTEXITCODE) {exit 1}
+          $env:NODE_PATH = "$env:RUNNER_TEMP/edge/node_modules"
+          $edge = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Microsoft/Edge/Application/msedge.exe'
+          New-NetFirewallRule -DisplayName 'EDWall Portable validation' -Direction Outbound -Program $edge -Action Block -Profile Any | Out-Null
+          node checks/portable-edge.cjs 'C:/EDWall Тест'
+          if ($LASTEXITCODE) {exit 1}
+          node hub/scripts/check_portable_suite.cjs 'C:/EDWall Тест/EDWall-Portable' --sample
+          if ($LASTEXITCODE) {exit 1}
