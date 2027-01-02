@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - module: Hub
+            ref: 44e29a2903ec874d535c94a72af602593e144648
           - module: Audit
             ref: 62dbb8bb5b07a87f62de1631d4b55aac627d956f
-          - module: Handover
-            ref: 3b3777260ecadde5c47c83c1059067c9052d6db8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -35,6 +35,8 @@ jobs:
           node-version: 24
       - name: Package and verify the extracted archive in Edge
         run: |
+          python -m pip install --only-binary=:all: pywinpty
+          if ($LASTEXITCODE) {exit 1}
           $module = '${{ matrix.module }}'
           python -B windows/build.py $module
           if ($LASTEXITCODE) {exit 1}

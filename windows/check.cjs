@@ -10,15 +10,34 @@ const db=path.join(folder,"workspace.sqlite3");
 if(moduleName!=="Handover"){
   fs.mkdirSync(folder,{recursive:true});
   assert(!fs.existsSync(db));
-  const cli=moduleName==="Hub"?["server","--database",db,"add-user"]:["tectum.audit.web","--db",db,"--project","North","--scope","Local","--sample-data","account"];
-  // getpass uses the standard input fallback when there is no Windows console.
-  const setup="import runpy,sys;sys.stdin=open(0,encoding='utf8',closefd=False);sys.argv=sys.argv[1:];runpy.run_module(sys.argv[0],run_name='__main__')";
-  run(["-c",setup,...cli,"reader","reader"],{input:password+"\n"+password+"\n",stdio:["pipe","pipe","pipe"]});
+  execFileSync("python",["-B","windows/terminal.py",kit],{env:{...process.env,TRAINING_PASS:password},stdio:"inherit",timeout:60000});
   assert(fs.statSync(db).size>0);
-  fs.closeSync(fs.openSync(path.join(folder,"reader.ready"),"wx"));
+  assert(fs.existsSync(path.join(folder,"reader.ready")));
 }
 if(moduleName==="Hub"){
   run(["-c","import pypdf,reportlab,PIL,xlsxwriter;from server._wire.supply_cycle import spreadsheet;assert spreadsheet(None,'--check').returncode==0;from server._wire.supply_fonts import font_pair;font_pair()"]);
+  run(["-c",`from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+from server._wire.supply_cycle import spreadsheet
+from server._wire.supply_source import book
+from server._wire.supply_preview import preview
+with TemporaryDirectory() as d:
+    root=Path(d)
+    for project in ("NPS","KOT"):
+        data={"Площадка":[["Код","X, м","Изделий"],["=1+1","79.79",48]]}
+        for sub in ("V01","V02"):
+            (root/project/"Supply"/sub).mkdir(parents=True)
+        for suffix in ("current","V01-register","V02-register"):
+            (root/f"{project}-{suffix}.json").write_text(json.dumps(data))
+        assert spreadsheet(None,d,project).returncode==0
+        files=list((root/project).rglob("*.xlsx"))
+        assert len(files)==3
+        for f in files:
+            rows=book(f)["Площадка"]
+            assert rows[1]==["=1+1","79.79","48"]
+            preview(f.with_suffix(".png"),rows)
+`]);
 }
 (async()=>{
  const browser=await chromium.launch({channel:"msedge",args:["--disable-background-networking","--disable-component-update","--no-first-run"]});
