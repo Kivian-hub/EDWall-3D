@@ -531,7 +531,11 @@ test('PDF mentions link to a local page without a review or an exchange action',
     return L.seal(L.add(accepted,{...link,tag:'1140-UP-0010',document:'Different.pdf'}));
   },saved.registry.project);
   await register.locator('input[type=file]').setInputFiles({name:'Audit.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
-  await register.getByRole('button',{name:'Import register'}).click();
+  // The file picker and the preview both say "Import register". Wait for
+  // the reviewed project and record counts before confirming the import.
+  await register.getByRole('heading',{name:'Import links and history',exact:true}).waitFor();
+  await register.getByText(/New records .*New revisions .*Conflicts/).waitFor();
+  await register.getByRole('button',{name:'Import register',exact:true}).click();
   const entry = register.locator('article');
   await entry.getByText('Confirmed',{exact:true}).waitFor();
   assert.equal(await entry.count(),1);
