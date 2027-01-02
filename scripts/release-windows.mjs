@@ -144,6 +144,8 @@ const viewer={
   'Demo.html':await buildViewerExample(join(stage, PORTABLE_HTML)),
   'LICENSE':read('LICENSE'),
   'START.md':read('docs/VIEWER-QUICKSTART.md'),
+  'images/dashboard-viewer-en.png':read('docs/images/dashboard-viewer-en.png'),
+  'images/dashboard-viewer-ru.png':read('docs/images/dashboard-viewer-ru.png'),
   'SNAPSHOT-CONTRACT.md':read('docs/SNAPSHOT-CONTRACT.md'),
   'SNAPSHOT-REPORT.md':read('docs/SNAPSHOT-REPORT.md'),
   'THIRD-PARTY-NOTICES.txt':notices(),

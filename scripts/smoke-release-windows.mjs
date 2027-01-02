@@ -281,6 +281,13 @@ try {
   for (const file of ['Demo.html', 'report-model.html', 'START.md', 'SNAPSHOT-CONTRACT.md', 'SNAPSHOT-REPORT.md']) {
     assert.ok(files[file], 'Viewer ZIP is missing ' + file);
   }
+  const guide = readFileSync(files['START.md'], 'utf8');
+  for (const locale of ['en', 'ru']) {
+    const image = 'images/dashboard-viewer-' + locale + '.png';
+    assert.ok(guide.includes('](' + image + ')'), 'Missing illustration in guide: ' + image);
+    assert.ok(files[image], 'Viewer ZIP is missing ' + image);
+    assert.equal(sha256File(files[image]), sha256File(join(root, 'docs', image)), 'Stale illustration: ' + image);
+  }
   console.log('Smoke: offline Dashboard Viewer', await checkViewerExample(files['Demo.html'], options.browser));
   await checkWindowsZip(artifacts);
   await checkInstaller(artifacts);
