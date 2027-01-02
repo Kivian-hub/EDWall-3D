@@ -1082,7 +1082,12 @@
       content.replaceChildren();
       message.textContent = "";
     }
-    dialog.addEventListener("close",() => { if (!dialog.open) clear(); });
+    dialog.addEventListener("close",() => {
+      if (!dialog.open) {
+        clear();
+        options.onVisibilityChange?.(false);
+      }
+    });
     function show(tag,fromAudit = false) {
       auditTag = fromAudit && tag ? tag : "";
       generation++;
@@ -1096,7 +1101,10 @@
       header.replaceChildren(el("h2",title),button(t("close"),() => dialog.close()));
       shadow.querySelector("footer").textContent = t(ro() ? "available" : "tip");
       mode = "tag"; query = typeof tag === "string" ? tag : ""; exactMatch = !!query; offset = 0; status = "all";
-      if (!dialog.open) dialog.showModal();
+      if (!dialog.open) {
+        dialog.showModal();
+        options.onVisibilityChange?.(true);
+      }
       try {
         state = get();
         if (state) validate(state);

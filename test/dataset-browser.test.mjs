@@ -528,9 +528,15 @@ test('PDF mentions link to a local page without a review or an exchange action',
   await page.locator('#documents-pdf-page').waitFor();
   await page.locator('#documents-pdf-full').click();
   await page.locator('#documents-pdf-preview').waitFor();
+  const viewer = page.locator('#documents-pdf-preview');
+  const pdfLocation = await viewer.getAttribute('src');
+  assert.match(pdfLocation, /#page=1/);
   const related = page.locator('#documents-audit');
   await related.click();
   await register.getByText(/No other documents/).waitFor();
+  // The browser's embedded viewer must not take input intended for the
+  // confirmation dialog, even when the PDF is still loading.
+  assert.equal(await viewer.getAttribute('src'), null);
   const packet = await page.evaluate(async project => {
     const L = globalThis.EDWallLinks;
     const link = {module:'Audit',origin:'mention',revision:'C',page:7,document:'Schedule.pdf',tag:'1140-UP-001'};
@@ -551,7 +557,8 @@ test('PDF mentions link to a local page without a review or an exchange action',
   assert.match(await entry.innerText(),/Page 7/);
   assert.equal(await entry.getByRole('button',{name:'Open source'}).count(),0);
   await register.getByRole('button',{name:'Close',exact:true}).click();
-  await page.locator('#documents-pdf-preview').waitFor();
+  await page.locator('#documents-pdf-preview[src]').waitFor();
+  assert.equal(await viewer.getAttribute('src'), pdfLocation);
   await page.locator('#documents-preview-back').click();
   await page.locator('#documents-close').click();
   await page.locator('#documents-open').click();

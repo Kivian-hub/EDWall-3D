@@ -138,7 +138,20 @@ export function setupDocumentWorkspace({ read, write, apiFetch, modelExport, get
   const previewPrev = get('documents-prev-mention'), previewNext = get('documents-next-mention');
   const previewMentionPosition = get('documents-preview-mention-position');
   let currentCode = '', previewUrl = '', previewItem = null, previewMarks = [], previewMentionIndex = 0, previewPdfPages = [], previewPdfIndex = 0, listRevision = 0;
-  const register = setupDocumentRegister({ read, write, modelExport, openAnchor, show, onDocumentsChanged, onSelectTag:code=>{dialog.close();onSelectTag?.(code);} });
+  // The native PDF viewer can claim pointer input as it starts, even under
+  // another modal. Keep it out of the way until the register closes.
+  const suspended = new WeakMap();
+  function coverPdf(covered) {
+    const frame = get('documents-pdf-preview');
+    if (covered && frame?.hasAttribute('src')) {
+      suspended.set(frame, frame.src);
+      frame.removeAttribute('src');
+    } else if (!covered && suspended.has(frame)) {
+      if (!frame.hasAttribute('src')) frame.src = suspended.get(frame);
+      suspended.delete(frame);
+    }
+  }
+  const register = setupDocumentRegister({ read, write, modelExport, openAnchor, show, onDocumentsChanged, onVisibilityChange:coverPdf, onSelectTag:code=>{dialog.close();onSelectTag?.(code);} });
   get('documents-register').onclick = () => void register.openRegister(currentCode);
   const audit = get('documents-audit');
   audit.onclick = () => void register.openRegister(currentCode,true);
