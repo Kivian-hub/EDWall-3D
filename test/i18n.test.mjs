@@ -45,3 +45,17 @@ test('EN and RU locale dictionaries have 100% key and placeholder parity without
   assert.deepEqual(LOCALES.ru, JSON.parse(readFileSync(new URL('../src/locales/ru.json', import.meta.url), 'utf8')));
   assert.deepEqual(decodePackedJson(packedLegacyWords), JSON.parse(legacyWords));
 });
+
+test('translated table controls preserve exact workbook and sheet names', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const tables = readFileSync(new URL('../src/excel-tables.js', import.meta.url), 'utf8');
+  // Ordinary interface words such as "Объекты" can also be names in a source file.
+  for (const id of ['excel-table-choice', 'excel-table-meta']) {
+    const tag = html.match(new RegExp('<[^>]*id="' + id + '"[^>]*>'))?.[0];
+    assert.match(tag, /translate="no"/, id);
+  }
+  assert.match(tables, /originalLabel\('summary', book\.name\)/);
+  assert.match(tables, /originalLabel\('button', sheet\.sheet\)/);
+  assert.match(tables, /node\.translate = false/);
+  assert.match(tables, /setI18nText\(element\('th'\), 'excelTables\.row'\)/);
+});
