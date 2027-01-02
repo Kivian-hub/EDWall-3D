@@ -1,5 +1,6 @@
 [
   "test/identity.test.mjs",
+  "test/directory.test.mjs",
   "test/excel-source.test.mjs",
   "test/windows-dependencies.test.mjs",
   "test/documentation.test.mjs",
