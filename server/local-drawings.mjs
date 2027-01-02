@@ -2,9 +2,9 @@
 export function localDrawings({root,add,input,group,btn,t,valid,references}){
   const {window}=globalThis;
   const docs=add(root,'details');
-  add(docs,'summary',t('Local drawings by record','Местные чертежи по записям'),'localDocs');
+  add(docs,'summary',()=>t('Local drawings by record','Местные чертежи по записям'),'localDocs');
   const choices=group(docs);
-  const files=input(choices,t('Choose source PDFs','Выбрать исходные PDF'),'drawingFiles','','file');
+  const files=input(choices,()=>t('Choose source PDFs','Выбрать исходные PDF'),'drawingFiles','','file');
   files.accept='.pdf';files.multiple=true;
   const message=add(docs,'output','','drawingCount');
   const area=add(docs,'div',undefined,'drawingRows');
@@ -12,7 +12,7 @@ export function localDrawings({root,add,input,group,btn,t,valid,references}){
   let generation=0;
   function reset(){generation++;message.textContent='';area.replaceChildren();preview.replaceChildren();}
   files.onchange=reset;
-  btn(choices,t('Check the listed pages','Проверить указанные страницы'),'indexDrawings',async()=>{
+  btn(choices,()=>t('Check the listed pages','Проверить указанные страницы'),'indexDrawings',async()=>{
     reset();
     const current=generation;
     const alive=()=>valid() && current===generation;
@@ -60,9 +60,9 @@ export function localDrawings({root,add,input,group,btn,t,valid,references}){
       const row=add(area,'article');
       row.dataset.state=result;row.dataset.record=item.record;
       add(row,'span',[item.record,item.tag,item.id,item.document,item.page].join(' · '));
-      add(row,'strong',({match:t('Exact text','Точный текст'),check:t('Check manually','Сверить вручную'),
+      add(row,'strong',()=>({match:t('Exact text','Точный текст'),check:t('Check manually','Сверить вручную'),
         image:t('Image','Изображение'),absent:t('No matching file','Нет соответствующего файла')})[result]);
-      if(matches.has(item))btn(row,t('View page','Показать страницу'),'viewDrawing'+i,async()=>{
+      if(matches.has(item))btn(row,()=>t('View page','Показать страницу'),'viewDrawing'+i,async()=>{
         preview.replaceChildren();
         const file=selected.get(item.document.split('/').at(-1));
         await local(file,async pdf=>{

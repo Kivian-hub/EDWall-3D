@@ -71,3 +71,61 @@ test('Coordination findings display the translated status in the quality panel',
     rows:[{id:'17',status:'clear_on_recheck',author:'Андрей'}]});
   assert.ok(lines.includes('17 · Устранено при повторной проверке · Андрей'));
 });
+
+test('An open issue retains its controls and source text across language changes',async()=>{
+  const {officePage}=await import('../server/office-page.mjs');
+  // Only the text nodes and controls used by the review renderer.
+  class Element {
+    children=[];
+    dataset={};
+    append(child){this.children.push(child);}
+    replaceChildren(){this.children=[];}
+    before(child){this.append(child);}
+    setAttribute(){}
+    get firstChild(){return this.children[0];}
+    get textContent(){return this.children.map(child=>child.textContent).join('');}
+    set textContent(value){this.children=[{textContent:value}];}
+    querySelectorAll(){return this.children.flatMap(c=>c instanceof Element?[c,...c.querySelectorAll()]:[]);}
+  }
+  const root=new Element(),status=new Element();
+  const el=id=>id==='views'?root:id==='status'?status:root.querySelectorAll().find(v=>v.id===id);
+  const revision='V1';
+  const info={role:'R04',actor:'Expert',project:'Plant',enabled:true,models:[{revision}],audit:[],references:[]};
+  const issue={id:'pair',record:'New',field:'geometry',kind:'false-positive',actual:'clear',expected:'clear',
+    pair:['a','b'],points:[[1,2,3],[4,5,6]]};
+  const rows=[{issue,events:[{status:'assigned',reason:'Assigned'}]}];
+  const reads=[];
+  let language=ru;
+  const previous=globalThis.document;
+  try{
+    globalThis.document={createElement:()=>new Element(),createTextNode:textContent=>({textContent})};
+    const desk=officePage({el,context:()=>({revision}),active:()=>1,clear:()=>{},t:(...args)=>language(...args),
+      ask:({action})=>{reads.push(action);return action==='office_status'?info:{rows};}});
+    desk.render();
+    await el('loadDesk').onclick();
+    await el('issueList').onclick();
+    const line=root.querySelectorAll().find(n=>n.dataset.issue==='pair');
+    const choice=line.querySelectorAll().find(n=>n.type==='checkbox');
+    const note=el('issueNote'),details=line.children[1];
+    assert.match(line.textContent,/Пересечение из ведомости/);
+    language=en;
+    desk.render();
+    assert.match(line.textContent,/New Geometry Reported clash not confirmed/);
+    assert.match(line.textContent,/Z = 6 m/);
+    assert.equal(el('pickPairs').textContent,'Pairs only');
+    language=ru;
+    desk.render();
+    assert.match(line.textContent,/New Геометрия Пересечение из ведомости/);
+    assert.match(line.textContent,/Назначено · Assigned/);
+    assert.equal(el('issueNote'),note);
+    assert.equal(line.children[1],details);
+    assert.ok(line.querySelectorAll().includes(choice));
+    assert.deepEqual(reads,['office_status','issue_report']);
+    desk.reset();
+    desk.render();
+    assert.equal(el('issueList'),undefined);
+  }finally{
+    if(previous===undefined)delete globalThis.document;
+    else globalThis.document=previous;
+  }
+});
