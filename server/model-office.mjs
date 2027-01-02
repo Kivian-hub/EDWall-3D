@@ -4,18 +4,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { coordinationScope } from './coordination.mjs';
 import { binding, check, digest, hash, safe, sha, pinned, readRevision, measureModel } from './coordination-ifc.mjs';
 import { deliveryScope } from './coordination-delivery.mjs';
-import { validGrant } from './model-scope.mjs';
+import { validGrant, directoryActions as workActions } from './model-scope.mjs';
 import { readReports } from './office-books.mjs';
 import { registerCameras } from './office-views.mjs';
 import { stageCapture,snapshotPermission } from './snapshot-office.mjs';
 
-const workActions = {
-  R01:['issue_inbox','receive_issues','reply_issues','comment_issues'],
-  R04:['scan_model','assign_issues','verify_issues','issue_report','model_scene','model_panel','save_panel','open_panel','review_progress','review_book',
-    'notice_list','issue_notice','export_notice','export_panel','export_risk'],
-  R12:['notice_list','acknowledge_notice','export_notice'],
-  R06:['decision_inbox','record_decision']
-};
 const columns=['id','guid','properties','geometry','history'];
 const roster=p=>digest(p.actors.map(a=>[a.id,a.work,a.active,a.epoch]));
 const supervision=role=>['R05','R17'].includes(role);
@@ -29,7 +22,8 @@ export function projectGrants(person,plan,approved,applied){
   const grants=[];
   if(!person.active || !work)return grants;
   function add(scope,actions,fields){
-    const grant={account,epoch,role,scope,actions,fields,approved_by:approved,applied_by:applied};
+    const basis=work.assignment ? {directory:work.assignment.directory} : {approved_by:approved,applied_by:applied};
+    const grant={account,epoch,role,scope,actions,fields,...basis};
     check(validGrant(grant,person));
     grants.push(grant);
   }
@@ -52,7 +46,7 @@ export function projectGrants(person,plan,approved,applied){
 export function approveAccess(policy,actor,plan,input){
   const {desk,actors}=policy,approval=input.action==='office_approve';
   const role=actor.work?.role,byId=id=>actors.find(x=>x.id===id);
-  check(actor.active && desk.project===plan.project && role===(approval?'R05':'R17'));
+  check(!desk.applied?.directory && actor.active && desk.project===plan.project && role===(approval?'R05':'R17'));
   check(desk.version===input.version,409);
   if(approval){
     const {mode,target}=input;
@@ -108,7 +102,9 @@ function display(policy,plan,actor){
   const {desk,actors}=policy,role=actor.work.role;
   const info={role,actor:actor.id,version:desk.version,project:desk.project,enabled:!!desk.applied,
     coordinator:actor.work.coordinator===true};
-  if(supervision(role))Object.assign(info,{log:desk.log,pending:desk.pending,
+  if(desk.applied?.directory && role==='R05'){
+    info.personalViews=plan.cameras?.some(r=>r.approver===actor.id) && plan.models[0]?.revision;
+  }else if(supervision(role))Object.assign(info,{log:desk.log,pending:desk.pending,
     roster:actors.filter(a=>a.work).map(a=>({id:a.id,role:a.work.role,active:a.active,zones:a.work.zones||[]}))});
   if(!desk.applied || !actor.active)return info;
   if(['R04','R05'].includes(role))info.captures=(plan.snapshots||[]).filter(s=>snapshotPermission(desk,s,actor,role,'snapshot_log'));

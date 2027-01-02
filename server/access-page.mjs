@@ -1,5 +1,5 @@
 import {actorCanAccessProject, authorizeCollaborationRequest, cookieToken,
-  COLLAB_SESSION_COOKIE, loginCollaborationActor} from './collaboration.mjs';
+  sessionCookieName, loginCollaborationActor} from './collaboration.mjs';
 import {findRefusal,keepRefusal} from './refusal-journal.mjs';
 import {reviewLabel} from './office-page.mjs';
 
@@ -46,7 +46,7 @@ export async function accessPage({request,response,searchParams,policyFile,sessi
   const cookie=cookieToken(request);
   const redirect=token=>{
     response.writeHead(303,{'Cache-Control':'no-store',Location:here,
-      'Set-Cookie':COLLAB_SESSION_COOKIE+'='+token+'; Path=/; HttpOnly; SameSite=Strict'+(request.socket.encrypted?'; Secure':'')+(token?'':'; Max-Age=0')});
+      'Set-Cookie':sessionCookieName(request)+'='+token+'; Path=/; HttpOnly; SameSite=Strict'+(request.socket.encrypted?'; Secure':'')+(token?'':'; Max-Age=0')});
     response.end();
   };
   let body,status=200;

@@ -32,6 +32,8 @@ test('Model review labels are separate from field names, access codes and geomet
 
 test('Review history describes the recheck and distinguishes missing values from literal attributes',()=>{
   assert.equal(reviewLabel(ru,'clear_on_recheck'),'Устранено при повторной проверке');
+  assert.equal(reviewLabel(ru,"unresolved"),"Не устранено");
+  assert.equal(reviewLabel(en,"matched"),"Value matches");
   assert.equal(reviewLabel(en,'clear_on_recheck'),'Resolved on recheck');
   assert.equal(issueChange(ru,{actual:null,expected:0}),'Не указано → 0');
   assert.equal(issueChange(en,{actual:false,expected:'clear'}),'false → clear');

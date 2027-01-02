@@ -9,6 +9,9 @@ export function reviewLabel(t,code) {
     clear_on_recheck:['Resolved on recheck','Устранено при повторной проверке'],
     assigned:['Assigned','Назначено'],received:['Received','Получено'],answered:['Answered','Дан ответ'],
     verified:['Verified','Проверено'],reopened:['Reopened','Возвращено в работу'],
+    unresolved:["Still open","Не устранено"],matched:["Value matches","Значение совпадает"],
+    mismatch:["Value differs","Значение отличается"],restored:["Object restored","Объект восстановлен"],
+    extra:["Unexpected object","Лишний объект"],removed:["Object removed","Объект удалён"],
     provisional:['Provisional decision','Предварительное решение'],commented:['Comment added','Добавлен комментарий'],
     approved:['Approved','Согласовано'],submitted:['Submitted','Передано'],reviewed:['Reviewed','Рассмотрено'],
     issued:['Issued','Выдано'],revoked:['Withdrawn','Отозвано'],rejected:['Rejected','Отклонено'],
@@ -187,7 +190,7 @@ function assignmentControls({info,scope,active,current,ask,add,group,t,btn,show,
     add(rows,'summary',()=>t('Assigned staff','Состав группы')+' · '+info.roster.length);
     for(const r of info.roster)add(rows,'p',()=>reviewLabel(t,r.role)+' · '+r.id+' · '+(r.active?t('Active','Активен'):t('Disabled','Отключён'))+
       ' '+r.zones.map(z=>z.module+'/'+z.discipline).join(' '));
-    const fine=group(body);
+    const fine=group(rows);
     const access=async change=>{
       await ask({version,...change});
       if(current===active())await show(t('Recorded','Записано'));
@@ -203,11 +206,13 @@ function assignmentControls({info,scope,active,current,ask,add,group,t,btn,show,
       add(fine,'p',()=>info.pending.actor+' · '+reviewLabel(t,info.pending.target)+' · '+reviewLabel(t,info.pending.mode));
       if(role==='R17')btn(fine,()=>t('Apply decision','Применить решение'),'applyDesk',()=>access({action:'office_apply'}));
     }
-    for(const e of info.log)add(body,'p',()=>[e.version,e.at,e.actor,reviewLabel(t,e.mode)||e.ref?.revision,reviewLabel(t,e.target)||e.ref?.sha256,e.objects].filter(Boolean).join(' · '));
-    btn(body,()=>t('Download history','Выгрузить журнал'),'accessLog',async()=>{
+    for(const e of info.log)add(rows,'p',()=>[e.version,e.at,e.actor,reviewLabel(t,e.mode)||e.ref?.revision,reviewLabel(t,e.target)||e.ref?.sha256,e.objects].filter(Boolean).join(' · '));
+    btn(rows,()=>t('Download history','Выгрузить журнал'),'accessLog',async()=>{
       const latest=await ask({action:'office_status'});if(current===active())download(latest,project+'-access.json');
     });
-    if(enabled && info.log.some(e=>e.ref?.revision===scope.revision)){
+  }
+  if(info.roster || info.personalViews){
+    if(enabled && (info.personalViews===scope.revision || info.log?.some(e=>e.ref?.revision===scope.revision))){
       const permissions=add(body,'div');
       const refresh=async()=>{
         const data=await ask({action:'camera_requests'});
