@@ -1,5 +1,5 @@
 import { exactTagKey } from '../core/catalog/tag-identity.mjs';
-import { columnLetter, excelFields, excelLimits, prepareRegistry, suggestHeaderRow, suggestTagColumn, tagKey } from '../core/excel/excel-registry.mjs';
+import { columnLetter, excelFields, excelLimits, isReferenceSheet, prepareRegistry, suggestHeaderRow, suggestTagColumn, tagKey } from '../core/excel/excel-registry.mjs';
 import { setI18nText, t } from './i18n.js';
 import { nwdSheetKind, nwdWorkbookSheets } from '../core/excel/excel-nwd-workbook.mjs';
 import { sqlWasmResource } from './sql-wasm-resource.js';
@@ -42,6 +42,7 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
   let sending = false;
   let pendingImport;
   let proposedColumn = '';
+  let modeChosen = false;
   let profiles = [];
 
   // Saved profiles & portable registry/ quick-open bar
@@ -115,6 +116,8 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
       sheetSelect.value = String(sheetIdx);
       sheet = workbook[sheetIdx];
     }
+    importMode.value = 'registry';
+    modeChosen = true;
     setNwdMode(false);
     if (profile.headerRow != null) headerInput.value = String(profile.headerRow);
     renderWorksheet();
@@ -396,7 +399,12 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
       disableImport(false);
       return reportError();
     }
-    headerInput.value = String(suggestHeaderRow(sheet.data, knownCodes));
+    const headerRow = suggestHeaderRow(sheet.data, knownCodes);
+    headerInput.value = String(headerRow);
+    if (!modeChosen) {
+      importMode.value = isReferenceSheet(sheet.data[headerRow - 1] ?? []) ? 'table-source' : 'registry';
+      setNwdMode(false);
+    }
     renderWorksheet();
   }
 
@@ -474,6 +482,7 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
     setI18nText(form.querySelector('label[for="excel-file"]'), databaseExport ? 'journal.file' : 'excelDialog.file');
     fileInput.value = '';
     fileInput.dispatchEvent(new Event('file-picker-sync'));
+    modeChosen = false;
     importMode.value = 'registry';
     setup.hidden = true;
     saveSet.hidden = true;
@@ -508,6 +517,7 @@ export function setupExcelImport({ preserveText, hasNwd, request, onSaveSet, cur
 
   sheetSelect.addEventListener('change', chooseSheet);
   importMode.addEventListener('change', () => {
+    modeChosen = true;
     setNwdMode(false);
     const asSource = importMode.value === 'table-source';
     tagSelect.options[0].text = asSource ? t('excelDialog.noTagLink') : t('excelDialog.selectColumn');
