@@ -1,0 +1,55 @@
+name: Package Standard for Windows
+on:
+  push:
+    branches: [spatial-windows-20270102]
+    paths: ['.github/workflows/standard-delivery.yml']
+permissions:
+  contents: read
+jobs:
+  standard:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kivian-hub/EDWall-Standard
+          ref: 790c4e8fdc5ec52b25390bc0c0e945dba058e331
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Build and verify the shipped editor
+        run: |
+          python -m pip install -r requirements.txt PyInstaller==6.22.3 pyinstaller-hooks-contrib==2026.11
+          if ($LASTEXITCODE) {exit 1}
+          python -B tools/server_candidate.py
+          if ($LASTEXITCODE) {exit 1}
+          $testRoot = (New-Item -ItemType Directory -Force .local/editor-check).FullName
+          npm install --ignore-scripts --prefix "$testRoot" --no-package-lock --no-audit --no-fund playwright-core@1.65.2
+          if ($LASTEXITCODE) {exit 1}
+          $env:NODE_PATH = Join-Path $testRoot 'node_modules'
+          $env:EDWALL_TEST_ROOT = $testRoot
+          $env:EDWALL_BROWSER = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Microsoft/Edge/Application/msedge.exe'
+          $serverZip = @(Get-ChildItem artifacts/server -Recurse -Filter '*-no-rdl.zip')
+          if ($serverZip.Count -ne 1) { throw 'Expected one Server ZIP' }
+          Copy-Item $serverZip[0].FullName "$env:RUNNER_TEMP/EDWall-Standard-Server.zip"
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP/EDWall-Standard-Server.zip" -DestinationPath "$testRoot/package"
+          python -B tools/check_links.py "$testRoot/package"
+          if ($LASTEXITCODE) {exit 1}
+          $exe = Join-Path $testRoot 'package/EDWall-Standard-Server/EDWall-Standard-Server.exe'
+          foreach($app in @($exe,$env:EDWALL_BROWSER)) {
+            New-NetFirewallRule -DisplayName 'EDWall Standard local validation' -Direction Outbound -Program $app -Action Block -Profile Any | Out-Null
+          }
+          node tests/integration/editor_shell.cjs $exe
+          if ($LASTEXITCODE) {exit 1}
+          Get-FileHash "$env:RUNNER_TEMP/EDWall-Standard-Server.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Windows-Standard
+          path: ${{ runner.temp }}/EDWall-Standard-Server.zip
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: error
