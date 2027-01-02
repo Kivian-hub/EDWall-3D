@@ -39,6 +39,15 @@ test('Review history describes the recheck and distinguishes missing values from
   assert.equal(issueChange(ru,{kind:'clash',actual:'intersection',expected:'clear'}),'Есть пересечение → Нет пересечения');
 });
 
+test('Reported clear pairs explain the finding without translating source attributes',()=>{
+  const pair=Object.freeze({kind:'false-positive',field:'geometry',actual:'clear',expected:'clear'});
+  assert.equal(issueChange(ru,pair),'Пересечение из ведомости не подтвердилось');
+  assert.equal(issueChange(en,pair),'Reported clash not confirmed');
+  assert.equal(issueChange(ru,{kind:'position',actual:'clear',expected:'clear'}),'clear → clear');
+  assert.equal(issueChange(ru,{...pair,actual:'intersection'}),'Есть пересечение → Нет пересечения');
+  assert.equal(issueChange(ru,{...pair,actual:null}),'Не указано → Нет пересечения');
+});
+
 test('Audit reference shows the source and checksum without internal exchange codes',async()=>{
   const {officeSupport}=await import('../server/office-page.mjs');
   const source=officeSupport.map(String).join('\n');

@@ -37,9 +37,13 @@ export function reviewLabel(t,code) {
 }
 
 export function issueChange(t,issue){
+  const reportedClear=issue.kind==='false-positive';
+  if(reportedClear && issue.actual==='clear' && issue.expected==='clear'){
+    return t('Reported clash not confirmed','Пересечение из ведомости не подтвердилось');
+  }
   function value(v){
     if(v==null)return t('Not specified','Не указано');
-    return issue.kind==='clash'?reviewLabel(t,v):v;
+    return reportedClear || issue.kind==='clash'?reviewLabel(t,v):v;
   }
   return value(issue.actual)+' → '+value(issue.expected);
 }
