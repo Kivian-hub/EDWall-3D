@@ -1,0 +1,63 @@
+name: Windows distribution validation
+on:
+  push:
+    branches: [spatial-windows-20270102]
+    paths: ['.github/workflows/windows-delivery.yml', 'distribution/**']
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 812d5dd6973be57e40e129aea2e25cccb04ef0df
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Build the Windows launcher, installer and HTML
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --version=6.4.3 -y --no-progress
+            if ($LASTEXITCODE) {exit 1}
+          }
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) {exit 1}
+          $version = node --version
+          $env:NODE_DISTRIBUTION_LICENSE = Join-Path $env:RUNNER_TEMP 'LICENSE-Node.txt'
+          Invoke-WebRequest "https://raw.githubusercontent.com/nodejs/node/$version/LICENSE" -OutFile $env:NODE_DISTRIBUTION_LICENSE
+          foreach ($task in @('verify:identity','build:all','build:demo','build:exe','release:windows')) {
+            npm run $task
+            if ($LASTEXITCODE) {exit 1}
+          }
+          $files = @(Get-ChildItem release/artifacts -Directory -Filter "EDWall-3D-*")
+          if($files.Count -ne 1) {throw 'Archive directory missing'}
+          Move-Item $files[0].FullName $env:RUNNER_TEMP/packages
+          node scripts/verify-release-assets.mjs "$env:RUNNER_TEMP/packages"
+      - name: Isolate the new processes and verify the installer lifecycle
+        run: |
+          $ErrorActionPreference='Stop'
+          $base=Join-Path $env:RUNNER_TEMP 'EDWall-Smoke'
+          New-Item -ItemType Directory -Path $base
+          $script = Get-Content -Raw scripts/smoke-release-windows.mjs
+          $script.Replace("mkdtempSync(join(base, 'release-'))", "join(base, 'EDWall-Smoke')") | Set-Content -Encoding utf8 scripts/isolated-release.mjs
+          $apps = @((Get-Command node).Source,"${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe")
+          foreach ($folder in 'install','windows-x64') {
+            $apps += "$base\$folder\runtime\node.exe","$base\$folder\EDWall-3D.exe"
+          }
+          foreach($app in $apps) {
+            New-NetFirewallRule -DisplayName "Local EDWall validation" -Direction Outbound -Action Block -Profile Any -Program $app | Out-Null
+          }
+          node scripts/isolated-release.mjs --artifacts "$env:RUNNER_TEMP/packages"
+          if ($LASTEXITCODE) {exit 1}
+          Get-NetFirewallRule -DisplayName 'Local EDWall validation' | Remove-NetFirewallRule
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Windows-3D
+          path: ${{ runner.temp }}/packages/*
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: error
