@@ -290,7 +290,8 @@ export function authorizeCollaborationRequest({ request, method, pathname, polic
       Object.hasOwn(REVIEW_FILES,pathname));
     const write=method==='POST' && ['/api/model-review','/api/auth/logout'].includes(pathname);
     if (!read && !write) return fail(403,'SCOPE_REQUIRED','Use the scoped model review.');
-    return {allowed:true,actor:publicActor(actor),scoped:actor,auth:{mode,token:sessionToken}};
+    return {allowed:true,actor:publicActor(actor),scoped:actor,auth:{mode,token:sessionToken},
+      reviewProject:policy.desk?.project};
   }
   if (COLLAB_ROLES[actor.role] < COLLAB_ROLES[required]) {
     const denied=fail(403, 'ROLE_FORBIDDEN', 'Your account does not have permission to perform this action.');

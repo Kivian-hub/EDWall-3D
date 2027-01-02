@@ -2,7 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { modelPoints, reviewLabel, issueChange } from '../server/office-page.mjs';
 import { coordinationSupport } from '../server/coordination-page.mjs';
+import { accessLabels } from '../server/access-page.mjs';
 const ru=(_,value)=>value, en=value=>value;
+
+test('A named model review shows the assigned job and current project instead of the sample title',()=>{
+  const project={path:'/',name:'Demo · Pump station'};
+  const gate={scoped:{work:{role:'R05'}},reviewProject:'Plant-B'};
+  assert.deepEqual(accessLabels(ru,gate,'Читатель',project),
+    {role:'Менеджер по управлению данными',name:'Проверка модели · Plant-B'});
+  assert.deepEqual(accessLabels(en,gate,'Reader',project),
+    {role:'Information manager',name:'Model review · Plant-B'});
+  assert.deepEqual(accessLabels(en,{scoped:{}},'Reader',project),
+    {role:'Reader',name:'Model review'});
+  assert.deepEqual(accessLabels(ru,{},'Читатель',project),
+    {role:'Читатель',name:'Демо · Насосная станция'});
+  assert.equal(accessLabels(en,gate,'Reader',{path:'/projects/other',name:'Other'}).name,'Other');
+});
 test('Model review labels are separate from field names, access codes and geometry',()=>{
   assert.equal(reviewLabel(ru,'enable'),'Предоставить доступ');
   assert.equal(reviewLabel(en,'approve_camera'),'Personal view approved');

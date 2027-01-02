@@ -1,6 +1,20 @@
 import {actorCanAccessProject, authorizeCollaborationRequest, cookieToken,
   COLLAB_SESSION_COOKIE, loginCollaborationActor} from './collaboration.mjs';
 import {findRefusal,keepRefusal} from './refusal-journal.mjs';
+import {reviewLabel} from './office-page.mjs';
+
+// The primary URL serves the review workspace for scoped sessions. Its ordinary
+// project name and base permission describe the standalone viewer, not this job.
+export function accessLabels(t,gate,role,project){
+  if(gate.scoped && project.path==='/'){
+    const code=gate.scoped.work?.role;
+    const title=t('Model review','Проверка модели');
+    const label=typeof code==='string' ? reviewLabel(t,code) : code;
+    return {role:label && label!==code ? label : role,
+      name:gate.reviewProject ? title+' · '+gate.reviewProject : title};
+  }
+  return {role,name:project.name==='Demo · Pump station'?t(project.name,'Демо · Насосная станция'):project.name};
+}
 
 const escape = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   .replaceAll('"','&quot;').replaceAll("'",'&#39;');
@@ -64,7 +78,6 @@ export async function accessPage({request,response,searchParams,policyFile,sessi
     model:t('Open a model','Открытие модели')
   };
   const heading=t('Project access','Доступ к проектам');
-  const projectName=p=>p.name==='Demo · Pump station'?t(p.name,'Демо · Насосная станция'):p.name;
   const timestamp=time=>t(time.slice(0,10),time.slice(0,10).split('-').reverse().join('.'))+
     ' '+time.slice(11,19)+' UTC';
   const form='<form method="post" action="'+escape(here)+'" autocomplete="off">';
@@ -72,6 +85,7 @@ export async function accessPage({request,response,searchParams,policyFile,sessi
   if (actor) {
     const projectId=p=>p.path==='/'?'primary':p.path.split('/').at(-1);
     const rows=projects.filter(p=>actorCanAccessProject(actor,projectId(p)));
+    const links=rows.map(p=>({path:p.path,...accessLabels(t,gate,labels[actor.role],p)}));
     const granted=rows.map(projectId);
     const history=sessions.history(cookie,actor);
     const describe=r=>labels[r.action]+' · '+escape(r.id)+'<br><time datetime="'+
@@ -96,9 +110,9 @@ export async function accessPage({request,response,searchParams,policyFile,sessi
           'Локальный журнал недоступен. Обратитесь к администратору проекта.');
       }
     }
-    content='<p><strong>'+escape(actor.id)+'</strong> · '+labels[actor.role]+'</p><p>'+
+    content='<p><strong>'+escape(actor.id)+'</strong> · '+escape(links.find(p=>p.path==='/')?.role || labels[actor.role])+'</p><p>'+
       t('Open a project. Access is checked again on each request.','Откройте проект. Сервер проверит права при каждом запросе.')+'</p>'+
-      (rows.length?'<nav>'+rows.map(p=>'<a href="'+projectLink(p.path)+'">'+escape(projectName(p))+'</a>').join('')+'</nav>':
+      (links.length?'<nav>'+links.map(p=>'<a href="'+projectLink(p.path)+'">'+escape(p.name)+'</a>').join('')+'</nav>':
         '<p>'+t('No projects are available.','Нет доступных проектов.')+'</p>')+
       (notice?'<p role="status">'+notice+'</p>':'')+
       (actor.role==='approver'?'<h2>'+t('Saved refusals','Сохранённые отказы')+'</h2>'+
