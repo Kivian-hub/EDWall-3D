@@ -37,7 +37,7 @@ Back up existing projects before opening them. Verify the archive against [SHA25
 | Download | Start here |
 | --- | --- |
 | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) | Extract and open `EDWall-3D.html` in Edge or Chrome. Select **Built-in examples → Demo** and find `V3_NE_HI`. |
-| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | Extract to a new writable folder on Windows x64 and follow `START.html`. The unsigned server runs on `127.0.0.1`. |
+| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | Extract to a new writable folder on Windows x64 and double-click `EDWall-3D.exe`. The unsigned server runs on `127.0.0.1`. |
 
 ```powershell
 Get-FileHash -Path *.zip -Algorithm SHA256
@@ -73,7 +73,7 @@ Get-FileHash -Path *.zip -Algorithm SHA256
 Создайте резервные копии проектов. Сверьте SHA-256 архива с [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/SHA256SUMS.txt) этого выпуска.
 
 - **[Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip)** — распакуйте архив, откройте `EDWall-3D.html` в Edge или Chrome, выберите **RU → Встроенные примеры → Демо** и найдите `V3_NE_HI`.
-- **[Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip)** — распакуйте архив в новую папку с правом записи на Windows x64 и следуйте инструкции `START.html`. Сервер без подписи работает по адресу `127.0.0.1`.
+- **[Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip)** — распакуйте архив в новую папку с правом записи на Windows x64 и откройте `EDWall-3D.exe`. Сервер без подписи работает по адресу `127.0.0.1`.
 
 Точная привязка сохраняет пробелы и ведущие нули. Повторный импорт неизменённого Synapse 1.0.0 сохраняет историю. Версия 2.0.0 не поддерживается. Обновлены переключение языка, счётчик совпадений PDF, состояние геометрии NWD.
 

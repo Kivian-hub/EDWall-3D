@@ -86,7 +86,9 @@ export function checkDownloads(name, text) {
   const notice = notices.get(name);
   if (notice) {
     assert.equal(visible.split(notice).length, 2, name + ' needs exactly one release notice');
-    assert.ok(visible.includes('https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip'), name + ' needs the Portable suite link');
+    const suite = 'https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/';
+    const links = visible.split(suite).slice(1);
+    assert.ok(links.length && links.every(tail => tail.startsWith('EDWall-Portable.zip)')), name + ' needs the Portable suite link');
   }
   assert.doesNotMatch(notice ? visible.replace(notice, '') : visible, /alpha|альфа|EDWall-3D-Test|\/releases\/download\//iu,
     name + ' contains an outdated release reference');
@@ -96,8 +98,11 @@ export function checkDownloads(name, text) {
     ['EDWall-3D-Server-Windows.zip', 'Server for Windows'],
     ['SHA256SUMS.txt', 'SHA256SUMS.txt'],
   ];
+  const installer = 'EDWall-3D-' + SEMVER + '-Setup.exe';
+  if (notice) assert.ok(visible.includes(base + installer), name + ' needs the current Windows installer');
+  assert.ok(visible.includes('EDWall-3D.exe') && !visible.includes('START.html'), name + ' needs the Windows executable');
   for (const link of visible.matchAll(/https:\/\/github\.com\/Kivian-hub\/EDWall-3D\/releases\/latest\/download\/([^\s)]+)/g)) {
-    assert.ok(downloads.some(([file]) => file === link[1]), name + ' advertises an unknown download');
+    assert.ok(link[1] === installer || downloads.some(([file]) => file === link[1]), name + ' advertises an unknown download');
   }
   for (const [file, caption] of downloads) {
     const link = '[' + caption + '](' + base + file + ')';
@@ -134,7 +139,7 @@ export function verifyDocs(paths) {
   for (const name of ['README.md', 'README.ru.md', 'docs/RELEASE-NOTES.md']) {
     const text = files.get(name);
     checkDownloads(name, text);
-    assert.ok(text.includes('EDWall-3D.html') && text.includes('START.html'), name + ' needs both startup instructions');
+    assert.ok(text.includes('EDWall-3D.html') && text.includes('EDWall-3D.exe'), name + ' needs both startup instructions');
   }
   for (const parser of ['nwd', 'rvm']) {
     const archive = 'edwall-3d-' + parser + '-parser-' + SEMVER + '.tgz';

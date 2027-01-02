@@ -2,7 +2,7 @@
 
 [Русский](#ru) · [English](#en) · [Все версии / All downloads](DOWNLOADS.md) · [Windows & Portable v2027.01.02.2](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.02.2)
 
-<a id="ru"></a>
+## RU
 
 ## Сверьте объект модели с ведомостью
 
@@ -50,7 +50,7 @@ Portable работает без сети после скачивания. Дл�
 
 [Администратору](SERVER.md) · [Разработчику](../CONTRIBUTING.md)
 
-<a id="en"></a>
+## EN
 
 ## Check model objects against records
 

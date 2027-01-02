@@ -6,7 +6,7 @@
 
 Понадобятся модель и ведомость оборудования. Найдите клапан V3_NE_HI, сравните два статуса и определите, какие ячейки нужно перепроверить.
 
-**[Скачать для Windows](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-1.3.0-rc.14-Setup.exe) · [Запустить без установки](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-Portable.zip) · [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Другие версии](docs/DOWNLOADS.md) · [Первый запуск](docs/FIRST-STEPS.md#ru)**
+**[Скачать для Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-1.3.0-rc.14-Setup.exe) · [Запустить без установки](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) · [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) · [Другие версии](docs/DOWNLOADS.md) · [Первый запуск](docs/FIRST-STEPS.md#ru)**
 
 Для знакомства выберите отдельный Portable. Для работы с коллегами получите адрес сервера и личные права. Учебные данные храните отдельно.
 
@@ -51,7 +51,7 @@ EDWall-3D связывает объекты трёхмерной модели с
 | Файл | Когда пригодится |
 | --- | --- |
 | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) | Для первого знакомства и автономной работы. Распакуйте и откройте `EDWall-3D.html`. |
-| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | Для отдельного компьютера с Windows x64. Распакуйте в новую папку с правом записи и откройте инструкцию `START.html`. Сервер без цифровой подписи работает локально на `127.0.0.1`. |
+| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | Для отдельного компьютера с Windows x64. Распакуйте в новую папку с правом записи и откройте `EDWall-3D.exe`. Сервер без цифровой подписи работает локально на `127.0.0.1`. |
 | [Общий комплект EDWall Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) | Если кроме 3D вам нужны Hub, Standard, Audit и Handover. |
 
 Архивы **Source code** на [странице выпуска](https://github.com/Kivian-hub/EDWall-3D/releases/latest) нужны для сборки программы. Чтобы проверить отдельный архив 3D, сравните его SHA-256 со строкой для этого файла в [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/SHA256SUMS.txt) того же выпуска.

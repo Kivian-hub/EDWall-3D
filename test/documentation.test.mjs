@@ -13,7 +13,9 @@ test('Release tables offer only published downloads in both languages', () => {
     }
     assert.throws(() => checkDownloads(name, text + '\nAlpha'), /outdated/);
     assert.throws(() => checkDownloads(name, text + '\nEDWall-3D-Test'), /outdated/);
+    assert.throws(() => checkDownloads(name, text.replaceAll('EDWall-3D.exe', 'START.html')), /Windows executable/);
     if (name.startsWith('README')) {
+      assert.throws(() => checkDownloads(name, text.replaceAll('-Setup.exe', '-old.exe')), /Windows installer/);
       assert.throws(() => checkDownloads(name, text + text), /exactly one/);
       assert.throws(() => checkDownloads(name, text.replace('EDWall-Portable.zip', 'old')), /suite link/);
     }

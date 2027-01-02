@@ -80,14 +80,9 @@ To restrict this route in a project folder, place `audit-access.json` at its roo
 ### Server on Windows x64
 
 1. Download [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip). Verify the ZIP and extract it into a new writable folder. This local server is unsigned. Keep device protection enabled.
-2. Read `START.html`. In the folder containing that file, open PowerShell as a regular user and run the included copy of Node.js.
-
-   ```powershell
-   .\runtime\node.exe .\server\server.mjs
-   ```
-
-3. Leave PowerShell open and visit [http://127.0.0.1:8775](http://127.0.0.1:8775) in Edge on the same computer. On first launch you should see a sample project.
-4. Press **Ctrl+C** in PowerShell to stop the server before copying the entire `data` folder for backup.
+2. Double-click `EDWall-3D.exe`. The local project opens in your browser.
+3. Open the valve example above. If the browser stays closed, open [the local address](http://127.0.0.1:8775) on this computer.
+4. Choose **Exit** from the notification area icon before copying the entire `data` folder next to the program.
 <!-- /repository-only -->
 
 ## Русский
@@ -168,12 +163,7 @@ To restrict this route in a project folder, place `audit-access.json` at its roo
 ### Сервер на Windows x64
 
 1. Скачайте [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip). Сверьте контрольную сумму ZIP и распакуйте его в новую папку с правом записи. У локального сервера нет цифровой подписи. Оставьте защиту компьютера включённой.
-2. Прочитайте `START.html`. В папке с этим файлом откройте PowerShell без прав администратора и выполните команду. Node.js уже есть в архиве.
-
-   ```powershell
-   .\runtime\node.exe .\server\server.mjs
-   ```
-
-3. Оставьте PowerShell открытым. На этом же компьютере откройте в Edge [http://127.0.0.1:8775](http://127.0.0.1:8775). При первом запуске появится пример проекта.
-4. Чтобы остановить сервер, нажмите **Ctrl+C** в PowerShell. После остановки можно скопировать всю папку `data` для резервного хранения.
+2. Дважды щёлкните `EDWall-3D.exe`. В браузере откроется локальный проект.
+3. Откройте пример с клапаном. Если браузер не открылся, перейдите по [локальному адресу](http://127.0.0.1:8775) на этом компьютере.
+4. Завершите работу через значок в области уведомлений. Скопируйте папку `data` рядом с программой целиком.
 <!-- /repository-only -->

@@ -6,7 +6,7 @@
 
 Use a model and equipment register to locate valve V3_NE_HI. Compare the status in two sources and identify the cells that need review.
 
-**[Download for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-1.3.0-rc.14-Setup.exe) · [Run without installing](https://github.com/Kivian-hub/EDWall-3D/releases/download/v2027.01.02.2/EDWall-3D-Portable.zip) · [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Other versions](docs/DOWNLOADS.md) · [First steps](docs/FIRST-STEPS.md#en)**
+**[Download for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-1.3.0-rc.14-Setup.exe) · [Run without installing](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) · [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) · [Other versions](docs/DOWNLOADS.md) · [First steps](docs/FIRST-STEPS.md#en)**
 
 Choose Portable for practice. Ask the administrator for the server address and individual permissions for team work. Keep practice data separate.
 
@@ -51,7 +51,7 @@ Documents and their links stay in 3D. Open the original in Audit to create or re
 | File | When to use it |
 | --- | --- |
 | [Portable ZIP](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Portable.zip) | Start here for offline work on one computer. Open `EDWall-3D.html` after extraction. |
-| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | For a dedicated Windows x64 workstation. Extract to a new writable folder and follow `START.html`. The unsigned server runs locally on `127.0.0.1`. |
+| [Server for Windows](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/EDWall-3D-Server-Windows.zip) | For a dedicated Windows x64 workstation. Extract to a new writable folder and double-click `EDWall-3D.exe`. The unsigned server runs locally on `127.0.0.1`. |
 | [EDWall Portable Suite](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) | Work with Hub, Standard, Audit and Handover alongside 3D. |
 
 The **Source code** archives on the [release page](https://github.com/Kivian-hub/EDWall-3D/releases/latest) are for developers. To verify either 3D ZIP, compare its SHA-256 with [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-3D/releases/latest/download/SHA256SUMS.txt) from the same release.
