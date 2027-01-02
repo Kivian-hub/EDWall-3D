@@ -67,6 +67,14 @@ test('Portable publishes a verified pinned snapshot zip and advances only to a n
   const [download] = await Promise.all([
     page.waitForEvent('download'), page.locator('#snapshot-publish-confirm').click()
   ]);
+  const receipt = page.locator('#snapshot-dialog');
+  const digest = receipt.locator('.snapshot-facts dd').last();
+  await digest.waitFor({ state: 'visible' });
+  assert.match(await digest.innerText(), /^[0-9a-f]{64}$/i);
+  const dialogBox = await receipt.boundingBox();
+  const digestBox = await digest.boundingBox();
+  assert.ok(digestBox.x + digestBox.width <= dialogBox.x + dialogBox.width);
+  assert.equal(await receipt.evaluate(node => node.scrollWidth > node.clientWidth), false);
   assert.equal(download.suggestedFilename().endsWith('.zip'), true);
   const downloadPath = await download.path();
   assert.ok(downloadPath);

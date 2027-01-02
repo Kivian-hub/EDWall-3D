@@ -477,6 +477,11 @@ html.compact-ui body.presenting .workspace #detail-panel { display: none !import
   border: 1px solid var(--border-control); border-radius: var(--r-lg);
   background: var(--surface-strong); color: var(--ink); box-shadow: 0 20px 65px rgb(11 35 55 / 28%);
 }
+.snapshot-dialog { max-height:92dvh; overflow:auto; }
+.snapshot-facts dt { margin-top:.45rem; color:var(--muted); }
+.snapshot-facts dd { margin:0; overflow-wrap:anywhere; }
+.snapshot-dialog .set-dialog-actions { flex-wrap:wrap; }
+.snapshot-dialog button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .set-dialog::backdrop { background: rgb(16 41 53 / 48%); backdrop-filter: blur(5px); }
 .set-dialog h2 { font-size: 1.2rem; }
 .set-dialog p { font-size: .92rem; margin-top: .45rem; color: var(--muted); overflow-wrap: anywhere; }

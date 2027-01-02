@@ -588,12 +588,12 @@ dialog.pair-frames {
 .pair-inspection button[data-side="0"] {border-inline-start:6px solid #008eb3}
 .pair-inspection button[data-side="1"] {border-inline-start:6px solid #f28c28}
 .pair-inspection button[aria-pressed=true] {outline:2px solid currentColor;outline-offset:1px}
-.audit-options { display:grid; gap:.6rem; margin-block:.75rem; min-width:0; }
+.audit-options { display:grid; grid-template-columns:minmax(0,1fr); gap:.6rem; margin-block:.75rem; min-width:0; }
 .audit-options label:not([hidden]) { display:flex; align-items:center; gap:.5rem; overflow-wrap:anywhere; }
 .audit-options select { flex:1; min-width:0; max-width:100%; }
-.audit-options details { max-height:26vh; overflow:auto; }
+.audit-options details { min-width:0; max-height:26vh; overflow:auto; }
 .audit-options summary { cursor:pointer; }
-.audit-options details label { padding:.25rem; }
-.audit-options input { flex:none; width:1rem; height:1rem; }
+.audit-options details label:not([hidden]) { align-items:flex-start; margin:0; padding:.3rem; cursor:pointer; }
+.audit-options input[type="checkbox"] { flex:none; width:1.1rem; height:1.1rem; margin:.08rem 0 0; padding:0; }
 #confirm-dialog:has(.audit-options) { width:min(36rem,94vw); max-height:92vh; overflow:auto; }
 #compare-guid { width:100%; min-width:0; box-sizing:border-box; margin-block:.5rem; }

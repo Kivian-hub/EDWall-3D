@@ -78,3 +78,18 @@ test('IFC import checkboxes leave space for long attribute names in a constraine
   assert.match(box, /\bwidth:\s*[\d.]+rem/);
   assert.match(css, /\.ifc-import-fields label\s*\{[^}]*overflow-wrap:\s*anywhere/);
 });
+
+test('model field choices retain room for the label inside the shared confirmation dialog', () => {
+  const css = readFileSync(new URL('../src/glass.css', import.meta.url), 'utf8');
+  const box = css.match(/\.audit-options input\[type="checkbox"\]\s*\{([^}]*)\}/)?.[1];
+  assert.match(box, /flex:\s*none/);
+  assert.match(box, /width:\s*[\d.]+rem/);
+  assert.match(box, /padding:\s*0/);
+  assert.match(css, /\.audit-options\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+});
+
+test('the snapshot receipt can wrap an unbroken manifest digest', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.snapshot-facts dd\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  assert.match(css, /\.snapshot-dialog \.set-dialog-actions\s*\{[^}]*flex-wrap:\s*wrap/);
+});
