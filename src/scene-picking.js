@@ -8,6 +8,20 @@ const reachesPlane = (plane, box, farthest) => {
     n.y*((n.y >= 0) === farthest ? max.y : min.y) + n.z*((n.z >= 0) === farthest ? max.z : min.z) >= 0;
 };
 
+// The section sliders use whole percentages of the complete model extent.
+// Round outwards so even a small selection fits between two distinct planes.
+export function enclosingSection(selection, model) {
+  const result = {};
+  for (const axis of ['x', 'y', 'z']) {
+    const min = model.min[axis], span = model.max[axis] - min;
+    const percent = value => Math.max(0, Math.min(100, 100 * (value - min) / span));
+    const key = 'min' + axis.toUpperCase();
+    result[key] = span > 0 ? Math.min(99, Math.floor(percent(selection.min[axis]))) : 0;
+    result[axis] = span > 0 ? Math.max(result[key] + 1, Math.ceil(percent(selection.max[axis]))) : 100;
+  }
+  return result;
+}
+
 // Section planes are axis aligned. Only reject a whole instance when the
 // complete bounds are outside. A cut through a part can still be inspected.
 export function outsideSection(entries, planes) {

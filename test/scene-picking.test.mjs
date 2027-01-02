@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, BoxGeometry, Mesh, PerspectiveCamera, Plane, Vector3 } from 'three';
-import { createScenePicker, outsideSection } from '../src/scene-picking.js';
+import { createScenePicker, enclosingSection, outsideSection } from '../src/scene-picking.js';
 import { createMaterialCache } from '../src/scene-materials.js';
 
 test('each viewer releases its own cached materials exactly once', () => {
@@ -65,4 +65,16 @@ test('a retained section excludes a new pair without treating partial cuts as hi
   assert.equal(outsideSection([], planes), false);
   assert.equal(outsideSection([entry([4, 12, 0], [5, 13, 1])], planes), false);
   assert.equal(outsideSection([entry([4, 12, 0], [5, 13, .9])], planes), true);
+});
+
+test('auto section encloses a sub-percent selection on each axis, including flat model extents', () => {
+  const model = new Box3(new Vector3(-1, -50, 0), new Vector3(199, 50, 0));
+  const narrow = new Box3(new Vector3(4.5, -1.3, 0), new Vector3(5.6, -1.1, 0));
+  assert.deepEqual(enclosingSection(narrow, model), { minX: 2, x: 4, minY: 48, y: 49, minZ: 0, z: 100 });
+  const limits = new Box3(model.min.clone().subScalar(1), model.max.clone().addScalar(1));
+  assert.deepEqual(enclosingSection(limits, model), { minX: 0, x: 100, minY: 0, y: 100, minZ: 0, z: 100 });
+  for (const point of [model.min, model.max, new Vector3(5, 0, 0)]) {
+    const box = enclosingSection(new Box3(point, point), model);
+    assert.ok(box.minX < box.x && box.minY < box.y && box.minZ < box.z);
+  }
 });
