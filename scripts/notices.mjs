@@ -37,6 +37,7 @@ export function notices(){
     'web-ifc 0.0.81 · unmodified · MPL 2.0 · corresponding source code:',
     'https://github.com/ThatOpen/engine_web-ifc/tree/43189a7d65cd6e471d3fb674939dd1844ee46ac6',
     'NwcIO · parser reference and test vectors · https://github.com/IOExtend/NwcIO',read('licenses/NwcIO.txt'),
+    'core-js 3.51.0 · bundled with PDF.js (legacy browser build)',read('licenses/core-js.txt'),
     'meshoptimizer · bundled with Three.js',read('licenses/meshoptimizer.txt'),
     'Earcut · bundled with Three.js',read('licenses/earcut.txt')];
   for(const folder of dependencies([...desktop,'pdfjs-dist'])){

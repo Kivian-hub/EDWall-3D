@@ -3,6 +3,7 @@
   "test/windows-dependencies.test.mjs",
   "test/documentation.test.mjs",
   "test/demo.test.mjs",
+  "test/pdf-worker-compat.test.mjs",
   "test/i18n.test.mjs",
   "test/appearance.test.mjs",
   "test/audit-scope.test.mjs",
